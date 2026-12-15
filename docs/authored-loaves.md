@@ -102,7 +102,7 @@ Each publisher-built unit's entry in the version's signed `assets.json` carries 
 
 The registry signed the manifest only after it found that run to be a trusted publisher in force at the event's position, so a later change to the scope's trusted publishers does not reach back to the units already admitted.
 
-`check` re-reads each publisher-built asset offline: the run is a trusted publisher in force at the event's position, and the stored bundle carries a transparency-log entry, names the archive among its subjects and was made by that run. Units a registry bake compiles for an authored version are recorded by `admit-assets` from the proposals `push-units` writes, with builder `registry`, as for an adopted Loaf.
+`check` re-reads each publisher-built asset offline: the run is a trusted publisher in force at the event's position, and the stored bundle carries a transparency-log entry, names the archive among its subjects and was made by that run. Units a registry bake compiles for an authored version are recorded by `admit-assets` from the proposals `push-units` writes, with builder `registry`, as for an adopted Loaf. A consumer selects a unit by its identity as [selecting-units.md](selecting-units.md) describes.
 
 ## Yanking
 
