@@ -1,0 +1,101 @@
+"""
+What arrives for an authored version after its publication (src/authored_intake.incn): a publisher's asset archive is
+read and checked against the publication before anything is verified or pushed, and a yank request reads as `oven yank`
+writes it.
+"""
+
+from std.fs import Path
+from std.json import JsonValue
+from std.testing import assert_eq, assert_true
+
+from authored import parse_yank_request
+from authored_intake import publisher_asset
+from canonical import canonical, digest_bytes
+from host import environment_value
+from tar import TarEntry, write_archive
+
+
+def scratch(name: str) -> str:
+    location = environment_value("TMPDIR").unwrap_or("/tmp").strip() + "/loaves-pub-intake-test-" + name
+    path = Path(location)
+    if path.is_dir():
+        path.remove_tree().unwrap()
+    path.mkdir(parents=true, exist_ok=true).unwrap()
+    return location
+
+
+def source() -> str:
+    return digest_bytes(b"source")
+
+
+def artifact(loaf: str, payload: str, incan: str) -> str:
+    """An `artifact.json` shaped like the one `oven publish` writes into a baked asset."""
+    return canonical(JsonValue.object({
+        "schema": JsonValue.string("incan.oven.baked-asset/1"),
+        "loaf": JsonValue.string(loaf),
+        "version": JsonValue.string("1.0.0"),
+        "entry": JsonValue.string(digest_bytes(b"unit")),
+        "unit": JsonValue.string(digest_bytes(b"unit")),
+        "artifact": JsonValue.string("artifacts/widgets.incnlib"),
+        "payload_digest": JsonValue.string(payload),
+        "source_digest": JsonValue.string(source()),
+        "toolchain": JsonValue.string("rustc 1.98.0 (88d9e12ae 2026-08-18)"),
+        "incan": JsonValue.string(incan),
+        "profile": JsonValue.string("release"),
+        "target": JsonValue.string("aarch64-apple-darwin"),
+        "host": JsonValue.string("aarch64-apple-darwin"),
+        "domain": JsonValue.string("target"),
+        "features": JsonValue.array([]),
+    })).unwrap()
+
+
+def archive_at(directory: str, artifact_text: str, extra: str) -> str:
+    mut entries = [
+        TarEntry(path="artifact.json", executable=false, data=artifact_text.encode()),
+        TarEntry(path="payload", executable=false, data=b"library"),
+        TarEntry(path="artifacts/widgets.incngraph", executable=false, data=b"graph"),
+    ]
+    if len(extra) > 0:
+        entries.append(TarEntry(path=extra, executable=false, data=b"extra"))
+    path = directory + "/asset.loaf"
+    Path(path).write_bytes(write_archive(entries).unwrap()).unwrap()
+    return path
+
+
+def refusal(path: str, package: str) -> str:
+    match publisher_asset(path, package, "1.0.0", source()):
+        Ok(_) => return ""
+        Err(message) => return message
+
+
+def test_a_baked_asset_names_its_unit_binding_source_and_toolchain() -> None:
+    incan = "incan@0123456789abcdef0123456789abcdef01234567"
+    path = archive_at(scratch("asset"), artifact("acme/widgets", digest_bytes(b"library"), incan), "")
+    asset = publisher_asset(path, "acme/widgets", "1.0.0", source()).unwrap()
+    assert_eq(asset.packed.scope, "acme")
+    assert_eq(asset.packed.name, "widgets")
+    assert_eq(asset.packed.unit, digest_bytes(b"unit"))
+    assert_eq(asset.packed.payload, digest_bytes(b"library"))
+    assert_eq(asset.packed.archive, digest_bytes(Path(path).read_bytes().unwrap()))
+    assert_eq(asset.packed.binding.profile, "release")
+    assert_eq(asset.toolchain, incan)
+    assert_true(refusal(path, "acme/gadgets").contains("artifact.json names acme/widgets 1.0.0, not acme/gadgets 1.0.0"))
+    wrong = archive_at(scratch("payload"), artifact("acme/widgets", digest_bytes(b"other"), incan), "")
+    assert_true(refusal(wrong, "acme/widgets").contains("payload is " + digest_bytes(b"library")))
+    unnamed = archive_at(scratch("toolchain"), artifact("acme/widgets", digest_bytes(b"library"), ""), "")
+    assert_true(refusal(unnamed, "acme/widgets").contains("names the Incan toolchain that baked the unit in `incan`"))
+    stray = archive_at(scratch("stray"), artifact("acme/widgets", digest_bytes(b"library"), incan), "build.rs")
+    assert_true(refusal(stray, "acme/widgets").contains("not build.rs"))
+
+
+def test_a_yank_request_reads_as_oven_yank_writes_it() -> None:
+    text = "{\"action\":\"yank\",\"package\":\"acme/widgets\",\"reason\":\"Use 1.0.1\",\"status\":\"awaiting-registry-authorization\",\"version\":\"1.0.0\"}"
+    request = parse_yank_request(text, "yank.json").unwrap()
+    assert_eq(request.action, "yank")
+    assert_eq(request.package, "acme/widgets")
+    assert_eq(request.version, "1.0.0")
+    assert_eq(request.reason, "Use 1.0.1")
+    match parse_yank_request(text.replace("Use 1.0.1", " "), "yank.json"):
+        Ok(_) => assert_true(false)
+        Err(message) => assert_eq(message, "yank.json: a yank request gives a `reason`")
+    assert_eq(parse_yank_request(text.replace("\"yank\"", "\"unyank\"").replace("Use 1.0.1", ""), "yank.json").unwrap().action, "unyank")

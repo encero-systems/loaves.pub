@@ -6,17 +6,19 @@ compiled with its Loaf, version, features, domain, profile, target, unit identit
 directory per unit named by its identity. An asset is one unit. Its archive holds the entry's `artifact.json`, its
 library once, as `payload` (installing it checks the digest and writes it back to the unit's `artifact` path), and every
 other file under its `artifacts/`, written with the rules of a source Loaf archive. The binding an asset is filed under
-is the closure's Rust compiler and the unit's target, profile and features.
+is the closure's Rust compiler and the unit's target, profile and features. A unit is pushed to its own Loaf's
+repository, `<namespace>/<scope>/<name>`, whatever the scope.
 """
 
 from std.fs import Path
 from std.json import JsonValue
 
 from admission import validate_binding
-from adoption import loaf_name
+from authored import authored_description
 from canonical import canonical, digest_bytes, digest_text, is_sha256_identity, pretty
 from events import member, string_member, write_text
 from oci import Layer, Registry, SOURCE_REPOSITORY, package_description, push, repository, version_tag
+from policy import adoption_scopes, is_reserved_scope
 from registry import Binding
 from tar import TarEntry, write_archive
 
@@ -42,8 +44,9 @@ pub model CompiledUnit:
 
 @derive(Clone)
 pub model Packed:
-    """One unit's archive: the crates.io package it belongs to, its identities, its binding and the archive file."""
+    """One unit's archive: the Loaf it belongs to (scope and name), its identities, its binding and the archive file."""
 
+    pub scope: str
     pub name: str
     pub version: str
     pub unit: str
@@ -77,11 +80,11 @@ pub def closure_units(result: str) -> Result[list[CompiledUnit], str]:
 
 
 def compiled_unit(item: JsonValue, rustc: str, label: str) -> Result[CompiledUnit, str]:
-    """One listed unit, read and checked: an adopted Loaf, one identity, a library inside its own entry, a binding."""
+    """One listed unit, read and checked: a Loaf of a reserved scope, one identity, a library inside its own entry, a binding."""
     loaf = string_member(item, "loaf")
     version = string_member(item, "version")
-    if not loaf.startswith("crates-io/") or len(version) == 0:
-        return Err(f"{label}: unit {canonical(item)?} names no adopted crates.io Loaf")
+    if not is_reserved_scope(loaf_scope(loaf)) or len(loaf_name_of(loaf)) == 0 or len(version) == 0:
+        return Err(f"{label}: unit {canonical(item)?} names no Loaf of a reserved scope")
     where = f"{label}: {loaf} {version}"
     unit = string_member(item, "entry")
     if not is_sha256_identity(unit) or string_member(item, "unit") != unit:
@@ -134,7 +137,8 @@ pub def pack_unit(result: str, unit: CompiledUnit, out: str) -> Result[Packed, s
         Ok(_) => pass
         Err(error) => return Err(f"{path}: {error.message()}")
     return Ok(Packed(
-        name=unit.loaf[10:],
+        scope=loaf_scope(unit.loaf),
+        name=loaf_name_of(unit.loaf),
         version=unit.version,
         unit=unit.unit,
         entry=unit.unit,
@@ -147,21 +151,49 @@ pub def pack_unit(result: str, unit: CompiledUnit, out: str) -> Result[Packed, s
 
 pub def pack_closure(result: str, only: list[str], out: str) -> Result[list[Packed], str]:
     """
-    Pack every unit a closure compiled into `out`, or with `only` just the units of those `NAME@VERSION`s, each of which
-    must match a unit the closure compiled.
+    Pack every unit a closure compiled into `out`, or with `only` just the units of those `SCOPE/NAME@VERSION`s, each of
+    which must match a unit the closure compiled. A bare `NAME@VERSION` names a `crates-io` Loaf.
     """
     mut packed: list[Packed] = []
     mut matched: list[str] = []
     for unit in closure_units(result)?:
-        selector = unit.loaf[10:] + "@" + unit.version
-        if len(only) > 0 and not only.contains(selector):
+        selectors = unit_selectors(unit)
+        mut wanted = len(only) == 0
+        for selector in selectors:
+            if only.contains(selector):
+                wanted = true
+        if not wanted:
             continue
-        matched.append(selector)
+        matched = matched + selectors
         packed.append(pack_unit(result, unit, out)?)
     for selector in only:
         if not matched.contains(selector):
             return Err(f"--only names {selector}, which {result} did not compile")
     return Ok(packed)
+
+
+def unit_selectors(unit: CompiledUnit) -> list[str]:
+    """The `--only` spellings that select a unit: `SCOPE/NAME@VERSION`, and for a `crates-io` Loaf `NAME@VERSION`."""
+    mut out = [unit.loaf + "@" + unit.version]
+    if loaf_scope(unit.loaf) == "crates-io":
+        out.append(loaf_name_of(unit.loaf) + "@" + unit.version)
+    return out
+
+
+pub def loaf_scope(loaf: str) -> str:
+    """The scope of a Loaf name `<scope>/<name>`: the text before its first `/`, or nothing when it has none."""
+    parts = loaf.split("/")
+    if len(parts) != 2:
+        return ""
+    return parts[0]
+
+
+pub def loaf_name_of(loaf: str) -> str:
+    """The name of a Loaf name `<scope>/<name>` within its scope, or nothing when it is not of that form."""
+    parts = loaf.split("/")
+    if len(parts) != 2:
+        return ""
+    return parts[1]
 
 
 pub def reproduction_differences(first: list[Packed], second: list[Packed]) -> list[str]:
@@ -231,28 +263,43 @@ pub def unit_tag(version: str, binding: Binding) -> Result[str, str]:
     return Ok(tag)
 
 
-pub def push_units(
-    registry: Registry, packed: list[Packed], builder: str, attestation: str, toolchain: str, proposals: str
-) -> Result[list[str], str]:
-    """
-    Push every binding's units under that binding's tag, one layer per unit, and write one asset proposal per unit.
+@derive(Clone)
+pub model PushedUnit:
+    """One pushed unit: its archive and the location of the tag that lists it."""
 
-    A tag gathers every unit compiled under its binding, whatever closure compiled it, so a push adds its layers to
-    those the tag already lists. The proposals are what `admit-assets` records on the index.
+    pub packed: Packed
+    pub location: JsonValue
+
+
+@derive(Clone)
+pub model Pushes:
+    """What a push did: every unit with its location, and one `<host>/<repository>:<tag> <manifest>` line per tag."""
+
+    pub units: list[PushedUnit]
+    pub tags: list[str]
+
+
+pub def push_units(registry: Registry, packed: list[Packed]) -> Result[Pushes, str]:
+    """
+    Push every binding's units under that binding's tag in their Loaf's repository, one layer per unit.
+
+    A tag gathers every unit compiled under its binding, whatever closure or publisher compiled it, so a push adds its
+    layers to those the tag already lists.
     """
     mut groups: Dict[str, list[Packed]] = {}
     for item in packed:
-        key = item.name + "\t" + item.version + "\t" + item.binding.key()
+        key = item.scope + "/" + item.name + "\t" + item.version + "\t" + item.binding.key()
         mut members: list[Packed] = []
         if key in groups:
             members = groups[key]
         members.append(item)
         groups[key] = members
-    mut pushed: list[str] = []
+    mut units: list[PushedUnit] = []
+    mut tags: list[str] = []
     for key in sorted(list(groups.keys())):
         members = groups[key]
         first = members[0]
-        repository_name = repository(registry, "crates-io", first.name)
+        repository_name = repository(registry, first.scope, first.name)
         binding_text = canonical(first.binding.to_json())?
         tag = unit_tag(first.version, first.binding)?
         mut layers: list[Layer] = []
@@ -265,8 +312,8 @@ pub def push_units(
             }))
         annotations: Dict[str, str] = {
             "org.opencontainers.image.source": SOURCE_REPOSITORY,
-            "org.opencontainers.image.description": package_description("crates-io", first.name),
-            "dev.incan.loaf.name": loaf_name(first.name),
+            "org.opencontainers.image.description": loaf_description(first.scope, first.name),
+            "dev.incan.loaf.name": first.scope + "/" + first.name,
             "dev.incan.loaf.version": first.version,
             "dev.incan.binding": binding_text,
         }
@@ -277,29 +324,52 @@ pub def push_units(
             "tag": JsonValue.string(tag),
         })
         for item in members:
-            proposal = JsonValue.object({
-                "name": JsonValue.string(item.name),
-                "version": JsonValue.string(item.version),
-                "binding": item.binding.to_json(),
-                "asset": JsonValue.object({
-                    "archive": JsonValue.string(item.archive),
-                    "unit_identity": JsonValue.string(item.unit),
-                    "entry": JsonValue.string(item.entry),
-                    "payload": JsonValue.string(item.payload),
-                    "builder": JsonValue.string(builder),
-                    "attestation": JsonValue.string(attestation),
-                    "toolchain": JsonValue.string(toolchain),
-                    "location": location,
-                }),
-            })
-            write_text(Path(proposals + "/" + item.archive[7:] + ".json"), pretty(proposal)? + "\n", "asset proposal")?
-        pushed.append(f"{registry.host}/{repository_name}:{tag} {manifest_digest}")
-    return Ok(pushed)
+            units.append(PushedUnit(packed=item, location=location))
+        tags.append(f"{registry.host}/{repository_name}:{tag} {manifest_digest}")
+    return Ok(Pushes(units=units, tags=tags))
+
+
+def loaf_description(scope: str, name: str) -> str:
+    """A package page's description: an adopted package's, or an authored one's."""
+    if adoption_scopes().contains(scope):
+        return package_description(scope, name)
+    return authored_description(scope + "/" + name)
+
+
+pub def asset_json(pushed: PushedUnit, builder: str, attestation: str, toolchain: str) -> JsonValue:
+    """The `asset` member of an asset event or proposal for one pushed unit."""
+    item = pushed.packed
+    return JsonValue.object({
+        "archive": JsonValue.string(item.archive),
+        "unit_identity": JsonValue.string(item.unit),
+        "entry": JsonValue.string(item.entry),
+        "payload": JsonValue.string(item.payload),
+        "builder": JsonValue.string(builder),
+        "attestation": JsonValue.string(attestation),
+        "toolchain": JsonValue.string(toolchain),
+        "location": pushed.location,
+    })
+
+
+pub def write_proposals(pushed: list[PushedUnit], builder: str, attestation: str, toolchain: str, proposals: str) -> Result[None, str]:
+    """Write one asset proposal per pushed unit, named by its archive: what `admit-assets` records on the index."""
+    for unit in pushed:
+        item = unit.packed
+        proposal = JsonValue.object({
+            "scope": JsonValue.string(item.scope),
+            "name": JsonValue.string(item.name),
+            "version": JsonValue.string(item.version),
+            "binding": item.binding.to_json(),
+            "asset": asset_json(unit, builder, attestation, toolchain),
+        })
+        write_text(Path(proposals + "/" + item.archive[7:] + ".json"), pretty(proposal)? + "\n", "asset proposal")?
+    return Ok(None)
 
 
 pub def packed_json(packed: Packed) -> JsonValue:
     """One line of `units.json`, the list `pack-units` leaves beside the archives for `push-units`."""
     return JsonValue.object({
+        "scope": JsonValue.string(packed.scope),
         "name": JsonValue.string(packed.name),
         "version": JsonValue.string(packed.version),
         "unit": JsonValue.string(packed.unit),
@@ -314,7 +384,11 @@ pub def packed_from_json(value: JsonValue, directory: str) -> Result[Packed, str
     archive = string_member(value, "archive")
     if not is_sha256_identity(archive):
         return Err(f"{directory}/units.json: an archive is not a `sha256:` identity")
+    scope = string_member(value, "scope")
+    if not is_reserved_scope(scope):
+        return Err(f"{directory}/units.json: `{scope}` is not a reserved scope")
     return Ok(Packed(
+        scope=scope,
         name=string_member(value, "name"),
         version=string_member(value, "version"),
         unit=string_member(value, "unit"),

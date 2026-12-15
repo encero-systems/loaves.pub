@@ -451,7 +451,10 @@ pub def admit_asset(initial: Record, binding_value: JsonValue, asset: JsonValue,
 
 
 pub def asset_from_event(binding_value: JsonValue, asset: JsonValue, revision: int, label: str) -> Result[Asset, str]:
-    """One `asset` event's unit, its fields checked: digests, builder kind, registry location, binding and toolchain."""
+    """
+    One `asset` event's unit, its fields checked: digests, builder kind, registry location, binding and toolchain. A
+    publisher-built unit keeps the event's `publisher`, which its fold checks against the stored bundle.
+    """
     for field in ["archive", "unit_identity", "entry", "payload", "builder", "attestation"]:
         if len(string_member(asset, field)) == 0:
             return Err(f"{label}: asset requires `{field}`")
@@ -468,6 +471,9 @@ pub def asset_from_event(binding_value: JsonValue, asset: JsonValue, revision: i
     toolchain = string_member(asset, "toolchain")
     if len(toolchain) > 0 and not is_toolchain_identity(toolchain):
         return Err(f"{label}: an asset's toolchain is `incan@` and the 40-digit commit it was built from, not `{toolchain}`")
+    mut publisher = JsonValue.null()
+    if string_member(asset, "builder") == "publisher":
+        publisher = member(asset, "publisher")
     return Ok(Asset(
         binding=binding,
         archive=string_member(asset, "archive"),
@@ -479,6 +485,7 @@ pub def asset_from_event(binding_value: JsonValue, asset: JsonValue, revision: i
         location=location,
         toolchain=toolchain,
         revisions=[revision],
+        publisher=publisher,
     ))
 
 
