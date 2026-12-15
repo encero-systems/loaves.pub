@@ -10,7 +10,7 @@ from std.fs import Path
 from std.json import JsonValue, parse
 from std.testing import assert_eq, assert_true
 
-from authored import fold_authored, render_authored, trusted_publisher_verb, workflow_run
+from authored import check_bundle, fold_authored, render_authored, trusted_publisher_verb, workflow_run
 from adoption import content_path
 from canonical import canonical, digest_bytes
 from events import append_scoped_event, load_events, write_text
@@ -37,7 +37,18 @@ def manifest(name: str) -> str:
 
 
 def bundle(archive: str, workflow: str, git_ref: str) -> str:
-    """A Sigstore bundle shaped like GitHub's build provenance for `archive`, signed by nobody."""
+    """A Sigstore bundle shaped like GitHub's build provenance for `archive`, signed by nobody, with a log entry."""
+    return bundle_logged(archive, workflow, git_ref, true)
+
+
+def bundle_logged(archive: str, workflow: str, git_ref: str, logged: bool) -> str:
+    """The bundle of `bundle`, with a transparency-log entry when `logged` and none otherwise."""
+    mut entries: list[JsonValue] = []
+    if logged:
+        entries.append(JsonValue.object({
+            "logIndex": JsonValue.string("1"),
+            "kindVersion": JsonValue.object({"kind": JsonValue.string("dsse"), "version": JsonValue.string("0.0.1")}),
+        }))
     statement = JsonValue.object({
         "_type": JsonValue.string("https://in-toto.io/Statement/v1"),
         "subject": JsonValue.array([JsonValue.object({
@@ -59,6 +70,7 @@ def bundle(archive: str, workflow: str, git_ref: str) -> str:
     })
     return canonical(JsonValue.object({
         "mediaType": JsonValue.string("application/vnd.dev.sigstore.bundle.v0.3+json"),
+        "verificationMaterial": JsonValue.object({"tlogEntries": JsonValue.array(entries)}),
         "dsseEnvelope": JsonValue.object({
             "payloadType": JsonValue.string("application/vnd.in-toto+json"),
             "payload": JsonValue.string(base64.b64encode(canonical(statement).unwrap().encode())),
@@ -199,3 +211,127 @@ def test_the_run_gh_verified_is_read_from_its_certificate() -> None:
     assert_eq(run.workflow, ".github/workflows/publish.yml")
     assert_eq(run.git_ref, "refs/tags/v0.1.0")
     assert_eq(run.commit, commit())
+
+
+def asset_publisher(root: Path, attested: str, git_ref: str) -> JsonValue:
+    """The `publisher` of a publisher-built asset or a yank: the workflow run and a stored bundle attesting `attested`."""
+    return JsonValue.object({
+        "identity": JsonValue.string("https://github.com/encero-systems/graphlib/.github/workflows/publish.yml@" + git_ref),
+        "issuer": JsonValue.string("https://token.actions.githubusercontent.com"),
+        "repository": JsonValue.string("encero-systems/graphlib"),
+        "workflow": JsonValue.string(".github/workflows/publish.yml"),
+        "ref": JsonValue.string(git_ref),
+        "commit": JsonValue.string(commit()),
+        "bundle": JsonValue.string(store(root, bundle(attested, ".github/workflows/publish.yml", git_ref))),
+    })
+
+
+def add_asset(root: Path, attested: str, git_ref: str) -> None:
+    """Append a publisher-built asset of `incan/graphlib` 0.1.0 whose archive digest is the hash of `unit archive`."""
+    asset = JsonValue.object({
+        "archive": JsonValue.string(digest_bytes(b"unit archive")),
+        "unit_identity": JsonValue.string(digest_bytes(b"unit")),
+        "entry": JsonValue.string(digest_bytes(b"unit")),
+        "payload": JsonValue.string(digest_bytes(b"payload")),
+        "builder": JsonValue.string("publisher"),
+        "attestation": JsonValue.string("https://github.com/encero-systems/graphlib/attestations/2"),
+        "toolchain": JsonValue.string("incan@" + commit()),
+        "location": JsonValue.object({
+            "registry": JsonValue.string("ghcr.io"),
+            "repository": JsonValue.string("encero-systems/loaves.pub/incan/graphlib"),
+            "tag": JsonValue.string("0.1.0-0123456789ab"),
+        }),
+        "publisher": asset_publisher(root, attested, git_ref),
+    })
+    binding = JsonValue.object({
+        "toolchain": JsonValue.string("rustc 1.98.0 (88d9e12ae 2026-08-18)"),
+        "target": JsonValue.string("aarch64-apple-darwin"),
+        "profile": JsonValue.string("release"),
+        "features": JsonValue.array([]),
+    })
+    append_scoped_event(root, "asset", "incan", "graphlib", "0.1.0", "tests", {"binding": binding, "asset": asset}).unwrap()
+
+
+def add_yank(root: Path, kind: str, action: str, version: str, git_ref: str) -> None:
+    """Append a `kind` event of `incan/graphlib` 0.1.0 resting on a stored request to `action` `version`."""
+    mut reason = ""
+    if action == "yank":
+        reason = "Use 0.1.1"
+    request = "{\"action\":\"" + action + "\",\"package\":\"incan/graphlib\",\"reason\":\"" + reason + "\",\"status\":\"awaiting-registry-authorization\",\"version\":\"" + version + "\"}"
+    digest = store(root, request)
+    payload: Dict[str, JsonValue] = {
+        "reason": JsonValue.string(reason),
+        "request": JsonValue.string(digest),
+        "publisher": asset_publisher(root, digest, git_ref),
+        "attestation": JsonValue.string("https://github.com/encero-systems/graphlib/attestations/3"),
+    }
+    append_scoped_event(root, kind, "incan", "graphlib", "0.1.0", "tests", payload).unwrap()
+
+
+def published_root(name: str) -> Path:
+    root = scratch(name)
+    trust(root, "add", "refs/tags/v*")
+    publish(root, "incan", manifest("incan/graphlib"), digest_bytes(b"archive"), ".github/workflows/publish.yml", "refs/tags/v0.1.0")
+    return root
+
+
+def test_a_publisher_built_asset_is_attested_by_a_trusted_publisher_in_force() -> None:
+    root = published_root("publisher-asset")
+    add_asset(root, digest_bytes(b"unit archive"), "refs/tags/v0.1.0")
+    assert_eq(folded(root), "1 publisher(s), 1 publication(s)")
+    authored = fold_authored(load_events(root).unwrap(), root).unwrap()
+    files = render_authored(authored).unwrap()
+    assert_true(files["incan/graphlib/0.1.0/assets.json"].contains(digest_bytes(b"unit archive")))
+    # The bundle the asset event names is claimed, so `check` keeps it.
+    stored = bundle(digest_bytes(b"unit archive"), ".github/workflows/publish.yml", "refs/tags/v0.1.0")
+    assert_true(authored.claimed_content().contains(content_path(digest_bytes(stored.encode()))))
+    # The signed asset manifest names the run and the bundle, so a consumer verifies the unit's provenance from it.
+    unit = parse(files["incan/graphlib/0.1.0/assets.json"]).unwrap().get("assets").unwrap().as_array().unwrap()[0]
+    publisher = unit.get("publisher").unwrap()
+    assert_eq(publisher.get("bundle").unwrap().as_str().unwrap(), digest_bytes(stored.encode()))
+    assert_eq(publisher.get("repository").unwrap().as_str().unwrap(), "encero-systems/graphlib")
+    assert_eq(publisher.get("ref").unwrap().as_str().unwrap(), "refs/tags/v0.1.0")
+    other = published_root("publisher-asset-unattested")
+    add_asset(other, digest_bytes(b"another archive"), "refs/tags/v0.1.0")
+    assert_true(folded(other).contains("the attestation's subjects do not include the asset archive " + digest_bytes(b"unit archive")))
+    branch = published_root("publisher-asset-branch")
+    add_asset(branch, digest_bytes(b"unit archive"), "refs/heads/main")
+    assert_true(folded(branch).contains("@refs/heads/main is not a trusted publisher of `incan` at this position"))
+
+
+def yanked_line(root: Path) -> bool:
+    files = render_authored(fold_authored(load_events(root).unwrap(), root).unwrap()).unwrap()
+    return parse(files["index/incan/graphlib"].strip()).unwrap().get("yanked").unwrap().as_bool().unwrap()
+
+
+def test_only_its_publisher_yanks_and_unyanks_a_version() -> None:
+    root = published_root("yank")
+    add_yank(root, "yank", "yank", "0.1.0", "refs/tags/v0.1.0")
+    assert_eq(folded(root), "1 publisher(s), 1 publication(s)")
+    assert_true(yanked_line(root))
+    add_yank(root, "unyank", "unyank", "0.1.0", "refs/tags/v0.1.0")
+    assert_true(not yanked_line(root))
+    # A yank that rests on no stored request is refused, as is a request for another version or action.
+    bare = published_root("yank-bare")
+    append_scoped_event(bare, "yank", "incan", "graphlib", "0.1.0", "tests", {"reason": JsonValue.string("bad")}).unwrap()
+    assert_true(folded(bare).contains("the yank request is named by its `sha256:` digest"))
+    other = published_root("yank-other-version")
+    add_yank(other, "yank", "yank", "0.2.0", "refs/tags/v0.1.0")
+    assert_true(folded(other).contains("the stored request asks to yank incan/graphlib 0.2.0, not to yank incan/graphlib 0.1.0"))
+    flipped = published_root("yank-other-action")
+    add_yank(flipped, "yank", "unyank", "0.1.0", "refs/tags/v0.1.0")
+    assert_true(folded(flipped).contains("the stored request asks to unyank"))
+    untrusted = published_root("yank-untrusted")
+    add_yank(untrusted, "yank", "yank", "0.1.0", "refs/heads/main")
+    assert_true(folded(untrusted).contains("is not a trusted publisher of `incan` at this position"))
+
+
+def test_a_bundle_without_a_transparency_log_entry_is_refused() -> None:
+    archive = digest_bytes(b"archive")
+    workflow = ".github/workflows/publish.yml"
+    match check_bundle(bundle(archive, workflow, "refs/tags/v0.1.0"), archive, "source Loaf", "encero-systems/graphlib", workflow, "refs/tags/v0.1.0", commit(), "t"):
+        Ok(_) => pass
+        Err(reason) => assert_eq(reason, "")
+    match check_bundle(bundle_logged(archive, workflow, "refs/tags/v0.1.0", false), archive, "source Loaf", "encero-systems/graphlib", workflow, "refs/tags/v0.1.0", commit(), "t"):
+        Ok(_) => assert_true(false)
+        Err(reason) => assert_eq(reason, "t: the attestation bundle carries no transparency-log entry, which RFC 125 requires")

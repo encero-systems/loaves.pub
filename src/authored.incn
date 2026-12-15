@@ -81,6 +81,8 @@ pub class Publication:
     pub yank_reason: str
     pub advisories: list[JsonValue]
     pub assets: list[Asset]
+    # The digests of what later events stored under `content/`: asset bundles, yank requests and their bundles.
+    pub evidence: list[str]
 
     def package(self) -> str:
         return self.scope + "/" + self.name
@@ -125,11 +127,13 @@ pub class Authored:
         return out
 
     def claimed_content(self) -> list[str]:
-        """The `content/` files the publications name: each manifest and attestation bundle."""
+        """The `content/` files the publications name: each manifest, attestation bundle and later evidence."""
         mut out: list[str] = []
         for key in keys_of(self.publications):
             out.append(content_path(self.publications[key].manifest))
             out.append(content_path(self.publications[key].bundle))
+            for digest in self.publications[key].evidence:
+                out.append(content_path(digest))
         return out
 
 
@@ -169,7 +173,7 @@ pub def fold_authored(events: list[Event], root: Path) -> Result[Authored, str]:
             continue
         if not has_key(publications, key):
             return Err(f"{event.label}: {event.scope}/{event.name} {event.version} has no publish event before this {event.kind}")
-        publications[key] = fold_publication_event(publishers, publications[key], event)?
+        publications[key] = fold_publication_event(publishers, publications[key], event, root)?
     return Ok(Authored(publishers=publishers, publications=publications))
 
 
@@ -241,17 +245,12 @@ def fold_publication(publishers: list[TrustedPublisher], event: Event, root: Pat
     git_ref = string_member(publisher, "ref")
     commit = string_member(publisher, "commit")
     identity = string_member(publisher, "identity")
-    if string_member(publisher, "issuer") != github_issuer() or identity != f"https://github.com/{repository}/{workflow}@{git_ref}":
-        return Err(f"{label}: `publisher.identity` is `https://github.com/<repository>/<workflow>@<ref>`, issued by `{github_issuer()}`")
-    if not is_commit(commit):
-        return Err(f"{label}: `publisher.commit` is the 40-digit commit the workflow ran on")
-    if not in_force(publishers, event.scope, repository, workflow, git_ref):
-        return Err(f"{label}: {identity} is not a trusted publisher of `{event.scope}` at this position")
+    publisher_in_force(publishers, event, publisher)?
     attestation = member(event.body, "attestation")
     bundle = string_member(attestation, "bundle")
     if not string_member(attestation, "url").startswith(f"https://github.com/{repository}/attestations/"):
         return Err(f"{label}: `attestation.url` is the attestation's page under https://github.com/{repository}/attestations/")
-    check_bundle(stored_text(root, bundle, "attestation bundle", label)?, archive, repository, workflow, git_ref, commit, label)?
+    check_bundle(stored_text(root, bundle, "attestation bundle", label)?, archive, "source Loaf", repository, workflow, git_ref, commit, label)?
     return Ok(Publication(
         scope=event.scope,
         name=event.name,
@@ -269,26 +268,35 @@ def fold_publication(publishers: list[TrustedPublisher], event: Event, root: Pat
         yank_reason="",
         advisories=[],
         assets=[],
+        evidence=[],
     ))
 
 
-def fold_publication_event(publishers: list[TrustedPublisher], initial: Publication, event: Event) -> Result[Publication, str]:
-    """An asset, a yank or an advisory about a published authored version."""
+def fold_publication_event(publishers: list[TrustedPublisher], initial: Publication, event: Event, root: Path) -> Result[Publication, str]:
+    """An asset, a yank or unyank, or an advisory about a published authored version."""
     mut publication = initial
     if event.kind == "asset":
         require_toolchain(event.payload("asset"), event.label)?
         asset = asset_from_event(event.payload("binding"), event.payload("asset"), 1, event.label)?
         if asset.builder == "publisher":
-            builder = member(event.payload("asset"), "publisher")
-            if not in_force(publishers, event.scope, string_member(builder, "repository"), string_member(builder, "workflow"), string_member(builder, "ref")):
-                return Err(f"{event.label}: a publisher-built asset names, in `publisher`, a trusted publisher of `{event.scope}` in force")
+            publisher = member(event.payload("asset"), "publisher")
+            publication.evidence.append(attested_by(publishers, event, publisher, asset.attestation, asset.archive, "asset archive", root)?)
         publication.assets = with_asset(publication.assets, asset, event.label)?
-    elif event.kind == "yank":
-        publication.yanked = true
-        publication.yank_reason = string_member(event.body, "reason")
-    elif event.kind == "unyank":
-        publication.yanked = false
+    elif event.kind == "yank" or event.kind == "unyank":
+        # Only the publisher yanks: a trusted publisher in force attested a request naming this version and action.
+        request_digest = string_member(event.body, "request")
+        request = parse_yank_request(stored_text(root, request_digest, "yank request", event.label)?, event.label)?
+        if request.action != event.kind or request.package != publication.package() or request.version != publication.version:
+            return Err(f"{event.label}: the stored request asks to {request.action} {request.package} {request.version}, not to {event.kind} {publication.package()} {publication.version}")
+        if request.reason != string_member(event.body, "reason"):
+            return Err(f"{event.label}: `reason` is the stored request's reason")
+        bundle = attested_by(publishers, event, member(event.body, "publisher"), string_member(event.body, "attestation"), request_digest, "yank request", root)?
+        publication.evidence.append(request_digest)
+        publication.evidence.append(bundle)
+        publication.yanked = event.kind == "yank"
         publication.yank_reason = ""
+        if publication.yanked:
+            publication.yank_reason = request.reason
     elif event.kind == "advisory":
         advisory = event.payload("advisory")
         if len(string_member(advisory, "text").strip()) == 0:
@@ -297,6 +305,69 @@ def fold_publication_event(publishers: list[TrustedPublisher], initial: Publicat
     else:
         return Err(f"{event.label}: an authored Loaf takes no `{event.kind}` event")
     return Ok(publication)
+
+
+def publisher_in_force(publishers: list[TrustedPublisher], event: Event, publisher: JsonValue) -> Result[None, str]:
+    """A recorded publisher: a well-formed GitHub Actions identity at a commit, a trusted publisher in force here."""
+    label = event.label
+    repository = string_member(publisher, "repository")
+    workflow = string_member(publisher, "workflow")
+    git_ref = string_member(publisher, "ref")
+    identity = string_member(publisher, "identity")
+    if string_member(publisher, "issuer") != github_issuer() or identity != f"https://github.com/{repository}/{workflow}@{git_ref}":
+        return Err(f"{label}: `publisher.identity` is `https://github.com/<repository>/<workflow>@<ref>`, issued by `{github_issuer()}`")
+    if not is_commit(string_member(publisher, "commit")):
+        return Err(f"{label}: `publisher.commit` is the 40-digit commit the workflow ran on")
+    if not in_force(publishers, event.scope, repository, workflow, git_ref):
+        return Err(f"{label}: {identity} is not a trusted publisher of `{event.scope}` at this position")
+    return Ok(None)
+
+
+def attested_by(
+    publishers: list[TrustedPublisher], event: Event, publisher: JsonValue, url: str, subject: str, what: str, root: Path
+) -> Result[str, str]:
+    """
+    Check that a trusted publisher in force attested `subject`: the stored bundle `publisher.bundle` names it among its
+    subjects and was made by that publisher's workflow at its commit, and `url` is the attestation's page in the
+    publisher's repository. Returns the bundle's digest.
+    """
+    publisher_in_force(publishers, event, publisher)?
+    repository = string_member(publisher, "repository")
+    if not url.startswith(f"https://github.com/{repository}/attestations/"):
+        return Err(f"{event.label}: the attestation is its page under https://github.com/{repository}/attestations/, not `{url}`")
+    bundle = string_member(publisher, "bundle")
+    text = stored_text(root, bundle, "attestation bundle", event.label)?
+    check_bundle(text, subject, what, string_member(publisher, "repository"), string_member(publisher, "workflow"), string_member(publisher, "ref"), string_member(publisher, "commit"), event.label)?
+    return Ok(bundle)
+
+
+@derive(Clone)
+pub model YankRequest:
+    """What a publisher asks of one version: `yank` it, with a reason a consumer reads, or `unyank` it."""
+
+    pub action: str
+    pub package: str
+    pub version: str
+    pub reason: str
+
+
+pub def parse_yank_request(text: str, label: str) -> Result[YankRequest, str]:
+    """A yank request (docs/authored-loaves.md, "Yanking"): its `action`, `package`, `version` and `reason`."""
+    mut value = JsonValue.null()
+    match parse(text):
+        Ok(parsed) => value = parsed
+        Err(_) => return Err(f"{label}: the yank request is not JSON")
+    action = string_member(value, "action")
+    package = string_member(value, "package")
+    version = string_member(value, "version")
+    reason = string_member(value, "reason").strip()
+    if not ["yank", "unyank"].contains(action):
+        return Err(f"{label}: a yank request's `action` is `yank` or `unyank`")
+    if len(package.split("/")) != 2 or len(version) == 0:
+        return Err(f"{label}: a yank request names `package` as `<scope>/<name>` and its `version`")
+    if action == "yank" and len(reason) == 0:
+        return Err(f"{label}: a yank request gives a `reason`")
+    return Ok(YankRequest(action=action, package=package, version=version, reason=reason))
 
 
 def stored_text(root: Path, digest: str, what: str, label: str) -> Result[str, str]:
@@ -414,15 +485,24 @@ def recorded_facets(body: JsonValue, label: str) -> Result[list[str], str]:
         None => return Err(f"{label}: `facets` lists the facet kinds the source Loaf carries")
 
 
-pub def check_bundle(text: str, archive: str, repository: str, workflow: str, git_ref: str, commit: str, label: str) -> Result[None, str]:
+pub def check_bundle(text: str, attested: str, what: str, repository: str, workflow: str, git_ref: str, commit: str, label: str) -> Result[None, str]:
     """
-    A stored Sigstore bundle, read without its cryptography (`gh attestation verify` checked that at admission): its
-    in-toto statement names the archive among its subjects, and its provenance names the publisher's workflow run.
+    A stored Sigstore bundle, read without its cryptography (`gh attestation verify` checked that at admission): it
+    carries a transparency-log entry, as RFC 125 requires (GitHub attests a private repository's builds with its own
+    instance, which logs nothing), its in-toto statement names `attested`, the digest of the `what` it attests, among
+    its subjects, and its provenance names the publisher's workflow run.
     """
     mut bundle = JsonValue.null()
     match parse(text):
         Ok(value) => bundle = value
         Err(_) => return Err(f"{label}: the attestation bundle is not JSON")
+    mut logged = false
+    material = member(bundle, "verificationMaterial")
+    match material.get("tlogEntries"):
+        Some(entries) => logged = len(entries.as_array().unwrap_or([])) > 0
+        None => pass
+    if not logged:
+        return Err(f"{label}: the attestation bundle carries no transparency-log entry, which RFC 125 requires")
     envelope = member(bundle, "dsseEnvelope")
     if string_member(envelope, "payloadType") != "application/vnd.in-toto+json":
         return Err(f"{label}: the attestation bundle carries an in-toto statement in a DSSE envelope")
@@ -440,11 +520,11 @@ pub def check_bundle(text: str, archive: str, repository: str, workflow: str, gi
     match statement.get("subject"):
         Some(subjects) =>
             for subject in subjects.as_array().unwrap_or([]):
-                if string_member(member(subject, "digest"), "sha256") == archive[7:]:
+                if string_member(member(subject, "digest"), "sha256") == attested[7:]:
                     covered = true
         None => pass
     if not covered:
-        return Err(f"{label}: the attestation's subjects do not include the source Loaf {archive}")
+        return Err(f"{label}: the attestation's subjects do not include the {what} {attested}")
     definition = member(member(statement, "predicate"), "buildDefinition")
     run = member(member(definition, "externalParameters"), "workflow")
     if string_member(run, "repository") != f"https://github.com/{repository}" or string_member(run, "path") != workflow or string_member(run, "ref") != git_ref:
@@ -651,7 +731,7 @@ pub def admit_publication_verb(
     return Ok(f"published: {written}")
 
 
-def verified_run(gh: str, archive_file: str, bundle_file: str, publishers: list[TrustedPublisher]) -> Result[WorkflowRun, str]:
+pub def verified_run(gh: str, archive_file: str, bundle_file: str, publishers: list[TrustedPublisher]) -> Result[WorkflowRun, str]:
     """The workflow run a trusted publisher's bundle verifies as, through `gh attestation verify`."""
     mut environment: Dict[str, str] = {}
     for key in ["HOME", "PATH", "GH_TOKEN", "GITHUB_TOKEN", "XDG_CACHE_HOME", "XDG_CONFIG_HOME"]:
@@ -700,7 +780,7 @@ pub def workflow_run(text: str) -> Result[WorkflowRun, str]:
     ))
 
 
-def kept(root: Path, written: str) -> Result[None, str]:
+pub def kept(root: Path, written: str) -> Result[None, str]:
     """Fold the log with the event just written; a refused event is removed again, so the log stays admissible."""
     mut problem = ""
     match load_events(root):
@@ -715,13 +795,13 @@ def kept(root: Path, written: str) -> Result[None, str]:
     return Err(problem)
 
 
-def file_bytes(path: Path, label: str) -> Result[bytes, str]:
+pub def file_bytes(path: Path, label: str) -> Result[bytes, str]:
     match path.read_bytes():
         Ok(data) => return Ok(data)
         Err(error) => return Err(f"{label}: {error.message()}")
 
 
-def write_file(path: Path, data: bytes, label: str) -> Result[None, str]:
+pub def write_file(path: Path, data: bytes, label: str) -> Result[None, str]:
     match path.parent().mkdir(parents=true, exist_ok=true):
         Ok(_) => pass
         Err(error) => return Err(f"{label}: {error.message()}")
