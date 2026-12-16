@@ -1,0 +1,155 @@
+"""
+The registry's own bake runs (src/builder_runs.incn): a registry-built unit records the run that attested it, the
+signed asset manifest carries that run, and `check` refuses a run outside the policy's bake workflow or a bundle that
+does not attest the archive. The bundles here are shaped like GitHub's, without their cryptography, which
+`gh attestation verify` checks at admission.
+"""
+
+from std.encoding import base64
+from std.fs import Path
+from std.json import JsonValue, parse
+from std.testing import assert_eq, assert_true
+
+from admission import asset_from_event
+from adoption import content_path
+from builder_runs import check_run
+from canonical import canonical, digest_bytes
+from events import write_text
+from host import environment_value
+from policy import render_policy
+from projection import asset_manifest_text
+from registry import Asset
+
+
+def scratch(name: str) -> Path:
+    location = environment_value("TMPDIR").unwrap_or("/tmp").strip() + "/loaves-pub-builder-runs-test-" + name
+    path = Path(location)
+    if path.is_dir():
+        path.remove_tree().unwrap()
+    path.mkdir(parents=true, exist_ok=true).unwrap()
+    return path
+
+
+def commit() -> str:
+    return "89abcdef0123456789abcdef0123456789abcdef"
+
+
+def bake_bundle(archive: str, workflow: str, git_ref: str) -> str:
+    """A bake run's Sigstore bundle attesting `archive`, shaped like GitHub's build provenance, signed by nobody."""
+    statement = JsonValue.object({
+        "_type": JsonValue.string("https://in-toto.io/Statement/v1"),
+        "subject": JsonValue.array([
+            JsonValue.object({
+                "name": JsonValue.string("other-unit.tar"),
+                "digest": JsonValue.object({"sha256": JsonValue.string(digest_bytes(b"other unit")[7:])}),
+            }),
+            JsonValue.object({
+                "name": JsonValue.string("unit.tar"),
+                "digest": JsonValue.object({"sha256": JsonValue.string(archive[7:])}),
+            }),
+        ]),
+        "predicateType": JsonValue.string("https://slsa.dev/provenance/v1"),
+        "predicate": JsonValue.object({"buildDefinition": JsonValue.object({
+            "externalParameters": JsonValue.object({"workflow": JsonValue.object({
+                "repository": JsonValue.string("https://github.com/encero-systems/loaves.pub"),
+                "path": JsonValue.string(workflow),
+                "ref": JsonValue.string(git_ref),
+            })}),
+            "resolvedDependencies": JsonValue.array([JsonValue.object({
+                "uri": JsonValue.string("git+https://github.com/encero-systems/loaves.pub@" + git_ref),
+                "digest": JsonValue.object({"gitCommit": JsonValue.string(commit())}),
+            })]),
+        })}),
+    })
+    return canonical(JsonValue.object({
+        "mediaType": JsonValue.string("application/vnd.dev.sigstore.bundle.v0.3+json"),
+        "verificationMaterial": JsonValue.object({"tlogEntries": JsonValue.array([JsonValue.object({
+            "logIndex": JsonValue.string("2"),
+            "kindVersion": JsonValue.object({"kind": JsonValue.string("dsse"), "version": JsonValue.string("0.0.1")}),
+        })])}),
+        "dsseEnvelope": JsonValue.object({
+            "payloadType": JsonValue.string("application/vnd.in-toto+json"),
+            "payload": JsonValue.string(base64.b64encode(canonical(statement).unwrap().encode())),
+            "signatures": JsonValue.array([]),
+        }),
+    })).unwrap()
+
+
+def registry_asset(root: Path, attested: str, workflow: str, git_ref: str) -> Asset:
+    """A registry-built unit whose archive is the hash of `unit`, recording a run whose stored bundle attests `attested`."""
+    text = bake_bundle(attested, workflow, git_ref)
+    bundle = digest_bytes(text.encode())
+    write_text(root / content_path(bundle), text, "content").unwrap()
+    asset = JsonValue.object({
+        "archive": JsonValue.string(digest_bytes(b"unit")),
+        "unit_identity": JsonValue.string(digest_bytes(b"identity")),
+        "entry": JsonValue.string(digest_bytes(b"identity")),
+        "payload": JsonValue.string(digest_bytes(b"payload")),
+        "builder": JsonValue.string("registry"),
+        "attestation": JsonValue.string("https://github.com/encero-systems/loaves.pub/attestations/9"),
+        "toolchain": JsonValue.string("incan@" + commit()),
+        "location": JsonValue.object({
+            "registry": JsonValue.string("ghcr.io"),
+            "repository": JsonValue.string("encero-systems/loaves.pub/crates-io/shlex"),
+            "tag": JsonValue.string("1.3.0-0123456789ab"),
+        }),
+        "run": JsonValue.object({
+            "identity": JsonValue.string("https://github.com/encero-systems/loaves.pub/" + workflow + "@" + git_ref),
+            "issuer": JsonValue.string("https://token.actions.githubusercontent.com"),
+            "repository": JsonValue.string("encero-systems/loaves.pub"),
+            "workflow": JsonValue.string(workflow),
+            "ref": JsonValue.string(git_ref),
+            "commit": JsonValue.string(commit()),
+            "bundle": JsonValue.string(bundle),
+        }),
+    })
+    binding = JsonValue.object({
+        "toolchain": JsonValue.string("rustc 1.98.0 (88d9e12ae 2026-08-18)"),
+        "target": JsonValue.string("x86_64-unknown-linux-gnu"),
+        "profile": JsonValue.string("release"),
+        "features": JsonValue.array([JsonValue.string("std")]),
+    })
+    return asset_from_event(binding, asset, 1, "tests").unwrap()
+
+
+def refusal(root: Path, asset: Asset) -> str:
+    match check_run(root, asset, "shlex 1.3.0"):
+        Ok(_) => return ""
+        Err(reason) => return reason
+
+
+def test_a_registry_built_unit_records_its_bake_run_in_the_signed_manifest() -> None:
+    root = scratch("recorded")
+    asset = registry_asset(root, digest_bytes(b"unit"), ".github/workflows/bake.yml", "refs/heads/main")
+    assert_eq(refusal(root, asset), "")
+    manifest = parse(asset_manifest_text("crates-io/shlex", "1.3.0", [asset], None).unwrap()).unwrap()
+    run = manifest.get("assets").unwrap().as_array().unwrap()[0].get("run").unwrap()
+    assert_eq(run.get("ref").unwrap().as_str().unwrap(), "refs/heads/main")
+    assert_eq(run.get("bundle").unwrap().as_str().unwrap(), asset.run.get("bundle").unwrap().as_str().unwrap())
+    # The policy names the bake workflow a consumer pins.
+    policy = parse(render_policy().unwrap()).unwrap().get("registry-builder").unwrap()
+    assert_eq(canonical(policy).unwrap(), "{\"ref\":\"refs/heads/main\",\"repository\":\"encero-systems/loaves.pub\",\"workflow\":\".github/workflows/bake.yml\"}")
+
+
+def test_a_run_outside_the_bake_workflow_on_main_is_refused() -> None:
+    root = scratch("outside")
+    branch = registry_asset(root, digest_bytes(b"unit"), ".github/workflows/bake.yml", "refs/heads/bake/pin")
+    assert_eq(refusal(root, branch), "shlex 1.3.0: the run is encero-systems/loaves.pub .github/workflows/bake.yml at refs/heads/bake/pin, not the registry's bake workflow encero-systems/loaves.pub .github/workflows/bake.yml at refs/heads/main")
+    other = registry_asset(root, digest_bytes(b"unit"), ".github/workflows/record-facts.yml", "refs/heads/main")
+    assert_true(refusal(root, other).contains("the run is encero-systems/loaves.pub .github/workflows/record-facts.yml at refs/heads/main"))
+
+
+def test_a_bundle_that_does_not_attest_the_unit_is_refused() -> None:
+    root = scratch("unattested")
+    asset = registry_asset(root, digest_bytes(b"another unit"), ".github/workflows/bake.yml", "refs/heads/main")
+    assert_eq(refusal(root, asset), "shlex 1.3.0: the attestation's subjects do not include the asset archive " + digest_bytes(b"unit"))
+
+
+def test_a_publisher_built_unit_keeps_no_run() -> None:
+    root = scratch("publisher")
+    asset = registry_asset(root, digest_bytes(b"unit"), ".github/workflows/bake.yml", "refs/heads/main")
+    mut value = asset.to_json()
+    value.set("builder", JsonValue.string("publisher")).unwrap()
+    value.set("run", asset.run).unwrap()
+    publisher_built = asset_from_event(asset.binding.to_json(), value, 1, "tests").unwrap()
+    assert_true(not publisher_built.run.is_object())

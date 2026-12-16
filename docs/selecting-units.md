@@ -24,6 +24,7 @@ The binding (toolchain, target, profile and features) is part of the unit identi
    - `attestation`: the reference the builder gave;
    - `toolchain`: the Incan toolchain that built it, `incan@` and its commit.
    - `publisher`, on a unit with builder `publisher` only: the trusted publisher's verified run, and `bundle`, the digest of the Sigstore bundle that attests the archive. [authored-loaves.md](authored-loaves.md#units-a-publisher-bakes) says how a consumer verifies it.
+   - `run`, on a unit with builder `registry`: the registry's bake run, in the same form, which must be the bake workflow `registry-builder` names in `catalog/policy.json`. It is verified the same way. A unit admitted before runs were recorded has none.
 4. Pull the archive by digest from `location`. With `repository` written as `R` and `archive` as `D`:
    - get an anonymous pull token from `https://<registry>/token?service=<registry>&scope=repository:R:pull`;
    - fetch `https://<registry>/v2/R/blobs/D` with that token;

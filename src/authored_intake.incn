@@ -13,17 +13,8 @@ from std.json import JsonValue, parse
 
 from admission import asset_from_event, require_toolchain, validate_binding
 from adoption import content_path
-from authored import (
-    Publication,
-    WorkflowRun,
-    file_bytes,
-    fold_authored,
-    github_issuer,
-    kept,
-    parse_yank_request,
-    verified_run,
-    write_file,
-)
+from authored import Publication, WorkflowRun, file_bytes, fold_authored, kept, parse_yank_request, verified_run
+from builder_runs import BakeRun, run_json, store_content
 from canonical import digest_bytes, is_sha256_identity
 from events import append_scoped_event, load_events, member, string_member
 from oci import Registry, anonymous_fetch
@@ -134,7 +125,7 @@ pub def admit_publisher_assets_verb(
         archive = unit.packed.archive
         anonymous_fetch(registry, string_member(unit.location, "repository"), archive, registry.work + "/fetched.tar")?
         mut asset = asset_json(unit, "publisher", url, toolchains[archive])
-        asset.set("publisher", publisher_json(runs[archive], bundle)).unwrap()
+        asset.set("publisher", run_json(runs[archive], bundle)).unwrap()
         payload: Dict[str, JsonValue] = {"binding": unit.packed.binding.to_json(), "asset": asset}
         written = append_scoped_event(root, "asset", publication.scope, publication.name, version, actor, payload)?
         kept(root, written)?
@@ -142,11 +133,13 @@ pub def admit_publisher_assets_verb(
     return Ok("\n".join(notes))
 
 
-pub def admit_registry_asset(root: Path, proposal: JsonValue, source: Registry, actor: str, label: str) -> Result[str, str]:
+pub def admit_registry_asset(
+    root: Path, proposal: JsonValue, source: Registry, bake: BakeRun, actor: str, label: str
+) -> Result[str, str]:
     """
-    One asset proposal `push-units` wrote for an authored version: recorded once its archive can be pulled without
-    credentials, unless the version already has that unit. A publisher's units take `admit-publisher-assets`, which
-    verifies their attestation.
+    One asset proposal `push-units` wrote for an authored version: recorded with the bake run that attested it once its
+    archive can be pulled without credentials, unless the version already has that unit. A publisher's units take
+    `admit-publisher-assets`, which verifies their attestation against a trusted publisher.
     """
     package = string_member(proposal, "scope") + "/" + string_member(proposal, "name")
     version = string_member(proposal, "version")
@@ -159,7 +152,9 @@ pub def admit_registry_asset(root: Path, proposal: JsonValue, source: Registry, 
     if recorded(publication, asset.unit_identity, asset.archive, label)?:
         return Ok(f"no-op: {label} is already recorded")
     anonymous_fetch(source, string_member(asset.location, "repository"), asset.archive, source.work + "/fetched.tar")?
-    payload: Dict[str, JsonValue] = {"binding": member(proposal, "binding"), "asset": value}
+    mut recorded_value = value
+    recorded_value.set("run", bake.record(root, source.work + "/fetched.tar")?).unwrap()
+    payload: Dict[str, JsonValue] = {"binding": member(proposal, "binding"), "asset": recorded_value}
     written = append_scoped_event(root, "asset", publication.scope, publication.name, version, actor, payload)?
     kept(root, written)?
     return Ok("admitted asset: " + written)
@@ -190,7 +185,7 @@ pub def admit_yank_verb(root: Path, positional: list[str], request_file: str, bu
     payload: Dict[str, JsonValue] = {
         "reason": JsonValue.string(request.reason),
         "request": JsonValue.string(request_digest),
-        "publisher": publisher_json(run, bundle),
+        "publisher": run_json(run, bundle),
         "attestation": JsonValue.string(url),
     }
     written = append_scoped_event(root, request.action, publication.scope, publication.name, version, actor, payload)?
@@ -216,26 +211,6 @@ def recorded(publication: Publication, unit: str, archive: str, label: str) -> R
             return Ok(true)
     return Ok(false)
 
-
-def publisher_json(run: WorkflowRun, bundle: str) -> JsonValue:
-    """The verified workflow run an event records as its authorization, with the stored bundle that attests it."""
-    return JsonValue.object({
-        "identity": JsonValue.string(run.identity),
-        "issuer": JsonValue.string(github_issuer()),
-        "repository": JsonValue.string(run.repository),
-        "workflow": JsonValue.string(run.workflow),
-        "ref": JsonValue.string(run.git_ref),
-        "commit": JsonValue.string(run.commit),
-        "bundle": JsonValue.string(bundle),
-    })
-
-
-def store_content(root: Path, file: str) -> Result[str, str]:
-    """Store a file's bytes under `content/` by digest and return the digest."""
-    data = file_bytes(Path(file), file)?
-    digest = digest_bytes(data)
-    write_file(root / content_path(digest), data, content_path(digest))?
-    return Ok(digest)
 
 
 def files_in(directory: str) -> Result[list[str], str]:

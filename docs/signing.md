@@ -79,12 +79,14 @@ A resolver reads index files and manifests one at a time, so each carries a stat
 |---|---|
 | `index/<scope>/<name>`, the sparse index line file | `index` |
 | `crates-io/<name>/<version>/loaf.toml` and `assets.json`, and the same under a superseded revision's `r<N>/` | `manifest` |
+| `<scope>/<name>/<version>/loaf.toml` and `assets.json` of an authored Loaf | `manifest` |
+| `catalog/policy.json`, the registry's policy, whose `registry-builder` a consumer holds to the bake identity it pins | `policy` |
 
 ```json
 {"key":"<delegated key id>","kind":"index","payload-sha256":"<hex>","registry":"<registry id>","schema":"loaves.pub/statement/1","sequence":14165,"signature":{"r":"","raw":"<hex>","s":""}}
 ```
 
-The signature is the statement preimage above, of kind `index` or `manifest`, over the file's exact served bytes, with one more line after `kind=`: `path=<the file's path below the served base>`, so a statement for one file cannot pass for another's:
+The signature is the statement preimage above, of kind `index`, `manifest` or `policy`, over the file's exact served bytes, with one more line after `kind=`: `path=<the file's path below the served base>`, so a statement for one file cannot pass for another's:
 
 ```text
 incan-registry-statement-v1
