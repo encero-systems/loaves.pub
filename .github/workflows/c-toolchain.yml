@@ -2,24 +2,26 @@ name: c-toolchain
 
 # Build the managed C toolchain of RFC 159: Clang, its resource headers, lld and the LLVM binary tools, from one pinned
 # LLVM source release with one configuration on every build host, and push each host's build to the GitHub Container
-# Registry as `ghcr.io/encero-systems/loaves.pub/toolchain/clang:<llvm version>-<build host triple>`.
+# Registry as `ghcr.io/encero-systems/loaves.pub/toolchain/clang:<llvm version>-<build host triple>-<12 hex>`, where the
+# hex is the start of the build archive's digest, so a build never replaces another.
 #
 # LLVM 22.1.8 is the LLVM release the pinned Rust toolchain (1.98.0) is built on, so Rust and C code share one code
 # generator. The configuration is the same on every host: the X86 and AArch64 backends, no optional host libraries
 # (zlib, zstd, libxml2, libedit), no tests or examples, and the C++ (on Windows, C) runtime linked statically so the
-# build runs without the build host's runtime libraries. Each build host's compiler is a different binary; whether they
-# compile the same input to the same bytes is what the c-reproduction workflow checks.
+# build runs without the build host's runtime libraries. A Linux build is made inside the manylinux_2_28 image for its
+# architecture (AlmaLinux 8, glibc 2.28) that bake/c-toolchain/linux-images.json pins, the image the Linux sysroots come
+# from, so it runs on any host with glibc 2.28 or newer; a build that needs a newer glibc symbol or a shared C++ runtime
+# is refused. Each build host's compiler is a different binary; whether they compile the same input to the same bytes
+# is what the c-reproduction workflow checks.
 #
-# A release tag is never overwritten: bake/c-toolchain/release.json pins each build by digest, and a host whose tag
-# exists keeps its build. Dispatch with `hosts` to build only the named hosts.
+# bake/c-toolchain/release.json pins each host's build by digest. Dispatch with the build hosts to build.
 
 on:
   workflow_dispatch:
     inputs:
       hosts:
-        description: Build host triples to build, separated by spaces (empty builds every host)
-        required: false
-        default: ""
+        description: Build host triples to build, separated by spaces
+        required: true
 
 permissions:
   contents: read
@@ -35,6 +37,7 @@ jobs:
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - id: plan
         env:
           HOSTS: ${{ inputs.hosts }}
@@ -45,8 +48,10 @@ jobs:
             {"runner": "macos-latest", "host": "aarch64-apple-darwin"},
             {"runner": "windows-latest", "host": "x86_64-pc-windows-msvc"}
           ]'
-          matrix="$(jq -c --arg hosts "$HOSTS" '($hosts | split(" ") | map(select(length > 0))) as $named
-            | map(select(($named | length) == 0 or (.host as $host | $named | index($host))))' <<< "$all")"
+          # A Linux host builds inside its pinned image; the other hosts build on the runner.
+          matrix="$(jq -c --arg hosts "$HOSTS" --slurpfile images bake/c-toolchain/linux-images.json '
+            ($hosts | split(" ") | map(select(length > 0))) as $named
+            | map(select(.host as $host | $named | index($host)) | . + {image: ($images[0][.host] // "")})' <<< "$all")"
           [ "$matrix" != "[]" ] || { echo "::error::no build host is named $HOSTS"; exit 1; }
           echo "matrix={\"include\":$matrix}" >> "$GITHUB_OUTPUT"
           echo "$matrix"
@@ -62,6 +67,7 @@ jobs:
         shell: bash
     env:
       HOST: ${{ matrix.host }}
+      IMAGE: ${{ matrix.image }}
     steps:
       - name: Choose the work directory
         run: |
@@ -71,25 +77,15 @@ jobs:
           echo "WORK=$work" >> "$GITHUB_ENV"
       - name: Install oras
         uses: oras-project/setup-oras@22ce207df3b08e061f537244349aac6ae1d214f6 # v1.2.4
-      - name: Keep an existing build
-        run: |
-          # The registry allows anonymous pulls, so an existing tag is visible without signing in.
-          if oras manifest fetch --descriptor "ghcr.io/encero-systems/loaves.pub/toolchain/clang:$LLVM_VERSION-$HOST" > "$WORK/existing.json" 2> /dev/null; then
-            echo "::notice::toolchain/clang:$LLVM_VERSION-$HOST exists ($(jq -r .digest "$WORK/existing.json")); keeping it"
-            echo "EXISTS=1" >> "$GITHUB_ENV"
-          fi
       - name: Install the build tools
-        if: env.EXISTS != '1'
         run: |
+          # A Linux build runs in its image, which brings CMake; Ninja is installed into it when the build starts.
           case "$RUNNER_OS" in
-            Linux) sudo apt-get update -q && sudo apt-get install -y -q ninja-build;;
+            Linux) docker pull -q "$IMAGE";;
             macOS) brew install ninja gnu-tar;;
             Windows) choco install -y --no-progress ninja; command -v xz > /dev/null || choco install -y --no-progress xz;;
           esac
-          cmake --version | sed -n 1p
-          ninja --version
       - name: Fetch and verify the LLVM source release
-        if: env.EXISTS != '1'
         run: |
           cd "$WORK"
           curl -fsSL -o llvm.tar.xz \
@@ -104,48 +100,88 @@ jobs:
             --exclude='*/llvm/utils/mlgo-utils/combine_training_corpus.py' \
             --exclude='*/llvm/utils/mlgo-utils/extract_ir.py' --exclude='*/llvm/utils/mlgo-utils/make_corpus.py'
       - name: Set up the MSVC environment
-        if: env.EXISTS != '1' && runner.os == 'Windows'
+        if: runner.os == 'Windows'
         uses: ilammy/msvc-dev-cmd@0b201ec74fa43914dc39ae48a89fd1d8cb592756 # v1.13.0
         with:
           arch: x64
-      - name: Configure
-        if: env.EXISTS != '1'
+      - name: Configure, build and install the distribution
         run: |
-          extra=()
+          configure=(
+            -G Ninja -S "$WORK/src/llvm" -B "$WORK/build"
+            -DCMAKE_BUILD_TYPE=Release
+            -DCMAKE_INSTALL_PREFIX="$WORK/install"
+            -DLLVM_ENABLE_PROJECTS="clang;lld"
+            -DLLVM_TARGETS_TO_BUILD="X86;AArch64"
+            -DLLVM_ENABLE_ASSERTIONS=OFF
+            -DLLVM_PARALLEL_LINK_JOBS=1
+            -DLLVM_ENABLE_ZLIB=OFF -DLLVM_ENABLE_ZSTD=OFF -DLLVM_ENABLE_LIBXML2=OFF -DLLVM_ENABLE_LIBEDIT=OFF
+            -DLLVM_INCLUDE_TESTS=OFF -DLLVM_INCLUDE_EXAMPLES=OFF -DLLVM_INCLUDE_BENCHMARKS=OFF -DLLVM_INCLUDE_DOCS=OFF
+            -DCLANG_INCLUDE_TESTS=OFF -DCLANG_INCLUDE_DOCS=OFF
+            -DLLVM_DISTRIBUTION_COMPONENTS="clang;clang-resource-headers;lld;llvm-ar;llvm-ranlib;llvm-nm;llvm-objcopy;llvm-strip;llvm-objdump;llvm-readobj"
+          )
           case "$RUNNER_OS" in
-            Linux) extra+=(-DLLVM_STATIC_LINK_CXX_STDLIB=ON);;
-            macOS) extra+=(-DCMAKE_OSX_DEPLOYMENT_TARGET=13.0);;
-            Windows) extra+=(-DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded);;
+            # The image's GCC toolset, named so CMake picks no other compiler on the image's path.
+            Linux) configure+=(-DCMAKE_C_COMPILER=gcc -DCMAKE_CXX_COMPILER=g++ -DLLVM_STATIC_LINK_CXX_STDLIB=ON);;
+            macOS) configure+=(-DCMAKE_OSX_DEPLOYMENT_TARGET=13.0);;
+            Windows) configure+=(-DCMAKE_C_COMPILER=cl -DCMAKE_CXX_COMPILER=cl -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded);;
           esac
-          cmake -G Ninja -S "$WORK/src/llvm" -B "$WORK/build" \
-            -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_INSTALL_PREFIX="$WORK/install" \
-            -DLLVM_ENABLE_PROJECTS="clang;lld" \
-            -DLLVM_TARGETS_TO_BUILD="X86;AArch64" \
-            -DLLVM_ENABLE_ASSERTIONS=OFF \
-            -DLLVM_PARALLEL_LINK_JOBS=1 \
-            -DLLVM_ENABLE_ZLIB=OFF -DLLVM_ENABLE_ZSTD=OFF -DLLVM_ENABLE_LIBXML2=OFF -DLLVM_ENABLE_LIBEDIT=OFF \
-            -DLLVM_INCLUDE_TESTS=OFF -DLLVM_INCLUDE_EXAMPLES=OFF -DLLVM_INCLUDE_BENCHMARKS=OFF -DLLVM_INCLUDE_DOCS=OFF \
-            -DCLANG_INCLUDE_TESTS=OFF -DCLANG_INCLUDE_DOCS=OFF \
-            -DLLVM_DISTRIBUTION_COMPONENTS="clang;clang-resource-headers;lld;llvm-ar;llvm-ranlib;llvm-nm;llvm-objcopy;llvm-strip;llvm-objdump;llvm-readobj" \
-            "${extra[@]}"
-      - name: Build and install the distribution
-        if: env.EXISTS != '1'
-        run: ninja -C "$WORK/build" install-distribution
+          build() {
+            cmake --version | sed -n 1p
+            ninja --version
+            cmake "$@"
+            ninja -C "$WORK/build" install-distribution
+          }
+          if [ "$RUNNER_OS" = Linux ]; then
+            # The image runs as root; the installed tree is handed back to the runner's user.
+            docker run --rm -v "$WORK:$WORK" -e WORK -e OWNER="$(id -u):$(id -g)" "$IMAGE" bash -euo pipefail -c "
+              /opt/python/cp312-cp312/bin/python -m pip install -q --disable-pip-version-check --root-user-action=ignore ninja
+              export PATH=/opt/python/cp312-cp312/bin:\$PATH
+              gcc --version | sed -n 1p
+              $(declare -f build)
+              build \"\$@\"
+              chown -R \"\$OWNER\" \"\$WORK/install\"" build "${configure[@]}"
+          else
+            build "${configure[@]}"
+          fi
       - name: Smoke test
-        if: env.EXISTS != '1'
+        run: |
+          smoke() {
+            bin="$WORK/install/bin"
+            "$bin/clang" --version
+            "$bin/ld.lld" --version
+            cd "$WORK"
+            printf 'int answer(void) { return 42; }\n' > answer.c
+            for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu aarch64-apple-darwin x86_64-pc-windows-msvc; do
+              "$bin/clang" --target="$target" -ffreestanding -O2 -c answer.c -o "answer-$target.o"
+              echo "$target $( (sha256sum "answer-$target.o" 2> /dev/null || shasum -a 256 "answer-$target.o") | cut -d ' ' -f1 | tr -d '*')"
+            done
+          }
+          if [ "$RUNNER_OS" = Linux ]; then
+            # In the image, which shows the build runs on glibc 2.28.
+            docker run --rm -v "$WORK:$WORK" -e WORK "$IMAGE" bash -euo pipefail -c "$(declare -f smoke); smoke"
+          else
+            smoke
+          fi
+      - name: Check the glibc floor
+        if: runner.os == 'Linux'
         run: |
           bin="$WORK/install/bin"
-          "$bin/clang" --version
-          "$bin/ld.lld" --version
-          cd "$WORK"
-          printf 'int answer(void) { return 42; }\n' > answer.c
-          for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu aarch64-apple-darwin x86_64-pc-windows-msvc; do
-            "$bin/clang" --target="$target" -ffreestanding -O2 -c answer.c -o "answer-$target.o"
-            echo "$target $( (sha256sum "answer-$target.o" 2> /dev/null || shasum -a 256 "answer-$target.o") | cut -d ' ' -f1 | tr -d '*')"
+          status=0
+          for tool in "$bin"/*; do
+            [ ! -L "$tool" ] || continue
+            newest="$("$bin/llvm-objdump" -T "$tool" | { grep -o 'GLIBC_[0-9][0-9.]*' || true; } | sort -uV | tail -1)"
+            echo "$(basename "$tool") needs ${newest:-no versioned glibc symbol}"
+            if [ -n "$newest" ] && [ "$(printf '%s\nGLIBC_2.28\n' "$newest" | sort -V | tail -1)" != GLIBC_2.28 ]; then
+              echo "::error::$(basename "$tool") needs $newest, newer than glibc 2.28"
+              status=1
+            fi
+            if "$bin/llvm-readobj" --needed-libs "$tool" | grep -E 'lib(std)?c\+\+' > /dev/null; then
+              echo "::error::$(basename "$tool") needs a shared C++ runtime"
+              status=1
+            fi
           done
+          exit "$status"
       - name: Package
-        if: env.EXISTS != '1'
         run: |
           tar_cmd=tar
           [ "$RUNNER_OS" != macOS ] || tar_cmd=gtar
@@ -155,28 +191,32 @@ jobs:
           # Relative names only: GNU tar reads `D:` in an archive name as a remote host.
           "$tar_cmd" --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner --format=gnu -cf "$name.tar" "$name"
           gzip -n -9 "$name.tar"
+          digest="$( (sha256sum "$name.tar.gz" 2> /dev/null || shasum -a 256 "$name.tar.gz") | cut -d ' ' -f1 | tr -d '*')"
           echo "ARCHIVE=$WORK/$name.tar.gz" >> "$GITHUB_ENV"
-          echo "archive sha256 $( (sha256sum "$name.tar.gz" 2> /dev/null || shasum -a 256 "$name.tar.gz") | cut -d ' ' -f1), $(du -h "$name.tar.gz" | cut -f1)"
+          echo "TAG=$LLVM_VERSION-$HOST-${digest:0:12}" >> "$GITHUB_ENV"
+          echo "archive sha256 $digest, $(du -h "$name.tar.gz" | cut -f1)"
       - name: Keep the build as an artifact
-        if: env.EXISTS != '1'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: clang-${{ env.LLVM_VERSION }}-${{ matrix.host }}
           path: ${{ env.ARCHIVE }}
           retention-days: 30
       - name: Push to the registry
-        if: env.EXISTS != '1'
         env:
           REGISTRY_USER: ${{ github.actor }}
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd "$(dirname "$ARCHIVE")"
+          annotations=(
+            --annotation "org.opencontainers.image.source=https://github.com/encero-systems/loaves.pub"
+            --annotation "dev.incan.c-toolchain.llvm=$LLVM_VERSION"
+            --annotation "dev.incan.c-toolchain.llvm-source-sha256=$LLVM_SOURCE_SHA256"
+            --annotation "dev.incan.c-toolchain.host=$HOST"
+            --annotation "dev.incan.c-toolchain.commit=$GITHUB_SHA"
+          )
+          [ -z "$IMAGE" ] || annotations+=(--annotation "dev.incan.c-toolchain.image=$IMAGE")
           printf '%s' "$REGISTRY_TOKEN" | oras login ghcr.io --username "$REGISTRY_USER" --password-stdin
-          oras push "ghcr.io/encero-systems/loaves.pub/toolchain/clang:$LLVM_VERSION-$HOST" \
-            --artifact-type application/vnd.incan.c-toolchain.v1 \
-            --annotation "org.opencontainers.image.source=https://github.com/encero-systems/loaves.pub" \
-            --annotation "dev.incan.c-toolchain.llvm=$LLVM_VERSION" \
-            --annotation "dev.incan.c-toolchain.llvm-source-sha256=$LLVM_SOURCE_SHA256" \
-            --annotation "dev.incan.c-toolchain.host=$HOST" \
-            --annotation "dev.incan.c-toolchain.commit=$GITHUB_SHA" \
+          reference="ghcr.io/encero-systems/loaves.pub/toolchain/clang:$TAG"
+          oras push "$reference" --artifact-type application/vnd.incan.c-toolchain.v1 "${annotations[@]}" \
             "$(basename "$ARCHIVE"):application/vnd.incan.c-toolchain.v1.tar+gzip"
+          echo "toolchain/clang:$TAG $(oras manifest fetch --descriptor "$reference" | jq -r .digest)" >> "$GITHUB_STEP_SUMMARY"

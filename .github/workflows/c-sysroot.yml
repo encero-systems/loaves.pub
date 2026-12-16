@@ -4,12 +4,14 @@ name: c-sysroot
 # built in (AlmaLinux 8, glibc 2.28), and push it to the GitHub Container Registry as
 # `ghcr.io/encero-systems/loaves.pub/toolchain/c-sysroot:glibc-2.28-<target>-<12 hex of the archive digest>`.
 #
-# The sysroot holds exactly the files of the packages a C compile and a final link need: glibc's headers, startup
-# objects, linker scripts and libraries; the kernel headers; libxcrypt; and libgcc's runtime with GCC's startup objects
-# (crtbegin/crtend, libgcc.a, libgcc_eh.a). Every file comes from an RPM the image has installed, listed by `rpm -ql`,
-# so the sysroot never picks up another package's headers. The archive is deterministic and its manifest lists every
-# entry with its digest. Before it is pushed, a program is compiled and linked against it with Clang and lld and run
-# inside the same image, which proves the sysroot links programs for its glibc.
+# The image is the one bake/c-toolchain/linux-images.json pins for the target. The sysroot holds exactly the files of
+# the packages a C or C++ compile and a final link need: glibc's headers, startup objects, linker scripts and libraries;
+# the kernel headers; libxcrypt; libgcc's runtime with GCC's startup objects (crtbegin/crtend, libgcc.a, libgcc_eh.a);
+# and the C++ runtime, libstdc++, with its headers and link files. Every file comes from an RPM the image has installed,
+# listed by `rpm -ql`, so the sysroot never picks up another package's headers. The archive is deterministic and its
+# manifest lists every entry with its digest. Before it is pushed, a C program and a C++ program are compiled and
+# linked against it with Clang and lld and run inside the same image, which proves the sysroot links programs for its
+# glibc.
 
 on:
   workflow_dispatch:
@@ -26,27 +28,25 @@ jobs:
         include:
           - runner: ubuntu-latest
             target: x86_64-unknown-linux-gnu
-            image: quay.io/pypa/manylinux_2_28_x86_64
           - runner: ubuntu-24.04-arm
             target: aarch64-unknown-linux-gnu
-            image: quay.io/pypa/manylinux_2_28_aarch64
     runs-on: ${{ matrix.runner }}
     env:
       TARGET: ${{ matrix.target }}
-      IMAGE: ${{ matrix.image }}
     steps:
-      - name: Pull the build image and record its digest
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Pull the pinned build image
         run: |
-          docker pull -q "$IMAGE"
-          digest="$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")"
-          echo "IMAGE_DIGEST=$digest" >> "$GITHUB_ENV"
-          echo "image $digest"
+          image="$(jq -r --arg target "$TARGET" '.[$target] // error("no image is pinned for \($target)")' bake/c-toolchain/linux-images.json)"
+          docker pull -q "$image"
+          echo "IMAGE_DIGEST=$image" >> "$GITHUB_ENV"
+          echo "image $image"
       - name: List the packages the sysroot is made of
         run: |
           mkdir -p "$RUNNER_TEMP/out"
           docker run --rm -v "$RUNNER_TEMP/out:/out" "$IMAGE_DIGEST" bash -euo pipefail -c '
             packages=""
-            for p in glibc glibc-devel glibc-headers kernel-headers libxcrypt libxcrypt-devel libgcc; do
+            for p in glibc glibc-devel glibc-headers kernel-headers libxcrypt libxcrypt-devel libgcc libstdc++ libstdc++-devel; do
               if rpm -q "$p" > /dev/null 2>&1; then packages="$packages $p"; else echo "not installed: $p"; fi
             done
             # GCC startup objects and libgcc archives: the base compiler if installed, else the newest gcc-toolset.
@@ -65,9 +65,10 @@ jobs:
           grep -E "ld-linux" "$RUNNER_TEMP/out/files.txt" || true
       - name: Copy the package files into the sysroot
         run: |
-          # Development files only: headers, startup objects, archives, shared libraries and linker scripts. Binaries,
-          # documentation, locales and configuration are not part of a sysroot.
-          grep -E '^(/usr/include/|/usr/lib64/[^/]+\.(o|a|so)$|/usr/lib64/[^/]+\.so\.[0-9.]+$|/lib64/[^/]+\.so(\.[0-9.]+)?$|/lib/[^/]+\.so(\.[0-9.]+)?$|/usr/lib/[^/]+\.so(\.[0-9.]+)?$)' \
+          # Development files only: headers, startup objects, archives, shared libraries and linker scripts, with the
+          # C++ runtime's link files under the GCC directory. Binaries, documentation, locales and configuration are not
+          # part of a sysroot.
+          grep -E '^(/usr/include/|/usr/lib/gcc/[^/]+/[^/]+/[^/]+\.(a|so)$|/usr/lib64/[^/]+\.(o|a|so)$|/usr/lib64/[^/]+\.so\.[0-9.]+$|/lib64/[^/]+\.so(\.[0-9.]+)?$|/lib/[^/]+\.so(\.[0-9.]+)?$|/usr/lib/[^/]+\.so(\.[0-9.]+)?$)' \
             "$RUNNER_TEMP/out/files.txt" > "$RUNNER_TEMP/out/keep.txt" || true
           cat "$RUNNER_TEMP/out/gcc-files.txt" >> "$RUNNER_TEMP/out/keep.txt"
           sort -u "$RUNNER_TEMP/out/keep.txt" -o "$RUNNER_TEMP/out/keep.txt"
@@ -120,9 +121,28 @@ jobs:
             return 0;
           }
           EOF
+          cat > "$RUNNER_TEMP/hello.cpp" <<'EOF'
+          #include <iostream>
+          #include <stdexcept>
+          #include <string>
+          #include <vector>
+          int main() {
+            std::vector<std::string> words{"sysroot", "c++", "ok"};
+            try {
+              throw std::runtime_error(words[2]);
+            } catch (const std::exception &error) {
+              std::cout << words[0] << " " << words[1] << " " << error.what() << "\n";
+            }
+            return 0;
+          }
+          EOF
           clang --target="$TARGET" --sysroot="$RUNNER_TEMP/sysroot" -fuse-ld=lld -O2 \
             "$RUNNER_TEMP/hello.c" -o "$RUNNER_TEMP/out/hello" -lpthread -lm
-          docker run --rm -v "$RUNNER_TEMP/out:/out" "$IMAGE_DIGEST" /out/hello
+          # A C++ object linked by the C driver with -lstdc++, as a Clove's C++ objects are.
+          clang++ --target="$TARGET" --sysroot="$RUNNER_TEMP/sysroot" -O2 -c "$RUNNER_TEMP/hello.cpp" -o "$RUNNER_TEMP/hello-cxx.o"
+          clang --target="$TARGET" --sysroot="$RUNNER_TEMP/sysroot" -fuse-ld=lld \
+            "$RUNNER_TEMP/hello-cxx.o" -o "$RUNNER_TEMP/out/hello-cxx" -lstdc++
+          docker run --rm -v "$RUNNER_TEMP/out:/out" "$IMAGE_DIGEST" bash -euo pipefail -c '/out/hello; /out/hello-cxx'
       - name: Archive and describe the sysroot
         run: |
           name="c-sysroot-glibc-2.28-$TARGET"
