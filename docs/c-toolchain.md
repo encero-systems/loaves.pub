@@ -14,31 +14,35 @@ The C toolchain release is what RFC 159 compiles every Clove (C-library Loaf) wi
 
 Each build and sysroot is named by `repository` (relative to `ghcr.io/encero-systems/loaves.pub/`), `tag` and `digest`, the digest of its OCI manifest. Consumers pull by digest; the tag is for people. Every artifact can be pulled without signing in.
 
-## Clang builds: `toolchain/clang:<llvm>-<host>`
+## `bake/c-toolchain/linux-images.json`
+
+Linux triple → the PyPA `manylinux_2_28` image (AlmaLinux 8, glibc 2.28), by digest, that the triple's sysroot and its host's Clang build are made in. PyPA also keeps each image under a dated tag; the pinned images are `2026.10.16-1`.
+
+## Clang builds: `toolchain/clang:<llvm>-<host>-<12 hex>`
 
 Built by `.github/workflows/c-toolchain.yml` on each build host from the pinned source with one configuration:
 
 - projects `clang` and `lld`; backends `X86` and `AArch64`; release build without assertions;
 - no optional host libraries (zlib, zstd, libxml2, libedit), tests, examples, benchmarks or docs;
-- the C++ standard library linked statically on Linux, so the build runs on any glibc 2.28-or-newer host; deployment target macOS 13.0 on Apple hosts; on Windows, built with MSVC against the static C runtime (`MultiThreaded`);
+- on Linux, built inside the host's pinned `manylinux_2_28` image with its GCC toolset and the C++ standard library linked statically, so the build runs on any host with glibc 2.28 or newer; deployment target macOS 13.0 on Apple hosts; on Windows, built with MSVC against the static C runtime (`MultiThreaded`);
 - distribution components `clang`, `clang-resource-headers`, `lld`, `llvm-ar`, `llvm-ranlib`, `llvm-nm`, `llvm-objcopy`, `llvm-strip`, `llvm-objdump`, `llvm-readobj`.
 
-The artifact is one deterministic `clang-<llvm>-<host>.tar.gz` (sorted entries, zero mtimes and owners) holding `clang-<llvm>-<host>/bin`, `lib` and `include`, with the annotations `dev.incan.c-toolchain.llvm`, `.llvm-source-sha256`, `.host` and `.commit`.
+The artifact is one deterministic `clang-<llvm>-<host>.tar.gz` (sorted entries, zero mtimes and owners) holding `clang-<llvm>-<host>/bin`, `lib` and `include`, with the annotations `dev.incan.c-toolchain.llvm`, `.llvm-source-sha256`, `.host`, `.commit` and, for a Linux build, `.image`.
 
 | host | runner |
 |---|---|
-| `x86_64-unknown-linux-gnu` | `ubuntu-latest` |
-| `aarch64-unknown-linux-gnu` | `ubuntu-24.04-arm` |
+| `x86_64-unknown-linux-gnu` | `ubuntu-latest`, in the image |
+| `aarch64-unknown-linux-gnu` | `ubuntu-24.04-arm`, in the image |
 | `aarch64-apple-darwin` | `macos-latest` |
 | `x86_64-pc-windows-msvc` | `windows-latest` |
 
-The workflow runs on dispatch, for every host or for the hosts named in `hosts`. A tag is never overwritten: a host whose tag exists keeps its build, and the run skips it.
+The workflow runs on dispatch for the hosts named in `hosts`. Before a Linux build is pushed, it runs in its image and the workflow refuses it if any tool needs a glibc symbol newer than 2.28 or a shared C++ runtime. The tag's hex is the start of the archive digest, so a build never replaces another; the Apple and Windows builds were pushed before tags carried it and are named `<llvm>-<host>`.
 
 ## Linux sysroots: `toolchain/c-sysroot:glibc-2.28-<target>-<12 hex>`
 
-Built on dispatch by `.github/workflows/c-sysroot.yml` from PyPA's `manylinux_2_28` image for the target (AlmaLinux 8, glibc 2.28), pinned by the image digest the manifest records. The sysroot holds the development files of the image's installed `glibc`, `glibc-devel`, `glibc-headers`, `kernel-headers`, `libxcrypt`, `libxcrypt-devel` and `libgcc` packages, as `rpm -ql` lists them, plus GCC's startup objects and libgcc archives (`crtbegin*.o`, `crtend*.o`, `libgcc.a`, `libgcc_eh.a`, `libgcc_s.so`) under `usr/lib/gcc/<triple>/<version>`. Every file lives under `usr/`; `lib64` and `lib` link to `usr/lib64` and `usr/lib`, and every link is relative.
+Built on dispatch by `.github/workflows/c-sysroot.yml` from the target's pinned `manylinux_2_28` image. The sysroot holds the development files of the image's installed `glibc`, `glibc-devel`, `glibc-headers`, `kernel-headers`, `libxcrypt`, `libxcrypt-devel`, `libgcc`, `libstdc++` and `libstdc++-devel` packages, as `rpm -ql` lists them, plus GCC's startup objects and libgcc archives (`crtbegin*.o`, `crtend*.o`, `libgcc.a`, `libgcc_eh.a`, `libgcc_s.so`) under `usr/lib/gcc/<triple>/<version>`. The C++ runtime is the image's `libstdc++.so.6`, with the headers of the same GCC under `usr/include/c++/<version>` and its link files (`libstdc++.so`, `libstdc++fs.a`) beside GCC's startup objects. The x86_64 `libstdc++-devel` package holds no `libstdc++.so` link, so the workflow adds the relative link the aarch64 package holds. Every file lives under `usr/`; `lib64` and `lib` link to `usr/lib64` and `usr/lib`, and every link is relative.
 
-The tag's hex is the start of the archive digest. The artifact holds the deterministic archive, a manifest (`incan.c-sysroot/1`: `target`, `glibc`, `image`, `archive`, `os`, `packages` with name, version and arch) and `files.tsv` (path and digest of every file). Before a sysroot is pushed, a program using threads and libm is linked against it with Clang and lld and run inside the image.
+The tag's hex is the start of the archive digest, so a tag that exists already holds the archive, and the workflow keeps it. The artifact holds the deterministic archive, a manifest (`incan.c-sysroot/1`: `target`, `glibc`, `image`, `archive`, `os`, `packages` with name, version and arch) and `files.tsv` (path and digest of every file). Before a sysroot is pushed, a C program using threads and libm, and a C++ object linked by the C driver with `-lstdc++`, are linked against it with Clang and lld and run inside the image.
 
 The kernel headers hold names that differ only in case (`xt_MARK.h` and `xt_mark.h`); a sysroot is extracted onto a case-sensitive file system.
 
