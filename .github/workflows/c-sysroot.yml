@@ -8,7 +8,8 @@ name: c-sysroot
 # the packages a C or C++ compile and a final link need: glibc's headers, startup objects, linker scripts and libraries;
 # the kernel headers; libxcrypt; libgcc's runtime with GCC's startup objects (crtbegin/crtend, libgcc.a, libgcc_eh.a);
 # and the C++ runtime, libstdc++, with its headers and link files. Every file comes from an RPM the image has installed,
-# listed by `rpm -ql`, so the sysroot never picks up another package's headers. The archive is deterministic and its
+# listed by `rpm -ql`, so the sysroot never picks up another package's headers; the one link the x86_64 C++ package
+# leaves out, `libstdc++.so`, is added as the aarch64 package holds it. The archive is deterministic and its
 # manifest lists every entry with its digest. Before it is pushed, a C program and a C++ program are compiled and
 # linked against it with Clang and lld and run inside the same image, which proves the sysroot links programs for its
 # glibc.
@@ -101,6 +102,12 @@ jobs:
             # (No apostrophes in this script: it is one single-quoted argument.)
             ln -sfn usr/lib64 /sysroot/lib64
             ln -sfn usr/lib /sysroot/lib
+            # -lstdc++ resolves through libstdc++.so beside the GCC files. The aarch64 libstdc++-devel holds that link; the
+            # x86_64 package leaves it out, so the same relative link is added there.
+            runtime="$(cd /sysroot/usr/lib64 && ls libstdc++.so.6.*)"
+            for gcc_dir in /sysroot/usr/lib/gcc/*/*; do
+              [ -e "$gcc_dir/libstdc++.so" ] || ln -s "../../../../lib64/$runtime" "$gcc_dir/libstdc++.so"
+            done
             chown -R "$(stat -c %u /out)":"$(stat -c %g /out)" /sysroot
           '
           du -sh "$RUNNER_TEMP/sysroot"
@@ -182,8 +189,14 @@ jobs:
           REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           cd "$RUNNER_TEMP"
+          reference="ghcr.io/encero-systems/loaves.pub/toolchain/c-sysroot:glibc-2.28-$TARGET-${DIGEST:0:12}"
+          # The tag names the archive digest, so an existing tag already holds this archive; it is kept as pushed.
+          if oras manifest fetch --descriptor "$reference" > "$RUNNER_TEMP/existing.json" 2> /dev/null; then
+            echo "::notice::$reference exists ($(jq -r .digest "$RUNNER_TEMP/existing.json")); keeping it"
+            exit 0
+          fi
           printf '%s' "$REGISTRY_TOKEN" | oras login ghcr.io --username "$REGISTRY_USER" --password-stdin
-          oras push "ghcr.io/encero-systems/loaves.pub/toolchain/c-sysroot:glibc-2.28-$TARGET-${DIGEST:0:12}" \
+          oras push "$reference" \
             --artifact-type application/vnd.incan.c-sysroot.v1 \
             --annotation "org.opencontainers.image.source=https://github.com/encero-systems/loaves.pub" \
             --annotation "dev.incan.c-sysroot.target=$TARGET" \
