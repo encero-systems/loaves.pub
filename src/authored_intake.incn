@@ -1,0 +1,250 @@
+"""
+What arrives for an authored version after its publication (docs/authored-loaves.md): units baked for it, by its
+publisher or by the registry, and its publisher's yanks.
+
+A publisher's units and yanks arrive the way its publication does: files on a release of its repository and a Sigstore
+bundle from GitHub's build-provenance attestation that names them among its subjects. `gh attestation verify` checks the
+bundle against the scope's trusted publishers before anything is stored, pushed or recorded, and the event records the
+verified identity and the stored bundle, so `check` re-reads the authorization offline (`fold_authored`).
+"""
+
+from std.fs import Path
+from std.json import JsonValue, parse
+
+from admission import asset_from_event, require_toolchain, validate_binding
+from adoption import content_path
+from authored import (
+    Publication,
+    WorkflowRun,
+    file_bytes,
+    fold_authored,
+    github_issuer,
+    kept,
+    parse_yank_request,
+    verified_run,
+    write_file,
+)
+from canonical import digest_bytes, is_sha256_identity
+from events import append_scoped_event, load_events, member, string_member
+from oci import Registry, anonymous_fetch
+from registry import has_key, is_toolchain_identity, record_key
+from tar import read_archive
+from units import Packed, asset_json, push_units
+
+
+@derive(Clone)
+pub model PublisherAsset:
+    """One unit a publisher baked: its archive as `push_units` takes it, and the Incan toolchain that baked it."""
+
+    pub packed: Packed
+    pub toolchain: str
+
+
+pub def publisher_asset(path: str, package: str, version: str, source: str) -> Result[PublisherAsset, str]:
+    """
+    Read one asset archive a publisher baked and check what it says about itself against the publication: the archive
+    obeys the source Loaf archive rules and holds `artifact.json`, `payload` and files under `artifacts/` only, and
+    `artifact.json` names this version's Loaf, its source Loaf digest, the unit, the payload's digest, the binding and
+    the Incan toolchain.
+    """
+    data = file_bytes(Path(path), path)?
+    mut artifact = JsonValue.null()
+    mut payload = ""
+    for entry in read_archive(data)?:
+        if entry.path == "artifact.json":
+            match parse(entry.data.decode().unwrap_or("")):
+                Ok(value) => artifact = value
+                Err(_) => return Err(f"{path}: artifact.json is not JSON")
+        elif entry.path == "payload":
+            payload = digest_bytes(entry.data)
+        elif not entry.path.startswith("artifacts/"):
+            return Err(f"{path}: an asset archive holds artifact.json, payload and files under artifacts/, not {entry.path}")
+    if not artifact.is_object() or len(payload) == 0:
+        return Err(f"{path}: an asset archive holds artifact.json and payload")
+    named = string_member(artifact, "loaf")
+    named_version = string_member(artifact, "version")
+    if named != package or named_version != version:
+        return Err(f"{path}: artifact.json names {named} {named_version}, not {package} {version}")
+    if string_member(artifact, "source_digest") != source:
+        return Err(f"{path}: the unit was not baked from the published source Loaf {source}")
+    unit = string_member(artifact, "unit")
+    if not is_sha256_identity(unit) or string_member(artifact, "entry") != unit:
+        return Err(f"{path}: artifact.json names the unit as one `sha256:` identity in both `unit` and `entry`")
+    mut declared = string_member(artifact, "payload_digest")
+    if not declared.startswith("sha256:"):
+        declared = "sha256:" + declared
+    if declared != payload:
+        return Err(f"{path}: payload is {payload}, not the {declared} artifact.json names")
+    toolchain = string_member(artifact, "incan")
+    if not is_toolchain_identity(toolchain):
+        return Err(f"{path}: artifact.json names the Incan toolchain that baked the unit in `incan`: `incan@` and its 40-digit commit")
+    binding = validate_binding(JsonValue.object({
+        "toolchain": member(artifact, "toolchain"),
+        "target": member(artifact, "target"),
+        "profile": member(artifact, "profile"),
+        "features": member(artifact, "features"),
+    }), path)?
+    packed = Packed(
+        scope=package.split("/")[0],
+        name=package.split("/")[1],
+        version=version,
+        unit=unit,
+        entry=unit,
+        payload=payload,
+        binding=binding,
+        archive=digest_bytes(data),
+        path=path,
+    )
+    return Ok(PublisherAsset(packed=packed, toolchain=toolchain))
+
+
+pub def admit_publisher_assets_verb(
+    root: Path, positional: list[str], assets: str, bundle_file: str, url: str, registry: Registry, gh: str, actor: str
+) -> Result[str, str]:
+    """
+    `admit-publisher-assets SCOPE/NAME VERSION`: verify every asset archive in `assets` against the bundle with
+    `gh attestation verify`, push the units the version does not have yet to its repository, check that each can be
+    pulled without credentials, and append one `asset` event per unit, built by `publisher`.
+    """
+    usage = "usage: loaves-pub admit-publisher-assets SCOPE/NAME VERSION --assets DIR --bundle FILE --attestation-url URL --work DIR [--gh PATH]"
+    if len(positional) != 2 or len(positional[0].split("/")) != 2:
+        return Err(usage)
+    package = positional[0]
+    version = positional[1]
+    publication = published(root, package, version)?
+    publishers = fold_authored(load_events(root)?, root)?.publishers_of(publication.scope)
+    mut fresh: list[Packed] = []
+    mut toolchains: Dict[str, str] = {}
+    mut runs: Dict[str, WorkflowRun] = {}
+    for path in files_in(assets)?:
+        asset = publisher_asset(path, package, version, publication.archive)?
+        if recorded(publication, asset.packed.unit, asset.packed.archive, path)?:
+            continue
+        runs[asset.packed.archive] = verified_run(gh, path, bundle_file, publishers)?
+        toolchains[asset.packed.archive] = asset.toolchain
+        fresh.append(asset.packed)
+    if len(fresh) == 0:
+        return Ok(f"no-op: {package} {version} already has every unit in {assets}")
+    bundle = store_content(root, bundle_file)?
+    pushes = push_units(registry, fresh)?
+    mut notes: list[str] = []
+    for line in pushes.tags:
+        notes.append("pushed: " + line)
+    for unit in pushes.units:
+        archive = unit.packed.archive
+        anonymous_fetch(registry, string_member(unit.location, "repository"), archive, registry.work + "/fetched.tar")?
+        mut asset = asset_json(unit, "publisher", url, toolchains[archive])
+        asset.set("publisher", publisher_json(runs[archive], bundle)).unwrap()
+        payload: Dict[str, JsonValue] = {"binding": unit.packed.binding.to_json(), "asset": asset}
+        written = append_scoped_event(root, "asset", publication.scope, publication.name, version, actor, payload)?
+        kept(root, written)?
+        notes.append("admitted asset: " + written)
+    return Ok("\n".join(notes))
+
+
+pub def admit_registry_asset(root: Path, proposal: JsonValue, source: Registry, actor: str, label: str) -> Result[str, str]:
+    """
+    One asset proposal `push-units` wrote for an authored version: recorded once its archive can be pulled without
+    credentials, unless the version already has that unit. A publisher's units take `admit-publisher-assets`, which
+    verifies their attestation.
+    """
+    package = string_member(proposal, "scope") + "/" + string_member(proposal, "name")
+    version = string_member(proposal, "version")
+    publication = published(root, package, version)?
+    value = member(proposal, "asset")
+    require_toolchain(value, label)?
+    asset = asset_from_event(member(proposal, "binding"), value, 1, label)?
+    if asset.builder == "publisher":
+        return Err(f"{label}: a publisher's units are admitted with admit-publisher-assets, which verifies their attestation")
+    if recorded(publication, asset.unit_identity, asset.archive, label)?:
+        return Ok(f"no-op: {label} is already recorded")
+    anonymous_fetch(source, string_member(asset.location, "repository"), asset.archive, source.work + "/fetched.tar")?
+    payload: Dict[str, JsonValue] = {"binding": member(proposal, "binding"), "asset": value}
+    written = append_scoped_event(root, "asset", publication.scope, publication.name, version, actor, payload)?
+    kept(root, written)?
+    return Ok("admitted asset: " + written)
+
+
+pub def admit_yank_verb(root: Path, positional: list[str], request_file: str, bundle_file: str, url: str, gh: str, actor: str) -> Result[str, str]:
+    """
+    `admit-yank SCOPE/NAME VERSION`: verify the publisher's yank request against the bundle with
+    `gh attestation verify`, store both, and append the `yank` or `unyank` it asks for.
+    """
+    usage = "usage: loaves-pub admit-yank SCOPE/NAME VERSION --request FILE --bundle FILE --attestation-url URL [--gh PATH]"
+    if len(positional) != 2 or len(positional[0].split("/")) != 2:
+        return Err(usage)
+    package = positional[0]
+    version = positional[1]
+    publication = published(root, package, version)?
+    request = parse_yank_request(file_bytes(Path(request_file), request_file)?.decode().unwrap_or(""), request_file)?
+    if request.package != package or request.version != version:
+        return Err(f"{request_file}: the request names {request.package} {request.version}, not {package} {version}")
+    if (request.action == "yank") == publication.yanked:
+        if publication.yanked:
+            return Err(f"{package} {version} is already yanked")
+        return Err(f"{package} {version} is not yanked")
+    publishers = fold_authored(load_events(root)?, root)?.publishers_of(publication.scope)
+    run = verified_run(gh, request_file, bundle_file, publishers)?
+    request_digest = store_content(root, request_file)?
+    bundle = store_content(root, bundle_file)?
+    payload: Dict[str, JsonValue] = {
+        "reason": JsonValue.string(request.reason),
+        "request": JsonValue.string(request_digest),
+        "publisher": publisher_json(run, bundle),
+        "attestation": JsonValue.string(url),
+    }
+    written = append_scoped_event(root, request.action, publication.scope, publication.name, version, actor, payload)?
+    kept(root, written)?
+    return Ok("recorded: " + written)
+
+
+def published(root: Path, package: str, version: str) -> Result[Publication, str]:
+    """The publication of `package` at `version`, or a refusal naming what is missing."""
+    authored = fold_authored(load_events(root)?, root)?
+    key = record_key(package, version)
+    if not has_key(authored.publications, key):
+        return Err(f"{package} {version} is not published")
+    return Ok(authored.publications[key])
+
+
+def recorded(publication: Publication, unit: str, archive: str, label: str) -> Result[bool, str]:
+    """Whether the version already has `unit` in `archive`; another archive for the unit is a determinism conflict."""
+    for present in publication.assets:
+        if present.unit_identity == unit:
+            if present.archive != archive:
+                return Err(f"{label}: unit {unit} already has asset {present.archive}; a second archive for one unit is a determinism conflict")
+            return Ok(true)
+    return Ok(false)
+
+
+def publisher_json(run: WorkflowRun, bundle: str) -> JsonValue:
+    """The verified workflow run an event records as its authorization, with the stored bundle that attests it."""
+    return JsonValue.object({
+        "identity": JsonValue.string(run.identity),
+        "issuer": JsonValue.string(github_issuer()),
+        "repository": JsonValue.string(run.repository),
+        "workflow": JsonValue.string(run.workflow),
+        "ref": JsonValue.string(run.git_ref),
+        "commit": JsonValue.string(run.commit),
+        "bundle": JsonValue.string(bundle),
+    })
+
+
+def store_content(root: Path, file: str) -> Result[str, str]:
+    """Store a file's bytes under `content/` by digest and return the digest."""
+    data = file_bytes(Path(file), file)?
+    digest = digest_bytes(data)
+    write_file(root / content_path(digest), data, content_path(digest))?
+    return Ok(digest)
+
+
+def files_in(directory: str) -> Result[list[str], str]:
+    """The paths of the regular files directly in `directory`, sorted by name."""
+    mut names: list[str] = []
+    match Path(directory).iterdir():
+        Ok(children) =>
+            for child in children:
+                if child.is_file():
+                    names.append(child.name())
+        Err(error) => return Err(f"{directory}: {error.message()}")
+    return Ok([directory + "/" + name for name in sorted(names)])

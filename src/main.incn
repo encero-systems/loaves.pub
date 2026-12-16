@@ -33,6 +33,10 @@ loaves-pub: the interim registry's tool. Admission (`check`), projection (`build
     loaves-pub admit-publication SCOPE/NAME VERSION --archive FILE --bundle FILE --attestation-url URL --blobs DIR
         [--gh PATH] [--actor ACTOR] [--root DIR]
     loaves-pub push-authored SCOPE/NAME VERSION --blobs DIR --work DIR [--registry HOST] [--namespace NS] [--root DIR]
+    loaves-pub admit-publisher-assets SCOPE/NAME VERSION --assets DIR --bundle FILE --attestation-url URL --work DIR
+        [--registry HOST] [--namespace NS] [--gh PATH] [--actor ACTOR] [--root DIR]
+    loaves-pub admit-yank SCOPE/NAME VERSION --request FILE --bundle FILE --attestation-url URL [--gh PATH] [--actor ACTOR]
+        [--root DIR]
 
 `--root` is the checkout of the `index` branch; the current directory when omitted. A refusal prints
 `refused: <rule>` and exits non-zero. `adopt` adopts the named versions (with `--features`, built with those features
@@ -100,7 +104,7 @@ from oci import (
     version_tag,
 )
 from tar import TarEntry, read_archive
-from units import Packed, pack_closure, push_units, read_units, reproduction_differences, write_units
+from units import Packed, pack_closure, push_units, read_units, reproduction_differences, write_proposals, write_units
 from events import (
     Event,
     append_event,
@@ -113,6 +117,7 @@ from events import (
     string_list_member,
     string_member,
 )
+from authored_intake import admit_publisher_assets_verb, admit_registry_asset, admit_yank_verb
 from authored import (
     Authored,
     admit_publication_verb,
@@ -123,6 +128,7 @@ from authored import (
     verify_authored_archives,
 )
 from host import argv, canonical_path, exit_with, run_program
+from policy import is_reserved_scope
 from projection import (
     committed_projections,
     render_projections,
@@ -271,7 +277,7 @@ def run(arguments: list[str]) -> Result[None, str]:
         return key_verb(invocation)
     if invocation.command == "site":
         return write_site(invocation)
-    if ["trusted-publisher", "admit-publication", "push-authored"].contains(invocation.command):
+    if ["trusted-publisher", "admit-publication", "push-authored", "admit-publisher-assets", "admit-yank"].contains(invocation.command):
         return authored_verb(invocation)
     return Err(f"unknown command `{invocation.command}`; see the usage at the top of src/main.incn")
 
@@ -369,8 +375,21 @@ def projections(state: Dict[str, Record], authored: Authored, events: list[Event
 
 
 def authored_verb(invocation: Invocation) -> Result[None, str]:
-    """`trusted-publisher` and `admit-publication`: the authored route (src/authored.incn)."""
+    """The authored route: publication (src/authored.incn), and later units and yanks (src/authored_intake.incn)."""
     root = invocation.root()
+    gh = invocation.option("gh").unwrap_or("gh")
+    if invocation.command == "admit-publisher-assets":
+        assets = invocation.require("assets")?
+        bundle = invocation.require("bundle")?
+        url = invocation.require("attestation-url")?
+        println(admit_publisher_assets_verb(root, invocation.positional, assets, bundle, url, registry_of(invocation)?, gh, invocation.actor())?)
+        return build(invocation)
+    if invocation.command == "admit-yank":
+        request = invocation.require("request")?
+        bundle = invocation.require("bundle")?
+        url = invocation.require("attestation-url")?
+        println(admit_yank_verb(root, invocation.positional, request, bundle, url, gh, invocation.actor())?)
+        return build(invocation)
     if invocation.command == "push-authored":
         println(push_authored(root, invocation.positional, invocation.require("blobs")?, registry_of(invocation)?)?)
         return Ok(None)
@@ -381,7 +400,6 @@ def authored_verb(invocation: Invocation) -> Result[None, str]:
         archive = invocation.require("archive")?
         bundle = invocation.require("bundle")?
         url = invocation.require("attestation-url")?
-        gh = invocation.option("gh").unwrap_or("gh")
         println(admit_publication_verb(root, invocation.positional, archive, bundle, url, invocation.require("blobs")?, gh, invocation.actor())?)
     return build(invocation)
 
@@ -1134,9 +1152,10 @@ def push_units_verb(invocation: Invocation) -> Result[None, str]:
         return Err("--toolchain is `incan@` and the 40-digit commit the toolchain was built from")
     proposals = make_directory(invocation.require("proposals")?)?
     registry = registry_of(invocation)?
-    for line in push_units(registry, read_units(invocation.positional[0])?, builder, attestation, toolchain, proposals)?:
+    pushes = push_units(registry, read_units(invocation.positional[0])?)?
+    for line in pushes.tags:
         println(f"pushed: {line}")
-    return Ok(None)
+    return write_proposals(pushes.units, builder, attestation, toolchain, proposals)
 
 
 def admit_assets(invocation: Invocation) -> Result[None, str]:
@@ -1163,6 +1182,14 @@ def admit_assets(invocation: Invocation) -> Result[None, str]:
     for file_name in sorted(names):
         label = f"asset proposal {file_name}"
         proposal = parse_event(read_text(Path(directory + "/" + file_name), file_name)?, label)?
+        scope_name = string_member(proposal, "scope")
+        if not is_reserved_scope(scope_name):
+            return Err(f"{label}: `scope` names no reserved scope")
+        if scope_name != "crates-io":
+            location = member(member(proposal, "asset"), "location")
+            source = Registry(host=string_member(location, "registry"), namespace="", work=work)
+            println(admit_registry_asset(root, proposal, source, invocation.actor(), label)?)
+            continue
         name = string_member(proposal, "name")
         version = string_member(proposal, "version")
         key = record_key(name, version)

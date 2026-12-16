@@ -2,10 +2,11 @@ name: admit-publication
 
 # Admit one authored Loaf version (docs/authored-loaves.md) from a release of its publisher's repository: verify the
 # release's Sigstore bundle against the scope's trusted publishers with `gh attestation verify`, append the `publish`
-# event, push the source Loaf to the GitHub Container Registry once `check` passes, push `index`, and sign.
+# event, push the source Loaf to the GitHub Container Registry once `check` passes, admit the units the publisher baked
+# for it, push `index`, and sign. A release that only adds units to a published version names no `archive`.
 #
 # The job can push to `index` and to the registry, so it runs nothing but this repository's own tool, pulled for this
-# commit's key (see check.yml), and GitHub's `gh`. The publisher's archive is read, never run. It shares the `sign`
+# commit's key (see check.yml), and GitHub's `gh`. The publisher's archives are read, never run. It shares the `sign`
 # group, so it never writes `index` while a signing run does.
 
 on:
@@ -21,13 +22,18 @@ on:
         description: "The publisher's repository, OWNER/NAME"
         required: true
       tag:
-        description: The release tag that carries the archive and its bundle
+        description: The release tag that carries the archives and their bundle
         required: true
       archive:
-        description: The release asset holding the source Loaf archive
-        required: true
+        description: The release asset holding the source Loaf archive; empty when the version is already published
+        required: false
+        default: ""
+      assets:
+        description: "A pattern naming the release assets that hold the units the publisher baked, such as *.loaf; empty for none"
+        required: false
+        default: ""
       bundle:
-        description: The release asset holding the archive's Sigstore bundle
+        description: The release asset holding the Sigstore bundle that attests the archive and the units
         required: true
       attestation-url:
         description: "The attestation's page, https://github.com/OWNER/NAME/attestations/N"
@@ -76,11 +82,22 @@ jobs:
           REPOSITORY: ${{ inputs.repository }}
           TAG: ${{ inputs.tag }}
           ARCHIVE: ${{ inputs.archive }}
+          ASSETS: ${{ inputs.assets }}
           BUNDLE: ${{ inputs.bundle }}
         run: |
-          mkdir -p "$RUNNER_TEMP/release"
-          gh release download "$TAG" --repo "$REPOSITORY" --pattern "$ARCHIVE" --pattern "$BUNDLE" --dir "$RUNNER_TEMP/release"
+          [ -n "$ARCHIVE" ] || [ -n "$ASSETS" ] || { echo "::error::name the source Loaf archive, the units, or both"; exit 1; }
+          mkdir -p "$RUNNER_TEMP/release" "$RUNNER_TEMP/assets"
+          gh release download "$TAG" --repo "$REPOSITORY" --pattern "$BUNDLE" --dir "$RUNNER_TEMP/release"
+          if [ -n "$ARCHIVE" ]; then
+            gh release download "$TAG" --repo "$REPOSITORY" --pattern "$ARCHIVE" --dir "$RUNNER_TEMP/release"
+          fi
+          if [ -n "$ASSETS" ]; then
+            gh release download "$TAG" --repo "$REPOSITORY" --pattern "$ASSETS" --dir "$RUNNER_TEMP/assets"
+          fi
+      # `check` runs without `--blobs`: the job's blob store holds this release's archive only, and push-authored
+      # refuses unless it holds exactly the bytes the index names.
       - name: Verify and admit the publication
+        if: inputs.archive != ''
         env:
           GH_TOKEN: ${{ github.token }}
           PACKAGE: ${{ inputs.package }}
@@ -91,8 +108,9 @@ jobs:
         run: |
           "$RUNNER_TEMP/tool/loaves-pub" admit-publication "$PACKAGE" "$VERSION" --archive "$RUNNER_TEMP/release/$ARCHIVE" \
             --bundle "$RUNNER_TEMP/release/$BUNDLE" --attestation-url "$URL" --blobs "$RUNNER_TEMP/blobs" --root index
-          "$RUNNER_TEMP/tool/loaves-pub" check --blobs "$RUNNER_TEMP/blobs" --root index
+          "$RUNNER_TEMP/tool/loaves-pub" check --root index
       - name: Push the source Loaf
+        if: inputs.archive != ''
         env:
           LOAVES_PUB_REGISTRY_USER: ${{ github.actor }}
           LOAVES_PUB_REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -101,6 +119,22 @@ jobs:
         run: |
           "$RUNNER_TEMP/tool/loaves-pub" push-authored "$PACKAGE" "$VERSION" --blobs "$RUNNER_TEMP/blobs" \
             --work "$RUNNER_TEMP/work" --root index
+      # Each unit is verified against the bundle before any is pushed, and recorded only once it can be pulled without
+      # credentials.
+      - name: Verify, push and admit the publisher's units
+        if: inputs.assets != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LOAVES_PUB_REGISTRY_USER: ${{ github.actor }}
+          LOAVES_PUB_REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PACKAGE: ${{ inputs.package }}
+          VERSION: ${{ inputs.version }}
+          BUNDLE: ${{ inputs.bundle }}
+          URL: ${{ inputs.attestation-url }}
+        run: |
+          "$RUNNER_TEMP/tool/loaves-pub" admit-publisher-assets "$PACKAGE" "$VERSION" --assets "$RUNNER_TEMP/assets" \
+            --bundle "$RUNNER_TEMP/release/$BUNDLE" --attestation-url "$URL" --work "$RUNNER_TEMP/work" --root index
+          "$RUNNER_TEMP/tool/loaves-pub" check --root index
       - name: Push the publication to index
         working-directory: index
         env:
@@ -110,6 +144,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
+          git diff --cached --quiet && { echo "nothing new for $PACKAGE $VERSION"; exit 0; }
           git commit -q -m "Publish $PACKAGE $VERSION"
           git push origin HEAD:index
       - name: Sign the publication
