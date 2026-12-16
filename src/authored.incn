@@ -21,7 +21,7 @@ from closure import blob_path
 from events import Event, append_scoped_event, load_events, member, string_list_member, string_member
 from host import environment_value, run_program
 from oci import Layer, Registry, SOURCE_ARTIFACT, SOURCE_LAYER, SOURCE_REPOSITORY, push, repository, version_tag
-from policy import authored_scopes
+from policy import adoption_scopes, authored_scopes
 from projection import asset_manifest_text
 from registry import Asset, compare_versions, has_key, keys_of, record_key, scope
 from semver import parse_version
@@ -158,7 +158,9 @@ pub def fold_authored(events: list[Event], root: Path) -> Result[Authored, str]:
     mut publishers: list[TrustedPublisher] = []
     mut publications: Dict[str, Publication] = {}
     for event in events:
-        if event.scope == scope():
+        # The adoption scopes' records fold elsewhere: `crates-io` in src/admission.incn, `c` in src/cloves.incn. A
+        # trusted publisher for one is refused below, since no publisher stands behind an adoption scope.
+        if adoption_scopes().contains(event.scope) and event.kind != "trusted-publisher":
             continue
         if not authored_scopes().contains(event.scope):
             return Err(f"{event.label}: `{event.scope}` is not open for authored publication; the authored scopes are the reserved scopes that are not adoption scopes")
@@ -564,7 +566,7 @@ pub def render_authored(authored: Authored) -> Result[Dict[str, str], str]:
     return Ok(files)
 
 
-def ascending(versions: list[str]) -> list[str]:
+pub def ascending(versions: list[str]) -> list[str]:
     mut out: list[str] = []
     for version in versions:
         mut placed = false
