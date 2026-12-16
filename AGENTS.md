@@ -81,6 +81,19 @@ loaves-pub check && git commit && git push
 
 The publisher's release carries the source Loaf and its build-provenance bundle; dispatch the `admit-publication` workflow with the package, version, repository, tag, both asset names and the attestation page. It verifies the bundle with `gh attestation verify`, appends the `publish` event, pushes the archive (`push-authored`) and `index`, and dispatches `sign`. Never append an authored event by hand: `trusted-publisher` and `admit-publication` fold the log and remove an event it refuses.
 
+## Deriving Cloves
+
+A Clove is a C-library Loaf under the adoption scope `c` ([docs/cloves.md](docs/cloves.md)). One derived from the tree an adopted crate vendors takes the declared `loaf.toml`, the crate and the subtree. Against a checkout of `index`, with the crate's archive in the blob store:
+
+```sh
+loaves-pub derive-clove c/zstd 1.5.7 --manifest zstd.loaf.toml --from crates-io/zstd-sys@2.1.0+zstd.1.5.7 --subtree zstd --blobs <blob store>
+loaves-pub build
+loaves-pub check --blobs <blob store>
+git commit && git push
+```
+
+Then dispatch `publish-sources` with the crate's pair and `c/<name>@<version>`, and `sign`. `derive-clove` folds the log with its event and removes it when the fold refuses it. Which Clove is issued, and when, is the maintainer's call.
+
 ## Signing the registry
 
 `audit/v1.json` on `index` is the signed audit feed ([docs/signing.md](docs/signing.md)): the root's key envelopes, one statement per event in log order, and a checkpoint over all of it. Two keys sign it, and both are Ed25519 private keys that OpenSSL 3 reads.

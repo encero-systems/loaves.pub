@@ -1,0 +1,532 @@
+"""
+Derived Cloves (docs/cloves.md): C-library Loaves under the adoption scope `c`, each derived from the tree an adopted
+crates.io crate vendors (RFC 159, "Registry intake", rule 2).
+
+A Clove's archive is a function of three inputs: the crate's source Loaf, the vendored subtree inside it, and the
+`loaf.toml` declared at intake. `derive_archive` keeps the subtree's files unchanged under their own paths, adds the
+manifest at the root, and writes the root `README.md` and `LICENSE` that RFC 125 requires of every source Loaf, each
+saying the registry wrote it. The `adopt` event names the crate revision and the subtree under `source.derived-from`,
+and the index line carries the same object under `adopted`, so a reader sees what a Clove came from without fetching
+it. `check --blobs` derives every Clove again from the crate's archive and refuses one whose digest differs.
+
+A Clove has only `adopt` at revision 1 so far; a correction, a yank and an advisory are refused until they are defined.
+"""
+
+from std.fs import Path
+from std.json import JsonValue
+from std.toml import TomlValue
+
+from adoption import content_path
+from authored import ascending, file_bytes, stored_text, write_file
+from canonical import canonical, digest_bytes, digest_text, is_sha256_identity
+from closure import blob_path
+from events import Event, append_scoped_event, load_events, member, string_member
+from oci import Layer, Registry, SOURCE_ARTIFACT, SOURCE_LAYER, SOURCE_REPOSITORY, push, repository, source_tag
+from projection import revision_views
+from registry import Record, has_key, keys_of, name_under, record_key, registry_name, scope
+from tar import TarEntry, path_problem, read_archive, write_archive
+
+pub const CLOVE_SCOPE: str = "c"
+
+# The derivation's own version: what the added files say and how the archive is put together. A change to either is a
+# new version, and an event names the one it was derived under, so an old Clove still derives to its digest.
+pub const DERIVATION_TOOL: str = "1"
+
+
+@derive(Clone)
+pub class DerivedFrom:
+    """The adopted crate revision a Clove was derived from, and the subtree of its source Loaf the Clove holds."""
+
+    pub loaf: str
+    pub version: str
+    pub revision: int
+    pub cksum: str
+    pub subtree: str
+
+    def crate_name(self) -> str:
+        return self.loaf[len(scope()) + 1:]
+
+    def to_json(self) -> JsonValue:
+        return JsonValue.object({
+            "loaf": JsonValue.string(self.loaf),
+            "version": JsonValue.string(self.version),
+            "revision": JsonValue.int(self.revision),
+            "cksum": JsonValue.string(self.cksum),
+            "subtree": JsonValue.string(self.subtree),
+        })
+
+
+@derive(Clone)
+pub model Derivation:
+    """What a Clove's archive is derived from, besides the crate's archive itself."""
+
+    pub package: str
+    pub version: str
+    pub manifest_text: str
+    pub derived_from: DerivedFrom
+    # The registry's name as the event's format wrote it, which the added files say.
+    pub registry: str
+
+
+@derive(Clone)
+pub class Clove:
+    """One derived Clove version: its source Loaf, its manifest, and the crate revision it came from."""
+
+    pub name: str
+    pub version: str
+    pub archive: str
+    pub manifest: str
+    pub manifest_text: str
+    pub revision: int
+    pub derived_from: DerivedFrom
+    pub publisher: str
+    pub registry: str
+
+    def package(self) -> str:
+        return CLOVE_SCOPE + "/" + self.name
+
+    def directory(self) -> str:
+        return f"{CLOVE_SCOPE}/{self.name}/{self.version}"
+
+    def derivation(self) -> Derivation:
+        return Derivation(
+            package=self.package(),
+            version=self.version,
+            manifest_text=self.manifest_text,
+            derived_from=self.derived_from,
+            registry=self.registry,
+        )
+
+    def index_line(self) -> JsonValue:
+        """The version's line of `index/c/<name>` (docs/cloves.md, "The index line")."""
+        return JsonValue.object({
+            "name": JsonValue.string(self.package()),
+            "vers": JsonValue.string(self.version),
+            "cksum": JsonValue.string(self.archive),
+            "deps": JsonValue.array([]),
+            "facets": JsonValue.array([JsonValue.string(CLOVE_SCOPE)]),
+            "features": JsonValue.object({}),
+            "facts": JsonValue.array([]),
+            "adopted": JsonValue.object({
+                "revision": JsonValue.int(self.revision),
+                "derived-from": self.derived_from.to_json(),
+            }),
+            "manifest": JsonValue.string(self.directory() + "/loaf.toml"),
+            "publisher": JsonValue.string(self.publisher),
+            "yanked": JsonValue.bool(false),
+            "advisories": JsonValue.int(0),
+            "assets": JsonValue.int(0),
+        })
+
+
+pub def clove_event_keys() -> list[str]:
+    """The complete vocabulary of a Clove's `adopt` event, the envelope included."""
+    return ["actor", "archive", "at", "id", "kind", "manifest", "revision", "schema", "signature", "source", "subject", "tool"]
+
+
+pub def derived_from_keys() -> list[str]:
+    return ["cksum", "loaf", "revision", "subtree", "version"]
+
+
+pub def fold_cloves(events: list[Event], state: Dict[str, Record], root: Path) -> Result[Dict[str, Clove], str]:
+    """Fold every event of the scope `c` in log order, against the crates.io records they derive from."""
+    mut cloves: Dict[str, Clove] = {}
+    for event in events:
+        if event.scope != CLOVE_SCOPE:
+            continue
+        key = record_key(CLOVE_SCOPE + "/" + event.name, event.version)
+        if event.kind != "adopt":
+            return Err(f"{event.label}: a Clove takes only an `adopt` event so far, not `{event.kind}`")
+        if has_key(cloves, key):
+            return Err(f"{event.label}: {CLOVE_SCOPE}/{event.name} {event.version} is already derived; a corrected revision is not defined yet")
+        cloves[key] = fold_clove(event, state, root)?
+    return Ok(cloves)
+
+
+def fold_clove(event: Event, state: Dict[str, Record], root: Path) -> Result[Clove, str]:
+    label = event.label
+    for key in event.body.keys():
+        if not clove_event_keys().contains(key):
+            return Err(f"{label}: `{key}` is not part of a Clove's adopt event")
+    archive = string_member(event.body, "archive")
+    if not is_sha256_identity(archive):
+        return Err(f"{label}: `archive` is the source Loaf's `sha256:` digest")
+    if event.body.get("revision").unwrap_or(JsonValue.null()).as_int().unwrap_or(0) != 1:
+        return Err(f"{label}: a Clove's first `adopt` is `revision` 1")
+    tool = string_member(event.body, "tool")
+    if tool != DERIVATION_TOOL:
+        return Err(f"{label}: `tool` names the derivation it was made under, `{DERIVATION_TOOL}`, not `{tool}`")
+    manifest = string_member(event.body, "manifest")
+    package = CLOVE_SCOPE + "/" + event.name
+    manifest_text = stored_text(root, manifest, "manifest", label)?
+    clove_manifest(manifest_text, package, event.version, label)?
+    derived_from = derived_from_of(member(member(event.body, "source"), "derived-from"), label)?
+    crate_archive(state, derived_from, label)?
+    return Ok(Clove(
+        name=event.name,
+        version=event.version,
+        archive=archive,
+        manifest=manifest,
+        manifest_text=manifest_text,
+        revision=1,
+        derived_from=derived_from,
+        publisher=event.actor,
+        registry=name_under(event.schema),
+    ))
+
+
+def derived_from_of(value: JsonValue, label: str) -> Result[DerivedFrom, str]:
+    """The `source.derived-from` object, checked for shape; whether the crate revision exists is `crate_archive`'s."""
+    if not value.is_object():
+        return Err(f"{label}: `source.derived-from` names the crate revision the Clove was derived from")
+    for key in value.keys():
+        if not derived_from_keys().contains(key):
+            return Err(f"{label}: `{key}` is not part of `source.derived-from`")
+    loaf = string_member(value, "loaf")
+    if not loaf.startswith(scope() + "/") or len(loaf) == len(scope()) + 1:
+        return Err(f"{label}: `source.derived-from.loaf` names an adopted `{scope()}/` Loaf, not `{loaf}`")
+    subtree = string_member(value, "subtree")
+    match subtree_problem(subtree):
+        Some(problem) => return Err(f"{label}: `source.derived-from.subtree` {problem}")
+        None => pass
+    cksum = string_member(value, "cksum")
+    if not is_sha256_identity(cksum):
+        return Err(f"{label}: `source.derived-from.cksum` is the crate's source Loaf `sha256:` digest")
+    revision = value.get("revision").unwrap_or(JsonValue.null()).as_int().unwrap_or(0)
+    if revision < 1:
+        return Err(f"{label}: `source.derived-from.revision` is the crate adoption's revision, from 1")
+    return Ok(DerivedFrom(loaf=loaf, version=string_member(value, "version"), revision=revision, cksum=cksum, subtree=subtree))
+
+
+pub def crate_archive(state: Dict[str, Record], derived_from: DerivedFrom, label: str) -> Result[str, str]:
+    """The digest of the crate revision's source Loaf, refused unless that revision is adopted with `cksum`."""
+    key = record_key(derived_from.crate_name(), derived_from.version)
+    if key not in state:
+        return Err(f"{label}: {derived_from.loaf} {derived_from.version} is not adopted")
+    for view in revision_views(state[key]):
+        if view.revision == derived_from.revision:
+            recorded = string_member(view.payload, "archive")
+            if recorded != derived_from.cksum:
+                return Err(f"{label}: {derived_from.loaf} {derived_from.version} revision {derived_from.revision} is {recorded}, not {derived_from.cksum}")
+            return Ok(recorded)
+    return Err(f"{label}: {derived_from.loaf} {derived_from.version} has no revision {derived_from.revision}")
+
+
+def subtree_problem(subtree: str) -> Option[str]:
+    if len(subtree) == 0:
+        return Some("names a directory of the crate's source Loaf")
+    if subtree.endswith("/"):
+        return Some(f"names a directory without a trailing `/`, not `{subtree}`")
+    match path_problem(subtree):
+        Some(problem) => return Some(f"`{subtree}`: {problem}")
+        None => return None
+
+
+pub def clove_manifest(text: str, package: str, version: str, label: str) -> Result[TomlValue, str]:
+    """
+    Check that a Clove's manifest names `package` at `version`, declares a license, and holds `[project]` and `[c]`
+    alone, so the index line's empty dependencies and its single facet are what it says. Oven owns the `[c]` grammar.
+    """
+    mut document = TomlValue.parse("").unwrap()
+    match TomlValue.parse(text):
+        Ok(parsed) => document = parsed
+        Err(error) => return Err(f"{label}: the manifest does not parse: {error.message()}")
+    match document.as_table():
+        Ok(table) =>
+            for key in sorted(keys_of(table)):
+                if key != "project" and key != "c":
+                    return Err(f"{label}: a Clove's manifest holds `[project]` and `[c]` alone, not `{key}`")
+            if not has_key(table, "c"):
+                return Err(f"{label}: a Clove's manifest declares its `[c]` facet")
+        Err(_) => return Err(f"{label}: the manifest is a table")
+    name = text_at(document, "project.name")
+    declared = text_at(document, "project.version")
+    if name != package or declared != version:
+        return Err(f"{label}: the manifest's [project] names `{name}` {declared}, not `{package}` {version}")
+    if len(text_at(document, "project.license")) == 0:
+        return Err(f"{label}: the manifest's [project] declares the library's `license`")
+    return Ok(document)
+
+
+def text_at(document: TomlValue, path: str) -> str:
+    match document.get_optional[str](path):
+        Ok(found) =>
+            match found:
+                Some(text) => return text
+                None => return ""
+        Err(_) => return ""
+
+
+@derive(Clone)
+pub model DeclaredPath:
+    """A path the `[c]` facet names: a file (`sources`, `public-headers`) or a directory (`include`)."""
+
+    pub path: str
+    pub directory: bool
+    pub where: str
+
+
+pub def declared_paths(document: TomlValue) -> Result[list[DeclaredPath], str]:
+    """Every path the `[c]` facet names, wherever in it a `sources`, `public-headers` or `include` list appears."""
+    mut out: list[DeclaredPath] = []
+    match document.get_value("c"):
+        Ok(facet) => collect_paths(facet, "c", out)?
+        Err(_) => pass
+    return Ok(out)
+
+
+def collect_paths(value: TomlValue, where: str, mut out: list[DeclaredPath]) -> Result[None, str]:
+    match value.as_table():
+        Ok(table) =>
+            for key in sorted(keys_of(table)):
+                child = table[key]
+                if key == "sources" or key == "public-headers" or key == "include":
+                    match child.as_array():
+                        Ok(items) =>
+                            for item in items:
+                                match item.as_str():
+                                    Ok(path) => out.append(DeclaredPath(path=path, directory=key == "include", where=f"{where}.{key}"))
+                                    Err(_) => return Err(f"`{where}.{key}` is a list of paths")
+                        Err(_) => return Err(f"`{where}.{key}` is a list of paths")
+                else:
+                    collect_paths(child, f"{where}.{key}", out)?
+            return Ok(None)
+        Err(_) => pass
+    match value.as_array():
+        Ok(items) =>
+            for index in range(len(items)):
+                collect_paths(items[index], f"{where}[{index}]", out)?
+        Err(_) => pass
+    return Ok(None)
+
+
+pub def derive_archive(crate_bytes: bytes, derivation: Derivation) -> Result[bytes, str]:
+    """
+    The Clove's source Loaf: the subtree's files unchanged, `loaf.toml`, and the root README.md and LICENSE the
+    registry writes. Refused when the subtree is empty or the manifest names a path the archive does not hold.
+    """
+    label = f"{derivation.package} {derivation.version}"
+    source = derivation.derived_from
+    if digest_bytes(crate_bytes) != source.cksum:
+        return Err(f"{label}: the crate archive given is not {source.cksum}")
+    document = clove_manifest(derivation.manifest_text, derivation.package, derivation.version, label)?
+    prefix = source.subtree + "/"
+    mut files: list[TarEntry] = []
+    mut texts: list[str] = []
+    for entry in read_archive(crate_bytes)?:
+        if entry.path.startswith(prefix):
+            files.append(entry)
+            rest = entry.path[len(prefix):]
+            if not rest.contains("/") and is_license_name(rest):
+                texts.append(entry.path)
+    if len(files) == 0:
+        return Err(f"{label}: {source.loaf} {source.version} holds no file under `{prefix}`")
+    check_declared(declared_paths(document)?, files, label)?
+    license = text_at(document, "project.license")
+    files.append(TarEntry(path="loaf.toml", executable=false, data=derivation.manifest_text.encode()))
+    files.append(TarEntry(path="README.md", executable=false, data=derived_readme(derivation).encode()))
+    files.append(TarEntry(path="LICENSE", executable=false, data=derived_license(derivation, license, sorted(texts)).encode()))
+    return write_archive(files)
+
+
+def check_declared(declared: list[DeclaredPath], files: list[TarEntry], label: str) -> Result[None, str]:
+    mut paths: Dict[str, bool] = {}
+    mut directories: Dict[str, bool] = {}
+    for entry in files:
+        paths[entry.path] = true
+        parts = entry.path.split("/")
+        for count in range(1, len(parts)):
+            directories["/".join(parts[0:count])] = true
+    for path in declared:
+        if path.directory and not has_key(directories, path.path):
+            return Err(f"{label}: `{path.where}` names the directory `{path.path}`, which the Clove does not hold")
+        if not path.directory and not has_key(paths, path.path):
+            return Err(f"{label}: `{path.where}` names `{path.path}`, which the Clove does not hold")
+    return Ok(None)
+
+
+def is_license_name(name: str) -> bool:
+    lowered = name.lower()
+    for prefix in ["license", "licence", "copying", "unlicense"]:
+        if lowered.startswith(prefix):
+            return true
+    return false
+
+
+def derived_readme(derivation: Derivation) -> str:
+    source = derivation.derived_from
+    return (
+        f"# {derivation.package} {derivation.version}\n\n"
+        + f"A C library Loaf (a Clove), derived from the `{source.subtree}/` tree that the Loaf `{source.loaf}` "
+        + f"{source.version} (revision {source.revision}, source Loaf `{source.cksum}`) vendors. The files under "
+        + f"`{source.subtree}/` are that tree, unchanged; `loaf.toml` declares how Oven compiles them.\n\n"
+        + f"{derivation.registry} wrote this README and the root LICENSE when it derived the Clove. Neither is a "
+        + "compilation input.\n"
+    )
+
+
+def derived_license(derivation: Derivation, license: str, texts: list[str]) -> str:
+    source = derivation.derived_from
+    mut carried = f"The tree carries no license text at `{source.subtree}/`."
+    if len(texts) > 0:
+        carried = "The license texts are the tree's own, unchanged: " + ", ".join(texts) + "."
+    return (
+        f"{derivation.package} {derivation.version} is licensed `{license}` (an SPDX expression; each identifier's "
+        + f"text is at https://spdx.org/licenses/). {carried}\n\n"
+        + f"{derivation.registry} wrote this file when it derived the Clove from `{source.loaf}` {source.version}.\n"
+    )
+
+
+pub def render_cloves(cloves: Dict[str, Clove]) -> Result[Dict[str, str], str]:
+    """Every Clove projection: each version's manifest and each package's index file."""
+    mut files: Dict[str, str] = {}
+    mut versions: Dict[str, list[str]] = {}
+    for key in sorted(keys_of(cloves)):
+        clove = cloves[key]
+        files[clove.directory() + "/loaf.toml"] = clove.manifest_text
+        mut known: list[str] = []
+        if has_key(versions, clove.package()):
+            known = versions[clove.package()]
+        known.append(clove.version)
+        versions[clove.package()] = known
+    for package in sorted(keys_of(versions)):
+        mut text = ""
+        for version in ascending(versions[package]):
+            text = text + canonical(cloves[record_key(package, version)].index_line())? + "\n"
+        files["index/" + package] = text
+    return Ok(files)
+
+
+pub def clove_content(cloves: Dict[str, Clove]) -> list[str]:
+    """The `content/` files the Cloves name: each manifest."""
+    mut out: list[str] = []
+    for key in keys_of(cloves):
+        out.append(content_path(cloves[key].manifest))
+    return out
+
+
+pub def verify_clove_archives(cloves: Dict[str, Clove], blobs: Path) -> Result[list[str], str]:
+    """
+    Every Clove whose archive the blob store lacks or holds other bytes for, or which no longer derives from the crate
+    archive it names to exactly that digest.
+    """
+    mut problems: list[str] = []
+    for key in sorted(keys_of(cloves)):
+        clove = cloves[key]
+        label = f"{clove.package()} {clove.version}"
+        stored = blob_path(blobs, clove.archive)
+        if not stored.is_file() or digest_bytes(file_bytes(stored, label)?) != clove.archive:
+            problems.append(f"{label}: the blob store does not hold {clove.archive}")
+            continue
+        crate_file = blob_path(blobs, clove.derived_from.cksum)
+        if not crate_file.is_file():
+            problems.append(f"{label}: the blob store does not hold {clove.derived_from.loaf} {clove.derived_from.version}'s archive {clove.derived_from.cksum}")
+            continue
+        match derive_archive(file_bytes(crate_file, label)?, clove.derivation()):
+            Ok(derived) =>
+                if digest_bytes(derived) != clove.archive:
+                    problems.append(f"{label}: derives to {digest_bytes(derived)}, not {clove.archive}")
+            Err(message) => problems.append(message)
+    return Ok(problems)
+
+
+pub def derive_clove(
+    root: Path, package: str, version: str, manifest_text: str, source: str, subtree: str, blobs: Path, state: Dict[str, Record], actor: str
+) -> Result[str, str]:
+    """
+    `derive-clove c/NAME VERSION`: derive the Clove from the current revision of the adopted crate `source` names
+    (`crates-io/NAME@VERSION`), store its archive and manifest, and append its `adopt` event.
+    """
+    parts = package.split("/")
+    if len(parts) != 2 or parts[0] != CLOVE_SCOPE:
+        return Err(f"a derived Clove is named `{CLOVE_SCOPE}/NAME`, not `{package}`")
+    pieces = source.split("@")
+    if len(pieces) != 2 or not pieces[0].startswith(scope() + "/"):
+        return Err(f"--from names the adopted crate as `{scope()}/NAME@VERSION`, not `{source}`")
+    crate_name = pieces[0][len(scope()) + 1:]
+    crate_version = pieces[1]
+    key = record_key(crate_name, crate_version)
+    if key not in state:
+        return Err(f"{scope()}/{crate_name} {crate_version} is not adopted")
+    record = state[key]
+    mut cksum = ""
+    for view in revision_views(record):
+        if view.revision == record.revision:
+            cksum = string_member(view.payload, "archive")
+    derived_from = DerivedFrom(loaf=f"{scope()}/{crate_name}", version=crate_version, revision=record.revision, cksum=cksum, subtree=subtree)
+    match subtree_problem(subtree):
+        Some(problem) => return Err(f"--subtree {problem}")
+        None => pass
+    crate_file = blob_path(blobs, cksum)
+    if not crate_file.is_file():
+        return Err(f"the blob store does not hold {derived_from.loaf} {crate_version}'s archive {cksum}; `push-source` rebuilds it there")
+    derivation = Derivation(package=package, version=version, manifest_text=manifest_text, derived_from=derived_from, registry=registry_name())
+    archive = derive_archive(file_bytes(crate_file, source)?, derivation)?
+    digest = digest_bytes(archive)
+    write_file(blob_path(blobs, digest), archive, f"{package} {version}")?
+    manifest = digest_text(manifest_text)
+    write_file(root / content_path(manifest), manifest_text.encode(), content_path(manifest))?
+    payload: Dict[str, JsonValue] = {
+        "archive": JsonValue.string(digest),
+        "manifest": JsonValue.string(manifest),
+        "revision": JsonValue.int(1),
+        "tool": JsonValue.string(DERIVATION_TOOL),
+        "source": JsonValue.object({"derived-from": derived_from.to_json()}),
+    }
+    written = append_scoped_event(root, "adopt", CLOVE_SCOPE, parts[1], version, actor, payload)?
+    match load_events(root):
+        Ok(events) =>
+            match fold_cloves(events, state, root):
+                Ok(_) => return Ok(f"derived: {package} {version} {digest} from {derived_from.loaf} {crate_version} `{subtree}/`, {written}; run loaves-pub build")
+                Err(message) =>
+                    (root / written).unlink().unwrap()
+                    return Err(message)
+        Err(message) =>
+            (root / written).unlink().unwrap()
+            return Err(message)
+
+
+pub def push_clove(cloves: Dict[str, Clove], package: str, version: str, blobs: str, registry: Registry) -> Result[str, str]:
+    """
+    `push-source c/NAME VERSION`: push a Clove's source Loaf from the blob store to `<namespace>/c/<name>:<version>`,
+    refused unless the store holds exactly the archive the index names.
+    """
+    key = record_key(package, version)
+    if not has_key(cloves, key):
+        return Err(f"{package} {version} is not derived")
+    clove = cloves[key]
+    archive = blob_path(Path(blobs), clove.archive)
+    if not archive.is_file():
+        crate_file = blob_path(Path(blobs), clove.derived_from.cksum)
+        if not crate_file.is_file():
+            return Err(f"{package} {version}: the blob store holds neither its archive nor {clove.derived_from.loaf} {clove.derived_from.version}'s")
+        derived = derive_archive(file_bytes(crate_file, package)?, clove.derivation())?
+        if digest_bytes(derived) != clove.archive:
+            return Err(f"{package} {version}: derives to {digest_bytes(derived)}, not the archive {clove.archive} the index names")
+        write_file(archive, derived, f"{package} {version}")?
+    if digest_bytes(file_bytes(archive, package)?) != clove.archive:
+        return Err(f"{package} {version}: the blob store holds other bytes for {clove.archive}")
+    repository_name = repository(registry, CLOVE_SCOPE, clove.name)
+    tag = source_tag(version, clove.revision)?
+    layer = Layer(
+        path=blobs + "/sha256/" + clove.archive[7:] + ".tar",
+        media_type=SOURCE_LAYER,
+        annotations={"org.opencontainers.image.title": f"{clove.name}-{version}.tar", "dev.incan.loaf.archive": clove.archive},
+    )
+    annotations: Dict[str, str] = {
+        "org.opencontainers.image.source": SOURCE_REPOSITORY,
+        "org.opencontainers.image.description": clove_description(clove.name),
+        "dev.incan.loaf.name": package,
+        "dev.incan.loaf.version": version,
+    }
+    pushed = push(registry, repository_name, tag, SOURCE_ARTIFACT, [layer], annotations, false)?
+    return Ok(f"pushed: {registry.host}/{repository_name}:{tag} {pushed}")
+
+
+pub def clove_description(name: str) -> str:
+    """What a Clove's package page says about itself, as `package_description` does for an adoption."""
+    return (
+        f"{CLOVE_SCOPE}/{name} on loaves.pub: a C library Loaf (a Clove) the registry derived from the tree an adopted "
+        + "crate vendors. A <version> tag holds its source Loaf archive. The loaves.pub index names every digest and the "
+        + "crate each version was derived from; verify what you pull against it."
+    )
