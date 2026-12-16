@@ -1,0 +1,142 @@
+"""
+The registry's own bake runs: a unit with builder `registry` carries the workflow run that attested its archive and
+the stored Sigstore bundle, so a consumer verifies its provenance from the signed asset manifest, as it does a
+publisher's unit (docs/authored-loaves.md).
+
+`admit-assets` verifies each archive against the run's bundle with `gh attestation verify`, requiring the bake
+workflow the policy names (src/policy.incn), stores the bundle under `content/`, and records the run on the asset as
+`run`. `check` re-reads every recorded run offline. Units admitted before runs were recorded carry none, and a
+consumer that verifies provenance does not select them.
+"""
+
+from std.fs import Path
+from std.json import JsonValue
+
+from adoption import content_path
+from authored import (
+    Authored,
+    WorkflowRun,
+    check_bundle,
+    file_bytes,
+    gh_environment,
+    github_issuer,
+    stored_text,
+    workflow_run,
+    write_file,
+)
+from canonical import digest_bytes
+from events import string_member
+from host import run_program
+from policy import registry_bake_ref, registry_bake_repository, registry_bake_workflow
+from registry import Asset, Record, keys_of
+
+
+pub model BakeRun:
+    """The bundle one bake run's units arrive with, and the `gh` that verifies each of them against it."""
+
+    pub gh: str
+    pub bundle_file: str
+
+    def record(self, root: Path, archive_file: str) -> Result[JsonValue, str]:
+        """
+        Verify the pulled archive against the bundle, store the bundle under `content/`, and return the `run` an asset
+        event records.
+        """
+        run = registry_run(self.gh, archive_file, self.bundle_file)?
+        return Ok(run_json(run, store_content(root, self.bundle_file)?))
+
+
+pub def run_json(run: WorkflowRun, bundle: str) -> JsonValue:
+    """
+    A verified workflow run as an event records it, with the stored bundle that attests it: a trusted publisher's
+    authorization (`publisher`), or the registry's bake run (`run`).
+    """
+    return JsonValue.object({
+        "identity": JsonValue.string(run.identity),
+        "issuer": JsonValue.string(github_issuer()),
+        "repository": JsonValue.string(run.repository),
+        "workflow": JsonValue.string(run.workflow),
+        "ref": JsonValue.string(run.git_ref),
+        "commit": JsonValue.string(run.commit),
+        "bundle": JsonValue.string(bundle),
+    })
+
+
+pub def store_content(root: Path, file: str) -> Result[str, str]:
+    """Store a file's bytes under `content/` by digest and return the digest."""
+    data = file_bytes(Path(file), file)?
+    digest = digest_bytes(data)
+    write_file(root / content_path(digest), data, content_path(digest))?
+    return Ok(digest)
+
+pub def registry_run(gh: str, archive_file: str, bundle_file: str) -> Result[WorkflowRun, str]:
+    """The registry's bake run that `bundle_file` verifies `archive_file` as, through `gh attestation verify`."""
+    repository = registry_bake_repository()
+    arguments = [
+        "attestation", "verify", archive_file, "--bundle", bundle_file, "--repo", repository,
+        "--signer-workflow", repository + "/" + registry_bake_workflow(), "--format", "json",
+    ]
+    ran = run_program(gh, arguments, gh_environment(), ".")?
+    if not ran.success:
+        return Err(f"{archive_file}: the registry's bake workflow does not attest it: " + ran.stderr.decode().unwrap_or("").strip())
+    run = workflow_run(ran.stdout.decode().unwrap_or(""))?
+    require_bake_run(run.identity, run.repository, run.workflow, run.git_ref, archive_file)?
+    return Ok(run)
+
+
+def require_bake_run(identity: str, repository: str, workflow: str, git_ref: str, label: str) -> Result[None, str]:
+    """The run is the policy's bake workflow at its ref, under the identity GitHub gives that workflow there."""
+    expected = registry_bake_repository() + " " + registry_bake_workflow() + " at " + registry_bake_ref()
+    if repository + " " + workflow + " at " + git_ref != expected:
+        return Err(f"{label}: the run is {repository} {workflow} at {git_ref}, not the registry's bake workflow {expected}")
+    if identity != f"https://github.com/{repository}/{workflow}@{git_ref}":
+        return Err(f"{label}: the run's identity `{identity}` is not that of {expected}")
+    return Ok(None)
+
+
+pub def check_run(root: Path, asset: Asset, label: str) -> Result[None, str]:
+    """A recorded bake run: the policy's workflow, GitHub's issuer, and a stored bundle it made that names the archive."""
+    run = asset.run
+    repository = string_member(run, "repository")
+    workflow = string_member(run, "workflow")
+    git_ref = string_member(run, "ref")
+    issuer = string_member(run, "issuer")
+    if issuer != github_issuer():
+        return Err(f"{label}: the run's issuer is `{issuer}`, not {github_issuer()}")
+    require_bake_run(string_member(run, "identity"), repository, workflow, git_ref, label)?
+    text = stored_text(root, string_member(run, "bundle"), "attestation bundle", label)?
+    check_bundle(text, asset.archive, "asset archive", repository, workflow, git_ref, string_member(run, "commit"), label)?
+    return Ok(None)
+
+
+def recorded_runs(assets: list[Asset]) -> list[Asset]:
+    """The registry-built assets among `assets` that record their run."""
+    mut out: list[Asset] = []
+    for asset in assets:
+        if asset.builder == "registry" and asset.run.is_object():
+            out.append(asset)
+    return out
+
+
+pub def check_registry_runs(root: Path, records: Dict[str, Record], authored: Authored) -> Result[None, str]:
+    """Re-read every recorded bake run offline, of adopted and authored versions alike."""
+    for key in sorted(keys_of(records)):
+        for asset in recorded_runs(records[key].assets):
+            check_run(root, asset, f"{records[key].name} {records[key].version} asset {asset.archive}")?
+    for key in sorted(keys_of(authored.publications)):
+        publication = authored.publications[key]
+        for asset in recorded_runs(publication.assets):
+            check_run(root, asset, f"{publication.package()} {publication.version} asset {asset.archive}")?
+    return Ok(None)
+
+
+pub def registry_run_bundles(records: Dict[str, Record], authored: Authored) -> list[str]:
+    """The `content/` paths of the bundles recorded runs name, which `check` keeps."""
+    mut out: list[str] = []
+    for key in keys_of(records):
+        for asset in recorded_runs(records[key].assets):
+            out.append(content_path(string_member(asset.run, "bundle")))
+    for key in keys_of(authored.publications):
+        for asset in recorded_runs(authored.publications[key].assets):
+            out.append(content_path(string_member(asset.run, "bundle")))
+    return out

@@ -16,9 +16,10 @@ name: bake
 # but this repository's own tool. A macro can therefore neither push a package, overwrite a tag another run pulls, nor
 # mint a provenance attestation.
 #
-# The run proposes; it does not record. It uploads the asset proposals as the `asset-proposals` artifact, and
-# `loaves-pub admit-assets` on a checkout of `index` records them after pulling each archive anonymously, so the index
-# stays the authority. Packages this workflow creates take the visibility of this public repository; a package first
+# The run proposes; it does not record. It uploads the asset proposals as the `asset-proposals` artifact, with the
+# Sigstore bundle of its attestation, and `loaves-pub admit-assets --bundle` on a checkout of `index` records them after
+# pulling each archive anonymously and verifying it against the bundle, so the index stays the authority. Each asset
+# records this run, which must be this workflow on `main` (`registry-builder` in catalog/policy.json): dispatch it there. Packages this workflow creates take the visibility of this public repository; a package first
 # pushed from anywhere else comes out private.
 #
 # Only GitHub-hosted runners run this. A self-hosted runner never attaches to this public repository, where pull
@@ -228,11 +229,15 @@ jobs:
           LOAVES_PUB_REGISTRY_USER: ${{ github.actor }}
           LOAVES_PUB_REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ATTESTATION: ${{ steps.attest.outputs.attestation-url }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
           commit="$(jq -r .commit tool/bake/toolchain.json)"
           "$RUNNER_TEMP/tool/loaves-pub" push-units "$RUNNER_TEMP/units/closure" --builder registry \
             --attestation "$ATTESTATION" --toolchain "incan@$commit" \
             --proposals "$RUNNER_TEMP/proposals" --work "$RUNNER_TEMP/push"
+          # The Sigstore bundle travels with the proposals: `admit-assets --bundle` verifies every pulled archive against it
+          # and records this run on each asset, so a consumer verifies a unit's provenance from the signed manifest.
+          cp "$BUNDLE" "$RUNNER_TEMP/proposals/bundle.sigstore"
       - name: Upload the asset proposals
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:

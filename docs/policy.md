@@ -33,3 +33,7 @@ A crates.io version enters adoption only once it is 72 hours old (`release-age-f
 An asset is kept while its toolchain is supported, and its record names that toolchain as `incan@<commit>`. Once a toolchain leaves this list, the bytes of its assets may be removed by a signed `retire` event; a removed asset is an ordinary miss, and the consumer bakes from source. Nothing is removed because of age or total size.
 
 The supported set is the release the project's CI builds with: `incan@0cb030e9c6d9817c620e481854e7d6f6440fd9d6`, the 0.6.0-dev.8 bundles.
+
+## Registry builder
+
+The units the registry compiles itself, with builder `registry`, come from one workflow run at one ref: `bake.yml` in `encero-systems/loaves.pub` on `refs/heads/main` (`registry-builder` in `catalog/policy.json`, which carries a statement of kind `policy`, [signing.md](signing.md)). `admit-assets` admits a unit only when the run's Sigstore bundle verifies its archive under that workflow identity. It then records the run on the asset, with the bundle stored under `content/`. A consumer pins this identity in its own configuration, beside the registry's signing key, and verifies a registry-built unit's provenance against it ([selecting-units.md](selecting-units.md)). Units admitted before runs were recorded carry none.

@@ -1,6 +1,6 @@
 """
 The registry's published policy (RFC 125): the scopes it reserves, the release-age floor intake applies
-(src/intake.incn), and the toolchains it supports.
+(src/intake.incn), the toolchains it supports, and the bake workflow whose runs build its own units.
 
 `catalog/policy.json` renders it, so a reader gets it from the checkpoint it pins, and `check` holds it to these lists
 like every other projection. docs/policy.md says what it means. A publish to a reserved scope must be refused from an
@@ -50,6 +50,32 @@ pub def supported_toolchains() -> list[str]:
     return ["incan@0cb030e9c6d9817c620e481854e7d6f6440fd9d6"]
 
 
+pub def registry_bake_repository() -> str:
+    """The repository whose bake workflow compiles the units with builder `registry`."""
+    return "encero-systems/loaves.pub"
+
+
+pub def registry_bake_workflow() -> str:
+    """The workflow that compiles and attests them, as its path in that repository."""
+    return ".github/workflows/bake.yml"
+
+
+pub def registry_bake_ref() -> str:
+    """
+    The ref it runs at: the reviewed default branch, so a unit's provenance never names a workflow a branch changed.
+    """
+    return "refs/heads/main"
+
+
+pub def registry_builder_json() -> JsonValue:
+    """The registry's bake identity, which a consumer pins to verify a registry-built unit's provenance."""
+    return JsonValue.object({
+        "repository": JsonValue.string(registry_bake_repository()),
+        "workflow": JsonValue.string(registry_bake_workflow()),
+        "ref": JsonValue.string(registry_bake_ref()),
+    })
+
+
 pub def is_reserved_scope(scope: str) -> bool:
     return reserved_scopes().contains(scope)
 
@@ -60,6 +86,7 @@ pub def render_policy() -> Result[str, str]:
         "schema": JsonValue.string(POLICY_SCHEMA),
         "adoption-scopes": string_list_json(adoption_scopes()),
         "authored-scopes": string_list_json(authored_scopes()),
+        "registry-builder": registry_builder_json(),
         "release-age-floor-hours": JsonValue.int(RELEASE_AGE_FLOOR_HOURS),
         "reserved-scopes": string_list_json(reserved_scopes()),
         "supported-toolchains": string_list_json(supported_toolchains()),
