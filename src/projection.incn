@@ -22,7 +22,7 @@ from adoption import (
 )
 from canonical import canonical, json_string, pretty
 from events import Event, member, read_text, string_member, write_text
-from policy import authored_scopes, render_policy
+from policy import render_policy, reserved_scopes
 from registry import Asset, Record, compare_versions, has_key, keys_of, parse_digits, producer_key_order, record_key
 
 
@@ -529,9 +529,8 @@ pub def committed_projections(root: Path) -> Result[Dict[str, str], str]:
     """The projection files a checkout holds, by path relative to the root."""
     mut files: Dict[str, str] = {}
     collect_files(root / "index", "index", files, false)?
-    collect_files(root / "crates-io", "crates-io", files, true)?
-    for authored in authored_scopes():
-        collect_files(root / authored, authored, files, true)?
+    for reserved in reserved_scopes():
+        collect_files(root / reserved, reserved, files, true)?
     collect_files(root / "catalog", "catalog", files, false)?
     return Ok(files)
 

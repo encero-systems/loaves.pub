@@ -20,6 +20,8 @@ loaves-pub: the interim registry's tool. Admission (`check`), projection (`build
                           [--propose] [--actor ACTOR] [--root DIR]
     loaves-pub native-convert --trace DIR --libraries static=a,static=b --cc PATH --cxx PATH --sysroot DIR
     loaves-pub push-source NAME VERSION [--revision N] --cache DIR --blobs DIR --work DIR [--registry HOST] [--namespace NS]
+    loaves-pub derive-clove c/NAME VERSION --manifest FILE --from crates-io/NAME@VERSION --subtree DIR --blobs DIR [--actor ACTOR]
+        [--root DIR]
     loaves-pub pack-units RESULT --out DIR [--only NAME@VERSION,...] [--reproduces RESULT]
     loaves-pub push-units DIR --builder KIND --attestation REF --toolchain ID --proposals DIR --work DIR [--registry HOST] [--namespace NS]
     loaves-pub admit-assets DIR --bundle FILE --work DIR [--gh PATH] [--actor ACTOR] [--root DIR]
@@ -42,9 +44,11 @@ loaves-pub: the interim registry's tool. Admission (`check`), projection (`build
 `refused: <rule>` and exits non-zero. `adopt` adopts the named versions (with `--features`, built with those features
 as well as their defaults), the newest stable version intake lets in of each package an `--additions` list names, or
 with `--records` every record not yet adopted, together with their dependency closure; `--cache` keeps what it
-downloads from crates.io and `--blobs` is the store source Loaf archives are written to by digest. `delegate`,
-`revoke-key` and `sign` write the signed audit feed (src/signing.incn, docs/signing.md); `check` verifies it whenever
-`keys/root.json` names a root, and with `--signed` refuses a feed short of the log.
+downloads from crates.io and `--blobs` is the store source Loaf archives are written to by digest. `derive-clove`
+derives a Clove from the tree an adopted crate vendors (src/cloves.incn, docs/cloves.md), and `push-source c/NAME
+VERSION` pushes one. `delegate`, `revoke-key` and `sign` write the signed audit feed (src/signing.incn,
+docs/signing.md); `check` verifies it whenever `keys/root.json` names a root, and with `--signed` refuses a feed short
+of the log.
 """
 
 from std.fs import Path
@@ -119,6 +123,16 @@ from events import (
 )
 from authored_intake import admit_publisher_assets_verb, admit_registry_asset, admit_yank_verb
 from builder_runs import BakeRun, check_registry_runs, registry_run_bundles
+from cloves import (
+    CLOVE_SCOPE,
+    Clove,
+    clove_content,
+    derive_clove,
+    fold_cloves,
+    push_clove,
+    render_cloves,
+    verify_clove_archives,
+)
 from authored import (
     Authored,
     admit_publication_verb,
@@ -260,6 +274,8 @@ def run(arguments: list[str]) -> Result[None, str]:
         return record_fact(invocation)
     if invocation.command == "native-convert":
         return native_convert(invocation)
+    if invocation.command == "derive-clove":
+        return derive_clove_verb(invocation)
     if invocation.command == "push-source":
         return push_source(invocation)
     if invocation.command == "pack-units":
@@ -288,14 +304,15 @@ def check(invocation: Invocation) -> Result[None, str]:
     events = load_events(root)?
     state = replay(events, root)?
     authored = fold_authored(events, root)?
-    wanted = projections(state, authored, events)?
+    cloves = fold_cloves(events, state, root)?
+    wanted = projections(state, authored, cloves, events)?
     committed = committed_projections(root)?
     stale = stale_projections(committed, wanted)
     if len(stale) > 0:
         listed = ", ".join(stale)
         return Err(f"projections are out of date for [{listed}]; run loaves-pub build")
     check_registry_runs(root, state, authored)?
-    also = authored.claimed_content() + registry_run_bundles(state, authored)
+    also = authored.claimed_content() + registry_run_bundles(state, authored) + clove_content(cloves)
     unclaimed = unclaimed_generated_inputs(root, state)? + unclaimed_graphs(root, events)? + unclaimed_content(root, state, also)?
     if len(unclaimed) > 0:
         listed = ", ".join(unclaimed)
@@ -311,7 +328,7 @@ def check(invocation: Invocation) -> Result[None, str]:
     mut verification = verification_note(verified)
     match invocation.option("blobs"):
         Some(directory) =>
-            missing = verify_archives(state, Path(directory))? + verify_authored_archives(authored, Path(directory))?
+            missing = verify_archives(state, Path(directory))? + verify_authored_archives(authored, Path(directory))? + verify_clove_archives(cloves, Path(directory))?
             if len(missing) > 0:
                 return Err("the blob store disagrees with the log: " + "; ".join(missing))
             verification = verification + ", source Loaf archives verified"
@@ -330,7 +347,7 @@ def check(invocation: Invocation) -> Result[None, str]:
             signatures = signatures + ", " + check_statements(root, verified, checked.length, invocation.flag("signed"), openssl()?)?
         None => pass
     println(
-        f"ok: {len(events)} event(s), {len(state)} record(s), {facts} bound fact(s) ({attested} attested), "
+        f"ok: {len(events)} event(s), {len(state)} record(s), {len(cloves)} Clove(s), {facts} bound fact(s) ({attested} attested), "
         + f"projections in sync, {verification}, {signatures}"
     )
     return Ok(None)
@@ -359,7 +376,7 @@ def build(invocation: Invocation) -> Result[None, str]:
     root = invocation.root()
     events = load_events(root)?
     state = replay(events, root)?
-    wanted = projections(state, fold_authored(events, root)?, events)?
+    wanted = projections(state, fold_authored(events, root)?, fold_cloves(events, state, root)?, events)?
     write_projections(root, committed_projections(root)?, wanted)?
     mut facts = 0
     for key in keys_of(state):
@@ -368,12 +385,15 @@ def build(invocation: Invocation) -> Result[None, str]:
     return Ok(None)
 
 
-def projections(state: Dict[str, Record], authored: Authored, events: list[Event]) -> Result[Dict[str, str], str]:
-    """Every projection file: the crates.io records' and the authored scopes'."""
+def projections(state: Dict[str, Record], authored: Authored, cloves: Dict[str, Clove], events: list[Event]) -> Result[Dict[str, str], str]:
+    """Every projection file: the crates.io records', the authored scopes' and the derived Cloves'."""
     mut wanted = render_projections(state, events)?
     authored_files = render_authored(authored)?
     for path in keys_of(authored_files):
         wanted[path] = authored_files[path]
+    clove_files = render_cloves(cloves)?
+    for path in keys_of(clove_files):
+        wanted[path] = clove_files[path]
     return Ok(wanted)
 
 
@@ -1056,6 +1076,7 @@ def compiler_resource_dir(compiler: str) -> Result[str, str]:
 def push_source(invocation: Invocation) -> Result[None, str]:
     """
     Push an adopted version's source Loaf archive to the registry as `<namespace>/crates-io/<name>:<version>`.
+    A derived Clove, named `c/<name>`, goes to `<namespace>/c/<name>:<version>` (src/cloves.incn).
 
     The archive comes from the blob store; on a machine whose store does not hold it, it is rebuilt from the crate and
     the manifest the adoption's own payload renders, and must have exactly the digest the index names, so a push can
@@ -1067,6 +1088,11 @@ def push_source(invocation: Invocation) -> Result[None, str]:
     version = invocation.positional[1]
     root = invocation.root()
     state = replay(load_events(root)?, root)?
+    if name.startswith(CLOVE_SCOPE + "/"):
+        events = load_events(root)?
+        cloves = fold_cloves(events, state, root)?
+        println(push_clove(cloves, name, version, invocation.require("blobs")?, registry_of(invocation)?)?)
+        return Ok(None)
     key = record_key(name, version)
     if key not in state:
         return Err(f"{name} {version} is not adopted")
@@ -1109,6 +1135,21 @@ def push_source(invocation: Invocation) -> Result[None, str]:
     }
     pushed = push(registry, repository_name, tag, SOURCE_ARTIFACT, [layer], annotations, false)?
     println(f"pushed: {registry.host}/{repository_name}:{tag} {pushed}")
+    return Ok(None)
+
+
+def derive_clove_verb(invocation: Invocation) -> Result[None, str]:
+    """`derive-clove c/NAME VERSION`: derive a Clove from the tree an adopted crate vendors (src/cloves.incn)."""
+    if len(invocation.positional) != 2:
+        return Err("usage: loaves-pub derive-clove c/NAME VERSION --manifest FILE --from crates-io/NAME@VERSION --subtree DIR --blobs DIR")
+    root = invocation.root()
+    manifest = invocation.require("manifest")?
+    manifest_text = read_text(Path(manifest), manifest)?
+    state = replay(load_events(root)?, root)?
+    blobs = Path(invocation.require("blobs")?)
+    source = invocation.require("from")?
+    subtree = invocation.require("subtree")?
+    println(derive_clove(root, invocation.positional[0], invocation.positional[1], manifest_text, source, subtree, blobs, state, invocation.actor())?)
     return Ok(None)
 
 
