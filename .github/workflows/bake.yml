@@ -37,7 +37,7 @@ on:
         required: true
         default: aarch64-apple-darwin
         type: choice
-        options: [aarch64-apple-darwin]
+        options: [aarch64-apple-darwin, x86_64-unknown-linux-gnu]
       profile:
         description: "The profile every lock is compiled in"
         required: true
@@ -67,7 +67,7 @@ env:
 
 jobs:
   compile:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.target == 'x86_64-unknown-linux-gnu' && 'ubuntu-latest' || 'macos-latest' }}
     permissions:
       contents: read
     env:
@@ -147,6 +147,7 @@ jobs:
             [ "$found" = 1 ] || { echo "::error::bake/$shard holds no *.oven.lock"; exit 1; }
           done
       - name: Stage the pinned Clang beside this host's SDK
+        if: runner.os == 'macOS'
         # The owner a `link` record recorded with the C toolchain release's Clang names (RFC 159; see record-facts.yml).
         run: tool/scripts/stage-pinned-clang.sh "$RUNNER_TEMP/c-owner" >> "$GITHUB_ENV"
       - name: Compile the closure twice, in two roots, and pack the units that reproduce
@@ -156,8 +157,11 @@ jobs:
         run: |
           # Where a link record's compiler may be found (RFC 119 rule 6): the first of these directories holding the
           # executable with the recorded digest. On macOS that is the staged pinned Clang, then the runner's own Command
-          # Line Tools, which the records made before the C toolchain release name.
-          export INCAN_OVEN_LINK_OWNERS="$PINNED_CLANG_OWNER:/Library/Developer/CommandLineTools"
+          # Line Tools, which the records made before the C toolchain release name. Linux offers no owner yet, since the C
+          # toolchain release is for macOS only: a unit whose fact records C to link is refused there, in refused.tsv.
+          if [ "$RUNNER_OS" = macOS ]; then
+            export INCAN_OVEN_LINK_OWNERS="$PINNED_CLANG_OWNER:/Library/Developer/CommandLineTools"
+          fi
           locks=()
           while read -r lock; do locks+=("$lock"); done < "$RUNNER_TEMP/locks.txt"
           for root in first second; do
@@ -190,7 +194,7 @@ jobs:
 
   publish:
     needs: compile
-    runs-on: macos-latest
+    runs-on: ${{ inputs.target == 'x86_64-unknown-linux-gnu' && 'ubuntu-latest' || 'macos-latest' }}
     permissions:
       contents: read
       packages: write
