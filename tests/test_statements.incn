@@ -142,3 +142,19 @@ def test_a_statement_cannot_pass_for_another_file_with_the_same_bytes() -> None:
     copied = read_text(root / "index" / "crates-io" / "widget.statement", "statement").unwrap()
     write_text(root / "index" / "crates-io" / "gadget.statement", copied, "statement").unwrap()
     assert_eq(checked(root, signed, false, ssl), f"refused: index/crates-io/gadget.statement: the signature does not verify under key {signed.key.id}")
+
+
+def test_the_policy_carries_a_statement_of_its_own_kind() -> None:
+    ssl = openssl().unwrap()
+    location = scratch("policy")
+    root = Path(location + "/index")
+    signed = signed_registry(location, ssl)
+    write_text(root / "catalog" / "policy.json", "{\"registry-builder\": {}}\n", "policy").unwrap()
+    mut listed: list[str] = []
+    for target in statement_targets(root).unwrap():
+        listed.append(target.kind + " " + target.path)
+    assert_eq(listed[len(listed) - 1], "policy catalog/policy.json")
+    assert_eq(sign_statements(root, signed.verified, signed.key, location + "/online.pem", signed.length, ssl).unwrap(), "signed 4 statement(s), kept 0, removed 0")
+    statement = parse(read_text(root / "catalog" / "policy.json.statement", "statement").unwrap()).unwrap()
+    assert_eq(statement.get("kind").unwrap().as_str().unwrap(), "policy")
+    assert_eq(checked(root, signed, true, ssl), "4 index and manifest statement(s) verified, 0 awaiting")

@@ -453,7 +453,8 @@ pub def admit_asset(initial: Record, binding_value: JsonValue, asset: JsonValue,
 pub def asset_from_event(binding_value: JsonValue, asset: JsonValue, revision: int, label: str) -> Result[Asset, str]:
     """
     One `asset` event's unit, its fields checked: digests, builder kind, registry location, binding and toolchain. A
-    publisher-built unit keeps the event's `publisher`, which its fold checks against the stored bundle.
+    publisher-built unit keeps the event's `publisher`, and a registry-built one its `run`; `check` holds each to its
+    stored bundle.
     """
     for field in ["archive", "unit_identity", "entry", "payload", "builder", "attestation"]:
         if len(string_member(asset, field)) == 0:
@@ -471,9 +472,8 @@ pub def asset_from_event(binding_value: JsonValue, asset: JsonValue, revision: i
     toolchain = string_member(asset, "toolchain")
     if len(toolchain) > 0 and not is_toolchain_identity(toolchain):
         return Err(f"{label}: an asset's toolchain is `incan@` and the 40-digit commit it was built from, not `{toolchain}`")
-    mut publisher = JsonValue.null()
-    if string_member(asset, "builder") == "publisher":
-        publisher = member(asset, "publisher")
+    publisher = recorded_run(asset, "publisher", "publisher")
+    run = recorded_run(asset, "registry", "run")
     return Ok(Asset(
         binding=binding,
         archive=string_member(asset, "archive"),
@@ -486,7 +486,20 @@ pub def asset_from_event(binding_value: JsonValue, asset: JsonValue, revision: i
         toolchain=toolchain,
         revisions=[revision],
         publisher=publisher,
+        run=run,
     ))
+
+
+def recorded_run(asset: JsonValue, builder: str, field: str) -> JsonValue:
+    """
+    The run an asset built by `builder` records under `field` (`publisher` for a publisher, `run` for the registry), or
+    null for any other builder and for an asset recorded before it carried one.
+    """
+    if string_member(asset, "builder") != builder:
+        return JsonValue.null()
+    match asset.get(field):
+        Some(value) => return value
+        None => return JsonValue.null()
 
 
 pub def with_asset(assets: list[Asset], asset: Asset, label: str) -> Result[list[Asset], str]:
