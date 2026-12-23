@@ -22,7 +22,7 @@ loaves-pub: the interim registry's tool. Admission (`check`), projection (`build
     loaves-pub push-source NAME VERSION [--revision N] --cache DIR --blobs DIR --work DIR [--registry HOST] [--namespace NS]
     loaves-pub derive-clove c/NAME VERSION --manifest FILE --from crates-io/NAME@VERSION --subtree DIR --blobs DIR [--actor ACTOR]
         [--root DIR]
-    loaves-pub pack-units RESULT --out DIR [--only NAME@VERSION,...] [--reproduces RESULT]
+    loaves-pub pack-units RESULT --out DIR --host-folders DIR,... [--only NAME@VERSION,...] [--reproduces RESULT]
     loaves-pub push-units DIR --builder KIND --attestation REF --toolchain ID --proposals DIR --work DIR [--registry HOST] [--namespace NS]
     loaves-pub admit-assets DIR --bundle FILE --work DIR [--gh PATH] [--actor ACTOR] [--root DIR]
     loaves-pub fetch-sources LOCK --blobs DIR --work DIR [--registry HOST] [--namespace NS]
@@ -108,6 +108,7 @@ from oci import (
     version_tag,
 )
 from tar import TarEntry, read_archive
+from host_folders import host_folders
 from units import Packed, pack_closure, push_units, read_units, reproduction_differences, write_proposals, write_units
 from events import (
     Event,
@@ -1160,18 +1161,22 @@ def pack_units(invocation: Invocation) -> Result[None, str]:
     `--only` keeps the units of the named `NAME@VERSION`s; each must match a unit the closure compiled. `--reproduces`
     names a second compile of the same closure in another root, and every unit must come out of it with the same unit
     identity, entry and archive bytes: a unit that depends on where it was compiled is refused before it is published.
+
+    `--host-folders` lists the folders of the machine that compiled the closure, its home and its work and temporary
+    folders, and a unit any of whose files names one of them is refused too (src/host_folders.incn).
     """
     if len(invocation.positional) != 1:
-        return Err("usage: loaves-pub pack-units RESULT --out DIR [--only NAME@VERSION,...] [--reproduces RESULT]")
+        return Err("usage: loaves-pub pack-units RESULT --out DIR --host-folders DIR,... [--only NAME@VERSION,...] [--reproduces RESULT]")
     out = make_directory(invocation.require("out")?)?
     mut only: list[str] = []
     for item in invocation.option("only").unwrap_or("").split(","):
         if len(item) > 0:
             only.append(item)
-    packed = pack_closure(invocation.positional[0], only, out)?
+    host = host_folders(invocation.require("host-folders")?)?
+    packed = pack_closure(invocation.positional[0], only, out, host)?
     match invocation.option("reproduces"):
         Some(other) =>
-            again = pack_closure(other, only, make_directory(out + "/reproduction")?)?
+            again = pack_closure(other, only, make_directory(out + "/reproduction")?, host)?
             differences = reproduction_differences(packed, again)
             if len(differences) > 0:
                 listed = "; ".join(differences)

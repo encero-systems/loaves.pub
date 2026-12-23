@@ -9,6 +9,8 @@ name: bake
 #
 # The closure is compiled twice, in two roots, and `pack-units --reproduces` refuses the run unless both give every unit
 # the same identity, entry and archive bytes: a unit that depends on where it was compiled is never published.
+# A folder both roots share (the runner's home, its workspace, its temporary folder) comes out the same in both, so
+# `pack-units --host-folders` also refuses a unit any of whose files names one of them.
 #
 # Compiling runs third-party code: every proc macro in a closure executes inside rustc. So the `compile` job holds no
 # credential at all, with a read-only token that its checkouts do not keep, no package write and no OIDC token, and it
@@ -178,7 +180,8 @@ jobs:
             exit 1
           fi
           "$RUNNER_TEMP/tool/loaves-pub" pack-units "$RUNNER_TEMP/first/result" --out "$RUNNER_TEMP/units/closure" \
-            --only "$ONLY" --reproduces "$RUNNER_TEMP/second/result"
+            --only "$ONLY" --reproduces "$RUNNER_TEMP/second/result" \
+            --host-folders "$HOME,$RUNNER_TEMP,$GITHUB_WORKSPACE${TMPDIR:+,$TMPDIR}"
       - name: Hand the packed units to the publish job
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
