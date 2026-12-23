@@ -1,0 +1,61 @@
+"""
+The folders of the machine a bake compiles on, which no packed unit may name.
+
+A unit that names its builder's home, its work folder or its temporary folder carries that machine into every program
+that links it. The second compile in another root catches a folder that differs between the two roots; a folder both
+roots share (the runner's home, the checked-out index, the fetched sources) comes out the same in both and is caught
+only here. Only the folders the bake gives are matched, each followed by `/`: a library may quote an example path such
+as `file:///tmp/foo` in its documentation, and that names no machine.
+"""
+
+from host import canonical_path, lossy_text
+from tar import TarEntry
+
+
+pub model HostFolders:
+    """Every spelling of the host folders: each folder as given and, when it resolves elsewhere, as it resolves."""
+
+    pub spellings: list[str]
+
+    def named_in(self, entries: list[TarEntry]) -> list[str]:
+        """
+        One `<path> names <folder>` for each file whose bytes name a host folder, in archive order, with the first folder
+        in the list that the file names.
+        """
+        mut named: list[str] = []
+        for entry in entries:
+            text = lossy_text(entry.data)
+            for spelling in self.spellings:
+                if text.contains(spelling + "/"):
+                    named.append(f"{entry.path} names {spelling}")
+                    break
+        return named
+
+
+pub def host_folders(listed: str) -> Result[HostFolders, str]:
+    """
+    The folders of `--host-folders`, a comma-separated list of absolute folders.
+
+    A trailing `/` is dropped. The filesystem root is refused, since every path is under it. A folder that exists is
+    also matched as it resolves, so `/var/folders/...` covers `/private/var/folders/...` on macOS.
+    """
+    mut spellings: list[str] = []
+    for item in listed.split(","):
+        mut folder = item.strip()
+        while len(folder) > 1 and folder.endswith("/"):
+            folder = folder[:len(folder) - 1]
+        if len(folder) == 0:
+            continue
+        if not folder.startswith("/") or folder == "/":
+            return Err(f"--host-folders takes absolute folders other than `/`, not `{folder}`")
+        if not spellings.contains(folder):
+            spellings.append(folder)
+        match canonical_path(folder):
+            Ok(resolved) =>
+                if resolved != "/" and not spellings.contains(resolved):
+                    spellings.append(resolved)
+            Err(_) => pass
+    if len(spellings) == 0:
+        return Err("--host-folders names no folder: give the builder's home and its work and temporary folders")
+    return Ok(HostFolders(spellings=spellings))
+

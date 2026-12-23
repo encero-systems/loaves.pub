@@ -1,14 +1,15 @@
 """
 The host boundary: the few Rust interop calls the tool needs, kept in one module so the rest is plain Incan.
 
-The standard library has no argument vector, no HTTP client, no symlink reading and no process control; those come
-from Rust's standard library here and nowhere else. Downloads go through the host's `curl`.
+The standard library has no argument vector, no HTTP client, no symlink reading, no process control and no search in
+bytes; those come from Rust's standard library here and nowhere else. Downloads go through the host's `curl`.
 """
 
 from rust::std::env import args, current_dir, current_exe, var
 from rust::std::fs import canonicalize, read_link
 from rust::std::process import Command, exit, id as process_identifier
 from rust::std::io import Cursor, Read
+from rust::std::string import String as RustString
 from rust::flate2::read import GzDecoder
 
 
@@ -89,6 +90,14 @@ pub def canonical_path(path: str) -> Result[str, str]:
     match canonicalize(path.to_string()):
         Ok(resolved) => return Ok(resolved.to_string_lossy().to_string())
         Err(error) => return Err(f"{path}: {error}")
+
+
+pub def lossy_text(data: bytes) -> str:
+    """
+    `data` as text, each sequence that is not UTF-8 replaced by U+FFFD: a library's ASCII paths survive whole, so a
+    search for one runs at the speed of Rust's string search rather than a byte loop.
+    """
+    return RustString.from_utf8_lossy(data).to_string()
 
 
 pub def link_target(path: str) -> Result[str, str]:
