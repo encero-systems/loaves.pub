@@ -5,9 +5,10 @@ Compiled units as registry assets: one Oven store entry, packed into one determi
 compiled with its Loaf, version, features, domain, profile, target, unit identity and library, and `entries/`, one
 directory per unit named by its identity. An asset is one unit. Its archive holds the entry's `artifact.json`, its
 library once, as `payload` (installing it checks the digest and writes it back to the unit's `artifact` path), and every
-other file under its `artifacts/`, written with the rules of a source Loaf archive. The binding an asset is filed under
-is the closure's Rust compiler and the unit's target, profile and features. A unit is pushed to its own Loaf's
-repository, `<namespace>/<scope>/<name>`, whatever the scope.
+other file under its `artifacts/`, written with the rules of a source Loaf archive. No file of a unit may name a folder
+of the machine that compiled it (src/host_folders.incn). The binding an asset is filed under is the closure's Rust
+compiler and the unit's target, profile and features. A unit is pushed to its own Loaf's repository,
+`<namespace>/<scope>/<name>`, whatever the scope.
 """
 
 from std.fs import Path
@@ -15,6 +16,7 @@ from std.json import JsonValue
 
 from admission import validate_binding
 from authored import authored_description
+from host_folders import HostFolders
 from canonical import canonical, digest_bytes, digest_text, is_sha256_identity, pretty
 from events import member, string_member, write_text
 from oci import Layer, Registry, SOURCE_REPOSITORY, package_description, push, repository, version_tag
@@ -107,9 +109,9 @@ def compiled_unit(item: JsonValue, rustc: str, label: str) -> Result[CompiledUni
     return Ok(CompiledUnit(loaf=loaf, version=version, unit=unit, payload=payload, library=library, binding=binding))
 
 
-pub def pack_unit(result: str, unit: CompiledUnit, out: str) -> Result[Packed, str]:
+def unit_entries(result: str, unit: CompiledUnit) -> Result[list[TarEntry], str]:
     """
-    Pack one store entry as `<out>/<archive hex>.tar`.
+    The files of one store entry's archive: its `artifact.json`, its library once as `payload`, and its other artifacts.
 
     The entry's `artifact.json` must name the unit, and its library must have the digest the closure gives it, so an
     archive never carries another unit's bytes.
@@ -129,7 +131,11 @@ pub def pack_unit(result: str, unit: CompiledUnit, out: str) -> Result[Packed, s
     ]
     # The library travels once, as `payload`.
     library = "artifacts/" + unit.library.split("/artifacts/")[1]
-    entries = entries + artifact_files(directory + "/artifacts", "artifacts", library, label)?
+    return Ok(entries + artifact_files(directory + "/artifacts", "artifacts", library, label)?)
+
+
+def pack_unit(unit: CompiledUnit, entries: list[TarEntry], out: str) -> Result[Packed, str]:
+    """Write one unit's files as `<out>/<archive hex>.tar`."""
     archive = write_archive(entries)?
     digest = digest_bytes(archive)
     path = out + "/" + digest[7:] + ".tar"
@@ -149,13 +155,17 @@ pub def pack_unit(result: str, unit: CompiledUnit, out: str) -> Result[Packed, s
     ))
 
 
-pub def pack_closure(result: str, only: list[str], out: str) -> Result[list[Packed], str]:
+pub def pack_closure(result: str, only: list[str], out: str, host: HostFolders) -> Result[list[Packed], str]:
     """
     Pack every unit a closure compiled into `out`, or with `only` just the units of those `SCOPE/NAME@VERSION`s, each of
     which must match a unit the closure compiled. A bare `NAME@VERSION` names a `crates-io` Loaf.
+
+    No file of a unit may name one of `host`, the folders of the machine that compiled it. Every unit that does is
+    listed in one refusal, so a run shows them all.
     """
     mut packed: list[Packed] = []
     mut matched: list[str] = []
+    mut leaks: list[str] = []
     for unit in closure_units(result)?:
         selectors = unit_selectors(unit)
         mut wanted = len(only) == 0
@@ -165,10 +175,18 @@ pub def pack_closure(result: str, only: list[str], out: str) -> Result[list[Pack
         if not wanted:
             continue
         matched = matched + selectors
-        packed.append(pack_unit(result, unit, out)?)
+        entries = unit_entries(result, unit)?
+        named = host.named_in(entries)
+        if len(named) > 0:
+            leaks.append(f"{unit.loaf} {unit.version} ({unit.binding.profile}): " + ", ".join(named))
+            continue
+        packed.append(pack_unit(unit, entries, out)?)
     for selector in only:
         if not matched.contains(selector):
             return Err(f"--only names {selector}, which {result} did not compile")
+    if len(leaks) > 0:
+        listed = "; ".join(leaks)
+        return Err(f"{len(leaks)} unit(s) name a folder of the machine that compiled them: {listed}")
     return Ok(packed)
 
 

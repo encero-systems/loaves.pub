@@ -17,6 +17,7 @@ from host import environment_value
 from oci import source_tag
 from registry import Binding, Record, record_key
 from tar import read_archive
+from host_folders import HostFolders
 from units import Packed, closure_units, pack_closure, reproduction_differences, unit_tag
 
 
@@ -312,9 +313,10 @@ def result_with(directory: str, rlib: bytes, refused: str) -> str:
 
 
 def test_a_store_entry_packs_into_one_deterministic_archive() -> None:
+    host = HostFolders(spellings=["/runner/home"])
     result = result_with(scratch("pack"), b"rlib", "[]")
-    first = pack_closure(result, [], result).unwrap()
-    second = pack_closure(result, [], result).unwrap()
+    first = pack_closure(result, [], result, host).unwrap()
+    second = pack_closure(result, [], result, host).unwrap()
     assert_eq(len(first), 1)
     assert_eq(first[0].archive, second[0].archive)
     assert_eq(first[0].scope, "crates-io")
@@ -333,10 +335,25 @@ def test_a_store_entry_packs_into_one_deterministic_archive() -> None:
     )
     # `--only` takes the Loaf's full name, and a bare name for a crates.io Loaf.
     for selector in ["crates-io/leaf@1.2.0", "leaf@1.2.0"]:
-        assert_eq(pack_closure(result, [selector], result).unwrap()[0].archive, first[0].archive)
-    assert_eq(error_of(pack_closure(result, ["incan/leaf@1.2.0"], result)), "--only names incan/leaf@1.2.0, which " + result + " did not compile")
+        assert_eq(pack_closure(result, [selector], result, host).unwrap()[0].archive, first[0].archive)
+    assert_eq(error_of(pack_closure(result, ["incan/leaf@1.2.0"], result, host)), "--only names incan/leaf@1.2.0, which " + result + " did not compile")
     corrupt = result_with(scratch("corrupt"), b"not the rlib", "[]")
-    assert_eq(error_of(pack_closure(corrupt, [], corrupt)), "crates-io/leaf 1.2.0: its library is not " + digest_bytes(b"rlib"))
+    assert_eq(error_of(pack_closure(corrupt, [], corrupt, host)), "crates-io/leaf 1.2.0: its library is not " + digest_bytes(b"rlib"))
+
+
+def test_a_unit_that_names_a_folder_of_its_host_is_not_packed() -> None:
+    host = HostFolders(spellings=["/runner/home", "/runner/temp"])
+    result = result_with(scratch("host"), b"rlib", "[]")
+    inputs = Path(result + "/entries/sha256-" + digest_text("unit")[7:] + "/artifacts/library.portable-inputs")
+    inputs.write_bytes("source/src/lib.rs\n/runner/temp/first/work/build.rs\n".encode()).unwrap()
+    assert_eq(
+        error_of(pack_closure(result, [], result, host)),
+        "1 unit(s) name a folder of the machine that compiled them: crates-io/leaf 1.2.0 (release): "
+        + "artifacts/library.portable-inputs names /runner/temp",
+    )
+    # An example path in a library's documentation names no host folder, nor does a folder that only begins alike.
+    inputs.write_bytes("see file:///tmp/foo and /runner/homework/notes\n".encode()).unwrap()
+    assert_eq(len(pack_closure(result, [], result, host).unwrap()), 1)
 
 
 def test_a_result_publishes_only_what_compile_closure_wrote_whole() -> None:

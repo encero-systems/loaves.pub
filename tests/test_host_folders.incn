@@ -1,0 +1,54 @@
+"""The folders of a bake's machine, which no packed unit may name."""
+
+from std.fs import Path
+from std.testing import assert_eq
+
+from host import canonical_path, environment_value
+from host_folders import HostFolders, host_folders
+from tar import TarEntry
+
+
+def error_of(result: Result[HostFolders, str]) -> str:
+    match result:
+        Ok(_) => return ""
+        Err(message) => return message
+
+
+def scratch(name: str) -> str:
+    """A fresh directory under the system temporary directory, as a path string."""
+    location = environment_value("TMPDIR").unwrap_or("/tmp").strip() + "/loaves-pub-host-folders-" + name
+    path = Path(location)
+    if path.is_dir():
+        path.remove_tree().unwrap()
+    path.mkdir(parents=true, exist_ok=true).unwrap()
+    return location
+
+
+def test_host_folders_are_absolute_folders_other_than_the_filesystem_root() -> None:
+    assert_eq(", ".join(host_folders("/runner/home/, /runner/temp,,/runner/home").unwrap().spellings), "/runner/home, /runner/temp")
+    for listed in ["relative/folder", "/", "//"]:
+        mut shown = listed
+        if listed == "//":
+            shown = "/"
+        assert_eq(error_of(host_folders(listed)), f"--host-folders takes absolute folders other than `/`, not `{shown}`")
+    assert_eq(error_of(host_folders(" , ")), "--host-folders names no folder: give the builder's home and its work and temporary folders")
+
+
+def test_a_folder_that_resolves_elsewhere_is_matched_in_both_spellings() -> None:
+    root = scratch("link")
+    Path(root + "/real").mkdir(parents=true, exist_ok=true).unwrap()
+    Path(root + "/link").symlink_to(root + "/real").unwrap()
+    spellings = host_folders(root + "/link").unwrap().spellings
+    assert_eq(", ".join(spellings), root + "/link, " + canonical_path(root + "/real").unwrap())
+
+
+def test_a_file_names_the_first_host_folder_listed_that_it_holds_among_bytes_that_are_not_text() -> None:
+    folders = HostFolders(spellings=["/runner/home", "/runner/temp"])
+    entries = [
+        TarEntry(path="artifact.json", executable=false, data="{}".encode()),
+        TarEntry(path="payload", executable=false, data=b"\xff\xfe\x00/runner/temp/a/src/lib.rs\x00\xc3/runner/home/b"),
+        TarEntry(path="artifacts/bare", executable=false, data="/runner/home".encode()),
+        TarEntry(path="artifacts/cut", executable=false, data="x /runner/hom".encode()),
+        TarEntry(path="artifacts/inputs", executable=false, data="/runner/home/.rustup/lib".encode()),
+    ]
+    assert_eq(", ".join(folders.named_in(entries)), "payload names /runner/home, artifacts/inputs names /runner/home")
