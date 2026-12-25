@@ -82,7 +82,7 @@ from closure import (
 )
 from cratesio import index_urls, verify_checksums
 from drop import drop_contradictions, drop_proposals, drop_refusals, proposal_subjects
-from buildscript import Selection, build_roots, record_proposal
+from buildscript import Selection, build_roots, machine_triple, record_proposal, unit_triple
 from graph import stage_graph, unclaimed_graphs, validate_graph
 from native import Compiler, convert, read_traces, run_wrapper, wrapper_role
 from oci import (
@@ -912,7 +912,10 @@ def record_fact(invocation: Invocation) -> Result[None, str]:
     `--propose`, leave the proposal for `add-fact` instead (how a runner records facts the index admits elsewhere).
 
     The graph file holds the resolution the binding's feature set came from (`deps` or `roots`, `target`, `host`);
-    it is committed with the fact. A version without a build script needs no fact and is reported as such.
+    it is committed with the fact. The unit compiles for the graph's host in the host domain and for its target in the
+    target domain, while the script is compiled for and run on this machine, which the evidence names as its host: a
+    native Windows resolution is recorded on macOS as it stands. A version without a build script needs no fact and is
+    reported as such.
     """
     if len(invocation.positional) != 2:
         return Err("usage: loaves-pub record-fact NAME VERSION --features a,b --profile P --domain D --graph FILE --rustc PATH --cache DIR --blobs DIR --work DIR")
@@ -974,8 +977,8 @@ def selection_of(invocation: Invocation) -> Result[Selection, str]:
     return Ok(Selection(
         toolchain=toolchain,
         rustc=rustc,
-        target=string_member(described, "target"),
-        host=string_member(described, "host"),
+        target=unit_triple(graph, domain),
+        host=machine_triple(rustc)?,
         profile=profile,
         features=sorted(features),
         domain=domain,
