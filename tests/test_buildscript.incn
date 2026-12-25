@@ -8,7 +8,7 @@ from std.testing import assert_eq, assert_is_err
 
 from host import environment_value
 
-from buildscript import closure_links, environment_entry, out_dir_includes, with_out_dir_suffixes
+from buildscript import closure_links, environment_entry, out_dir_includes, unit_triple, with_out_dir_suffixes
 from tar import TarEntry
 
 
@@ -77,3 +77,13 @@ def test_a_closure_that_refused_or_missed_a_root_is_refused() -> None:
     match closure_links(missing, [cc_root()], "ring 0.17.14"):
         Ok(_) => assert_eq("refused", "accepted")
         Err(message) => assert_eq(message, "ring 0.17.14: the closure compiled no unit of crates-io/cc")
+
+
+def test_a_unit_compiles_for_the_graphs_host_in_the_host_domain_and_its_target_otherwise() -> None:
+    # A Windows resolution recorded on macOS: neither domain compiles for the machine the script runs on.
+    native = JsonValue.object({"target": JsonValue.string("x86_64-pc-windows-msvc"), "host": JsonValue.string("x86_64-pc-windows-msvc")})
+    assert_eq(unit_triple(native, "target"), "x86_64-pc-windows-msvc")
+    assert_eq(unit_triple(native, "host"), "x86_64-pc-windows-msvc")
+    cross = JsonValue.object({"target": JsonValue.string("x86_64-pc-windows-msvc"), "host": JsonValue.string("aarch64-apple-darwin")})
+    assert_eq(unit_triple(cross, "target"), "x86_64-pc-windows-msvc")
+    assert_eq(unit_triple(cross, "host"), "aarch64-apple-darwin")
