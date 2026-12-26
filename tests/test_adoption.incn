@@ -253,6 +253,65 @@ def test_the_adopted_manifest_states_the_rust_facet_grammar() -> None:
     assert_eq(archive[1].data, manifest.encode())
 
 
+def including_files() -> list[TarEntry]:
+    """
+    A package whose library includes files beside its Rust sources, as axum 0.8.8 includes `src/docs/*.md`: a README
+    above `src`, a document under it in a split call, data bytes, a module file outside `src` that includes in turn, a
+    file in the source reach, a missing file and a path another macro builds.
+    """
+    library = (
+        "#![doc = include_str!(\"../README.md\")]\n"
+        + "#![doc = include_str!(\n    \"docs/intro.md\"\n)]\n"
+        + "mod routing;\n"
+        + "include!(\"generated.rs\");\n"
+        + "pub const TABLE: &[u8] = include_bytes!(\"../data/table.bin\");\n"
+        + "#[path = \"../shared/util.rs\"]\n"
+        + "mod util;\n"
+    )
+    routing = (
+        "#![doc = include_str!(\"../docs/routing.md\")]\n"
+        + "const MISSING: &str = include_str!(\"../docs/missing.md\");\n"
+        + "const BUILT: &str = include_str!(concat!(env!(\"OUT_DIR\"), \"/built.md\"));\n"
+    )
+    return [
+        TarEntry(path="Cargo.toml", executable=false, data=demo_manifest().encode()),
+        TarEntry(path="README.md", executable=false, data=b"# demo\n"),
+        TarEntry(path="data/table.bin", executable=false, data=b"table"),
+        TarEntry(path="shared/notes.txt", executable=false, data=b"notes\n"),
+        TarEntry(path="shared/util.rs", executable=false, data=b"#![doc = core::include_str!(\"notes.txt\")]\n"),
+        TarEntry(path="src/docs/intro.md", executable=false, data=b"intro\n"),
+        TarEntry(path="src/docs/routing.md", executable=false, data=b"routing\n"),
+        TarEntry(path="src/generated.rs", executable=false, data=b"pub fn generated() {}\n"),
+        TarEntry(path="src/lib.rs", executable=false, data=library.encode()),
+        TarEntry(path="src/routing/mod.rs", executable=false, data=routing.encode()),
+    ]
+
+
+def test_a_loaf_declares_the_files_its_library_includes_outside_its_source_reach() -> None:
+    """
+    A confined compile reads the `.rs` files under the library root's directory and the files `[rust.source] inputs`
+    declares (RFC 119), so every file the library includes outside that reach is declared, normalized and sorted.
+    """
+    adoption = translate(demo_line(), including_files()).unwrap()
+    manifest = render_adopted_manifest(adoption)
+    inputs = "[\"README.md\", \"data/table.bin\", \"shared/notes.txt\", \"shared/util.rs\", \"src/docs/intro.md\", \"src/docs/routing.md\"]"
+    assert_true(manifest.contains("\nbuild-script = false\n\n[rust.source]\ninputs = " + inputs + "\n"), manifest)
+    assert_true(not manifest.contains("root = "), manifest)
+    # The event's payload carries them, so an archive rebuilt from the event renders the same manifest.
+    mut payload = adoption_payload(adoption, digest_text(manifest), digest_text("archive"))
+    assert_eq(render_adopted_manifest(adoption_from_payload(JsonValue.object(payload), "demo 1.0.0").unwrap()), manifest)
+    # A recorded input names a file of the package by a plain relative path, once, in order.
+    mut facet = payload["rust"]
+    facet.set("inputs", JsonValue.array([JsonValue.string("src/../README.md")])).unwrap()
+    payload["rust"] = facet
+    assert_eq(
+        error_of(adoption_from_payload(JsonValue.object(payload), "demo 1.0.0")),
+        "demo 1.0.0: rust.inputs must be sorted, distinct, plain relative paths",
+    )
+    # A package whose library includes nothing outside its reach states no source table.
+    assert_true(not render_adopted_manifest(translate(demo_line(), demo_files(demo_manifest())).unwrap()).contains("[rust.source]"))
+
+
 def test_a_pin_must_hold_what_the_default_features_activate_and_nothing_beyond() -> None:
     adoption = translate(demo_line(), demo_files(demo_manifest())).unwrap()
     mut keys: list[str] = []
@@ -666,7 +725,7 @@ def test_the_adoption_version_moves_with_the_bytes_adoption_writes() -> None:
     """A change this test catches changes what adoption writes: change `ADOPTION_VERSION` with it, then this digest."""
     adoption = translate(demo_line(), demo_files(demo_manifest())).unwrap()
     archive = source_archive(render_adopted_manifest(adoption), loaf_files(adoption, demo_files(demo_manifest()), "loaves.pub")).unwrap()
-    assert_eq(ADOPTION_VERSION, "1")
+    assert_eq(ADOPTION_VERSION, "2")
     assert_true(digest_bytes(archive) == "sha256:67a30339d437b1bb5ccb832767afaf0c16aac625a9178fe0236d79ff59cfcbdb", digest_bytes(archive))
     # An adoption recorded while the registry was named incan.pub rebuilds to the archive its digest names.
     earlier = source_archive(render_adopted_manifest(adoption), loaf_files(adoption, demo_files(demo_manifest()), "incan.pub")).unwrap()

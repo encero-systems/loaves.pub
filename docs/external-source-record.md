@@ -20,7 +20,7 @@ Every event carries `schema`, `kind`, `at`, `actor`, `subject`, and an `id` that
 
 ## The rendered `loaf.toml`
 
-For an adopted version, the rendered `loaf.toml` is the manifest the source Loaf archive carries, in RFC 119's Rust facet grammar (`[project]` with `name = "crates-io/<name>"` and `version`, `[project.features]`, `[rust]`, `[rust.source]` when the library root is not `src/lib.rs`, and `[dependencies]`), followed by the bound facts below. A dependency key declared once per target holds an array of entry tables, each with its own `target`. A version not yet adopted renders the v0 record instead:
+For an adopted version, the rendered `loaf.toml` is the manifest the source Loaf archive carries, in RFC 119's Rust facet grammar (`[project]` with `name = "crates-io/<name>"` and `version`, `[project.features]`, `[rust]`, `[rust.source]` with the library `root` when it is not `src/lib.rs` and with `inputs` naming, sorted, the package's files the library includes (by a literal `include_str!`, `include_bytes!`, `include!` or `#[path]` path) outside the `.rs` files under the root's directory, and `[dependencies]`), followed by the bound facts below. A dependency key declared once per target holds an array of entry tables, each with its own `target`. A version not yet adopted renders the v0 record instead:
 
 ### `[project]` — `name`, `version`.
 

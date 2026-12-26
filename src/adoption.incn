@@ -30,7 +30,7 @@ from target import normalize_target
 
 # The adoption tool version each new revision records (RFC 125, "Determinism"): rebuilding an archive takes the tool at
 # the version that made it. It changes with anything that changes the bytes adoption writes.
-pub const ADOPTION_VERSION: str = "1"
+pub const ADOPTION_VERSION: str = "2"
 # The most a `.crate` may decompress to: crates.io's own `max_unpack_size`, 512 MiB.
 pub const MAX_UNPACKED: int = 536870912
 
@@ -70,6 +70,9 @@ pub model Adoption:
     pub root: str
     pub features: Dict[str, list[str]]
     pub dependencies: list[Dependency]
+    # The package's files its library includes outside the library's source reach, declared as `[rust.source] inputs`
+    # so that a confined compile may read them; empty for an adoption recorded before they were.
+    pub inputs: list[str] = []
 
     def loaf_name(self) -> str:
         return loaf_name(self.package)
@@ -235,7 +238,125 @@ pub def translate(line: JsonValue, files: list[TarEntry]) -> Result[Adoption, st
         None => adoption.build_script = Some(false)
     adoption.dependencies = dependencies(line, label)?
     adoption.features = features(line, adoption.dependencies, label)?
+    adoption.inputs = included_inputs(files, adoption.root)
     return Ok(adoption)
+
+
+# The macros whose literal path argument names a file the compiler reads, and the module attribute that does too.
+const INCLUDE_FORMS: FrozenList[str] = ["include_str!", "include_bytes!", "include!", "#[path"]
+
+
+pub def included_inputs(files: list[TarEntry], root: str) -> list[str]:
+    """
+    The package's files its library includes outside the library's source reach, sorted: what the Loaf declares as
+    `[rust.source] inputs` (RFC 119), because a confined compile reads the reach and the declared files and nothing else.
+
+    The reach is every `.rs` file under the directory of the library root. A literal path given to `include_str!`,
+    `include_bytes!` or `include!`, or to a module's `#[path]`, names a file relative to the file that writes it; each
+    such file the package holds outside the reach is an input, and a `.rs` one is read in turn for what it includes. A
+    path another macro builds, one that leaves the package and one naming no file of it declare nothing. A path in a
+    comment counts as written: declaring a file the compile does not read costs nothing, missing one fails the compile.
+    """
+    directory = parent_directory(root)
+    mut texts: Dict[str, str] = {}
+    for file in files:
+        if file.path.endswith(".rs"):
+            match file.data.decode():
+                Ok(text) => texts[file.path] = text
+                Err(_) => pass
+    mut paths: list[str] = []
+    for file in files:
+        paths.append(file.path)
+    mut pending: list[str] = []
+    for path in sorted(list(texts.keys())):
+        if in_source_reach(path, directory):
+            pending.append(path)
+    mut read: list[str] = []
+    mut inputs: list[str] = []
+    while len(pending) > 0:
+        path = pending.pop()
+        if read.contains(path):
+            continue
+        read.append(path)
+        for literal in included_literals(texts[path]):
+            match relative_to(parent_directory(path), literal):
+                Some(included) =>
+                    if paths.contains(included) and not in_source_reach(included, directory):
+                        if not inputs.contains(included):
+                            inputs.append(included)
+                        if included in texts:
+                            pending.append(included)
+                None => pass
+    return sorted(inputs)
+
+
+def in_source_reach(path: str, directory: str) -> bool:
+    """Whether a confined compile of a library rooted in `directory` reads `path` without a declaration."""
+    return path.endswith(".rs") and (directory == "" or path.startswith(directory + "/"))
+
+
+def parent_directory(path: str) -> str:
+    """The directory part of a package path, empty at the package root."""
+    parts = path.split("/")
+    return "/".join(parts[:len(parts) - 1])
+
+
+def included_literals(text: str) -> list[str]:
+    """The literal paths `text` gives to an include macro or a `#[path]` attribute, in order of appearance."""
+    mut out: list[str] = []
+    for form in INCLUDE_FORMS:
+        pieces = text.split(form)
+        for index in range(1, len(pieces)):
+            mut rest = pieces[index].strip()
+            if form == "#[path":
+                if not rest.startswith("="):
+                    continue
+                rest = rest[1:].strip()
+            else:
+                if not (rest.startswith("(") or rest.startswith("[") or rest.startswith("{")):
+                    continue
+                rest = rest[1:].strip()
+            if not rest.startswith("\""):
+                continue
+            literal = rest[1:].split("\"")[0]
+            if len(literal) > 0 and not literal.contains("\\") and not literal.contains("\n"):
+                out.append(literal)
+    return out
+
+
+def relative_to(directory: str, literal: str) -> Option[str]:
+    """`literal` resolved against a package directory, or `None` when it is absolute or leaves the package."""
+    if literal.startswith("/"):
+        return None
+    mut segments: list[str] = []
+    if directory != "":
+        segments = directory.split("/")
+    for segment in literal.split("/"):
+        if segment == "" or segment == ".":
+            continue
+        if segment == "..":
+            if len(segments) == 0:
+                return None
+            segments.pop()
+        else:
+            segments.append(segment)
+    if len(segments) == 0:
+        return None
+    return Some("/".join(segments))
+
+
+def plain_inputs(inputs: list[str]) -> bool:
+    """Whether recorded inputs are sorted, distinct, plain relative paths, as `included_inputs` writes them."""
+    for index in range(len(inputs)):
+        path = inputs[index]
+        if len(path) == 0 or path.startswith("/") or path.contains("\\"):
+            return false
+        for segment in path.split("/"):
+            if segment == "" or segment == "." or segment == "..":
+                return false
+        if index > 0 and inputs[index - 1] >= path:
+            return false
+    return true
 
 
 def library_target(package: str, version: str, manifest_text: str, paths: list[str]) -> Result[Adoption, str]:
@@ -548,6 +669,11 @@ pub def adoption_payload(adoption: Adoption, manifest: str, archive: str) -> Dic
         deps.append(dependency_json(dependency))
     mut facet = rust_json(adoption)
     facet.set("root", JsonValue.string(adoption.root)).unwrap()
+    if len(adoption.inputs) > 0:
+        mut inputs: list[JsonValue] = []
+        for path in adoption.inputs:
+            inputs.append(JsonValue.string(path))
+        facet.set("inputs", JsonValue.array(inputs)).unwrap()
     mut payload: Dict[str, JsonValue] = {
         "revision": JsonValue.int(1),
         "tool": JsonValue.string(ADOPTION_VERSION),
@@ -607,6 +733,17 @@ pub def adoption_from_payload(body: JsonValue, label: str) -> Result[Adoption, s
                 Some(flag) => build_script = Some(flag)
                 None => return Err(f"{label}: rust.build-script must be true or false")
         None => pass
+    # Adoptions made before inputs were recorded have none, and render as they always did.
+    mut inputs: list[str] = []
+    match facet.get("inputs"):
+        Some(_) =>
+            match string_list_member(facet, "inputs"):
+                Some(paths) =>
+                    if len(paths) == 0 or not plain_inputs(paths):
+                        return Err(f"{label}: rust.inputs must be sorted, distinct, plain relative paths")
+                    inputs = paths
+                None => return Err(f"{label}: rust.inputs must be a list of strings")
+        None => pass
     return Ok(Adoption(
         package=string_member(adopted, "package"),
         version=string_member(adopted, "version"),
@@ -620,6 +757,7 @@ pub def adoption_from_payload(body: JsonValue, label: str) -> Result[Adoption, s
         root=string_member(facet, "root"),
         features=table,
         dependencies=deps,
+        inputs=inputs,
     ))
 
 
@@ -672,10 +810,13 @@ pub def render_adopted_manifest(adoption: Adoption) -> str:
             else:
                 lines.append("build-script = false")
         None => pass
-    if adoption.root != conventional_root():
+    if adoption.root != conventional_root() or len(adoption.inputs) > 0:
         lines.append("")
         lines.append("[rust.source]")
-        lines.append("root = " + json_string(adoption.root))
+        if adoption.root != conventional_root():
+            lines.append("root = " + json_string(adoption.root))
+        if len(adoption.inputs) > 0:
+            lines.append("inputs = " + toml_strings(adoption.inputs))
     if len(adoption.dependencies) > 0:
         lines.append("")
         lines.append("[dependencies]")
