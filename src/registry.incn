@@ -121,7 +121,7 @@ pub class Binding:
     pub profile: str
     pub features: list[str]
 
-    def key(self) -> str:
+    pub def key(self) -> str:
         """
         A sort and lookup key that orders bindings as the tuple (toolchain, target, profile, features) would.
 
@@ -130,7 +130,7 @@ pub class Binding:
         """
         return self.toolchain + "\t" + self.target + "\t" + self.profile + "\t" + "\n".join(self.features)
 
-    def to_json(self) -> JsonValue:
+    pub def to_json(self) -> JsonValue:
         return JsonValue.object({
             "toolchain": JsonValue.string(self.toolchain),
             "target": JsonValue.string(self.target),
@@ -185,7 +185,7 @@ pub class Fact:
     pub attestations: list[Attestation]
     pub owners: list[str]
 
-    def key(self) -> str:
+    pub def key(self) -> str:
         return fact_key(self.binding, self.owners)
 
 
@@ -222,7 +222,7 @@ pub class Asset:
     pub publisher: JsonValue
     pub run: JsonValue
 
-    def to_json(self) -> JsonValue:
+    pub def to_json(self) -> JsonValue:
         mut fields: Dict[str, JsonValue] = {
             "binding": self.binding.to_json(),
             "archive": JsonValue.string(self.archive),
@@ -281,7 +281,7 @@ pub class Record:
     pub revision: int
     pub earlier: list[EarlierRevision]
 
-    def sorted_facts(self) -> list[Fact]:
+    pub def sorted_facts(self) -> list[Fact]:
         """The bound facts in binding order."""
         mut out: list[Fact] = []
         for key in sorted(keys_of(self.facts)):

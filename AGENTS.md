@@ -17,7 +17,7 @@ This repository is the interim registry of [RFC 125](https://github.com/encero-s
 ./build.sh   # test, build -> target/loaves-pub
 ```
 
-`build.sh` uses the `incan` on `PATH`, or the one `INCAN` names. `INCAN_HOME` names an installation of the release CI pins (`incan toolchain install` of its bundle, which needs Rust 1.98.0 with `rustc-dev`), and `INCAN_STDLIB` the `loaves/stdlib` of a checkout of encero-systems/incan at that release. Nothing in this runs Cargo.
+`build.sh` uses the `incan` on `PATH`, or the one `INCAN` names. `INCAN_HOME` names an installation of the release CI pins (`incan toolchain install` of its bundle with `INCAN_SYSROOT` set to Rust 1.98.0 with `rustc-dev`; the bundle carries the standard library). Nothing in this runs Cargo.
 
 ## Admitting a harvest
 

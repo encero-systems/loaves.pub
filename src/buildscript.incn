@@ -295,7 +295,7 @@ def compile_script(
     for pair in linked:
         arguments.append(pair[0])
         arguments.append(pair[1])
-    mut environment = package_environment
+    mut environment = package_environment.clone()
     environment["CARGO_CRATE_NAME"] = "build_script_build"
     ran = run_program(selection.rustc, arguments, environment, package_dir)?
     if not ran.success:
@@ -543,7 +543,7 @@ pub def environment_entry(value: str, out_dir: str, label: str) -> Result[list[s
     text = "=".join(pieces[1:])
     if len(name) == 0 or len(pieces) < 2:
         return Err(f"{label}: the build script prints `rustc-env={value}`, which names no variable")
-    mut trimmed = text
+    mut trimmed = text.clone()
     while len(trimmed) > 1 and trimmed.endswith("/"):
         trimmed = trimmed[0:len(trimmed) - 1]
     if trimmed == out_dir:
@@ -637,7 +637,7 @@ def native_work(observed: Directives, base: str, selection: Selection, label: st
         ))
     match convert(traces, observed.libraries, compilers):
         Ok(conversion) =>
-            mut products = conversion.products
+            mut products = conversion.products.clone()
             for trace in traces:
                 for output in compile_outputs(trace):
                     if not products.contains(output):
@@ -659,7 +659,7 @@ def compile_outputs(trace: Invocation) -> list[str]:
     mut index = 0
     while index + 1 < len(trace.arguments):
         if trace.arguments[index] == "-o":
-            mut value = trace.arguments[index + 1]
+            mut value = trace.arguments[index + 1].clone()
             if not value.startswith("/"):
                 value = trace.directory + "/" + value
             match canonical_path(value):

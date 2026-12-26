@@ -178,25 +178,25 @@ class Invocation:
     pub positional: list[str]
     pub options: Dict[str, str]
 
-    def option(self, name: str) -> Option[str]:
+    pub def option(self, name: str) -> Option[str]:
         if has_key(self.options, name):
             return Some(self.options[name])
         return None
 
-    def root(self) -> Path:
+    pub def root(self) -> Path:
         match self.option("root"):
             Some(directory) => return Path(directory)
             None => return Path(".")
 
-    def actor(self) -> str:
+    pub def actor(self) -> str:
         match self.option("actor"):
             Some(actor) => return actor
             None => return default_actor()
 
-    def flag(self, name: str) -> bool:
+    pub def flag(self, name: str) -> bool:
         return has_key(self.options, name)
 
-    def require(self, name: str) -> Result[str, str]:
+    pub def require(self, name: str) -> Result[str, str]:
         match self.option(name):
             Some(value) => return Ok(value)
             None => return Err(f"`--{name}` is required")
@@ -342,7 +342,7 @@ def check(invocation: Invocation) -> Result[None, str]:
             if fact.status == "attested":
                 attested += 1
     checked = check_feed(root, events, invocation.flag("signed"))?
-    mut signatures = checked.note
+    mut signatures = checked.note.clone()
     match checked.verified:
         Some(verified) =>
             signatures = signatures + ", " + check_statements(root, verified, checked.length, invocation.flag("signed"), openssl()?)?
@@ -525,7 +525,7 @@ def admit_proposal(
     receipt = string_member(evidence, "receipt")
     if len(receipt) > 0:
         fact.set("harvested-from", JsonValue.string(receipt)).unwrap()
-    staged = stage_generated_inputs(fact, proposal_path.parent(), root / "crates-io" / name / version)?
+    staged = stage_generated_inputs(fact, proposal_path.parent(), root.joinpath("crates-io").joinpath(name).joinpath(version))?
     label = f"proposal {proposal_path.name()}"
     # A refused proposal leaves nothing behind: the files it staged would otherwise be bytes no record names.
     match settle_binding(root, state, key, name, version, fact, evidence, proposal_path, label, create):
@@ -1102,7 +1102,7 @@ def push_source(invocation: Invocation) -> Result[None, str]:
         return Err(f"{name} {version} is not adopted")
     mut payload = JsonValue.null()
     mut adopted_under = ""
-    mut revision = state[key].revision
+    mut revision = state[key].revision.clone()
     match invocation.option("revision"):
         Some(text) =>
             match parse_digits(text):

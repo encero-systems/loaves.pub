@@ -61,7 +61,7 @@ pub def replay_onto(initial: Dict[str, Record], events: list[Event], root: Path)
     Folding is a left fold, so the state after a prefix plus the events after it is the state after the whole log;
     that is what lets a drop fold the log once and then only what each proposal appends.
     """
-    mut state = initial
+    mut state = initial.clone()
     mut adopted = adopted_versions(state)
     for event in events:
         # Authored scopes fold in src/authored.incn; the records here are the crates.io ones.
@@ -196,7 +196,7 @@ def fold_adopt(
             revision=1,
             earlier=[],
         ))
-    mut record = state[key]
+    mut record = state[key].clone()
     if record.checksum != adoption.checksum:
         return Err(f"{label}: the adopted checksum differs from the published record's")
     match record.adopt:
@@ -218,10 +218,10 @@ def fold_revision(
     An `adopt` event for a version already adopted: a repeated revision must be identical, and a correction must be the
     next revision, naming the revision it supersedes and why, with an archive of its own. Revisions are immutable.
     """
-    mut record = initial
+    mut record = initial.clone()
     label = event.label
     if revision <= record.revision:
-        mut recorded = current
+        mut recorded = current.clone()
         for earlier in record.earlier:
             if earlier.revision == revision:
                 recorded = earlier.payload
@@ -373,7 +373,7 @@ pub def requirement_met(adopted: Dict[str, list[str]], package: str, requirement
 
 def fold_record_event(initial: Record, event: Event, root: Path) -> Result[Record, str]:
     """Fold one event about an existing record: a bound fact, an attestation, an asset, a yank or an advisory."""
-    mut record = initial
+    mut record = initial.clone()
     if event.kind == "fact":
         validate_evidence(event.payload("evidence"), root, event.label)?
         fact = validate_fact(event.payload("fact"), event.name, event.version, event.label, root)?
@@ -438,7 +438,7 @@ pub def admit_asset(initial: Record, binding_value: JsonValue, asset: JsonValue,
     a plan selects never matches that plan, and only the crate archive, which admission does not read, says whether a
     binding needs a fact at all (a package without a build script needs none).
     """
-    mut record = initial
+    mut record = initial.clone()
     revision = revision_of(asset, label)?
     admitted = asset_from_event(binding_value, asset, revision, label)?
     match record.adopt:

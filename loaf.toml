@@ -2,10 +2,16 @@
 name = "loaves_pub"
 version = "0.1.0"
 description = "loaves.pub v0: admission, projection and the publishing verbs of the interim registry"
-requires-incan = ">=0.6.0-dev.8"
+requires-incan = ">=0.6.0-dev.16"
 
 [project.scripts]
 main = "src/main.incn"
 
 [dependencies]
 flate2 = { loaf = "crates-io/flate2", version = "1", features = [], default-features = true }
+
+# `incan test` runs governed with nothing granted by default. These tests drive the verbs end to end, as CI runs the
+# built binary: scratch registries under $TMPDIR, the fixtures, and openssl, tar and git from the host. `observe` runs
+# them unrestricted and records every access.
+[tool.incan.authority.environments.test]
+mode = "observe"

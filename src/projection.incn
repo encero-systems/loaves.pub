@@ -591,7 +591,7 @@ pub def unclaimed_generated_inputs(root: Path, state: Dict[str, Record]) -> Resu
             for entry in fact.out:
                 claimed.append(f"crates-io/{record.name}/{record.version}/{entry.path}")
     mut committed: list[str] = []
-    collect_paths(root / "crates-io", "crates-io", committed)?
+    collect_paths(root.joinpath("crates-io"), "crates-io", committed)?
     mut unclaimed: list[str] = []
     for path in sorted(committed):
         # A `.statement` beside a rendered file is its signature (src/statements.incn), checked there, not an input.
@@ -665,7 +665,7 @@ pub def render_catalog_package(name: str, records: list[Record]) -> Result[str, 
     """
     mut versions: list[JsonValue] = []
     # The upstream's exact spelling: a Loaf name is lowercase, and the package it was adopted from may not be.
-    mut upstream = name
+    mut upstream = name.clone()
     for record in records:
         match record.adopt:
             Some(payload) =>
@@ -717,7 +717,7 @@ def catalog_version(record: Record, payload: JsonValue) -> Result[JsonValue, str
     # Each document points to its bytes under the index checkpoint; an adoption recorded before documents were has none.
     mut documents: list[JsonValue] = []
     for document in member(payload, "documents").as_array().unwrap_or([]):
-        mut item = document
+        mut item = document.clone()
         item.set("content", JsonValue.string(content_path(string_member(document, "digest")))).unwrap()
         documents.append(item)
     taxonomy = member(payload, "taxonomy")

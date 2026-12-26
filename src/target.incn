@@ -30,11 +30,11 @@ pub def normalize_target(text: str) -> Result[str, str]:
 class CfgParser:
     """Recursive descent over the tokens of one predicate; `position` is the next token to read."""
 
-    tokens: list[str]
-    position: int
-    source: str
+    pub tokens: list[str]
+    pub position: int
+    pub source: str
 
-    def at_end(self) -> bool:
+    pub def at_end(self) -> bool:
         return self.position >= len(self.tokens)
 
     def peek(self) -> str:
@@ -49,16 +49,16 @@ class CfgParser:
         self.position += 1
         return Ok(token)
 
-    def expect(mut self, wanted: str) -> Result[None, str]:
+    pub def expect(mut self, wanted: str) -> Result[None, str]:
         token = self.next()?
         if token != wanted:
             return Err(f"target `{self.source}`: expected `{wanted}`, found `{shown(token)}`")
         return Ok(None)
 
-    def expect_word(mut self, wanted: str) -> Result[None, str]:
+    pub def expect_word(mut self, wanted: str) -> Result[None, str]:
         return self.expect("w:" + wanted)
 
-    def predicate(mut self) -> Result[str, str]:
+    pub def predicate(mut self) -> Result[str, str]:
         token = self.next()?
         if not token.startswith("w:"):
             return Err(f"target `{self.source}`: expected a cfg name, found `{shown(token)}`")
