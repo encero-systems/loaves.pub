@@ -22,7 +22,7 @@ from projection import (
     unclaimed_generated_inputs,
     write_projections,
 )
-from registry import compare_versions, record_key, sparse_index_path
+from registry import compare_versions, keys_of, record_key, sparse_index_path
 
 
 def libm_checksum() -> str:
@@ -685,6 +685,26 @@ def test_a_yank_shows_on_the_index_line_and_a_stale_projection_is_named() -> Non
     # The catalog names the last event, so every event restates it.
     assert_eq(stale_projections(committed_projections(root).unwrap(), wanted), ["catalog/index.json", "crates-io/libm/README.md", "index/crates-io/libm"])
     assert_true(wanted["crates-io/libm/README.md"].contains("[0.2.16](0.2.16/loaf.toml) (yanked)"))
+
+
+def test_a_file_no_record_produces_goes_with_its_statement() -> None:
+    """A corrected revision moves `assets.json` to `r<N>/`; the old place's statement would sign a file not served."""
+    directory = scratch()
+    root = directory.path()
+    publish_libm(root)
+    state = replay(load_events(root).unwrap(), root).unwrap()
+    wanted = render_projections(state, load_events(root).unwrap()).unwrap()
+    write_projections(root, committed_projections(root).unwrap(), wanted).unwrap()
+    write_text(root / "crates-io/libm/0.2.16/loaf.toml.statement", "{}\n", "statement").unwrap()
+    write_text(root / "index/crates-io/libm.statement", "{}\n", "statement").unwrap()
+    mut fewer: Dict[str, str] = {}
+    for path in keys_of(wanted):
+        if path != "crates-io/libm/0.2.16/loaf.toml":
+            fewer[path] = wanted[path]
+    write_projections(root, committed_projections(root).unwrap(), fewer).unwrap()
+    assert_true(not (root / "crates-io/libm/0.2.16/loaf.toml").is_file())
+    assert_true(not (root / "crates-io/libm/0.2.16/loaf.toml.statement").is_file())
+    assert_true((root / "index/crates-io/libm.statement").is_file())
 
 
 # ---------------------------------------------------------------- proposals --------------------------------------

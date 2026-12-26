@@ -12,7 +12,9 @@ are read; everything else comes from the index line under fixed rules:
   feature named `x` depends on whether a declaration of `x` applies to the selected target, so that is the
   resolver's rule (RFC 119), not a member written here;
 - a member naming a dependency that dropped (a build-only optional dependency) drops with it, and the feature that
-  held it stays, so `cfg(feature = ...)` sees the same names.
+  held it stays, so `cfg(feature = ...)` sees the same names;
+- the files the library's sources read beyond its modules, through `include_str!`, `include_bytes!`, `include!` or
+  `#[path]`, are declared as `[rust.source] inputs` (`source_inputs`), because Oven's governed compile reads no other.
 
 The result renders as the `loaf.toml` in RFC 119's Rust facet grammar and travels, with the package's files
 unchanged, in a deterministic source Loaf archive whose digest is the Loaf's identity.
@@ -24,13 +26,14 @@ from std.toml import TomlValue
 
 from canonical import canonical, digest_bytes, json_string
 from events import member, string_list_member, string_member
+from source_inputs import normalized, source_inputs
 from tar import TarEntry, read_archive, write_archive
 from target import normalize_target
 
 
 # The adoption tool version each new revision records (RFC 125, "Determinism"): rebuilding an archive takes the tool at
 # the version that made it. It changes with anything that changes the bytes adoption writes.
-pub const ADOPTION_VERSION: str = "1"
+pub const ADOPTION_VERSION: str = "2"
 # The most a `.crate` may decompress to: crates.io's own `max_unpack_size`, 512 MiB.
 pub const MAX_UNPACKED: int = 536870912
 
@@ -70,6 +73,8 @@ pub model Adoption:
     pub root: str
     pub features: Dict[str, list[str]]
     pub dependencies: list[Dependency]
+    # The package files the library's compile reads besides its modules (`[rust.source] inputs`), sorted.
+    pub inputs: list[str] = []
 
     def loaf_name(self) -> str:
         return loaf_name(self.package)
@@ -230,9 +235,11 @@ pub def translate(line: JsonValue, files: list[TarEntry]) -> Result[Adoption, st
     about = about_of(document, label)?
     adoption.about = Some(about)
     adoption.files = Some(loaf_file_sources(about, paths))
-    match declared_build_script(document, paths, label)?:
+    script = declared_build_script(document, paths, label)?
+    match script:
         Some(_) => adoption.build_script = Some(true)
         None => adoption.build_script = Some(false)
+    adoption.inputs = source_inputs(adoption.root, script, files)
     adoption.dependencies = dependencies(line, label)?
     adoption.features = features(line, adoption.dependencies, label)?
     return Ok(adoption)
@@ -548,6 +555,8 @@ pub def adoption_payload(adoption: Adoption, manifest: str, archive: str) -> Dic
         deps.append(dependency_json(dependency))
     mut facet = rust_json(adoption)
     facet.set("root", JsonValue.string(adoption.root)).unwrap()
+    if len(adoption.inputs) > 0:
+        facet.set("inputs", strings_json(adoption.inputs)).unwrap()
     mut payload: Dict[str, JsonValue] = {
         "revision": JsonValue.int(1),
         "tool": JsonValue.string(ADOPTION_VERSION),
@@ -607,6 +616,7 @@ pub def adoption_from_payload(body: JsonValue, label: str) -> Result[Adoption, s
                 Some(flag) => build_script = Some(flag)
                 None => return Err(f"{label}: rust.build-script must be true or false")
         None => pass
+    inputs = inputs_from_json(facet, label)?
     return Ok(Adoption(
         package=string_member(adopted, "package"),
         version=string_member(adopted, "version"),
@@ -620,7 +630,34 @@ pub def adoption_from_payload(body: JsonValue, label: str) -> Result[Adoption, s
         root=string_member(facet, "root"),
         features=table,
         dependencies=deps,
+        inputs=inputs,
     ))
+
+
+def inputs_from_json(facet: JsonValue, label: str) -> Result[list[str], str]:
+    """
+    `rust.inputs`, absent for an adoption that declares none (every one recorded before adoption declared them). It is
+    stated once, in one spelling: sorted, unique, relative to the package root, with plain `/`-separated components.
+    """
+    match facet.get("inputs"):
+        Some(_) =>
+            match string_list_member(facet, "inputs"):
+                Some(names) =>
+                    if len(names) == 0:
+                        return Err(f"{label}: rust.inputs is absent rather than empty")
+                    mut previous = ""
+                    for name in names:
+                        match normalized("", name):
+                            Some(spelled) =>
+                                if spelled != name:
+                                    return Err(f"{label}: rust.inputs `{name}` is not a plain package-relative path")
+                            None => return Err(f"{label}: rust.inputs `{name}` leaves the package")
+                        if name <= previous:
+                            return Err(f"{label}: rust.inputs must be sorted and unique")
+                        previous = name
+                    return Ok(names)
+                None => return Err(f"{label}: rust.inputs must be a list of strings")
+        None => return Ok([])
 
 
 def dependency_from_json(item: JsonValue, label: str) -> Result[Dependency, str]:
@@ -672,10 +709,13 @@ pub def render_adopted_manifest(adoption: Adoption) -> str:
             else:
                 lines.append("build-script = false")
         None => pass
-    if adoption.root != conventional_root():
+    if adoption.root != conventional_root() or len(adoption.inputs) > 0:
         lines.append("")
         lines.append("[rust.source]")
-        lines.append("root = " + json_string(adoption.root))
+        if adoption.root != conventional_root():
+            lines.append("root = " + json_string(adoption.root))
+        if len(adoption.inputs) > 0:
+            lines.append("inputs = " + toml_strings(adoption.inputs))
     if len(adoption.dependencies) > 0:
         lines.append("")
         lines.append("[dependencies]")

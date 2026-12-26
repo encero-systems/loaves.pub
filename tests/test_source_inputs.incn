@@ -1,0 +1,196 @@
+"""
+Source inputs: the files a library's compile reads besides its modules, which adoption declares (`[rust.source] inputs`).
+
+An axum-shaped package is the case that stopped a release: its modules include pages under `src/docs/` with
+`include_str!`, which Oven's governed compile refuses to read unless the Loaf declares them.
+"""
+
+from std.json import JsonValue, parse
+from std.testing import assert_eq, assert_true
+
+from adoption import adoption_from_payload, adoption_payload, render_adopted_manifest, translate
+from canonical import canonical, digest_text
+from source_inputs import named_files, normalized, source_inputs
+from tar import TarEntry
+
+
+def entry(path: str, text: str) -> TarEntry:
+    return TarEntry(path=path, executable=false, data=text.encode())
+
+
+def axum_line() -> str:
+    return """{"name":"web","vers":"0.8.8","cksum":"2222222222222222222222222222222222222222222222222222222222222222","deps":[],"features":{},"yanked":false,"v":2}"""
+
+
+def axum_files() -> list[TarEntry]:
+    return [
+        entry("Cargo.toml", "[package]\nedition = \"2021\"\nname = \"web\"\nversion = \"0.8.8\"\n"),
+        entry("README.md", "# web\n"),
+        entry("src/lib.rs", "#![doc = include_str!(\"../README.md\")]\nmod handler;\nmod routing;\n"),
+        entry("src/handler/mod.rs", "#[doc = include_str!(\"../docs/handlers_intro.md\")]\npub trait Handler {}\n"),
+        entry("src/routing/mod.rs", "/// Routes.\n#[doc = include_str!(\"../docs/routing/route.md\")]\npub fn route() {}\n#[doc = include_str!(\"../docs/handlers_intro.md\")]\npub fn nest() {}\n"),
+        entry("src/docs/handlers_intro.md", "Handlers.\n"),
+        entry("src/docs/routing/route.md", "Route.\n"),
+    ]
+
+
+def including_files() -> list[TarEntry]:
+    """
+    A README above `src`, a page under it in a call split across lines, data bytes, a module file outside `src` that
+    includes in turn through `core::`, a file in the module reach, a missing file and a path another macro builds.
+    """
+    library = (
+        "#![doc = include_str!(\"../README.md\")]\n"
+        + "#![doc = include_str!(\n    \"docs/intro.md\"\n)]\n"
+        + "mod routing;\n"
+        + "include!(\"generated.rs\");\n"
+        + "pub const TABLE: &[u8] = include_bytes!(\"../data/table.bin\");\n"
+        + "#[path = \"../shared/util.rs\"]\n"
+        + "mod util;\n"
+    )
+    routing = (
+        "#![doc = include_str!(\"../docs/routing.md\")]\n"
+        + "const MISSING: &str = include_str!(\"../docs/missing.md\");\n"
+        + "const BUILT: &str = include_str!(concat!(env!(\"OUT_DIR\"), \"/built.md\"));\n"
+    )
+    return [
+        entry("Cargo.toml", "[package]\nedition = \"2021\"\nname = \"web\"\nversion = \"0.8.8\"\n"),
+        entry("README.md", "# demo\n"),
+        entry("data/table.bin", "table"),
+        entry("shared/notes.txt", "notes\n"),
+        entry("shared/util.rs", "#![doc = core::include_str!(\"notes.txt\")]\n"),
+        entry("src/docs/intro.md", "intro\n"),
+        entry("src/docs/routing.md", "routing\n"),
+        entry("src/generated.rs", "pub fn generated() {}\n"),
+        entry("src/lib.rs", library),
+        entry("src/routing/mod.rs", routing),
+    ]
+
+
+def test_a_second_implementations_package_declares_the_same_files() -> None:
+    """The package another implementation of this rule was tested on declares what that one declared."""
+    adoption = translate(parse(axum_line()).unwrap(), including_files()).unwrap()
+    want = ["README.md", "data/table.bin", "shared/notes.txt", "shared/util.rs", "src/docs/intro.md", "src/docs/routing.md"]
+    assert_eq(adoption.inputs, want)
+    manifest = render_adopted_manifest(adoption)
+    inputs = "[\"README.md\", \"data/table.bin\", \"shared/notes.txt\", \"shared/util.rs\", \"src/docs/intro.md\", \"src/docs/routing.md\"]"
+    assert_true(manifest.contains("\n[rust.source]\ninputs = " + inputs + "\n"), manifest)
+    assert_true(not manifest.contains("root = "), manifest)
+
+
+def test_an_axum_shaped_package_declares_the_pages_its_modules_include() -> None:
+    adoption = translate(parse(axum_line()).unwrap(), axum_files()).unwrap()
+    assert_eq(adoption.inputs, ["README.md", "src/docs/handlers_intro.md", "src/docs/routing/route.md"])
+    manifest = render_adopted_manifest(adoption)
+    assert_true(manifest.contains(
+        "\n[rust.source]\ninputs = [\"README.md\", \"src/docs/handlers_intro.md\", \"src/docs/routing/route.md\"]\n"
+    ))
+    assert_true(not manifest.contains("root = "))
+    # The adopt event states them, and the manifest it renders is the one adoption wrote.
+    payload = adoption_payload(adoption, digest_text(manifest), digest_text("archive"))
+    read = adoption_from_payload(parse(canonical_text(payload)).unwrap(), "web 0.8.8").unwrap()
+    assert_eq(read.inputs, adoption.inputs)
+    assert_eq(render_adopted_manifest(read), manifest)
+
+
+def canonical_text(payload: Dict[str, JsonValue]) -> str:
+    return canonical(JsonValue.object(payload)).unwrap()
+
+
+def test_a_package_that_reads_nothing_more_declares_nothing() -> None:
+    files = [entry("Cargo.toml", "[package]\nname = \"web\"\nversion = \"0.8.8\"\n"), entry("src/lib.rs", "pub fn x() {}\n")]
+    adoption = translate(parse(axum_line()).unwrap(), files).unwrap()
+    assert_eq(adoption.inputs, [])
+    assert_true(not render_adopted_manifest(adoption).contains("[rust.source]"))
+
+
+def test_an_event_states_its_inputs_once_in_one_spelling() -> None:
+    adoption = translate(parse(axum_line()).unwrap(), axum_files()).unwrap()
+    for listed in ["[\"src/docs/routing/route.md\",\"README.md\"]", "[\"README.md\",\"README.md\"]", "[\"./README.md\"]", "[\"../README.md\"]", "[]"]:
+        mut payload = adoption_payload(adoption, digest_text("m"), digest_text("a"))
+        mut facet = payload["rust"]
+        facet.set("inputs", parse(listed).unwrap()).unwrap()
+        payload["rust"] = facet
+        match adoption_from_payload(parse(canonical_text(payload)).unwrap(), "web 0.8.8"):
+            Ok(_) => assert_true(false)
+            Err(message) => assert_true(message.contains("rust.inputs"))
+
+
+def names(text: str) -> list[str]:
+    mut out: list[str] = []
+    for named in named_files(text):
+        mut spelled = named.path
+        if named.from_root:
+            spelled = "<root>/" + spelled
+        if named.source:
+            spelled = spelled + " (source)"
+        out.append(spelled)
+    return out
+
+
+def test_comments_strings_and_character_literals_hide_nothing_and_show_nothing() -> None:
+    text = """
+// include_str!("line_comment.md")
+/* outer /* nested include_str!("nested.md") */ include_str!("block.md") */
+const S: &str = "include_str!(\\"in_string.md\\") // not a comment";
+const Q: char = '"';
+static A: &[u8] = include_bytes!("after_quote.bin");
+const E: char = '\\'';
+fn f<'a>(x: &'a str) -> &'a str { x }
+const R: &str = r#"a "raw" string with include_str!("in_raw.md")"#;
+pub const DOC: &str = include_str!(r"raw_path.md");
+my_include_str!("not_ours.md");
+"""
+    assert_eq(names(text), ["after_quote.bin", "raw_path.md"])
+
+
+def test_a_path_spelled_by_concat_and_the_manifest_directory_resolves_and_a_macro_argument_does_not() -> None:
+    text = """
+include!(concat!(env!("CARGO_MANIFEST_DIR"), "/data/", "table.rs"));
+const P: &str = include_str!(concat!("pages/", "intro.md"));
+const O: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/generated.bin"));
+macro_rules! value { ($file:expr) => { include_bytes!($file) }; }
+#[cfg_attr(docsrs, path = "doc_only.md")]
+#[path = "../outside/module.rs"]
+mod outside;
+"""
+    assert_eq(names(text), ["<root>/data/table.rs (source)", "pages/intro.md", "doc_only.md (source)", "../outside/module.rs (source)"])
+
+
+def test_inputs_follow_included_sources_and_skip_what_the_library_does_not_compile() -> None:
+    files = [
+        entry("Cargo.toml", "[package]\nname = \"p\"\nversion = \"1.0.0\"\n"),
+        entry("src/lib.rs", "include!(\"../data/mod.rs\");\n#[path = \"../outside/module.rs\"]\nmod outside;\nconst M: &str = include_str!(\"missing.md\");\n"),
+        entry("data/mod.rs", "include!(\"table_v1.rs.data\");\n"),
+        entry("data/table_v1.rs.data", "pub const T: u8 = 1;\n"),
+        entry("outside/module.rs", "pub const PAGE: &str = include_str!(\"page.md\");\n"),
+        entry("outside/page.md", "page\n"),
+        entry("src/bin/tool.rs", "const B: &[u8] = include_bytes!(\"../../assets/bin_only.txt\");\n"),
+        entry("assets/bin_only.txt", "binary target only\n"),
+        entry("tests/it.rs", "const T: &str = include_str!(\"../assets/test_only.txt\");\n"),
+        entry("assets/test_only.txt", "test target only\n"),
+        entry("src/inner.rs", "const I: &str = include_str!(\"inner.txt\");\n"),
+        entry("src/inner.txt", "inside src, but not Rust\n"),
+    ]
+    assert_eq(
+        source_inputs("src/lib.rs", None, files),
+        ["data/mod.rs", "data/table_v1.rs.data", "outside/module.rs", "outside/page.md", "src/inner.txt"],
+    )
+
+
+def test_a_library_root_outside_src_moves_the_reach() -> None:
+    files = [
+        entry("lib.rs", "mod nested;\nconst D: &str = include_str!(\"doc/page.md\");\n"),
+        entry("nested.rs", "include!(\"gen.rs\");\n"),
+        entry("gen.rs", "pub const G: u8 = 0;\n"),
+        entry("doc/page.md", "page\n"),
+    ]
+    assert_eq(source_inputs("lib.rs", None, files), ["doc/page.md"])
+
+
+def test_a_path_is_resolved_inside_the_package_only() -> None:
+    assert_eq(normalized("src/docs", "../README.md"), Some("src/README.md"))
+    assert_eq(normalized("src", "../README.md"), Some("README.md"))
+    assert_eq(normalized("src", "./a//b.md"), Some("src/a/b.md"))
+    assert_eq(normalized("", "../escape.md"), None)
+    assert_eq(normalized("src", "/etc/passwd"), None)
