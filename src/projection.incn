@@ -25,6 +25,9 @@ from events import Event, member, read_text, string_member, write_text
 from policy import authored_scopes, render_policy
 from registry import Asset, Record, compare_versions, has_key, keys_of, parse_digits, producer_key_order, record_key
 
+# A signed statement lives beside its file as `<path>.statement` (src/statements.incn).
+pub const STATEMENT_SUFFIX: str = ".statement"
+
 
 const CATALOG_SCHEMA: str = "loaves.pub/catalog/1"
 const CATALOG_PACKAGE_SCHEMA: str = "loaves.pub/catalog-package/1"
@@ -635,12 +638,21 @@ pub def stale_projections(committed: Dict[str, str], wanted: Dict[str, str]) -> 
 
 
 pub def write_projections(root: Path, committed: Dict[str, str], wanted: Dict[str, str]) -> Result[None, str]:
-    """Replace the committed projections with the wanted ones, removing files no record produces any more."""
+    """
+    Replace the committed projections with the wanted ones, removing files no record produces any more, and the
+    statement that signed each: a file can move (a corrected revision's `assets.json` goes to `r<N>/`), and a statement
+    for a file the registry no longer serves is refused (`check_statements`). The file at its new place awaits `sign`.
+    """
     for path in sorted(keys_of(committed)):
         if not has_key(wanted, path):
             match (root / path).unlink():
                 Ok(_) => pass
                 Err(error) => return Err(f"{path}: {error.message()}")
+            statement = root / (path + STATEMENT_SUFFIX)
+            if statement.is_file():
+                match statement.unlink():
+                    Ok(_) => pass
+                    Err(error) => return Err(f"{path}{STATEMENT_SUFFIX}: {error.message()}")
     for path in sorted(keys_of(wanted)):
         write_text(root / path, wanted[path], path)?
     return Ok(None)

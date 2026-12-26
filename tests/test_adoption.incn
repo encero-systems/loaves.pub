@@ -666,7 +666,9 @@ def test_the_adoption_version_moves_with_the_bytes_adoption_writes() -> None:
     """A change this test catches changes what adoption writes: change `ADOPTION_VERSION` with it, then this digest."""
     adoption = translate(demo_line(), demo_files(demo_manifest())).unwrap()
     archive = source_archive(render_adopted_manifest(adoption), loaf_files(adoption, demo_files(demo_manifest()), "loaves.pub")).unwrap()
-    assert_eq(ADOPTION_VERSION, "1")
+    # Version 2 declares the files a library's sources include (`[rust.source] inputs`); this package includes none,
+    # so its bytes are the ones version 1 wrote.
+    assert_eq(ADOPTION_VERSION, "2")
     assert_true(digest_bytes(archive) == "sha256:67a30339d437b1bb5ccb832767afaf0c16aac625a9178fe0236d79ff59cfcbdb", digest_bytes(archive))
     # An adoption recorded while the registry was named incan.pub rebuilds to the archive its digest names.
     earlier = source_archive(render_adopted_manifest(adoption), loaf_files(adoption, demo_files(demo_manifest()), "incan.pub")).unwrap()

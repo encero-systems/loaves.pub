@@ -1,0 +1,451 @@
+"""
+The package files a Rust library's compile reads besides its modules, which adoption declares as `[rust.source] inputs`.
+
+Oven's governed compile reads the `.rs` files below the directory of the library root and, besides them, only the files
+the Loaf declares. A package reaches further when its sources name a file: a page through `include_str!` (axum's
+`#[doc = include_str!("../docs/extract.md")]`, a crate's `#![doc = include_str!("../README.md")]`), bytes through
+`include_bytes!`, generated tables through `include!` (ICU4X's `include!("../data/mod.rs")`), or a module through
+`#[path]`. Every file of the archive such a name reaches outside that reach is declared, one read only under
+`cfg(test)` or `cfg(docsrs)` too: an extra input costs nothing, and a missing one stops the compile. A path built from a
+macro argument resolves where the macro is used, and a file the archive lacks is read by no compile that succeeds, so
+neither is declared. Cargo's other targets (`src/main.rs`, `src/bin/`, `tests/`, `benches/`, `examples/` and the build
+script) are not the library, so their sources are read only where the library names them.
+
+The list is sorted, relative to the package root and spelled with forward slashes, so two adoptions of one package
+write the same bytes.
+"""
+
+from tar import TarEntry
+
+
+const WORD_CHARACTERS: str = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_"
+const SPACE: str = " \t\r\n"
+const OPENERS: str = "([{"
+const CLOSERS: str = ")]}"
+# The punctuation that may surround the literals of a resolvable path (`core::concat!(...)`).
+const PATH_MARKS: str = ":!(),"
+const OTHER_TARGETS: FrozenList[str] = ["src/bin/", "tests/", "benches/", "examples/"]
+
+
+pub enum IncludeMacro(str):
+    """A macro that reads a file at compile time, relative to the source that invokes it."""
+
+    INCLUDE = "include"
+    INCLUDE_STR = "include_str"
+    INCLUDE_BYTES = "include_bytes"
+
+
+enum PathWord(str):
+    """A word that may surround the literals of a resolvable path: `concat!`, `env!` and their `core::`/`std::` paths."""
+
+    CONCAT = "concat"
+    ENV = "env"
+    CORE = "core"
+    STD = "std"
+
+
+enum LiteralPrefix(str):
+    """A prefix before a string literal's quote: a raw string's (`r"..."`, `r#"..."#`) or a byte or C string's."""
+
+    RAW = "r"
+    RAW_BYTES = "br"
+    RAW_C = "cr"
+    BYTES = "b"
+    C = "c"
+
+    def is_raw(self) -> bool:
+        match self:
+            LiteralPrefix.RAW => return true
+            LiteralPrefix.RAW_BYTES => return true
+            LiteralPrefix.RAW_C => return true
+            _ => return false
+
+
+enum TokenKind:
+    """A word (identifier, keyword or number), a string literal's value, or one punctuation character."""
+
+    Word
+    Text
+    Mark
+
+
+@derive(Clone)
+model Token:
+    kind: TokenKind
+    text: str
+
+    def is_word(self, text: str) -> bool:
+        match self.kind:
+            TokenKind.Word => return self.text == text
+            _ => return false
+
+    def is_mark(self, text: str) -> bool:
+        match self.kind:
+            TokenKind.Mark => return self.text == text
+            _ => return false
+
+    def is_text(self) -> bool:
+        match self.kind:
+            TokenKind.Text => return true
+            _ => return false
+
+
+enum LexState:
+    """Where the lexer is: in code, after a `/`, in a comment, in a string, raw string or character literal."""
+
+    Code
+    Slash
+    LineComment
+    BlockComment
+    Text
+    TextEscape
+    RawHashes
+    RawText
+    RawClosing
+    QuoteStart
+    QuoteOne
+    CharBody
+
+
+model Lexer:
+    """
+    Rust source text as words, string literal values and punctuation, without comments.
+
+    It reads one character at a time, so a large generated table costs one pass. A lifetime (`'a`) and a character
+    literal (`'"'`) are told apart by the character after the first, and a raw string's `#`s close it only in its own
+    count, so neither a quote inside them nor a `//` inside a string is taken for anything else.
+    """
+
+    tokens: list[Token] = []
+    state: LexState = LexState.Code
+    word: str = ""
+    text: str = ""
+    held: str = ""
+    depth: int = 0
+    hashes: int = 0
+    seen: int = 0
+    previous: str = ""
+
+    def feed(mut self, character: str) -> None:
+        match self.state:
+            LexState.Code => self.code(character)
+            LexState.Slash =>
+                if character == "/":
+                    self.state = LexState.LineComment
+                elif character == "*":
+                    self.state = LexState.BlockComment
+                    self.depth = 1
+                    self.previous = ""
+                else:
+                    self.mark("/")
+                    self.state = LexState.Code
+                    self.code(character)
+            LexState.LineComment =>
+                if character == "\n":
+                    self.state = LexState.Code
+            LexState.BlockComment => self.block_comment(character)
+            LexState.Text =>
+                if character == "\\":
+                    self.state = LexState.TextEscape
+                elif character == "\"":
+                    self.literal_done()
+                else:
+                    self.text = self.text + character
+            LexState.TextEscape =>
+                self.text = self.text + character
+                self.state = LexState.Text
+            LexState.RawHashes =>
+                if character == "#":
+                    self.hashes += 1
+                elif character == "\"":
+                    self.state = LexState.RawText
+                else:
+                    # `r#type`: a raw identifier, not a raw string.
+                    self.state = LexState.Code
+                    self.code(character)
+            LexState.RawText =>
+                if character == "\"":
+                    if self.hashes == 0:
+                        self.literal_done()
+                    else:
+                        self.seen = 0
+                        self.state = LexState.RawClosing
+                else:
+                    self.text = self.text + character
+            LexState.RawClosing => self.raw_closing(character)
+            LexState.QuoteStart =>
+                if character == "\\":
+                    self.held = ""
+                    self.state = LexState.CharBody
+                else:
+                    self.held = character
+                    self.state = LexState.QuoteOne
+            LexState.QuoteOne =>
+                self.state = LexState.Code
+                if character != "'":
+                    # A lifetime or a label: its name is code.
+                    self.code(self.held)
+                    self.code(character)
+            LexState.CharBody =>
+                # The escaped character is taken whatever it is, so `'\''` closes at its last quote.
+                if character == "'" and self.held != "":
+                    self.state = LexState.Code
+                self.held = character
+
+    def finish(mut self) -> list[Token]:
+        self.flush()
+        return self.tokens
+
+    def code(mut self, character: str) -> None:
+        if WORD_CHARACTERS.contains(character):
+            self.word = self.word + character
+            return
+        prefix = LiteralPrefix.from_value(self.word)
+        if character == "\"":
+            if let Some(found) = prefix:
+                self.word = ""
+                if found.is_raw():
+                    self.hashes = 0
+                    self.state = LexState.RawText
+                    return
+            self.flush()
+            self.state = LexState.Text
+            return
+        if character == "#":
+            if let Some(found) = prefix:
+                if found.is_raw():
+                    self.word = ""
+                    self.hashes = 1
+                    self.state = LexState.RawHashes
+                    return
+        self.flush()
+        if character == "'":
+            self.state = LexState.QuoteStart
+        elif character == "/":
+            self.state = LexState.Slash
+        elif not SPACE.contains(character):
+            self.mark(character)
+
+    def block_comment(mut self, character: str) -> None:
+        # Rust's block comments nest.
+        if self.previous == "/" and character == "*":
+            self.depth += 1
+            self.previous = ""
+        elif self.previous == "*" and character == "/":
+            self.depth -= 1
+            self.previous = ""
+            if self.depth == 0:
+                self.state = LexState.Code
+        else:
+            self.previous = character
+
+    def raw_closing(mut self, character: str) -> None:
+        if character == "#":
+            self.seen += 1
+            if self.seen == self.hashes:
+                self.literal_done()
+            return
+        self.text = self.text + "\""
+        for _ in range(self.seen):
+            self.text = self.text + "#"
+        self.seen = 0
+        if character != "\"":
+            self.text = self.text + character
+            self.state = LexState.RawText
+
+    def literal_done(mut self) -> None:
+        self.tokens.append(Token(kind=TokenKind.Text, text=self.text))
+        self.text = ""
+        self.state = LexState.Code
+
+    def mark(mut self, character: str) -> None:
+        self.tokens.append(Token(kind=TokenKind.Mark, text=character))
+
+    def flush(mut self) -> None:
+        if len(self.word) > 0:
+            self.tokens.append(Token(kind=TokenKind.Word, text=self.word))
+            self.word = ""
+
+
+def tokens_of(text: str) -> list[Token]:
+    mut lexer = Lexer()
+    for character in text:
+        lexer.feed(character)
+    return lexer.finish()
+
+
+@derive(Clone)
+pub model Named:
+    """
+    A file a source names: relative to the source's directory, or to the package root when `from_root` (a path that
+    starts with `env!("CARGO_MANIFEST_DIR")`). `source` is set when the compile reads it as Rust code in turn.
+    """
+
+    pub path: str
+    pub from_root: bool
+    pub source: bool
+
+
+pub def named_files(text: str) -> list[Named]:
+    """The files `text` names through an include macro with a resolvable path, or through a `path` attribute."""
+    tokens = tokens_of(text)
+    mut out: list[Named] = []
+    mut index = 0
+    while index + 2 < len(tokens):
+        token = tokens[index]
+        match token.kind:
+            TokenKind.Word =>
+                match IncludeMacro.from_value(token.text):
+                    Some(found) =>
+                        if tokens[index + 1].is_mark("!") and OPENERS.contains(tokens[index + 2].text):
+                            if let Some(named) = include_path(tokens, index + 3, closing(tokens, index + 2), found):
+                                out.append(named)
+                    None =>
+                        if token.text == "path" and index > 0 and tokens[index + 1].is_mark("="):
+                            before = tokens[index - 1]
+                            if before.is_mark("[") or before.is_mark(","):
+                                if tokens[index + 2].is_text():
+                                    out.append(Named(path=tokens[index + 2].text, from_root=false, source=true))
+            _ => pass
+        index += 1
+    return out
+
+
+def closing(tokens: list[Token], opener: int) -> int:
+    """The index of the mark that closes the delimiter at `opener`, or the end when it never closes."""
+    mut depth = 0
+    mut index = opener
+    while index < len(tokens):
+        token = tokens[index]
+        match token.kind:
+            TokenKind.Mark =>
+                if OPENERS.contains(token.text):
+                    depth += 1
+                elif CLOSERS.contains(token.text):
+                    depth -= 1
+                    if depth == 0:
+                        return index
+            _ => pass
+        index += 1
+    return index
+
+
+def include_path(tokens: list[Token], start: int, end: int, found: IncludeMacro) -> Option[Named]:
+    """
+    The path an include macro's arguments (`tokens[start:end]`) spell: string literals, joined by `concat!`, the first
+    of which may be `env!("CARGO_MANIFEST_DIR")`. Anything else, a macro argument (`$file`) or another variable,
+    resolves elsewhere.
+    """
+    mut pieces: list[str] = []
+    mut from_root = false
+    mut index = start
+    while index < end:
+        token = tokens[index]
+        match token.kind:
+            TokenKind.Text => pieces.append(token.text)
+            TokenKind.Mark =>
+                if not PATH_MARKS.contains(token.text):
+                    return None
+            TokenKind.Word =>
+                match PathWord.from_value(token.text):
+                    Some(word) =>
+                        match word:
+                            PathWord.ENV =>
+                                # `env!("CARGO_MANIFEST_DIR")` is the package root, and only as the path's start.
+                                index += 1
+                                while index < end and not tokens[index].is_text():
+                                    index += 1
+                                if index == end or tokens[index].text != "CARGO_MANIFEST_DIR" or len(pieces) > 0:
+                                    return None
+                                from_root = true
+                            _ => pass
+                    None => return None
+        index += 1
+    if len(pieces) == 0:
+        return None
+    mut path = "".join(pieces)
+    while from_root and path.startswith("/"):
+        path = path[1:]
+    match found:
+        IncludeMacro.INCLUDE => return Some(Named(path=path, from_root=from_root, source=true))
+        _ => return Some(Named(path=path, from_root=from_root, source=false))
+
+
+pub def source_inputs(root: str, script: Option[str], files: list[TarEntry]) -> list[str]:
+    """
+    The files of `files` that the library rooted at `root` names outside its module reach (the `.rs` files below the
+    root's directory), sorted. The sources scanned are the library's own and every Rust file they name in turn.
+    """
+    reach = directory_of(root)
+    mut held: Dict[str, int] = {}
+    mut pending: list[str] = []
+    for position in range(len(files)):
+        path = files[position].path
+        held[path] = position
+        if in_reach(path, reach) and not other_target(path, script):
+            pending.append(path)
+    mut scanned: Dict[str, bool] = {}
+    for path in pending:
+        scanned[path] = true
+    mut found: Dict[str, bool] = {}
+    while len(pending) > 0:
+        path = pending.pop()
+        match files[held[path]].data.decode():
+            Ok(text) =>
+                for named in named_files(text):
+                    mut base = directory_of(path)
+                    if named.from_root:
+                        base = ""
+                    match normalized(base, named.path):
+                        Some(target) =>
+                            if target in held:
+                                if not in_reach(target, reach):
+                                    found[target] = true
+                                if named.source and target.endswith(".rs") and target not in scanned:
+                                    scanned[target] = true
+                                    pending.append(target)
+                        None => pass
+            Err(_) => pass
+    return sorted([path for path in found.keys()])
+
+
+def in_reach(path: str, reach: str) -> bool:
+    """Whether Oven's governed compile reads `path` without a declaration: a `.rs` file below `reach`."""
+    return path.endswith(".rs") and (reach == "" or path.startswith(reach + "/"))
+
+
+def other_target(path: str, script: Option[str]) -> bool:
+    """Whether `path` belongs to one of Cargo's targets other than the library."""
+    if path == "src/main.rs" or path == script.unwrap_or("build.rs"):
+        return true
+    for prefix in OTHER_TARGETS:
+        if path.startswith(prefix):
+            return true
+    return false
+
+
+def directory_of(path: str) -> str:
+    """The directory of a package-relative path; `""` for a file at the package root."""
+    parts = path.split("/")
+    return "/".join(parts[:len(parts) - 1])
+
+
+pub def normalized(base: str, path: str) -> Option[str]:
+    """`path` joined to the package directory `base` with `.` and `..` resolved; `None` when it leaves the package."""
+    if path.startswith("/"):
+        return None
+    mut parts: list[str] = []
+    if len(base) > 0:
+        parts = base.split("/")
+    for part in path.split("/"):
+        if part == "" or part == ".":
+            continue
+        if part == "..":
+            if len(parts) == 0:
+                return None
+            parts.pop()
+        else:
+            parts.append(part)
+    if len(parts) == 0:
+        return None
+    return Some("/".join(parts))
