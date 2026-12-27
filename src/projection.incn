@@ -3,34 +3,65 @@ Projections: the rendered external-source record, the sparse index, the package 
 the folded state.
 
 Nothing here is authored. `build` writes exactly these files; `check` refuses a checkout whose committed files differ
-from them by a byte.
+from them by a byte. A record a client reads is the registry contract's model, written through its one codec; the
+rendered `loaf.toml` and the package README are text.
 """
 
 from std.fs import Path
-from std.json import JsonValue
 
-from adoption import (
-    about_from_json,
-    about_json,
-    adoption_from_payload,
-    content_path,
-    file_sources_json,
-    loaf_name,
-    render_adopted_manifest,
-    rust_json,
-    shown,
+from pub::incan_registry_contract import (
+    AdoptedProvenance,
+    FactStatus,
+    FactSummary,
+    IndexDependency,
+    IndexVersion,
+    PackageIndex,
+    RecordCodec,
+    RecordWriter,
+    RustIndexFacet,
 )
-from canonical import canonical, json_string, pretty
-from events import Event, member, read_text, string_member, write_text
+from pub::incan_registry_contract.asset_manifest import AssetManifest, ManifestAsset
+from pub::incan_registry_contract.catalog import (
+    Catalog,
+    CatalogCounts,
+    CatalogDocument,
+    CatalogEntry,
+    CatalogFact,
+    CatalogLog,
+    CatalogPage,
+    CatalogRust,
+    CatalogVersion,
+    FactStatus as CatalogFactStatus,
+    LogPosition,
+    RegistryRoles,
+    RevisionSummary,
+    UpstreamLink,
+)
+from pub::incan_registry_contract.event_adopt import About, AdoptEvent
+from pub::incan_registry_contract.event_fact import (
+    Argument,
+    Artifact,
+    CompiledObject,
+    Executable,
+    FactValue,
+    Library,
+    LinkRecord,
+    RecordEnvironment,
+    RecordValue,
+    ToolOutput,
+    ToolRecord,
+)
+
+from adoption import adoption_from_event, content_path, loaf_name, render_adopted_manifest, shown, toml_string
+from events import LoggedEvent, read_bytes, write_bytes
 from policy import render_policy, reserved_scopes
-from registry import Asset, Record, compare_versions, has_key, keys_of, parse_digits, producer_key_order, record_key
+from registry import Asset, Record, binding_key, compare_versions, has_key, keys_of, parse_digits, record_key
 
 # A signed statement lives beside its file as `<path>.statement` (src/statements.incn).
 pub const STATEMENT_SUFFIX: str = ".statement"
 
-
-const CATALOG_SCHEMA: str = "loaves.pub/catalog/1"
-const CATALOG_PACKAGE_SCHEMA: str = "loaves.pub/catalog-package/1"
+# The file name of a revision's asset manifest, beside its `loaf.toml`.
+const ASSET_MANIFEST: str = "assets.comic"
 
 
 pub def manifest_notice() -> str:
@@ -39,10 +70,10 @@ pub def manifest_notice() -> str:
 
 @derive(Clone)
 pub class RevisionView:
-    """One revision of an adopted version: what it adopted, when, and the directory of its own records."""
+    """One revision of an adopted version: its `adopt` event, when it was adopted, and the directory of its records."""
 
     pub revision: int
-    pub payload: JsonValue
+    pub adopt: AdoptEvent
     pub at: str
     pub directory: str
     pub adopted_under: str
@@ -51,23 +82,23 @@ pub class RevisionView:
 pub def revision_views(record: Record) -> list[RevisionView]:
     """
     A record's revisions, oldest first. The highest keeps the version's directory, which answers a request that names
-    no revision; each one it superseded has `r<N>` below it. An index line's `manifest` names the path of its own.
+    no revision; each one it superseded has `r<N>` below it. An index record's `manifest` names the path of its own.
     """
     directory = f"crates-io/{record.name}/{record.version}"
     mut views: list[RevisionView] = []
     for earlier in record.earlier:
         views.append(RevisionView(
             revision=earlier.revision,
-            payload=earlier.payload,
+            adopt=earlier.adopt,
             at=earlier.at,
             directory=f"{directory}/r{earlier.revision}",
             adopted_under=earlier.adopted_under,
         ))
     match record.adopt:
-        Some(payload) =>
+        Some(adopt) =>
             views.append(RevisionView(
                 revision=record.revision,
-                payload=payload,
+                adopt=adopt,
                 at=record.adopted_at,
                 directory=directory,
                 adopted_under=record.adopted_under,
@@ -81,6 +112,13 @@ pub def assets_of(record: Record, revision: int) -> list[Asset]:
     return [asset for asset in record.assets if asset.revisions.contains(revision)]
 
 
+def correction_reason(adopt: AdoptEvent) -> str:
+    """Why a revision after the first was adopted; the first states no reason."""
+    match adopt.correction:
+        Some(correction) => return correction.reason
+        None => return ""
+
+
 pub def render_manifest(record: Record) -> Result[str, str]:
     """
     The record as the `loaf.toml` a consumer reads: the adopted Loaf's manifest followed by its bound facts, or, for a
@@ -90,17 +128,17 @@ pub def render_manifest(record: Record) -> Result[str, str]:
     lines.append(manifest_notice())
     lines.append("")
     match record.adopt:
-        Some(payload) =>
-            adoption = adoption_from_payload(payload, f"{record.name} {record.version}")?
+        Some(adopt) =>
+            adoption = adoption_from_event(adopt, f"{record.name} {record.version}")?
             lines.append(render_adopted_manifest(adoption).strip())
         None =>
             lines.append("[project]")
-            lines.append("name = " + json_string(record.name))
-            lines.append("version = " + json_string(record.version))
+            lines.append("name = " + toml_string(record.name))
+            lines.append("version = " + toml_string(record.version))
             lines.append("")
             lines.append("[source]")
-            lines.append("registry = " + json_string(record.registry))
-            lines.append("checksum = " + json_string(record.checksum))
+            lines.append("registry = " + toml_string(record.registry))
+            lines.append("checksum = " + toml_string(record.checksum))
     for fact_lines in render_facts(record, ""):
         lines.append("")
         for line in fact_lines:
@@ -119,7 +157,7 @@ def render_earlier_manifest(record: Record, view: RevisionView) -> Result[str, s
     lines.append("#")
     lines.append(manifest_notice())
     lines.append("")
-    adoption = adoption_from_payload(view.payload, f"{record.name} {record.version}")?
+    adoption = adoption_from_event(view.adopt, f"{record.name} {record.version}")?
     lines.append(render_adopted_manifest(adoption).strip())
     for fact_lines in render_facts(record, "../"):
         lines.append("")
@@ -132,7 +170,7 @@ def superseding_reason(record: Record, revision: int) -> str:
     """Why the revision after `revision` was adopted, on one line."""
     for view in revision_views(record):
         if view.revision == revision + 1:
-            return " ".join(string_member(view.payload, "reason").split("\n"))
+            return " ".join(correction_reason(view.adopt).split("\n"))
     return ""
 
 
@@ -149,7 +187,7 @@ def header_comments(record: Record) -> list[str]:
                 lines.append("# " + trimmed)
         lines.append("#")
     for advisory in record.advisories:
-        for line in string_member(advisory, "text").strip().split("\n"):
+        for line in advisory.text.strip().split("\n"):
             trimmed = rstrip(line)
             if len(trimmed) == 0:
                 lines.append("#")
@@ -165,108 +203,173 @@ def render_facts(record: Record, out_prefix: str) -> list[list[str]]:
     relative to the manifest, so `out_prefix` leads from a revision's directory back to the version's.
     """
     mut blocks: list[list[str]] = []
-    for fact in record.sorted_facts():
+    for bound in record.sorted_facts():
+        fact = bound.fact
         mut lines: list[str] = []
         lines.append("[[rust.facts]]")
-        lines.append("toolchain = " + json_string(fact.binding.toolchain))
-        lines.append("target = " + json_string(fact.binding.target))
-        lines.append("profile = " + json_string(fact.binding.profile))
+        lines.append("toolchain = " + toml_string(fact.binding.toolchain))
+        lines.append("target = " + toml_string(fact.binding.target))
+        lines.append("profile = " + toml_string(fact.binding.profile.value()))
         lines.append("features = " + toml_list(fact.binding.features))
         lines.append("cfg = " + toml_list(fact.cfg))
         if len(fact.out) > 0:
             mut entries: list[str] = []
             for entry in fact.out:
                 entries.append(
-                    "{ name = " + json_string(entry.name) + ", path = " + json_string(out_prefix + entry.path)
-                    + ", digest = " + json_string(entry.digest) + " }"
+                    "{ name = " + toml_string(entry.name) + ", path = " + toml_string(out_prefix + entry.path)
+                    + ", digest = " + toml_string(entry.digest) + " }"
                 )
-            lines.append("out = [" + ", ".join(entries) + "]")
+            lines.append("out = " + inline_array(entries))
         if len(fact.environment) > 0:
             mut variables: list[str] = []
             for variable in fact.environment:
-                match variable.out:
-                    Some(path) => variables.append("{ name = " + json_string(variable.name) + ", out = " + json_string(path) + " }")
-                    None => variables.append(
-                        "{ name = " + json_string(variable.name) + ", literal = " + json_string(variable.literal.unwrap_or("")) + " }"
-                    )
-            lines.append("environment = [" + ", ".join(variables) + "]")
+                match variable.value:
+                    FactValue.Out(path) =>
+                        variables.append("{ name = " + toml_string(variable.name) + ", out = " + toml_string(path) + " }")
+                    FactValue.Literal(text) =>
+                        variables.append("{ name = " + toml_string(variable.name) + ", literal = " + toml_string(text) + " }")
+            lines.append("environment = " + inline_array(variables))
         match fact.harvested_from:
-            Some(receipt) => lines.append("harvested-from = " + json_string(receipt))
+            Some(receipt) => lines.append("harvested-from = " + toml_string(receipt))
             None => pass
         # Publisher work renders after every key of its own `[[rust.facts]]` element: a sub-table header ends the
         # parent table, so a scalar written here would belong to the producer instead of the record.
-        for index, producers in enumerate([fact.link, fact.tool]):
-            kind = producer_kind(index)
-            for producer in producers:
-                lines.append("")
-                lines.append("[[rust.facts." + kind + "]]")
-                mut rendered: list[str] = []
-                for key in producer_key_order():
-                    match producer.get(key):
-                        Some(value) =>
-                            rendered.append(key)
-                            if not is_stated_absence(value):
-                                lines.append(key + " = " + toml_value(value))
-                        None => pass
-                for key in sorted(producer.keys()):
-                    if not rendered.contains(key):
-                        match producer.get(key):
-                            Some(value) => lines.append(key + " = " + toml_value(value))
-                            None => pass
+        for producer in fact.link:
+            lines.append("")
+            lines.append("[[rust.facts.link]]")
+            for line in link_lines(producer):
+                lines.append(line)
+        for producer in fact.tool:
+            lines.append("")
+            lines.append("[[rust.facts.tool]]")
+            for line in tool_lines(producer):
+                lines.append(line)
         blocks.append(lines)
     return blocks
 
 
-def producer_kind(index: int) -> str:
-    """The producer list at this position: link first, then tool, as the record renders them."""
-    if index == 1:
-        return "tool"
-    return "link"
+def link_lines(record: LinkRecord) -> list[str]:
+    """
+    A link record's keys in the order the compiler's grammar lists them: identity, then invocation, then closure. An
+    empty list says what omitting the key says, and the record spells it by omitting the key.
+    """
+    mut lines: list[str] = [
+        "name = " + toml_string(record.name),
+        "target = " + toml_string(record.target),
+        "executable = " + executable_table(record.executable),
+    ]
+    if len(record.environment) > 0:
+        lines.append("environment = " + inline_array([record_environment_table(entry) for entry in record.environment]))
+    if len(record.sources) > 0:
+        lines.append("sources = " + inline_array([artifact_table(source) for source in record.sources]))
+    if len(record.objects) > 0:
+        lines.append("objects = " + inline_array([object_table(object) for object in record.objects]))
+    lines.append("library = " + library_table(record.library))
+    return lines
 
 
-def toml_value(value: JsonValue) -> str:
-    """One JSON value as the TOML the compiler reads: strings quoted, collections inline, tables keyed in order."""
-    match value.as_str():
-        Some(text) => return json_string(text)
-        None => pass
-    match value.as_int():
-        Some(number) => return str(number)
-        None => pass
-    match value.as_bool():
-        Some(flag) =>
-            if flag:
-                return "true"
-            return "false"
-        None => pass
-    match value.as_array():
-        Some(items) =>
-            mut parts: list[str] = []
-            for item in items:
-                parts.append(toml_value(item))
-            return "[" + ", ".join(parts) + "]"
-        None => pass
-    mut members: list[str] = []
-    for key in sorted(value.keys()):
-        match value.get(key):
-            Some(child) => members.append(key + " = " + toml_value(child))
-            None => pass
+def tool_lines(record: ToolRecord) -> list[str]:
+    """A tool record's keys in the same order as a link record's, an empty list omitted the same way."""
+    mut lines: list[str] = [
+        "name = " + toml_string(record.name),
+        "target = " + toml_string(record.target),
+        "executable = " + executable_table(record.executable),
+    ]
+    if len(record.arguments) > 0:
+        lines.append("arguments = " + inline_array([argument_table(argument) for argument in record.arguments]))
+    if len(record.environment) > 0:
+        lines.append("environment = " + inline_array([record_environment_table(entry) for entry in record.environment]))
+    if len(record.inputs) > 0:
+        lines.append("inputs = " + inline_array([artifact_table(input) for input in record.inputs]))
+    if len(record.outputs) > 0:
+        lines.append("outputs = " + inline_array([output_table(output) for output in record.outputs]))
+    return lines
+
+
+# Each inline table below lists its keys sorted, as the record has always rendered them.
+
+
+def executable_table(executable: Executable) -> str:
+    """The executable a producer ran: its digest, name, owner and path."""
+    return inline_table([
+        "digest = " + toml_string(executable.digest),
+        "name = " + toml_string(executable.name),
+        "owner = " + toml_string(executable.owner),
+        "path = " + toml_string(executable.path),
+    ])
+
+
+def record_environment_table(entry: RecordEnvironment) -> str:
+    """One environment variable a producer saw: an input path or a literal."""
+    match entry.value:
+        RecordValue.Input(input) => return inline_table(["input = " + toml_string(input), "name = " + toml_string(entry.name)])
+        RecordValue.Literal(text) => return inline_table(["literal = " + toml_string(text), "name = " + toml_string(entry.name)])
+
+
+def artifact_table(artifact: Artifact) -> str:
+    """A source or input; a `file` has no `members`, and neither does a tree that lists none."""
+    mut members: list[str] = [
+        "digest = " + toml_string(artifact.digest),
+        "kind = " + toml_string(artifact.kind.value()),
+    ]
+    if len(artifact.members) > 0:
+        mut files: list[str] = []
+        for member in artifact.members:
+            files.append(inline_table(["digest = " + toml_string(member.digest), "path = " + toml_string(member.path)]))
+        members.append("members = " + inline_array(files))
+    members.append("name = " + toml_string(artifact.name))
+    members.append("path = " + toml_string(artifact.path))
+    return inline_table(members)
+
+
+def object_table(object: CompiledObject) -> str:
+    """A compiled object; `reads` only when it lists a file."""
+    mut members: list[str] = [
+        "arguments = " + inline_array([argument_table(argument) for argument in object.arguments]),
+        "language = " + toml_string(object.language.value()),
+        "name = " + toml_string(object.name),
+    ]
+    if len(object.reads) > 0:
+        members.append("reads = " + toml_list(object.reads))
+    return inline_table(members)
+
+
+def argument_table(argument: Argument) -> str:
+    """One argument of a compile: a literal, an input, an output or an owner."""
+    match argument:
+        Argument.Literal(text) => return inline_table(["literal = " + toml_string(text)])
+        Argument.Input(path) => return inline_table(["input = " + toml_string(path)])
+        Argument.Output(path) => return inline_table(["output = " + toml_string(path)])
+        Argument.Owner(owner) => return inline_table(["owner = " + toml_string(owner)])
+
+
+def library_table(library: Library) -> str:
+    """The library a link record produced: its kind and name."""
+    return inline_table(["kind = " + toml_string(library.kind.value()), "name = " + toml_string(library.name)])
+
+
+def output_table(output: ToolOutput) -> str:
+    """One file a tool record produced: its kind, name and path."""
+    return inline_table([
+        "kind = " + toml_string(output.kind.value()),
+        "name = " + toml_string(output.name),
+        "path = " + toml_string(output.path),
+    ])
+
+
+def inline_table(members: list[str]) -> str:
+    """Rendered members as a TOML inline table."""
     return "{ " + ", ".join(members) + " }"
 
 
-def is_stated_absence(value: JsonValue) -> bool:
-    """An empty list or table says what omitting the key says, and the record spells it by omitting the key."""
-    if value.is_array():
-        return value.len() == 0
-    if value.is_object():
-        return len(value.keys()) == 0
-    return false
+def inline_array(items: list[str]) -> str:
+    """Rendered items as a TOML array on one line."""
+    return "[" + ", ".join(items) + "]"
 
 
 def toml_list(values: list[str]) -> str:
-    mut items: list[str] = []
-    for value in values:
-        items.append(json_string(value))
-    return "[" + ", ".join(items) + "]"
+    """Strings as a TOML array on one line."""
+    return inline_array([toml_string(value) for value in values])
 
 
 def rstrip(text: str) -> str:
@@ -276,103 +379,132 @@ def rstrip(text: str) -> str:
     return text[0:end]
 
 
-pub def index_lines(record: Record) -> list[JsonValue]:
+pub def index_versions(record: Record) -> list[IndexVersion]:
     """
-    A version's index lines (RFC 125, "Index"): one per revision, oldest first. An adopted revision carries everything
-    resolution needs before any record or archive is fetched: its Rust facet, its dependencies and its features, with
-    `cksum` naming its source Loaf archive and `adopted` the crates.io version and revision it came from. A version not
-    yet adopted keeps the v0 shape, its `cksum` the crates.io checksum.
+    A version's index records (RFC 125, "Index"): one per revision, oldest first. An adopted revision carries
+    everything resolution needs before any record or archive is fetched: its Rust facet, its dependencies and its
+    features, with `cksum` naming its source Loaf archive and `adopted` the crates.io version and revision it came
+    from. A version not yet adopted has no facet, and its `cksum` is the crates.io checksum.
     """
     views = revision_views(record)
     if len(views) == 0:
-        return [index_line(record, None)]
-    return [index_line(record, Some(view)) for view in views]
+        return [index_version(record, None)]
+    return [index_version(record, Some(view)) for view in views]
 
 
-def index_line(record: Record, adopted: Option[RevisionView]) -> JsonValue:
-    """One index line, of an adopted revision or of a version not yet adopted."""
-    mut facts: list[JsonValue] = []
-    for fact in record.sorted_facts():
-        mut entry = fact.binding.to_json()
-        entry.set("status", JsonValue.string(fact.status)).unwrap()
+def index_version(record: Record, adopted: Option[RevisionView]) -> IndexVersion:
+    """One index record, of an adopted revision or of a version not yet adopted."""
+    mut facts: list[FactSummary] = []
+    for bound in record.sorted_facts():
+        binding = bound.fact.binding
         # A native fact applies only where its executables' owners are present (RFC 119 rule 6); a client picks among
         # one binding's facts by the owners it has.
-        if len(fact.owners) > 0:
-            mut owners: list[JsonValue] = []
-            for owner in fact.owners:
-                owners.append(JsonValue.string(owner))
-            entry.set("owners", JsonValue.array(owners)).unwrap()
-        facts.append(entry)
-    mut line: Dict[str, JsonValue] = {
-        "name": JsonValue.string(loaf_name(record.name)),
-        "vers": JsonValue.string(record.version),
-        "manifest": JsonValue.string(f"crates-io/{record.name}/{record.version}/loaf.toml"),
-        "yanked": JsonValue.bool(record.yanked),
-        "facts": JsonValue.array(facts),
-        "assets": JsonValue.int(len(record.assets)),
-        "advisories": JsonValue.int(len(record.advisories)),
-    }
+        facts.append(FactSummary(
+            toolchain=binding.toolchain,
+            target=binding.target,
+            profile=binding.profile.value(),
+            features=binding.features,
+            owners=bound.owners,
+            status=bound.status,
+        ))
     match adopted:
         Some(view) =>
-            payload = view.payload
-            line["manifest"] = JsonValue.string(f"{view.directory}/loaf.toml")
-            line["assets"] = JsonValue.int(len(assets_of(record, view.revision)))
-            line["cksum"] = member(payload, "archive")
-            line["facets"] = JsonValue.array([JsonValue.string("rust")])
-            mut facet = member(payload, "rust")
-            mut facet_line = JsonValue.object({
-                "name": member(facet, "name"),
-                "type": member(facet, "type"),
-                "edition": member(facet, "edition"),
-            })
-            match facet.get("build-script"):
-                Some(flag) => facet_line.set("build-script", flag).unwrap()
-                None => pass
-            line["rust"] = facet_line
-            line["deps"] = member(payload, "deps")
-            line["features"] = member(payload, "features")
-            mut provenance = member(payload, "adopted")
-            provenance.set("revision", JsonValue.int(view.revision)).unwrap()
-            line["adopted"] = provenance
-            line["publisher"] = JsonValue.string(record.publisher)
+            adopt = view.adopt
+            mut deps: list[IndexDependency] = []
+            for dependency in adopt.deps:
+                deps.append(IndexDependency(
+                    name=dependency.name,
+                    loaf=dependency.loaf,
+                    req=dependency.req,
+                    features=dependency.features,
+                    default_features=dependency.default_features,
+                    optional=dependency.optional,
+                    target=dependency.target,
+                ))
+            return IndexVersion(
+                name=loaf_name(record.name),
+                version=record.version,
+                cksum=adopt.archive,
+                facets=["rust"],
+                rust_facet=Some(RustIndexFacet(
+                    name=adopt.rust_facet.name,
+                    kind=adopt.rust_facet.kind.value(),
+                    edition=adopt.rust_facet.edition,
+                    build_script=adopt.rust_facet.build_script,
+                )),
+                deps=deps,
+                features=adopt.features,
+                adopted=Some(AdoptedProvenance(
+                    registry=adopt.upstream.registry,
+                    package=adopt.upstream.package,
+                    version=adopt.upstream.version,
+                    checksum=adopt.upstream.checksum,
+                    revision=view.revision,
+                )),
+                clove=None,
+                requires=None,
+                yanked=record.yanked,
+                publisher=record.publisher,
+                manifest=f"{view.directory}/loaf.toml",
+                assets=len(assets_of(record, view.revision)),
+                facts=facts,
+                advisories=len(record.advisories),
+            )
         None =>
-            line["cksum"] = JsonValue.string(record.checksum)
-            line["source"] = JsonValue.string("crates-io")
-            line["adopter"] = JsonValue.string(record.adopter)
-    return JsonValue.object(line)
+            # The v0 record's publisher is whoever published it, the actor of its `publish` event.
+            return IndexVersion(
+                name=loaf_name(record.name),
+                version=record.version,
+                cksum=record.checksum,
+                facets=[],
+                rust_facet=None,
+                deps=[],
+                features={},
+                adopted=None,
+                clove=None,
+                requires=None,
+                yanked=record.yanked,
+                publisher=record.adopter,
+                manifest=f"crates-io/{record.name}/{record.version}/loaf.toml",
+                assets=len(record.assets),
+                facts=facts,
+                advisories=len(record.advisories),
+            )
 
 
-pub def render_asset_manifest(record: Record, revision: int) -> Result[str, str]:
-    """
-    One revision's asset manifest (RFC 125); a version with one revision names none (`asset_manifest_text`).
-    """
+pub def render_asset_manifest(writer: RecordWriter, record: Record, revision: int) -> Result[bytes, str]:
+    """One revision's asset manifest (RFC 125); a version with one revision names none (`asset_manifest_document`)."""
     mut named: Option[int] = None
     if record.revision > 1:
         named = Some(revision)
-    return asset_manifest_text(loaf_name(record.name), record.version, assets_of(record, revision), named)
+    return asset_manifest_document(writer, loaf_name(record.name), record.version, assets_of(record, revision), named)
 
 
-pub def asset_manifest_text(name: str, version: str, assets: list[Asset], revision: Option[int]) -> Result[str, str]:
+pub def asset_manifest_document(
+    writer: RecordWriter, name: str, version: str, assets: list[Asset], revision: Option[int]
+) -> Result[bytes, str]:
     """
-    An asset manifest: every admitted asset that serves the version, with its binding, archive digest, unit and entry
-    identities, payload digest, builder kind, attestation, registry location and, where recorded, its full toolchain,
-    ordered by binding and unit. A client decides from it which units it can fetch before it downloads anything.
+    An asset manifest: every admitted asset that serves the version, each its binding beside what its `asset` event
+    admitted (archive digest, unit and entry identities, payload digest, builder and its run, attestation, registry
+    location and, where recorded, its full toolchain), ordered by binding and unit. A client decides from it which
+    units it can fetch before it downloads anything. `writer` is an `AssetManifest` writer.
     """
-    mut by_key: Dict[str, JsonValue] = {}
+    return writer.comic[AssetManifest]([
+        AssetManifest(name=name, version=version, revision=revision, assets=manifest_assets(assets)),
+    ])
+
+
+def manifest_assets(assets: list[Asset]) -> list[ManifestAsset]:
+    """Each asset beside its binding, ordered by binding, then unit identity."""
+    mut by_key: Dict[str, ManifestAsset] = {}
     for asset in assets:
-        by_key[asset.binding.key() + "\n\n" + asset.unit_identity] = asset.to_json()
-    mut ordered: list[JsonValue] = []
+        by_key[binding_key(asset.binding) + "\n\n" + asset.record.unit_identity] = ManifestAsset(
+            binding=asset.binding, asset=asset.record
+        )
+    mut ordered: list[ManifestAsset] = []
     for key in sorted(keys_of(by_key)):
         ordered.append(by_key[key])
-    mut fields: Dict[str, JsonValue] = {
-        "name": JsonValue.string(name),
-        "vers": JsonValue.string(version),
-        "assets": JsonValue.array(ordered),
-    }
-    match revision:
-        Some(number) => fields["revision"] = JsonValue.int(number)
-        None => pass
-    return Ok(pretty(JsonValue.object(fields))? + "\n")
+    return ordered
 
 
 pub def render_package_page(name: str, records: list[Record]) -> str:
@@ -386,8 +518,8 @@ pub def render_package_page(name: str, records: list[Record]) -> str:
     for record in records:
         if len(description) == 0:
             match record.adopt:
-                Some(payload) =>
-                    match about_from_json(payload):
+                Some(adopt) =>
+                    match adopt.about:
                         Some(about) => description = shown(about).description
                         None => pass
                 None => pass
@@ -405,8 +537,8 @@ pub def render_package_page(name: str, records: list[Record]) -> str:
         "Each version's Loaf carries the package's own LICENSE and README, or ones loaves.pub wrote where the package "
         + f"shipped none. Source archives and compiled units are on the GitHub Container Registry as "
         + f"`ghcr.io/encero-systems/loaves.pub/{loaf_name(name)}`; a client verifies them against this index: the archive "
-        + f"by the `cksum` on its version's line in [index/{loaf_name(name)}](../../{index_path(name)}), the units by "
-        + "each version's `assets.json`."
+        + f"by the `cksum` of its version's record in [index/{loaf_name(name)}](../../{index_path(name)}), the units by "
+        + f"each version's `{ASSET_MANIFEST}`."
     )
     lines.append("")
     lines.append(manifest_notice().replace("# ", "<!-- ") + " -->")
@@ -414,15 +546,17 @@ pub def render_package_page(name: str, records: list[Record]) -> str:
 
 
 def package_page_row(record: Record) -> str:
+    """A version's row on its package page: version, adoption date, license, fact and unit counts."""
     mut adopted = "not adopted"
     mut license = ""
     match record.adopt:
-        Some(payload) =>
+        Some(adopt) =>
             adopted = record.adopted_at[0:10]
-            match about_from_json(payload):
-                Some(about) =>
-                    license = shown(about).license
-                    if len(license) == 0 and len(shown(about).license_file) > 0:
+            match adopt.about:
+                Some(recorded) =>
+                    about = shown(recorded)
+                    license = about.license
+                    if len(license) == 0 and len(about.license_file) > 0:
                         license = "see its LICENSE"
                     if len(license) == 0:
                         license = "none declared"
@@ -437,22 +571,22 @@ def package_page_row(record: Record) -> str:
     mut units = str(len(current))
     mut links = ""
     if len(current) > 0:
-        links = f"[units]({record.version}/assets.json)"
+        links = f"[units]({record.version}/{ASSET_MANIFEST})"
     return f"| {version} | {adopted} | {license.replace('|', '\\|')} | {len(record.facts)} | {units} | {links} |"
 
 
 pub def is_projection_file(path: str) -> bool:
     """
-    `crates-io/<name>/README.md`, and `crates-io/<name>/<version>/loaf.toml` with the `assets.json` beside it, and the
+    `crates-io/<name>/README.md`, and `crates-io/<name>/<version>/loaf.toml` with the `assets.comic` beside it, and the
     same two under a superseded revision's `r<N>`, are rendered; everything else under a version is a generated input,
-    `out/assets.json` included.
+    `out/assets.comic` included.
     """
     parts = path.split("/")
     if len(parts) == 3:
         return parts[2] == "README.md"
     if len(parts) == 5 and parts[3].startswith("r") and parse_digits(parts[3][1:]) != None:
-        return parts[4] == "loaf.toml" or parts[4] == "assets.json"
-    return len(parts) == 4 and (parts[3] == "loaf.toml" or parts[3] == "assets.json")
+        return parts[4] == "loaf.toml" or parts[4] == ASSET_MANIFEST
+    return len(parts) == 4 and (parts[3] == "loaf.toml" or parts[3] == ASSET_MANIFEST)
 
 
 pub def index_path(name: str) -> str:
@@ -460,41 +594,45 @@ pub def index_path(name: str) -> str:
     return "index/" + loaf_name(name)
 
 
-pub def render_projections(state: Dict[str, Record], events: list[Event]) -> Result[Dict[str, str], str]:
+pub def render_projections(state: Dict[str, Record], events: list[LoggedEvent]) -> Result[Dict[str, bytes], str]:
     """Every projection file, by path relative to the root, for the state `events` replays to."""
-    mut files: Dict[str, str] = {}
+    mut files: Dict[str, bytes] = {}
     mut versions_by_name: Dict[str, list[str]] = {}
-    mut catalog: list[JsonValue] = []
+    mut catalog: list[CatalogEntry] = []
+    # The kinds rendered once per version or package each hold their type's description for the whole run.
+    manifests = RecordWriter.create[AssetManifest]()?
+    indexes = RecordWriter.create[IndexVersion]()?
+    pages = RecordWriter.create[CatalogPage]()?
     for key in sorted(keys_of(state)):
         record = state[key]
-        files[f"crates-io/{record.name}/{record.version}/loaf.toml"] = render_manifest(record)?
+        files[f"crates-io/{record.name}/{record.version}/loaf.toml"] = render_manifest(record)?.encode()
         for view in revision_views(record):
             if view.revision < record.revision:
-                files[f"{view.directory}/loaf.toml"] = render_earlier_manifest(record, view)?
+                files[f"{view.directory}/loaf.toml"] = render_earlier_manifest(record, view)?.encode()
             if len(assets_of(record, view.revision)) > 0:
-                files[f"{view.directory}/assets.json"] = render_asset_manifest(record, view.revision)?
+                files[f"{view.directory}/{ASSET_MANIFEST}"] = render_asset_manifest(manifests, record, view.revision)?
         mut versions: list[str] = []
         if has_key(versions_by_name, record.name):
             versions = versions_by_name[record.name]
         versions.append(record.version)
         versions_by_name[record.name] = versions
     for name in sorted(keys_of(versions_by_name)):
-        mut text = ""
-        for version in sort_versions(versions_by_name[name]):
-            for line in index_lines(state[record_key(name, version)]):
-                text = text + canonical(line)? + "\n"
-        files[index_path(name)] = text
         ascending = sort_versions(versions_by_name[name])
+        mut index: list[IndexVersion] = []
+        for version in ascending:
+            for line in index_versions(state[record_key(name, version)]):
+                index.append(line)
+        files[index_path(name)] = PackageIndex.comic_with(indexes, index)?
         mut newest_first: list[Record] = []
         mut position = len(ascending) - 1
         while position >= 0:
             newest_first.append(state[record_key(name, ascending[position])])
             position -= 1
-        files[f"crates-io/{name}/README.md"] = render_package_page(name, newest_first)
-        match catalog_entry(name, newest_first)?:
+        files[f"crates-io/{name}/README.md"] = render_package_page(name, newest_first).encode()
+        match catalog_entry(name, newest_first):
             Some(entry) =>
                 catalog.append(entry)
-                files[f"catalog/crates-io/{name}.json"] = render_catalog_package(name, newest_first)?
+                files[catalog_page_path(name)] = render_catalog_package(pages, name, newest_first)?
             None => pass
     mut fact_count = 0
     mut asset_count = 0
@@ -505,10 +643,10 @@ pub def render_projections(state: Dict[str, Record], events: list[Event]) -> Res
         match state[key].adopt:
             Some(_) => adopted_count += 1
             None => pass
-    files["catalog/index.json"] = render_catalog_index(
+    files["catalog/index.comic"] = render_catalog_index(
         catalog, log_position(events), adopted_count, fact_count, asset_count
     )?
-    files["catalog/policy.json"] = render_policy()?
+    files["catalog/policy.comic"] = render_policy()?
     return Ok(files)
 
 
@@ -528,17 +666,18 @@ def sort_versions(versions: list[str]) -> list[str]:
     return out
 
 
-pub def committed_projections(root: Path) -> Result[Dict[str, str], str]:
+pub def committed_projections(root: Path) -> Result[Dict[str, bytes], str]:
     """The projection files a checkout holds, by path relative to the root."""
-    mut files: Dict[str, str] = {}
-    collect_files(root / "index", "index", files, false)?
+    mut files: Dict[str, bytes] = {}
+    collect_files(root.joinpath("index"), "index", files, false)?
     for reserved in reserved_scopes():
-        collect_files(root / reserved, reserved, files, true)?
-    collect_files(root / "catalog", "catalog", files, false)?
+        collect_files(root.joinpath(reserved), reserved, files, true)?
+    collect_files(root.joinpath("catalog"), "catalog", files, false)?
     return Ok(files)
 
 
-def collect_files(directory: Path, relative: str, mut files: Dict[str, str], manifests_only: bool) -> Result[None, str]:
+def collect_files(directory: Path, relative: str, mut files: Dict[str, bytes], manifests_only: bool) -> Result[None, str]:
+    """Every file below `directory` a projection can be, by path relative to the root, read as bytes."""
     if not directory.is_dir():
         return Ok(None)
     match directory.iterdir():
@@ -547,16 +686,10 @@ def collect_files(directory: Path, relative: str, mut files: Dict[str, str], man
                 child_relative = relative + "/" + child.name()
                 if child.is_dir():
                     collect_files(child, child_relative, files, manifests_only)?
-                elif child.is_file() and not child_relative.endswith(".statement") and (not manifests_only or is_projection_file(child_relative)):
-                    files.insert(child_relative, read_text(child, child_relative)?)
+                elif child.is_file() and not child_relative.endswith(STATEMENT_SUFFIX) and (not manifests_only or is_projection_file(child_relative)):
+                    files.insert(child_relative, read_bytes(child, child_relative)?)
             return Ok(None)
         Err(error) => return Err(f"{relative}/: {error.message()}")
-
-
-def member_or_empty_list(value: JsonValue, key: str) -> JsonValue:
-    match value.get(key):
-        Some(found) => return found
-        None => return JsonValue.array([])
 
 
 pub def unclaimed_content(root: Path, state: Dict[str, Record], also: list[str]) -> Result[list[str], str]:
@@ -566,10 +699,10 @@ pub def unclaimed_content(root: Path, state: Dict[str, Record], also: list[str])
         claimed[path] = true
     for key in keys_of(state):
         for view in revision_views(state[key]):
-            for document in member(view.payload, "documents").as_array().unwrap_or([]):
-                claimed[content_path(string_member(document, "digest"))] = true
+            for document in view.adopt.documents:
+                claimed[content_path(document.digest)] = true
     mut committed: list[str] = []
-    collect_paths(root / "content", "content", committed)?
+    collect_paths(root.joinpath("content"), "content", committed)?
     mut unclaimed: list[str] = []
     for path in sorted(committed):
         if path not in claimed:
@@ -587,15 +720,15 @@ pub def unclaimed_generated_inputs(root: Path, state: Dict[str, Record]) -> Resu
     mut claimed: list[str] = []
     for key in sorted(keys_of(state)):
         record = state[key]
-        for fact in record.sorted_facts():
-            for entry in fact.out:
+        for bound in record.sorted_facts():
+            for entry in bound.fact.out:
                 claimed.append(f"crates-io/{record.name}/{record.version}/{entry.path}")
     mut committed: list[str] = []
     collect_paths(root.joinpath("crates-io"), "crates-io", committed)?
     mut unclaimed: list[str] = []
     for path in sorted(committed):
         # A `.statement` beside a rendered file is its signature (src/statements.incn), checked there, not an input.
-        if not is_projection_file(path) and not claimed.contains(path) and not path.endswith(".statement"):
+        if not is_projection_file(path) and not claimed.contains(path) and not path.endswith(STATEMENT_SUFFIX):
             unclaimed.append(path)
     return Ok(unclaimed)
 
@@ -621,8 +754,8 @@ def collect_paths(directory: Path, relative: str, mut paths: list[str]) -> Resul
         Err(error) => return Err(f"{relative}/: {error.message()}")
 
 
-pub def stale_projections(committed: Dict[str, str], wanted: Dict[str, str]) -> list[str]:
-    """Paths present on one side only, followed by paths whose content differs; empty when the sides agree."""
+pub def stale_projections(committed: Dict[str, bytes], wanted: Dict[str, bytes]) -> list[str]:
+    """Paths present on one side only, followed by paths whose bytes differ; empty when the sides agree."""
     mut stale: list[str] = []
     for path in sorted(keys_of(committed)):
         if not has_key(wanted, path):
@@ -636,176 +769,159 @@ pub def stale_projections(committed: Dict[str, str], wanted: Dict[str, str]) -> 
     return stale
 
 
-pub def write_projections(root: Path, committed: Dict[str, str], wanted: Dict[str, str]) -> Result[None, str]:
+pub def write_projections(root: Path, committed: Dict[str, bytes], wanted: Dict[str, bytes]) -> Result[None, str]:
     """
     Replace the committed projections with the wanted ones, removing files no record produces any more, and the
-    statement that signed each: a file can move (a corrected revision's `assets.json` goes to `r<N>/`), and a statement
-    for a file the registry no longer serves is refused (`check_statements`). The file at its new place awaits `sign`.
+    statement that signed each: a file can move (a corrected revision's `assets.comic` goes to `r<N>/`), and a
+    statement for a file the registry no longer serves is refused (`check_statements`). The file at its new place
+    awaits `sign`.
     """
     for path in sorted(keys_of(committed)):
         if not has_key(wanted, path):
-            match (root / path).unlink():
+            match root.joinpath(path).unlink():
                 Ok(_) => pass
                 Err(error) => return Err(f"{path}: {error.message()}")
-            statement = root / (path + STATEMENT_SUFFIX)
+            statement = root.joinpath(path + STATEMENT_SUFFIX)
             if statement.is_file():
                 match statement.unlink():
                     Ok(_) => pass
                     Err(error) => return Err(f"{path}{STATEMENT_SUFFIX}: {error.message()}")
     for path in sorted(keys_of(wanted)):
-        write_text(root / path, wanted[path], path)?
+        write_bytes(root.joinpath(path), wanted[path], path)?
     return Ok(None)
 
 
-pub def render_catalog_package(name: str, records: list[Record]) -> Result[str, str]:
+def catalog_page_path(name: str) -> str:
+    """Where a package's catalog page lives, which its catalog entry names."""
+    return f"catalog/crates-io/{name}.comic"
+
+
+pub def render_catalog_package(writer: RecordWriter, name: str, records: list[Record]) -> Result[bytes, str]:
     """
-    One package's catalog page, `catalog/crates-io/<name>.json`: every adopted version, newest first, with what its
+    One package's catalog page, `catalog/crates-io/<name>.comic`: every adopted version, newest first, with what its
     manifest says about it (its authors kept apart from the registry's adopter and publisher), where its README and
-    LICENSE come from, and its facts and compiled units, each under its complete binding.
+    LICENSE come from, and its facts and compiled units, each under its complete binding. `writer` is a `CatalogPage`
+    writer.
     """
-    mut versions: list[JsonValue] = []
+    mut versions: list[CatalogVersion] = []
     # The upstream's exact spelling: a Loaf name is lowercase, and the package it was adopted from may not be.
     mut upstream = name.clone()
     for record in records:
         match record.adopt:
-            Some(payload) =>
-                versions.append(catalog_version(record, payload)?)
-                upstream = string_member(member(payload, "adopted"), "package")
+            Some(adopt) =>
+                versions.append(catalog_version(record, adopt))
+                upstream = adopt.upstream.package
             None => pass
-    return Ok(pretty(JsonValue.object({
-        "schema": JsonValue.string(CATALOG_PACKAGE_SCHEMA),
-        "name": JsonValue.string(loaf_name(name)),
-        "upstream": JsonValue.object({
-            "registry": JsonValue.string("crates.io"),
-            "package": JsonValue.string(upstream),
-            "url": JsonValue.string(f"https://crates.io/crates/{upstream}"),
-        }),
-        "versions": JsonValue.array(versions),
-    }))? + "\n")
+    return writer.comic[CatalogPage]([CatalogPage(
+        name=loaf_name(name),
+        upstream=UpstreamLink(registry="crates.io", package=upstream, url=f"https://crates.io/crates/{upstream}"),
+        versions=versions,
+    )])
 
 
-def catalog_version(record: Record, payload: JsonValue) -> Result[JsonValue, str]:
+def catalog_version(record: Record, adopt: AdoptEvent) -> CatalogVersion:
     """
     One adopted version as the catalog shows it: what its adoption declares (features and dependencies exactly as the
-    index line has them, `upstream` naming the crates.io version and checksum it came from beside `archive`, the
+    index record has them, `upstream` naming the crates.io version and checksum it came from beside `archive`, the
     source Loaf archive), `about` strings trimmed for display as the package page does, and each fact's status.
     """
-    adoption = adoption_from_payload(payload, f"{record.name} {record.version}")?
-    mut facts: list[JsonValue] = []
-    for fact in record.sorted_facts():
-        mut item = fact.binding.to_json()
-        item.set("status", JsonValue.string(fact.status)).unwrap()
-        mut owners: list[JsonValue] = []
-        for owner in fact.owners:
-            owners.append(JsonValue.string(owner))
-        item.set("owners", JsonValue.array(owners)).unwrap()
-        facts.append(item)
-    mut by_key: Dict[str, JsonValue] = {}
-    for asset in assets_of(record, record.revision):
-        by_key[asset.binding.key() + "\n\n" + asset.unit_identity] = asset.to_json()
-    mut assets: list[JsonValue] = []
-    for key in sorted(keys_of(by_key)):
-        assets.append(by_key[key])
-    mut about = JsonValue.null()
-    match adoption.about:
-        Some(recorded) => about = about_json(shown(recorded))
-        None => pass
-    mut files = JsonValue.null()
-    match adoption.files:
-        Some(sources) => files = file_sources_json(sources)
+    mut facts: list[CatalogFact] = []
+    for bound in record.sorted_facts():
+        facts.append(CatalogFact(binding=bound.fact.binding, status=catalog_status(bound.status), owners=bound.owners))
+    mut about: Option[About] = None
+    match adopt.about:
+        Some(recorded) => about = Some(shown(recorded))
         None => pass
     # Each document points to its bytes under the index checkpoint; an adoption recorded before documents were has none.
-    mut documents: list[JsonValue] = []
-    for document in member(payload, "documents").as_array().unwrap_or([]):
-        mut item = document.clone()
-        item.set("content", JsonValue.string(content_path(string_member(document, "digest")))).unwrap()
-        documents.append(item)
-    taxonomy = member(payload, "taxonomy")
-    mut vcs = JsonValue.null()
-    match payload.get("vcs"):
-        Some(value) => vcs = value
+    mut documents: list[CatalogDocument] = []
+    for document in adopt.documents:
+        documents.append(CatalogDocument(document=document, content=content_path(document.digest)))
+    mut keywords: list[str] = []
+    mut categories: list[str] = []
+    match adopt.taxonomy:
+        Some(taxonomy) =>
+            keywords = taxonomy.keywords
+            categories = taxonomy.categories
         None => pass
-    mut advisory_notes: list[JsonValue] = []
-    for advisory in record.advisories:
-        advisory_notes.append(JsonValue.string(string_member(advisory, "text")))
-    mut revisions: list[JsonValue] = []
+    mut revisions: list[RevisionSummary] = []
     for view in revision_views(record):
-        revisions.append(JsonValue.object({
-            "revision": JsonValue.int(view.revision),
-            "adopted": JsonValue.string(view.at),
-            "archive": JsonValue.string(string_member(view.payload, "archive")),
-            "manifest": JsonValue.string(f"{view.directory}/loaf.toml"),
-            "reason": JsonValue.string(string_member(view.payload, "reason")),
-        }))
-    return Ok(JsonValue.object({
-        "version": JsonValue.string(record.version),
-        "revision": JsonValue.int(record.revision),
-        "revisions": JsonValue.array(revisions),
-        "yanked": JsonValue.bool(record.yanked),
-        "yank-reason": JsonValue.string(record.yank_reason),
-        "adopted": JsonValue.string(record.adopted_at),
-        "registry": JsonValue.object({
-            "adopter": JsonValue.string(record.adopter),
-            "publisher": JsonValue.string(record.publisher),
-        }),
-        "manifest": JsonValue.string(f"crates-io/{record.name}/{record.version}/loaf.toml"),
-        "archive": JsonValue.string(string_member(payload, "archive")),
-        "upstream": member(payload, "adopted"),
-        "rust": rust_json(adoption),
-        "features": member(payload, "features"),
-        "dependencies": member(payload, "deps"),
-        "about": about,
-        "keywords": member_or_empty_list(taxonomy, "keywords"),
-        "categories": member_or_empty_list(taxonomy, "categories"),
-        "vcs": vcs,
-        "files": files,
-        "documents": JsonValue.array(documents),
-        "facts": JsonValue.array(facts),
-        "assets": JsonValue.array(assets),
-        "advisories": JsonValue.int(len(record.advisories)),
-        "advisory-notes": JsonValue.array(advisory_notes),
-    }))
+        revisions.append(RevisionSummary(
+            revision=view.revision,
+            adopted=view.at,
+            archive=view.adopt.archive,
+            manifest=f"{view.directory}/loaf.toml",
+            reason=correction_reason(view.adopt),
+        ))
+    return CatalogVersion(
+        version=record.version,
+        revision=record.revision,
+        revisions=revisions,
+        yanked=record.yanked,
+        yank_reason=record.yank_reason,
+        adopted=record.adopted_at,
+        registry=RegistryRoles(adopter=record.adopter, publisher=record.publisher),
+        manifest=f"crates-io/{record.name}/{record.version}/loaf.toml",
+        archive=adopt.archive,
+        upstream=adopt.upstream,
+        rust_facet=CatalogRust(
+            name=adopt.rust_facet.name,
+            kind=adopt.rust_facet.kind,
+            edition=adopt.rust_facet.edition,
+            build_script=adopt.rust_facet.build_script,
+        ),
+        features=adopt.features,
+        dependencies=adopt.deps,
+        about=about,
+        keywords=keywords,
+        categories=categories,
+        vcs=adopt.vcs,
+        files=adopt.files,
+        documents=documents,
+        facts=facts,
+        assets=manifest_assets(assets_of(record, record.revision)),
+        advisories=len(record.advisories),
+        advisory_notes=[advisory.text for advisory in record.advisories],
+    )
+
+
+def catalog_status(status: FactStatus) -> CatalogFactStatus:
+    """A bound fact's status as the catalog spells it."""
+    match status:
+        FactStatus.Harvested => return CatalogFactStatus.Harvested
+        FactStatus.Attested => return CatalogFactStatus.Attested
 
 
 pub def render_catalog_index(
-    entries: list[JsonValue], log: JsonValue, versions: int, facts: int, assets: int
-) -> Result[str, str]:
+    entries: list[CatalogEntry], log: CatalogLog, versions: int, facts: int, assets: int
+) -> Result[bytes, str]:
     """
-    The catalog, `catalog/index.json`: one entry per adopted package, sorted by name, each naming its newest adopted
+    The catalog, `catalog/index.comic`: one entry per adopted package, sorted by name, each naming its newest adopted
     version that is not yanked and the page with every version. It is a projection of the index commit that holds it;
     `log` names the last event it reflects, since a file cannot name the commit it is part of.
     """
-    return Ok(pretty(JsonValue.object({
-        "schema": JsonValue.string(CATALOG_SCHEMA),
-        "log": log,
-        "counts": JsonValue.object({
-            "packages": JsonValue.int(len(entries)),
-            "versions": JsonValue.int(versions),
-            "facts": JsonValue.int(facts),
-            "assets": JsonValue.int(assets),
-        }),
-        "packages": JsonValue.array(entries),
-    }))? + "\n")
+    return RecordCodec.comic[Catalog]([Catalog(
+        log=log,
+        counts=CatalogCounts(packages=len(entries), versions=versions, facts=facts, assets=assets),
+        packages=entries,
+    )])
 
 
-def log_position(events: list[Event]) -> JsonValue:
+def log_position(events: list[LoggedEvent]) -> CatalogLog:
     """How many events the log holds and the id and time of the last one; an empty log has no `last`."""
-    mut position: Dict[str, JsonValue] = {"events": JsonValue.int(len(events))}
-    if len(events) > 0:
-        last = events[len(events) - 1]
-        position["last"] = JsonValue.object({
-            "id": JsonValue.string(string_member(last.body, "id")),
-            "at": JsonValue.string(last.at),
-        })
-    return JsonValue.object(position)
+    if len(events) == 0:
+        return CatalogLog(events=0, last=None)
+    last = events[len(events) - 1]
+    return CatalogLog(events=len(events), last=Some(LogPosition(id=last.id, at=last.at)))
 
 
-def catalog_entry(name: str, records: list[Record]) -> Result[Option[JsonValue], str]:
-    """A package's line in the catalog, from its newest adopted version that is not yanked (or its newest adopted)."""
+def catalog_entry(name: str, records: list[Record]) -> Option[CatalogEntry]:
+    """A package's entry in the catalog, from its newest adopted version that is not yanked (or its newest adopted)."""
     mut chosen: Option[Record] = None
+    mut adopted_versions = 0
     for record in records:
         match record.adopt:
             Some(_) =>
+                adopted_versions += 1
                 match chosen:
                     None => chosen = Some(record)
                     Some(current) =>
@@ -813,31 +929,29 @@ def catalog_entry(name: str, records: list[Record]) -> Result[Option[JsonValue],
                             chosen = Some(record)
             None => pass
     match chosen:
-        None => return Ok(None)
+        None => return None
         Some(record) =>
-            adoption = adoption_from_payload(record.adopt.unwrap(), f"{record.name} {record.version}")?
             mut description = ""
             mut license = ""
-            match adoption.about:
-                Some(recorded) =>
-                    description = shown(recorded).description
-                    license = shown(recorded).license
+            match record.adopt:
+                Some(adopt) =>
+                    match adopt.about:
+                        Some(recorded) =>
+                            about = shown(recorded)
+                            description = about.description
+                            license = about.license
+                        None => pass
                 None => pass
             mut targets: list[str] = []
             for asset in assets_of(record, record.revision):
                 if not targets.contains(asset.binding.target):
                     targets.append(asset.binding.target)
-            mut adopted_versions = 0
-            for each in records:
-                match each.adopt:
-                    Some(_) => adopted_versions += 1
-                    None => pass
-            return Ok(Some(JsonValue.object({
-                "name": JsonValue.string(loaf_name(name)),
-                "latest": JsonValue.string(record.version),
-                "versions": JsonValue.int(adopted_versions),
-                "description": JsonValue.string(description),
-                "license": JsonValue.string(license),
-                "build-targets": JsonValue.array([JsonValue.string(target) for target in sorted(targets)]),
-                "page": JsonValue.string(f"catalog/crates-io/{name}.json"),
-            })))
+            return Some(CatalogEntry(
+                name=loaf_name(name),
+                latest=record.version,
+                versions=adopted_versions,
+                description=description,
+                license=license,
+                build_targets=sorted(targets),
+                page=catalog_page_path(name),
+            ))

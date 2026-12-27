@@ -4,7 +4,7 @@ name: c-sysroot
 # built in (AlmaLinux 8, glibc 2.28), and push it to the GitHub Container Registry as
 # `ghcr.io/encero-systems/loaves.pub/toolchain/c-sysroot:glibc-2.28-<target>-<12 hex of the archive digest>`.
 #
-# The image is the one bake/c-toolchain/linux-images.json pins for the target. The sysroot holds exactly the files of
+# The image is the one bake/c-toolchain/linux-images.comic pins for the target. The sysroot holds exactly the files of
 # the packages a C or C++ compile and a final link need: glibc's headers, startup objects, linker scripts and libraries;
 # the kernel headers; libxcrypt; libgcc's runtime with GCC's startup objects (crtbegin/crtend, libgcc.a, libgcc_eh.a);
 # and the C++ runtime, libstdc++, with its headers and link files. Every file comes from an RPM the image has installed,
@@ -12,7 +12,9 @@ name: c-sysroot
 # leaves out, `libstdc++.so`, is added as the aarch64 package holds it. The archive is deterministic and its
 # manifest lists every entry with its digest. Before it is pushed, a C program and a C++ program are compiled and
 # linked against it with Clang and lld and run inside the same image, which proves the sysroot links programs for its
-# glibc.
+# glibc. Beside the archive and its file list, the push carries the sysroot's record (a `CSysroot` in COMIC: target,
+# glibc, image, archive digest, os-release and every package), which the tool writes on an x86_64 runner, since the
+# tool is published for x86_64 Linux and Apple hosts only.
 
 on:
   workflow_dispatch:
@@ -22,26 +24,48 @@ permissions:
   packages: write
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install oras
+        uses: oras-project/setup-oras@22ce207df3b08e061f537244349aac6ae1d214f6 # v1.2.4
+      - name: Download the tool
+        run: |
+          key="$(git ls-tree HEAD -- build.sh loaf.toml src tests .github/actions/build-tool | git hash-object --stdin)"
+          oras pull "ghcr.io/encero-systems/loaves.pub/toolchain/loaves-pub:$key-x86_64-unknown-linux-gnu" --output "$RUNNER_TEMP/tool" \
+            || { echo "::error::no loaves-pub binary for tool key $key yet; the check workflow publishes it when it passes"; exit 1; }
+          tar -xzf "$RUNNER_TEMP/tool/loaves-pub.tar.gz" -C "$RUNNER_TEMP/tool"
+      - id: plan
+        run: |
+          # Each target on the runner of its architecture, with the image pinned for it.
+          matrix="[]"
+          for entry in ubuntu-latest:x86_64-unknown-linux-gnu ubuntu-24.04-arm:aarch64-unknown-linux-gnu; do
+            runner="${entry%%:*}"
+            target="${entry#*:}"
+            image="$("$RUNNER_TEMP/tool/loaves-pub" pin bake/c-toolchain/linux-images.comic "images.$target")"
+            matrix="$(jq -c --arg runner "$runner" --arg target "$target" --arg image "$image" \
+              '. + [{runner: $runner, target: $target, image: $image}]' <<< "$matrix")"
+          done
+          echo "matrix={\"include\":$matrix}" >> "$GITHUB_OUTPUT"
+          echo "$matrix"
   assemble:
+    needs: plan
     strategy:
       fail-fast: false
-      matrix:
-        include:
-          - runner: ubuntu-latest
-            target: x86_64-unknown-linux-gnu
-          - runner: ubuntu-24.04-arm
-            target: aarch64-unknown-linux-gnu
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
     runs-on: ${{ matrix.runner }}
     env:
       TARGET: ${{ matrix.target }}
+      IMAGE_DIGEST: ${{ matrix.image }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Pull the pinned build image
         run: |
-          image="$(jq -r --arg target "$TARGET" '.[$target] // error("no image is pinned for \($target)")' bake/c-toolchain/linux-images.json)"
-          docker pull -q "$image"
-          echo "IMAGE_DIGEST=$image" >> "$GITHUB_ENV"
-          echo "image $image"
+          docker pull -q "$IMAGE_DIGEST"
+          echo "image $IMAGE_DIGEST"
       - name: List the packages the sysroot is made of
         run: |
           mkdir -p "$RUNNER_TEMP/out"
@@ -162,12 +186,9 @@ jobs:
             | sed 's|  \./|\t|' > "$RUNNER_TEMP/$name.files.tsv"
           ( cd "$RUNNER_TEMP/sysroot" && find . -type l -print0 | LC_ALL=C sort -z | xargs -0 -I{} sh -c 'printf "%s\t%s\n" "${1#./}" "$(readlink "$1")"' _ {} ) \
             > "$RUNNER_TEMP/$name.links.tsv"
-          jq -n --arg target "$TARGET" --arg image "$IMAGE_DIGEST" --arg archive "sha256:$digest" \
-            --rawfile packages "$RUNNER_TEMP/out/packages.tsv" --rawfile os "$RUNNER_TEMP/out/os-release" \
-            '{schema: "incan.c-sysroot/1", target: $target, glibc: "2.28", image: $image, archive: $archive,
-              os: $os, packages: ($packages | split("\n") | map(select(length > 0) | split("\t") | {name: .[0], version: .[1], arch: .[2]}))}' \
-            > "$RUNNER_TEMP/$name.json"
-          cat "$RUNNER_TEMP/$name.json"
+          # The record's inputs; the publish job writes the record from them.
+          cp "$RUNNER_TEMP/out/packages.tsv" "$RUNNER_TEMP/$name.packages.tsv"
+          cp "$RUNNER_TEMP/out/os-release" "$RUNNER_TEMP/$name.os-release"
           echo "files $(wc -l < "$RUNNER_TEMP/$name.files.tsv"), links $(wc -l < "$RUNNER_TEMP/$name.links.tsv"), archive $(du -h "$archive" | cut -f1)"
           echo "NAME=$name" >> "$GITHUB_ENV"
           echo "DIGEST=$digest" >> "$GITHUB_ENV"
@@ -177,12 +198,44 @@ jobs:
           name: ${{ env.NAME }}
           path: |
             ${{ runner.temp }}/${{ env.NAME }}.tar.gz
-            ${{ runner.temp }}/${{ env.NAME }}.json
+            ${{ runner.temp }}/${{ env.NAME }}.packages.tsv
+            ${{ runner.temp }}/${{ env.NAME }}.os-release
             ${{ runner.temp }}/${{ env.NAME }}.files.tsv
             ${{ runner.temp }}/${{ env.NAME }}.links.tsv
           retention-days: 30
+  publish:
+    needs: [plan, assemble]
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    runs-on: ubuntu-latest
+    env:
+      TARGET: ${{ matrix.target }}
+      IMAGE_DIGEST: ${{ matrix.image }}
+      NAME: c-sysroot-glibc-2.28-${{ matrix.target }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install oras
         uses: oras-project/setup-oras@22ce207df3b08e061f537244349aac6ae1d214f6 # v1.2.4
+      - name: Download the tool
+        run: |
+          key="$(git ls-tree HEAD -- build.sh loaf.toml src tests .github/actions/build-tool | git hash-object --stdin)"
+          oras pull "ghcr.io/encero-systems/loaves.pub/toolchain/loaves-pub:$key-x86_64-unknown-linux-gnu" --output "$RUNNER_TEMP/tool" \
+            || { echo "::error::no loaves-pub binary for tool key $key yet; the check workflow publishes it when it passes"; exit 1; }
+          tar -xzf "$RUNNER_TEMP/tool/loaves-pub.tar.gz" -C "$RUNNER_TEMP/tool"
+      - name: Fetch the assembled sysroot
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ runner.temp }}
+      - name: Write the sysroot's record
+        run: |
+          digest="$(sha256sum "$RUNNER_TEMP/$NAME.tar.gz" | cut -d ' ' -f1)"
+          "$RUNNER_TEMP/tool/loaves-pub" sysroot-record --target "$TARGET" --glibc 2.28 --image "$IMAGE_DIGEST" \
+            --archive "sha256:$digest" --packages "$RUNNER_TEMP/$NAME.packages.tsv" --os-release "$RUNNER_TEMP/$NAME.os-release" \
+            --out "$RUNNER_TEMP/$NAME.comic"
+          cat "$RUNNER_TEMP/$NAME.comic"
+          echo "DIGEST=$digest" >> "$GITHUB_ENV"
       - name: Push to the registry
         env:
           REGISTRY_USER: ${{ github.actor }}
@@ -204,5 +257,5 @@ jobs:
             --annotation "dev.incan.c-sysroot.image=$IMAGE_DIGEST" \
             --annotation "dev.incan.c-sysroot.commit=$GITHUB_SHA" \
             "$NAME.tar.gz:application/vnd.incan.c-sysroot.v1.tar+gzip" \
-            "$NAME.json:application/vnd.incan.c-sysroot.manifest.v1+json" \
+            "$NAME.comic:application/vnd.incan.c-sysroot.record+comic" \
             "$NAME.files.tsv:text/tab-separated-values"

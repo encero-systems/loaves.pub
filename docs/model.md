@@ -10,9 +10,15 @@
 | **Adopted Loaf** | a crates.io package version turned into a source Loaf once: a `loaf.toml` in RFC 119's Rust facet grammar plus the package's files unchanged; identity is the archive digest, with provenance back to the crates.io checksum. RFC 119 build facts accrue to it per binding: toolchain, target, profile and feature set | the registry; today, its maintainers |
 | **Baked asset** | one RFC 124 unit with its receipt and an attestation binding asset digest → source publication digest → toolchain; builder kind `publisher`, `registry` or `local` | the builder |
 | **Index line, asset manifest, rendered `loaf.toml`** | projections of the events and artifacts; never authored | the registry, at a checkpoint |
-| **Event** | `publish`, `adopt`, `fact`, `attest`, `asset`, `yank`, `unyank`, `advisory` — append-only, each with a content identity | an identity authorized for the scope |
+| **Event** | `publish`, `adopt`, `fact`, `attest`, `asset`, `yank`, `unyank`, `advisory`, `trusted-publisher` — append-only, each identified by the SHA-256 of its file | an identity authorized for the scope |
 
 Bound facts accrue over time exactly as assets do — a new toolchain, another target — so the record is the immutable unit and the rendered `loaf.toml` is a projection, like the index.
+
+## The records
+
+Every record the registry publishes or keeps in git is COMIC text: one document whose root is a model of the registry contract, the Loaf `incan/registry-contract`, written by that contract's one codec, `RecordCodec`. The model names the record, so no record carries a `schema`; a record has one spelling, so a digest over its bytes is its identity, as an event's id is. What workflow jobs hand each other (a harvest proposal, a harvest's refusals, the units `pack-units` packed, an asset proposal) and the pins under `bake/` that the workflows read are COMIC in the same way.
+
+JSON reaches the tool only as other systems' formats, at four read boundaries: crates.io's index and a crate's Cargo VCS file ([`src/cratesio.incn`](../src/cratesio.incn)), Sigstore bundles ([`src/sigstore.incn`](../src/sigstore.incn)), OCI manifests ([`src/oci.incn`](../src/oci.incn), which also writes the manifests it pushes) and Oven's records ([`src/oven_records.incn`](../src/oven_records.incn)). `build.sh` refuses a JSON reader outside those four modules and a JSON writer outside `src/oci.incn`.
 
 ## What gets things in
 
@@ -25,9 +31,9 @@ Bound facts accrue over time exactly as assets do — a new toolchain, another t
 
 ## What the registry does to manage them
 
-- **Admit.** Authorization for the scope; `(name, version)` published once; each event's identity matches its body and the log has no gaps; for a source Loaf, the manifest describes the archive; for an adopted Loaf, the archive was verified against the crates.io checksum before it was read, the manifest digest is the digest of the manifest the event renders, and every dependency active under the default features is already adopted; records are closed, sorted and bound once; committed generated inputs match their digests. `loaves-pub check` is this step.
+- **Admit.** Authorization for the scope; `(name, version)` published once; each event file is its kind's model and the log has no gaps; for a source Loaf, the manifest describes the archive; for an adopted Loaf, the archive was verified against the crates.io checksum before it was read, the manifest digest is the digest of the manifest the event renders, and every dependency active under the default features is already adopted; records are closed, sorted and bound once; committed generated inputs match their digests. `loaves-pub check` is this step.
 - **Project.** Rebuild index lines and rendered records from the events and artifacts. `loaves-pub build` is this step; nothing is written twice.
-- **Attest and checkpoint.** The signed audit feed ([signing.md](signing.md)) signs every event and a periodic checkpoint under the registry's root, so mirrors carry no trust. Index files are projections of the signed events and carry no signature of their own.
+- **Attest and checkpoint.** The signed audit feed ([signing.md](signing.md)) states every event by its id and signs a periodic checkpoint under the registry's root, and a statement beside each index file and manifest signs its bytes, so mirrors carry no trust.
 - **Govern.** Yank, advisory and supersession as events; ownership and trusted publishers per scope. The `crates-io` scope is reserved and operated by the toolchain, like the unscoped standard library: a wrong record is wrong bytes for everyone, so only the toolchain's trusted publisher adds facts.
 - **Answer, statically.** Which bindings a record covers, and how firmly, is on the index line; which assets are admissible for a plan is in the asset manifest. A client decides before it downloads.
 

@@ -1,0 +1,245 @@
+"""
+What dev.16's Oven writes as JSON, read straight into the models the tool uses: a `compile-closure` result's
+`closure.json` (`incan.oven.closure/1`), a store entry's `artifact.json`, and a source resolution
+(`incan.oven.loaf-resolution/1`, the lock beside a fact's graph).
+
+This is one of the four places the tool reads another system's JSON, and it reads, never writes. Each model keeps
+only the fields the tool reads. The module goes when the bake pin moves to a dev.17 Oven that writes these records as
+COMIC.
+"""
+
+from std.fs import Path
+from std.json import JsonValue, parse
+
+from events import read_text
+
+pub const CLOSURE_SCHEMA: str = "incan.oven.closure/1"
+pub const RESOLUTION_SCHEMA: str = "incan.oven.loaf-resolution/1"
+
+# The record a store entry, and the asset archive packed from it, holds beside the unit's library.
+pub const STORE_ARTIFACT: str = "artifact.json"
+
+# The file a `compile-closure` result names its units and refusals in.
+pub const CLOSURE_RESULT: str = "closure.json"
+
+
+@derive(Clone)
+pub model ClosureToolchain:
+    """The installed compiler a closure was compiled with, as `rustc -vV` names it."""
+
+    pub rustc: str
+
+
+@derive(Clone)
+pub model ClosureUnit:
+    """
+    One unit a closure compiled: its Loaf and version, its unit identity (`entry` and `unit` both state it), the
+    digest of its library (with or without `sha256:`), the library's result-relative path, and the target, profile
+    and features it was compiled under.
+    """
+
+    pub loaf: str
+    pub version: str
+    pub entry: str
+    pub unit: str
+    pub payload_digest: str
+    pub artifact: str
+    pub target: str
+    pub profile: str
+    pub features: list[str]
+
+
+@derive(Clone)
+pub model ClosureRefusal:
+    """A Loaf version the closure refused to compile, with its reasons joined by ` | `."""
+
+    pub loaf: str
+    pub version: str
+    pub reason: str
+
+
+@derive(Clone)
+pub model ClosureResult:
+    """A `compile-closure` result: the compiler, every unit it compiled, and every version it refused."""
+
+    pub toolchain: ClosureToolchain
+    pub units: list[ClosureUnit]
+    pub refused: list[ClosureRefusal]
+
+
+@derive(Clone)
+pub model StoreArtifact:
+    """
+    A store entry's record, `artifact.json`: the Loaf and version its unit was compiled from, the unit identity
+    (`entry` and `unit`), the library's digest (with or without `sha256:`), and the target, profile and features it
+    was compiled under. A unit a publisher baked also names its source Loaf archive (`source_digest`), the Incan
+    toolchain that baked it (`incan`, `incan@<commit>`) and the Rust compiler (`toolchain`); a plain store entry
+    names none of the three.
+    """
+
+    pub loaf: str
+    pub version: str
+    pub unit: str
+    pub entry: str
+    pub payload_digest: str
+    pub target: str
+    pub profile: str
+    pub features: list[str]
+    pub source_digest: Option[str]
+    pub incan: Option[str]
+    pub toolchain: Option[str]
+
+
+@derive(Clone)
+pub model ResolvedUnit:
+    """One registry Loaf a resolution selects, with the digest of its source Loaf archive."""
+
+    pub loaf: str
+    pub version: str
+    pub archive_digest: str
+
+
+@derive(Clone)
+pub model Resolution:
+    """A source resolution: every registry Loaf it selects."""
+
+    pub units: list[ResolvedUnit]
+
+
+pub def read_closure_result(path: Path, label: str) -> Result[ClosureResult, str]:
+    """`closure.json` of a `compile-closure` result; a document of another schema is refused."""
+    document = json_document(read_text(path, label)?, label)?
+    if text_member(document, "schema", label)? != CLOSURE_SCHEMA:
+        return Err(f"{label}: schema must be {CLOSURE_SCHEMA}, the result `oven compile-closure` writes")
+    toolchain = object_member(document, "toolchain", label)?
+    mut units: list[ClosureUnit] = []
+    for item in list_member(document, "units", label)?:
+        units.append(closure_unit(item, label)?)
+    mut refused: list[ClosureRefusal] = []
+    for item in list_member(document, "refused", label)?:
+        refused.append(ClosureRefusal(
+            loaf=text_member(item, "loaf", label)?,
+            version=text_member(item, "version", label)?,
+            reason=text_member(item, "reason", label)?,
+        ))
+    return Ok(ClosureResult(
+        toolchain=ClosureToolchain(rustc=text_member(toolchain, "rustc", label)?),
+        units=units,
+        refused=refused,
+    ))
+
+
+def closure_unit(item: JsonValue, label: str) -> Result[ClosureUnit, str]:
+    return Ok(ClosureUnit(
+        loaf=text_member(item, "loaf", label)?,
+        version=text_member(item, "version", label)?,
+        entry=text_member(item, "entry", label)?,
+        unit=text_member(item, "unit", label)?,
+        payload_digest=text_member(item, "payload_digest", label)?,
+        artifact=text_member(item, "artifact", label)?,
+        target=text_member(item, "target", label)?,
+        profile=text_member(item, "profile", label)?,
+        features=text_list(item, "features", label)?,
+    ))
+
+
+pub def read_store_artifact(data: bytes, label: str) -> Result[StoreArtifact, str]:
+    """A store entry's `artifact.json`, from the bytes an entry directory or an asset archive holds."""
+    mut text = ""
+    match data.decode():
+        Ok(decoded) => text = decoded
+        Err(error) => return Err(f"{label}: not UTF-8: {error}")
+    document = json_document(text, label)?
+    return Ok(StoreArtifact(
+        loaf=text_member(document, "loaf", label)?,
+        version=text_member(document, "version", label)?,
+        unit=text_member(document, "unit", label)?,
+        entry=text_member(document, "entry", label)?,
+        payload_digest=text_member(document, "payload_digest", label)?,
+        target=text_member(document, "target", label)?,
+        profile=text_member(document, "profile", label)?,
+        features=text_list(document, "features", label)?,
+        source_digest=optional_text(document, "source_digest", label)?,
+        incan=optional_text(document, "incan", label)?,
+        toolchain=optional_text(document, "toolchain", label)?,
+    ))
+
+
+pub def read_resolution(text: str, label: str) -> Result[Resolution, str]:
+    """A source resolution; a document of another schema is refused."""
+    document = json_document(text, label)?
+    if text_member(document, "schema", label)? != RESOLUTION_SCHEMA:
+        return Err(f"{label}: schema must be {RESOLUTION_SCHEMA}, the resolution Oven writes")
+    mut units: list[ResolvedUnit] = []
+    for item in list_member(document, "units", label)?:
+        units.append(ResolvedUnit(
+            loaf=text_member(item, "loaf", label)?,
+            version=text_member(item, "version", label)?,
+            archive_digest=text_member(item, "archive_digest", label)?,
+        ))
+    return Ok(Resolution(units=units))
+
+
+# ---------------------------------------------------------------- JSON members ----------------------------------
+
+
+def json_document(text: str, label: str) -> Result[JsonValue, str]:
+    match parse(text):
+        Ok(value) =>
+            if not value.is_object():
+                return Err(f"{label}: not a JSON object")
+            return Ok(value)
+        Err(error) => return Err(f"{label}: not JSON: {error.message()}")
+
+
+def present(value: JsonValue, key: str) -> Option[JsonValue]:
+    """A member that is there and not `null`."""
+    match value.get(key):
+        Some(found) =>
+            if found.is_null():
+                return None
+            return Some(found)
+        None => return None
+
+
+def text_member(value: JsonValue, key: str, label: str) -> Result[str, str]:
+    match optional_text(value, key, label)?:
+        Some(found) => return Ok(found)
+        None => return Err(f"{label}: missing `{key}`")
+
+
+def optional_text(value: JsonValue, key: str, label: str) -> Result[Option[str], str]:
+    match present(value, key):
+        Some(found) =>
+            match found.as_str():
+                Some(text) => return Ok(Some(text))
+                None => return Err(f"{label}: `{key}` is not a string")
+        None => return Ok(None)
+
+
+def object_member(value: JsonValue, key: str, label: str) -> Result[JsonValue, str]:
+    match present(value, key):
+        Some(found) =>
+            if not found.is_object():
+                return Err(f"{label}: `{key}` is not an object")
+            return Ok(found)
+        None => return Err(f"{label}: missing `{key}`")
+
+
+def list_member(value: JsonValue, key: str, label: str) -> Result[list[JsonValue], str]:
+    """A list member; Oven writes every list it has, an empty one too."""
+    match present(value, key):
+        Some(found) =>
+            match found.as_array():
+                Some(items) => return Ok(items)
+                None => return Err(f"{label}: `{key}` is not a list")
+        None => return Err(f"{label}: missing `{key}`")
+
+
+def text_list(value: JsonValue, key: str, label: str) -> Result[list[str], str]:
+    mut out: list[str] = []
+    for item in list_member(value, key, label)?:
+        match item.as_str():
+            Some(text) => out.append(text)
+            None => return Err(f"{label}: `{key}` is not a list of strings")
+    return Ok(out)

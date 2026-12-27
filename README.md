@@ -2,11 +2,11 @@
 
 The registry for Oven-built projects, as specified by [RFC 125](https://github.com/encero-systems/incan/blob/main/workspaces/docs-site/docs/RFCs/125_incan_pub_loaf_registry_and_baked_asset_distribution.md). Browse it at [loaves.pub](https://loaves.pub). This repository is its interim home, in the repository-based shape [docs/v0.md](docs/v0.md) defines: this branch holds the tool and the docs; the [`index`](https://github.com/encero-systems/loaves.pub/tree/index) branch holds the data. Today the registry holds crates.io packages **adopted as Loaves**, the **bound build facts** recorded for them, and the event log both are folded from. [docs/model.md](docs/model.md) states what Incan does to publish and what the registry does to manage.
 
-`loaves.pub` is the registry's only name: this repository, the `loaves-pub` tool, the container-registry paths, the event schema `loaves.pub/event/1`, its actor and the catalog schemas all carry it. The registry was first named `incan.pub`, and what it recorded then keeps that name: events written as `incan.pub/event/1` and their actor, the attestations of builds that ran under the earlier repository name, and the notice in the files adoption added to the archives it published then. Those strings are hashed into event ids or sit inside archives that published digests name, so they stay as written and read as the same records.
+`loaves.pub` is the registry's only name: this repository, the `loaves-pub` tool, the container-registry paths, and the name new events are recorded under (`recorded_under`) and their actor all carry it. The registry was first named `incan.pub`, and what it recorded then keeps that name: events recorded under `incan.pub` and their actor, the attestations of builds that ran under the earlier repository name, and the notice in the files adoption added to the archives it published then. Those strings are hashed into event ids or sit inside archives that published digests name, so they stay as written and read as the same records.
 
 ## The packages
 
-Every adopted crates.io package has a package on the GitHub Container Registry, `ghcr.io/encero-systems/loaves.pub/crates-io/<name>`, and its page links back here. A `<version>` tag holds the version's source Loaf archive (a `+` in the version is written `_`). A `<version>-<12 hex>` tag holds the units Oven compiled for one binding (toolchain, target, profile and feature set), one layer per unit, each annotated with its unit identity. The tags are transport, not authority. The [`index`](https://github.com/encero-systems/loaves.pub/tree/index) branch names the digest of every archive: the source archive as `cksum` on the version's index line, and the units in the `assets.json` beside its `loaf.toml`. A client pulls by digest and verifies against the index. Units are published only when they come out byte-identical in two independent builds.
+Every adopted crates.io package has a package on the GitHub Container Registry, `ghcr.io/encero-systems/loaves.pub/crates-io/<name>`, and its page links back here. A `<version>` tag holds the version's source Loaf archive (a `+` in the version is written `_`). A `<version>-<12 hex>` tag holds the units Oven compiled for one binding (toolchain, target, profile and feature set), one layer per unit, each annotated with its unit identity. The tags are transport, not authority. The [`index`](https://github.com/encero-systems/loaves.pub/tree/index) branch names the digest of every archive: the source archive as `cksum` on the version's index line, and the units in the `assets.comic` beside its `loaf.toml`. A client pulls by digest and verifies against the index. Units are published only when they come out byte-identical in two independent builds.
 
 ## What an adopted Loaf is
 
@@ -32,26 +32,28 @@ main
   docs/                                    the v0 design, the loop, the record, the harvest proposal
 
 index
-  events/NNNNNN-<kind>-<subject>.json      the append-only event log; the only thing that is authored
-  index/crates-io/<name>                   projection: one JSON line per version, enough to resolve the whole graph
+  events/NNNNNN-<kind>-<slug>.comic        the append-only event log; the only thing that is authored
+  index/crates-io/<name>                   projection: one record per version, enough to resolve the whole graph
   crates-io/<name>/<version>/loaf.toml     projection: the adopted manifest followed by its bound facts
-  crates-io/<name>/<version>/assets.json   projection: the asset manifest, once a version has assets
+  crates-io/<name>/<version>/assets.comic  projection: the asset manifest, once a version has assets
   crates-io/<name>/<version>/r<N>/...      projection: both files again for each revision a later one superseded
   crates-io/<name>/README.md               projection: the package page
-  catalog/index.json                       projection: every adopted package, for a site or tool to list
-  catalog/crates-io/<name>.json            projection: a package's versions, provenance, facts and units
-  catalog/policy.json                      projection: the reserved scopes and supported toolchains
+  catalog/index.comic                      projection: every adopted package, for a site or tool to list
+  catalog/crates-io/<name>.comic           projection: a package's versions, provenance, facts and units
+  catalog/policy.comic                     projection: the reserved scopes, supported toolchains and registry builder
   crates-io/<name>/<version>/out/...       committed generated inputs a fact names
-  content/sha256/<hex>                     the README, license and changelog bytes adoptions name
-  graphs/<hex>.json                        the resolutions facts were selected from: roots, target, host
+  content/sha256/<hex>                     the README, license and changelog bytes adoptions name, and the evidence publications rest on
+  graphs/<hex>.comic                       the resolutions facts were selected from: roots, target, host
+  keys/root, audit/v2/                     the registry's root and the signed audit feed
+  <path>.statement                         the signature of one index file, manifest or the policy
 
 blob store (outside git)
   sha256/<hex>.tar                         source Loaf archives by digest
 ```
 
-Nothing under `index/`, `catalog/`, `crates-io/**/loaf.toml`, `crates-io/**/assets.json` or `crates-io/*/README.md` is edited by hand: `loaves-pub build` regenerates them from the events, and `loaves-pub check` — run in CI on every push to either branch — refuses a checkout whose events, committed generated inputs or projections disagree. With `--crates-io-index` it verifies every crates.io checksum, and with `--blobs` every source Loaf archive. An index line carries the version's `rust` table, `deps`, `features` and `adopted` provenance, its archive digest as `cksum`, and the status of each binding: `harvested` or `attested`.
+The events, the index files, the asset manifests, the catalog, the graphs, the root, the audit feed and the statements are COMIC records written by the registry contract's codec ([docs/v0.md](docs/v0.md#records)); the rendered `loaf.toml` and README pages are text, and `content/` and `out/` hold the bytes their digests name. Nothing under `index/`, `catalog/`, `crates-io/**/loaf.toml`, `crates-io/**/assets.comic` or `crates-io/*/README.md` is edited by hand: `loaves-pub build` regenerates them from the events, and `loaves-pub check` — run in CI on every push to either branch — refuses a checkout whose events, committed generated inputs or projections disagree. With `--crates-io-index` it verifies every crates.io checksum, and with `--blobs` every source Loaf archive. An index line carries the version's `rust_facet`, `deps`, `features` and `adopted` provenance, its archive digest as `cksum`, and the status of each binding: `harvested` or `attested`.
 
-A toolchain pins a commit of `index`. Once `keys/root.json` there names the registry's root, `audit/v1.json` signs every event and a checkpoint over all of them, as [docs/signing.md](docs/signing.md) specifies, so a mirror or a copy needs no trust of its own. The signed HTTPS form of RFC 125 changes how these files arrive, not what they say.
+A toolchain pins a commit of `index`. Once `keys/root` there names the registry's root, the audit feed under `audit/v2/` states every event and a checkpoint over all of them, and a statement beside each index file and manifest signs its bytes, as [docs/signing.md](docs/signing.md) specifies, so a mirror or a copy needs no trust of its own. The signed HTTPS form of RFC 125 changes how these files arrive, not what they say.
 
 ## Using the tool
 
@@ -63,7 +65,7 @@ cd ../loaves.pub-index
 ../loaves.pub/target/loaves-pub adopt --records --cache <cache> --blobs <blob store>
 ```
 
-`adopt [NAME VERSION]... [--records]` adopts versions and their dependency closure, `readopt NAME VERSION ... --reason TEXT` corrects an adoption that is wrong because of a bug by appending its next revision, and `record-fact NAME VERSION ...` records a build fact by running the build script sandboxed under one binding. `publish NAME VERSION CHECKSUM` creates a v0 record, `add-fact PROPOSAL.json [--publish]` admits a harvested fact, `admit-drop DIR` admits a whole harvest drop after cross-checking it, `attest …` records an equivalence-attested asset, `advise NAME VERSION --text TEXT` records something a consumer should know, and `admit-assets DIR` records the compiled units a bake pushed to the registry. Each appends events and rebuilds the projections; `--root DIR` names the checkout when it is not the current directory. The tool is written in Incan and built with a published Incan release; [AGENTS.md](AGENTS.md) says how.
+`adopt [NAME VERSION]... [--records]` adopts versions and their dependency closure, `readopt NAME VERSION ... --reason TEXT` corrects an adoption that is wrong because of a bug by appending its next revision, and `record-fact NAME VERSION ...` records a build fact by running the build script sandboxed under one binding. `publish NAME VERSION CHECKSUM` creates a v0 record, `add-fact PROPOSAL.comic [--publish]` admits a harvested fact, `admit-drop DIR` admits a whole harvest drop after cross-checking it, `attest …` records an equivalence-attested asset, `advise NAME VERSION --text TEXT` records something a consumer should know, and `admit-assets DIR` records the compiled units a bake pushed to the registry. Each appends events and rebuilds the projections. `delegate`, `revoke-key` and `sign` write the signed audit feed, `site-documents` and `site` render the site, and `pin`, `refusals` and `sysroot-record` answer the workflows. `--root DIR` names the checkout when it is not the current directory. The tool is written in Incan and built with a published Incan release; [AGENTS.md](AGENTS.md) says how.
 
 ## How facts get here
 
@@ -71,4 +73,4 @@ A fact is harvested, not guessed. A harvest observes each unit's build-script di
 
 ## Status
 
-Interim and versioned by commit. The Incan toolchain pins the `index` commit it consumes. When RFC 125's signed index and events exist, these records become published, attested registry content; their meaning does not change.
+Interim and versioned by commit. The Incan toolchain pins the `index` commit it consumes. Every event, and every file the build projects from them, is signed through the audit feed ([docs/signing.md](docs/signing.md)).

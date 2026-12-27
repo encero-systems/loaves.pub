@@ -7,13 +7,20 @@ verifies what it fetches. This module speaks just enough of the OCI distribution
 for the repository, `HEAD` to skip a blob already present, a monolithic upload (`POST`, then `PUT ?digest=`), and a
 manifest `PUT` by tag. Credentials come from `LOAVES_PUB_REGISTRY_USER` and `LOAVES_PUB_REGISTRY_TOKEN` (in a workflow,
 the actor and `GITHUB_TOKEN` with `packages: write`) and only ever reach curl through a config file, never its argv.
+
+Manifests, descriptors and the token endpoint's answer are JSON as the OCI specifications define them. This module is
+the boundary that reads and writes them, each mapped straight to a model declared here. A model's members are declared
+in key order, and `manifest_body` spells each annotation map in key order itself, because a `Dict` keeps no order when
+it is written; so one manifest always has one spelling and one digest.
 """
 
 from std.fs import Path
-from std.json import JsonValue
+from std.serde import json
 
-from canonical import canonical, digest_bytes, json_string
-from events import string_member, write_text
+from pub::incan_registry_contract.common import Binding
+
+from canonical import digest_bytes
+from events import write_text
 from host import environment_value, run_program
 
 pub const MANIFEST_TYPE: str = "application/vnd.oci.image.manifest.v1+json"
@@ -39,6 +46,68 @@ pub model Registry:
     pub host: str
     pub namespace: str
     pub work: str
+
+
+@derive(json)
+pub model Blob:
+    """A descriptor that says nothing about itself: the manifest's empty config."""
+
+    pub digest: str
+    pub media_type [alias="mediaType"]: str
+    pub size: int
+
+
+@derive(json)
+pub model Descriptor:
+    """One layer a manifest lists: its media type, digest and size, and what it says about itself."""
+
+    pub annotations: Dict[str, str]
+    pub digest: str
+    pub media_type [alias="mediaType"]: str
+    pub size: int
+
+
+@derive(json)
+pub model Manifest:
+    """An OCI 1.1 artifact manifest: the empty config, the layers, and the manifest's own annotations."""
+
+    pub annotations: Dict[str, str]
+    pub artifact_type [alias="artifactType"]: str
+    pub config: Blob
+    pub layers: list[Descriptor]
+    pub media_type [alias="mediaType"]: str
+    pub schema_version [alias="schemaVersion"]: int
+
+
+@derive(json)
+model TokenAnswer:
+    """What a registry's token endpoint answers; only the token is read."""
+
+    token: Option[str]
+
+
+@derive(json)
+model BindingTagPreimage:
+    """A binding as its tag and its `dev.incan.binding` annotation spell it."""
+
+    features: list[str]
+    profile: str
+    target: str
+    toolchain: str
+
+
+pub def binding_tag_preimage(binding: Binding) -> str:
+    """
+    The text a binding's tag is named by the digest of, which its manifest's and layers' `dev.incan.binding` annotation
+    also states: the binding's four members, compact, in key order. Every tag pushed so far was named from this
+    spelling, so a push keeps adding to the tag that already lists its binding.
+    """
+    return BindingTagPreimage(
+        features=binding.features.clone(),
+        profile=binding.profile.value(),
+        target=binding.target.clone(),
+        toolchain=binding.toolchain.clone(),
+    ).to_json()
 
 
 pub def repository(registry: Registry, scope: str, name: str) -> str:
@@ -96,20 +165,18 @@ pub def annotate(registry: Registry, repository_name: str, tag: str, annotations
         return Ok(false)
     if status != "200":
         return Err(f"{repository_name}:{tag}: reading the manifest was refused with HTTP {status}: {response_text(registry)}")
-    mut present = JsonValue.null()
-    match JsonValue.parse(response_text(registry)):
-        Ok(value) => present = value
-        Err(error) => return Err(f"{repository_name}:{tag}: the manifest is not JSON: {error.message()}")
-    mut merged: Dict[str, JsonValue] = {}
-    match present.get("annotations"):
-        Some(existing) =>
-            for key in existing.keys():
-                merged[key] = existing.get(key).unwrap()
-        None => pass
+    present = read_manifest(response_text(registry), f"{repository_name}:{tag}")?
+    mut merged = present.annotations.clone()
     for key in annotations.keys():
-        merged[key] = JsonValue.string(annotations[key])
-    present.set("annotations", JsonValue.object(merged)).unwrap()
-    body = canonical(present)?
+        merged[key] = annotations[key]
+    body = manifest_body(Manifest(
+        annotations=merged,
+        artifact_type=present.artifact_type,
+        config=present.config,
+        layers=present.layers,
+        media_type=present.media_type,
+        schema_version=present.schema_version,
+    ))
     manifest_path = registry.work + "/manifest.json"
     write_text(Path(manifest_path), body, "manifest.json")?
     written = curl(registry, ["-X", "PUT", "-H", f"Content-Type: {MANIFEST_TYPE}", "--data-binary", "@" + manifest_path, url], auth)?
@@ -119,27 +186,57 @@ pub def annotate(registry: Registry, repository_name: str, tag: str, annotations
     return Ok(true)
 
 
-pub def manifest(artifact_type: str, layers: list[JsonValue], annotations: Dict[str, str]) -> JsonValue:
+pub def manifest(artifact_type: str, layers: list[Descriptor], annotations: Dict[str, str]) -> Manifest:
     """An OCI 1.1 artifact manifest with the empty config, the given layer descriptors and annotations."""
-    return JsonValue.object({
-        "schemaVersion": JsonValue.int(2),
-        "mediaType": JsonValue.string(MANIFEST_TYPE),
-        "artifactType": JsonValue.string(artifact_type),
-        "config": descriptor(EMPTY_TYPE, digest_bytes(b"{}"), 2, {}),
-        "layers": JsonValue.array(layers),
-        "annotations": strings_object(annotations),
-    })
+    return Manifest(
+        annotations=annotations,
+        artifact_type=artifact_type,
+        config=Blob(digest=digest_bytes(b"{}"), media_type=EMPTY_TYPE, size=2),
+        layers=layers,
+        media_type=MANIFEST_TYPE,
+        schema_version=2,
+    )
 
 
-pub def descriptor(media_type: str, digest: str, size: int, annotations: Dict[str, str]) -> JsonValue:
-    mut fields: Dict[str, JsonValue] = {
-        "mediaType": JsonValue.string(media_type),
-        "digest": JsonValue.string(digest),
-        "size": JsonValue.int(size),
-    }
-    if len(annotations) > 0:
-        fields["annotations"] = strings_object(annotations)
-    return JsonValue.object(fields)
+pub def descriptor(media_type: str, digest: str, size: int, annotations: Dict[str, str]) -> Descriptor:
+    return Descriptor(annotations=annotations, digest=digest, media_type=media_type, size=size)
+
+
+pub def manifest_body(manifest: Manifest) -> str:
+    """The manifest as it is put: compact JSON, members and annotations in key order."""
+    mut layers: list[str] = []
+    for layer in manifest.layers:
+        layers.append(
+            "{\"annotations\":" + annotations_json(layer.annotations) + ",\"digest\":" + json_text(layer.digest)
+            + ",\"mediaType\":" + json_text(layer.media_type) + ",\"size\":" + str(layer.size) + "}"
+        )
+    return (
+        "{\"annotations\":" + annotations_json(manifest.annotations)
+        + ",\"artifactType\":" + json_text(manifest.artifact_type)
+        + ",\"config\":" + manifest.config.to_json()
+        + ",\"layers\":[" + ",".join(layers) + "]"
+        + ",\"mediaType\":" + json_text(manifest.media_type)
+        + ",\"schemaVersion\":" + str(manifest.schema_version) + "}"
+    )
+
+
+def annotations_json(annotations: Dict[str, str]) -> str:
+    """An annotation map as a JSON object with its keys in sorted order."""
+    mut members: list[str] = []
+    for key in sorted(list(annotations.keys())):
+        members.append(json_text(key) + ":" + json_text(annotations[key]))
+    return "{" + ",".join(members) + "}"
+
+
+@derive(json)
+model Quoted:
+    value: str
+
+
+def json_text(text: str) -> str:
+    """`text` as a JSON string, escaped by the same writer as every other member: `{"value":<string>}` unwrapped."""
+    whole = Quoted(value=text).to_json()
+    return whole[9:len(whole) - 1]
 
 
 pub def push(
@@ -160,7 +257,7 @@ pub def push(
     token = bearer(registry, repository_name)?
     auth = registry.work + "/auth.curl"
     write_text(Path(auth), "header = \"Authorization: Bearer " + token + "\"\n", "auth.curl")?
-    mut descriptors: list[JsonValue] = []
+    mut descriptors: list[Descriptor] = []
     if merge:
         descriptors = present_layers(registry, repository_name, tag, auth)?
     config = registry.work + "/config.json"
@@ -172,7 +269,7 @@ pub def push(
         upload(registry, repository_name, auth, layer.path)?
         if not listed_digests(descriptors).contains(digest):
             descriptors.append(descriptor(layer.media_type, digest, len(data), layer.annotations))
-    body = canonical(manifest(artifact_type, descriptors, annotations))?
+    body = manifest_body(manifest(artifact_type, descriptors, annotations))
     manifest_path = registry.work + "/manifest.json"
     write_text(Path(manifest_path), body, "manifest.json")?
     url = "https://" + registry.host + "/v2/" + repository_name + "/manifests/" + tag
@@ -183,7 +280,7 @@ pub def push(
     return Ok(digest_bytes(body.encode()))
 
 
-def present_layers(registry: Registry, repository_name: str, tag: str, auth: str) -> Result[list[JsonValue], str]:
+def present_layers(registry: Registry, repository_name: str, tag: str, auth: str) -> Result[list[Descriptor], str]:
     """The layer descriptors the manifest under `tag` lists; none when the tag does not exist yet."""
     url = "https://" + registry.host + "/v2/" + repository_name + "/manifests/" + tag
     status = curl(registry, ["-H", f"Accept: {MANIFEST_TYPE}", url], auth)?
@@ -191,21 +288,19 @@ def present_layers(registry: Registry, repository_name: str, tag: str, auth: str
         return Ok([])
     if status != "200":
         return Err(f"{repository_name}:{tag}: reading the manifest was refused with HTTP {status}: {response_text(registry)}")
-    match JsonValue.parse(response_text(registry)):
-        Ok(present) =>
-            match present.get("layers"):
-                Some(layers) =>
-                    match layers.as_array():
-                        Some(items) => return Ok(items)
-                        None => return Err(f"{repository_name}:{tag}: the manifest's layers are not a list")
-                None => return Ok([])
-        Err(error) => return Err(f"{repository_name}:{tag}: the manifest is not JSON: {error.message()}")
+    return Ok(read_manifest(response_text(registry), f"{repository_name}:{tag}")?.layers)
 
 
-def listed_digests(descriptors: list[JsonValue]) -> list[str]:
+def read_manifest(text: str, label: str) -> Result[Manifest, str]:
+    match Manifest.from_json(text):
+        Ok(found) => return Ok(found)
+        Err(error) => return Err(f"{label}: the manifest is not an OCI artifact manifest: {error}")
+
+
+def listed_digests(descriptors: list[Descriptor]) -> list[str]:
     mut out: list[str] = []
     for item in descriptors:
-        out.append(string_member(item, "digest"))
+        out.append(item.digest)
     return out
 
 
@@ -221,10 +316,7 @@ pub def anonymous_fetch(registry: Registry, repository_name: str, digest: str, d
     status = curl(registry, [url], none)?
     if status != "200":
         return Err(f"{repository_name}: the token endpoint answered HTTP {status} to an anonymous pull")
-    mut token = ""
-    match JsonValue.parse(response_text(registry)):
-        Ok(answer) => token = string_member(answer, "token")
-        Err(error) => return Err(f"{repository_name}: the token endpoint answered no JSON: {error.message()}")
+    token = token_of(response_text(registry), repository_name)?
     auth = registry.work + "/anonymous-auth.curl"
     write_text(Path(auth), "header = \"Authorization: Bearer " + token + "\"\nlocation\n", "anonymous-auth.curl")?
     fetched = curl(registry, ["https://" + registry.host + "/v2/" + repository_name + "/blobs/" + digest], auth)?
@@ -272,19 +364,42 @@ def bearer(registry: Registry, repository_name: str) -> Result[str, str]:
     if len(user) == 0 or len(secret) == 0:
         return Err("pushing needs LOAVES_PUB_REGISTRY_USER and LOAVES_PUB_REGISTRY_TOKEN")
     login = registry.work + "/login.curl"
-    write_text(Path(login), "user = " + json_string(user + ":" + secret) + "\n", "login.curl")?
+    write_text(Path(login), "user = " + curl_quoted(user + ":" + secret) + "\n", "login.curl")?
     url = "https://" + registry.host + "/token?service=" + registry.host + "&scope=repository:" + repository_name + ":pull,push"
     status = curl(registry, [url], login)?
     remove(login)
     if status != "200":
         return Err(f"{repository_name}: the token endpoint answered HTTP {status}")
-    match JsonValue.parse(response_text(registry)):
-        Ok(answer) =>
-            token = string_member(answer, "token")
-            if len(token) == 0:
-                return Err(f"{repository_name}: the token endpoint returned no token")
-            return Ok(token)
-        Err(error) => return Err(f"{repository_name}: the token endpoint answered no JSON: {error.message()}")
+    token = token_of(response_text(registry), repository_name)?
+    if len(token) == 0:
+        return Err(f"{repository_name}: the token endpoint returned no token")
+    return Ok(token)
+
+
+def token_of(text: str, repository_name: str) -> Result[str, str]:
+    """The token a token endpoint's answer carries; empty when it carries none."""
+    match TokenAnswer.from_json(text):
+        Ok(answer) => return Ok(answer.token.unwrap_or(""))
+        Err(error) => return Err(f"{repository_name}: the token endpoint's answer is not a token: {error}")
+
+
+def curl_quoted(text: str) -> str:
+    """`text` as a quoted value in a curl config file, with curl's own escapes."""
+    mut out = "\""
+    for character in text:
+        if character == "\"":
+            out = out + "\\\""
+        elif character == "\\":
+            out = out + "\\\\"
+        elif character == "\n":
+            out = out + "\\n"
+        elif character == "\r":
+            out = out + "\\r"
+        elif character == "\t":
+            out = out + "\\t"
+        else:
+            out = out + character
+    return out + "\""
 
 
 def curl(registry: Registry, arguments: list[str], config: str) -> Result[str, str]:
@@ -333,10 +448,3 @@ def remove(path: str) -> None:
     match Path(path).unlink():
         Ok(_) => pass
         Err(_) => pass
-
-
-def strings_object(values: Dict[str, str]) -> JsonValue:
-    mut entries: Dict[str, JsonValue] = {}
-    for key in values.keys():
-        entries[key] = JsonValue.string(values[key])
-    return JsonValue.object(entries)

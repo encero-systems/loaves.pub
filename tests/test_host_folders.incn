@@ -5,6 +5,7 @@ from std.testing import assert_eq
 
 from host import canonical_path, environment_value
 from host_folders import HostFolders, host_folders
+from oven_records import STORE_ARTIFACT
 from tar import TarEntry
 
 
@@ -45,7 +46,7 @@ def test_a_folder_that_resolves_elsewhere_is_matched_in_both_spellings() -> None
 def test_a_file_names_the_first_host_folder_listed_that_it_holds_among_bytes_that_are_not_text() -> None:
     folders = HostFolders(spellings=["/runner/home", "/runner/temp"])
     entries = [
-        TarEntry(path="artifact.json", executable=false, data="{}".encode()),
+        TarEntry(path=STORE_ARTIFACT, executable=false, data="{}".encode()),
         TarEntry(path="payload", executable=false, data=b"\xff\xfe\x00/runner/temp/a/src/lib.rs\x00\xc3/runner/home/b"),
         TarEntry(path="artifacts/bare", executable=false, data="/runner/home".encode()),
         TarEntry(path="artifacts/cut", executable=false, data="x /runner/hom".encode()),

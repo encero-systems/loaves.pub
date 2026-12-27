@@ -3,34 +3,41 @@ Intake (encero-systems/loaves.pub#17): the release-age floor and the two hazard 
 and automatic selection passing over what they hold back.
 """
 
-from std.json import JsonValue
 from std.testing import assert_eq, assert_true
 
 from closure import choose
+from cratesio import CratesDependency, CratesLine, DependencyKind, read_index_lines
 from intake import RELEASE_AGE_FLOOR_HOURS, intake_problems, unix_seconds
 
 # 2026-11-23T12:00:00Z
 const NOW: int = 1795435200
 
 
-def line(version: str, pubtime: str, deps: list[str], yanked: bool) -> JsonValue:
-    mut listed: list[JsonValue] = []
+def dependency(name: str) -> CratesDependency:
+    return CratesDependency(
+        name=name, package=None, req="^1", features=[], optional=false, default_features=true, target=None,
+        kind=DependencyKind.Normal,
+    )
+
+
+def stated_line(version: str, pubtime: Option[str], deps: list[str], yanked: bool) -> CratesLine:
+    mut listed: list[CratesDependency] = []
     for name in deps:
-        listed.append(JsonValue.object({"name": JsonValue.string(name), "req": JsonValue.string("^1"), "kind": JsonValue.string("normal")}))
-    return JsonValue.object({
-        "name": JsonValue.string("widget"),
-        "vers": JsonValue.string(version),
-        "deps": JsonValue.array(listed),
-        "pubtime": JsonValue.string(pubtime),
-        "yanked": JsonValue.bool(yanked),
-    })
+        listed.append(dependency(name))
+    return CratesLine(
+        name="widget", vers=version, cksum="", deps=listed, features={}, features2={}, yanked=yanked, pubtime=pubtime
+    )
 
 
-def old(version: str, deps: list[str]) -> JsonValue:
+def line(version: str, pubtime: str, deps: list[str], yanked: bool) -> CratesLine:
+    return stated_line(version, Some(pubtime), deps, yanked)
+
+
+def old(version: str, deps: list[str]) -> CratesLine:
     return line(version, "2026-01-01T00:00:00Z", deps, false)
 
 
-def problems(lines: list[JsonValue], index: int) -> list[str]:
+def problems(lines: list[CratesLine], index: int) -> list[str]:
     return intake_problems(lines, lines[index], NOW).unwrap()
 
 
@@ -51,8 +58,10 @@ def test_a_version_younger_than_the_floor_is_held_back() -> None:
     assert_eq(problems(fresh, 0), ["published 2026-11-23T10:00:00Z, 2 h ago, under the 72 h release-age floor"])
     settled = [line("1.0.0", "2026-11-20T11:59:59Z", [], false)]
     assert_eq(problems(settled, 0), [])
-    unknown = [line("1.0.0", "", [], false)]
+    unknown = [stated_line("1.0.0", None, [], false)]
     assert_eq(problems(unknown, 0), ["crates.io gives no publish time for it, so its age is unknown"])
+    empty = [line("1.0.0", "", [], false)]
+    assert_eq(problems(empty, 0), ["crates.io gives no publish time for it, so its age is unknown"])
 
 
 def test_a_patch_release_that_adds_a_dependency_is_held_back() -> None:
@@ -64,14 +73,16 @@ def test_a_patch_release_that_adds_a_dependency_is_held_back() -> None:
 
 
 def test_a_renamed_or_development_dependency_counts_as_the_package_it_builds_with() -> None:
-    mut earlier_deps: list[JsonValue] = [JsonValue.object({"name": JsonValue.string("json"), "package": JsonValue.string("serde_json"), "req": JsonValue.string("^1")})]
-    mut later_deps: list[JsonValue] = [
-        JsonValue.object({"name": JsonValue.string("sj"), "package": JsonValue.string("serde_json"), "req": JsonValue.string("^1")}),
-        JsonValue.object({"name": JsonValue.string("criterion"), "req": JsonValue.string("^0.5"), "kind": JsonValue.string("dev")}),
-    ]
-    earlier = JsonValue.object({"name": JsonValue.string("widget"), "vers": JsonValue.string("1.0.0"), "deps": JsonValue.array(earlier_deps), "pubtime": JsonValue.string("2026-01-01T00:00:00Z")})
-    later = JsonValue.object({"name": JsonValue.string("widget"), "vers": JsonValue.string("1.0.1"), "deps": JsonValue.array(later_deps), "pubtime": JsonValue.string("2026-01-02T00:00:00Z")})
-    assert_eq(intake_problems([earlier, later], later, NOW).unwrap(), [])
+    # As crates.io writes them: no `kind` on the older line, `package` where a dependency is renamed.
+    index = """{"name":"widget","vers":"1.0.0","deps":[{"name":"json","package":"serde_json","req":"^1"}],"cksum":"","features":{},"yanked":false,"pubtime":"2026-01-01T00:00:00Z"}
+{"name":"widget","vers":"1.0.1","deps":[{"name":"sj","package":"serde_json","req":"^1","target":null},{"name":"criterion","req":"^0.5","kind":"dev"}],"cksum":"","features":{},"yanked":false,"pubtime":"2026-01-02T00:00:00Z"}
+"""
+    lines = read_index_lines(index, "widget").unwrap()
+    assert_eq(len(lines), 2)
+    assert_true(lines[0].deps[0].kind == DependencyKind.Normal)
+    assert_eq(lines[1].deps[0].crate_name(), "serde_json")
+    assert_true(lines[1].deps[1].kind == DependencyKind.Dev)
+    assert_eq(intake_problems(lines, lines[1], NOW).unwrap(), [])
 
 
 def test_a_burst_of_yanks_at_the_head_of_a_crate_holds_it_back() -> None:

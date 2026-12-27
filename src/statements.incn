@@ -1,34 +1,30 @@
 """
 Signed statements on the files a resolver reads one at a time (RFC 125, "Registry identity and signing";
-docs/signing.md): every index file as a statement of kind `index`, every rendered `loaf.toml` and `assets.json` as one
-of kind `manifest`, and the registry's policy, `catalog/policy.json`, as one of kind `policy`: a consumer holds its
+docs/signing.md): every index file as a statement of kind `index`, every rendered `loaf.toml` and `assets.comic` as one
+of kind `manifest`, and the registry's policy, `catalog/policy.comic`, as one of kind `policy`: a consumer holds its
 `registry-builder` to the bake identity it pins.
 
 A statement is the audit wire's `incan-registry-statement-v1` preimage over the file's exact bytes, with a `path=`
 line after `kind=` naming the file below the served base, signed by a delegated key; it lives beside its file as
-`<path>.statement`. Its `sequence` is the length of the audit feed when it was signed, so a reader checks the key was
-in force there and that the sequence is within the checkpoint it trusts. A file whose bytes have not changed keeps its
-statement; `sign` re-signs only what changed and drops a statement whose file is gone.
+`<path>.statement`, one `FileStatement` in COMIC. Its `sequence` is the length of the audit feed when it was signed, so
+a reader checks the key was in force there and that the sequence is within the checkpoint it trusts. A file whose bytes
+have not changed keeps its statement; `sign` re-signs only what changed and drops a statement whose file is gone. An
+index file's statement is current only from the latest statement or advisory in the feed naming its package on, so an
+event that leaves the file's bytes as they were still has its index file signed again.
 """
 
 from std.fs import Path
-from std.json import JsonValue, parse
+from std.primitives.reflection import ShapeInfo
 
-from canonical import canonical
-from events import read_text, string_member, write_text
+from pub::incan_registry_contract import FileStatement, RecordTypeReader, RecordWriter, StatementKind
+
+from events import read_bytes, write_bytes
 from projection import STATEMENT_SUFFIX, is_projection_file
 from policy import reserved_scopes
-from signing import (
-    OpenSsl,
-    PublicKey,
-    Verified,
+from registry import has_key
+from signing import OpenSsl, PublicKey, Verified, file_statement_preimage, sha256_hex
 
-    sha256_hex,
-    signature_json,
-    file_statement_preimage,
-)
-
-pub const STATEMENT_SCHEMA: str = "loaves.pub/statement/1"
+pub const POLICY_PATH: str = "catalog/policy.comic"
 
 
 @derive(Clone)
@@ -36,25 +32,54 @@ pub model Target:
     """One file that carries a statement: its path from the index root and the kind it is signed as."""
 
     pub path: str
-    pub kind: str
+    pub kind: StatementKind
 
 
 pub def statement_targets(root: Path) -> Result[list[Target], str]:
     """
-    Every index file, every rendered manifest (`loaf.toml` and `assets.json`) under each reserved scope (`c/`,
-    `crates-io/` and the authored scopes), sorted within each, and `catalog/policy.json` once it is rendered.
+    Every index file, every rendered manifest (`loaf.toml` and `assets.comic`) under each reserved scope (`c/`,
+    `crates-io/` and the authored scopes), sorted within each, and `catalog/policy.comic` once it is rendered.
     """
     mut targets: list[Target] = []
-    for path in files_below(root / "index", "index")?:
-        targets.append(Target(path=path, kind="index"))
+    for path in files_below(root.joinpath("index"), "index")?:
+        targets.append(Target(path=path, kind=StatementKind.Index))
     for directory in reserved_scopes():
-        for path in files_below(root / directory, directory)?:
+        for path in files_below(root.joinpath(directory), directory)?:
             name = path.split("/")[len(path.split("/")) - 1]
-            if (name == "loaf.toml" or name == "assets.json") and is_projection_file(path):
-                targets.append(Target(path=path, kind="manifest"))
-    if (root / "catalog" / "policy.json").is_file():
-        targets.append(Target(path="catalog/policy.json", kind="policy"))
+            if (name == "loaf.toml" or name == "assets.comic") and is_projection_file(path):
+                targets.append(Target(path=path, kind=StatementKind.Manifest))
+    if root.joinpath(POLICY_PATH).is_file():
+        targets.append(Target(path=POLICY_PATH, kind=StatementKind.Policy))
     return Ok(targets)
+
+
+def predates_latest(statement: FileStatement, target: Target, verified: Verified) -> Option[int]:
+    """
+    For an index file's statement, the sequence of the latest statement or advisory naming its package when the
+    statement was signed before it: an event since then may have left the file's bytes as they were (a second
+    attestation, a repeated yank), and a reader refuses the older statement.
+    """
+    if target.kind.value() != StatementKind.Index.value():
+        return None
+    package = target.path[len("index/"):]
+    if has_key(verified.latest, package) and statement.sequence < verified.latest[package]:
+        return Some(verified.latest[package])
+    return None
+
+
+pub def statement_reader() -> Result[RecordTypeReader, str]:
+    """The reader `read_statement` takes, made once for every statement a run reads."""
+    return RecordTypeReader.create([ShapeInfo.of[FileStatement]()])
+
+
+pub def read_statement(reader: RecordTypeReader, data: bytes, label: str) -> Result[FileStatement, str]:
+    """A `.statement` file: exactly one `FileStatement`."""
+    match reader.read[FileStatement](data):
+        Ok(found) =>
+            if len(found) != 1:
+                return Err(f"{label}: holds one statement, not {len(found)}")
+            return Ok(found[0].clone())
+        Err(error) => return Err(f"{label}: {error}")
 
 
 pub def sign_statements(root: Path, verified: Verified, key: PublicKey, key_file: str, length: int, ssl: OpenSsl) -> Result[str, str]:
@@ -67,32 +92,34 @@ pub def sign_statements(root: Path, verified: Verified, key: PublicKey, key_file
     mut signed = 0
     mut kept = 0
     mut wanted: list[str] = []
+    reader = statement_reader()?
+    writer = RecordWriter.create[FileStatement]()?
     for target in statement_targets(root)?:
-        wanted.append(target.path + STATEMENT_SUFFIX)
-        data = file_bytes(root / target.path, target.path)?
-        digest = sha256_hex(data)
         location = target.path + STATEMENT_SUFFIX
-        if (root / location).is_file():
-            existing = parse_statement(read_text(root / location, location)?, location)?
-            if string_member(existing, "payload-sha256") == digest and string_member(existing, "kind") == target.kind and string_member(existing, "registry") == verified.registry:
-                kept += 1
-                continue
-        preimage = file_statement_preimage(verified.registry, key.id, target.kind, target.path, length, data)
-        statement = JsonValue.object({
-            "schema": JsonValue.string(STATEMENT_SCHEMA),
-            "registry": JsonValue.string(verified.registry),
-            "kind": JsonValue.string(target.kind),
-            "sequence": JsonValue.int(length),
-            "key": JsonValue.string(key.id),
-            "payload-sha256": JsonValue.string(digest),
-            "signature": signature_json(ssl.sign(key_file, preimage)?),
-        })
-        write_text(root / location, canonical(statement)? + "\n", location)?
+        wanted.append(location)
+        data = read_bytes(root.joinpath(target.path), target.path)?
+        digest = sha256_hex(data)
+        if root.joinpath(location).is_file():
+            existing = read_statement(reader, read_bytes(root.joinpath(location), location)?, location)?
+            if existing.payload_sha256 == digest and existing.kind.value() == target.kind.value() and existing.registry == verified.registry:
+                if predates_latest(existing, target, verified).is_none():
+                    kept += 1
+                    continue
+        preimage = file_statement_preimage(verified.registry, key.id, target.kind.value(), target.path, length, data)
+        statement = FileStatement(
+            registry=verified.registry,
+            key=key.id,
+            kind=target.kind,
+            sequence=length,
+            payload_sha256=digest,
+            signature=ssl.sign(key_file, preimage)?,
+        )
+        write_bytes(root.joinpath(location), writer.comic[FileStatement]([statement])?, location)?
         signed += 1
     mut removed = 0
     for location in statement_files(root)?:
         if not wanted.contains(location):
-            match (root / location).unlink():
+            match root.joinpath(location).unlink():
                 Ok(_) => removed += 1
                 Err(error) => return Err(f"{location}: {error.message()}")
     return Ok(f"signed {signed} statement(s), kept {kept}, removed {removed}")
@@ -100,24 +127,33 @@ pub def sign_statements(root: Path, verified: Verified, key: PublicKey, key_file
 
 pub def check_statements(root: Path, verified: Verified, length: int, at_head: bool, ssl: OpenSsl) -> Result[str, str]:
     """
-    Verify every statement that signs its file's current bytes; a file whose statement is missing or signs older bytes
-    awaits `sign`, which `at_head` refuses. A statement for no target is refused.
+    Verify every statement that signs its file's current bytes; a file whose statement is missing, signs older bytes or,
+    for an index file, predates the latest event naming its package awaits `sign`, which `at_head` refuses. A statement
+    for no target is refused.
     """
     mut verified_count = 0
     mut awaiting = 0
     mut wanted: list[str] = []
+    reader = statement_reader()?
     for target in statement_targets(root)?:
         location = target.path + STATEMENT_SUFFIX
         wanted.append(location)
-        if not (root / location).is_file():
+        if not root.joinpath(location).is_file():
             awaiting += 1
             continue
-        statement = parse_statement(read_text(root / location, location)?, location)?
-        data = file_bytes(root / target.path, target.path)?
-        if string_member(statement, "payload-sha256") != sha256_hex(data):
+        statement = read_statement(reader, read_bytes(root.joinpath(location), location)?, location)?
+        data = read_bytes(root.joinpath(target.path), target.path)?
+        if statement.payload_sha256 != sha256_hex(data):
             awaiting += 1
             continue
         verify_statement(statement, target, data, verified, length, ssl, location)?
+        match predates_latest(statement, target, verified):
+            Some(latest) =>
+                if at_head:
+                    return Err(f"{location}: signed at {statement.sequence}, before envelope {latest} names its package; run loaves-pub sign")
+                awaiting += 1
+                continue
+            None => pass
         verified_count += 1
     for location in statement_files(root)?:
         if not wanted.contains(location):
@@ -128,36 +164,23 @@ pub def check_statements(root: Path, verified: Verified, length: int, at_head: b
 
 
 def verify_statement(
-    statement: JsonValue, target: Target, data: bytes, verified: Verified, length: int, ssl: OpenSsl, label: str
+    statement: FileStatement, target: Target, data: bytes, verified: Verified, length: int, ssl: OpenSsl, label: str
 ) -> Result[None, str]:
-    if string_member(statement, "schema") != STATEMENT_SCHEMA:
-        return Err(f"{label}: schema must be {STATEMENT_SCHEMA}")
-    if string_member(statement, "registry") != verified.registry or string_member(statement, "kind") != target.kind:
-        return Err(f"{label}: must be a `{target.kind}` statement of registry {verified.registry}")
-    mut sequence = -1
-    match statement.get("sequence"):
-        Some(value) => sequence = value.as_int().unwrap_or(-1)
-        None => pass
-    if sequence < 1 or sequence > length:
-        return Err(f"{label}: sequence {sequence} lies beyond the checkpoint's {length}")
-    key_id = string_member(statement, "key")
-    if not verified.in_force_after(key_id, sequence):
-        return Err(f"{label}: signed by {key_id}, which is not in force at {sequence}")
-    match statement.get("signature"):
-        Some(signature) =>
-            if string_member(signature, "r") != "" or string_member(signature, "s") != "":
-                return Err(f"{label}: an Ed25519 signature is raw hex with empty r and s")
-            preimage = file_statement_preimage(verified.registry, key_id, target.kind, target.path, sequence, data)
-            ssl.verify(verified.delegated[key_id], preimage, string_member(signature, "raw"), label)?
-        None => return Err(f"{label}: has no signature")
-    return Ok(None)
+    if statement.registry != verified.registry or statement.kind.value() != target.kind.value():
+        return Err(f"{label}: must be a `{target.kind.value()}` statement of registry {verified.registry}")
+    if statement.sequence < 1 or statement.sequence > length:
+        return Err(f"{label}: sequence {statement.sequence} lies beyond the checkpoint's {length}")
+    if not verified.in_force_after(statement.key, statement.sequence):
+        return Err(f"{label}: signed by {statement.key}, which is not in force at {statement.sequence}")
+    preimage = file_statement_preimage(verified.registry, statement.key, target.kind.value(), target.path, statement.sequence, data)
+    return ssl.verify(verified.delegated[statement.key], preimage, statement.signature, label)
 
 
 def statement_files(root: Path) -> Result[list[str], str]:
-    """Every `.statement` file under `index/` and the reserved scopes, by path from the index root."""
+    """Every `.statement` file under `index/`, the reserved scopes and `catalog/`, by path from the index root."""
     mut out: list[str] = []
-    for directory in ["index"] + reserved_scopes():
-        for path in all_files(root / directory, directory)?:
+    for directory in ["index", "catalog"] + reserved_scopes():
+        for path in all_files(root.joinpath(directory), directory)?:
             if path.endswith(STATEMENT_SUFFIX):
                 out.append(path)
     return Ok(sorted(out))
@@ -187,18 +210,3 @@ def all_files(directory: Path, relative: str) -> Result[list[str], str]:
                     out.append(child_relative)
         Err(error) => return Err(f"{relative}/: {error.message()}")
     return Ok(sorted(out))
-
-
-def parse_statement(text: str, label: str) -> Result[JsonValue, str]:
-    match parse(text):
-        Ok(value) =>
-            if not value.is_object():
-                return Err(f"{label}: a statement is a JSON object")
-            return Ok(value)
-        Err(error) => return Err(f"{label}: not valid JSON: {error.message()}")
-
-
-def file_bytes(path: Path, label: str) -> Result[bytes, str]:
-    match path.read_bytes():
-        Ok(data) => return Ok(data)
-        Err(error) => return Err(f"{label}: {error.message()}")

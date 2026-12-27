@@ -1,39 +1,50 @@
 """
 Compiled units as registry assets: one Oven store entry, packed into one deterministic archive.
 
-`oven compile-closure` writes a result directory: `closure.json` (`incan.oven.closure/1`), which lists every unit it
-compiled with its Loaf, version, features, domain, profile, target, unit identity and library, and `entries/`, one
-directory per unit named by its identity. An asset is one unit. Its archive holds the entry's `artifact.json`, its
-library once, as `payload` (installing it checks the digest and writes it back to the unit's `artifact` path), and every
-other file under its `artifacts/`, written with the rules of a source Loaf archive. No file of a unit may name a folder
-of the machine that compiled it (src/host_folders.incn). The binding an asset is filed under is the closure's Rust
-compiler and the unit's target, profile and features. A unit is pushed to its own Loaf's repository,
-`<namespace>/<scope>/<name>`, whatever the scope.
+`oven compile-closure` writes a result directory: its closure result (`CLOSURE_RESULT`, `incan.oven.closure/1`, read
+by src/oven_records.incn), which lists every unit it compiled with its Loaf, version, features, domain, profile,
+target, unit identity and library, and `entries/`, one directory per unit named by its identity. An asset is one unit.
+Its archive holds the entry's store artifact record (`STORE_ARTIFACT`), its library once, as `payload` (installing it
+checks the digest and writes it back to the unit's `artifact` path), and every other file under its `artifacts/`,
+written with the rules of a source Loaf archive. No file of a unit may name a folder of the machine that compiled it
+(src/host_folders.incn). The binding an asset is filed under is the closure's Rust compiler and the unit's target,
+profile and features. A unit is pushed to its own Loaf's repository, `<namespace>/<scope>/<name>`, whatever the scope.
+
+`pack-units` lists what it packed in `units.comic` (`PackedUnits`) beside the archives, and `push-units` leaves one
+asset proposal per pushed unit, `<archive hex>.comic` (`AssetProposal`), for `admit-assets`.
 """
 
 from std.fs import Path
-from std.json import JsonValue
+
+from pub::incan_registry_contract import RecordCodec
+from pub::incan_registry_contract.common import Binding, Location, Profile
+from pub::incan_registry_contract.event_asset import AssetRecord, Builder
+from pub::incan_registry_contract.handoffs import AssetProposal, PackedUnit, PackedUnits
 
 from admission import validate_binding
 from authored import authored_description
 from host_folders import HostFolders
-from canonical import canonical, digest_bytes, digest_text, is_sha256_identity, pretty
-from events import member, string_member, write_text
-from oci import Layer, Registry, SOURCE_REPOSITORY, package_description, push, repository, version_tag
+from canonical import digest_bytes, digest_text, is_sha256_identity
+from events import read_bytes, write_bytes
+from oci import (
+    Layer, Registry, SOURCE_REPOSITORY, binding_tag_preimage, package_description, push, repository, version_tag,
+)
+from oven_records import CLOSURE_RESULT, STORE_ARTIFACT, ClosureUnit, read_closure_result, read_store_artifact
 from policy import adoption_scopes, is_reserved_scope
-from registry import Binding
+from registry import binding_key
 from tar import TarEntry, write_archive
 
 pub const UNIT_ARTIFACT: str = "application/vnd.incan.unit.v1"
 pub const UNIT_LAYER: str = "application/vnd.incan.unit.v1.tar"
-pub const CLOSURE_SCHEMA: str = "incan.oven.closure/1"
+# What `pack-units` leaves beside the archives for `push-units`.
+pub const UNITS_FILE: str = "units.comic"
 
 
 @derive(Clone)
 pub model CompiledUnit:
     """
-    One unit a closure compiled: its Loaf and version, its unit identity (which also names its store entry), the digest
-    and result-relative path of its library, and the binding it was compiled under.
+    One unit a closure compiled, checked: its Loaf and version, its unit identity (which also names its store entry),
+    the digest and result-relative path of its library, and the binding it was compiled under.
     """
 
     pub loaf: str
@@ -46,87 +57,79 @@ pub model CompiledUnit:
 
 @derive(Clone)
 pub model Packed:
-    """One unit's archive: the Loaf it belongs to (scope and name), its identities, its binding and the archive file."""
+    """One packed unit as `units.comic` lists it, and the archive file that holds it."""
 
-    pub scope: str
-    pub name: str
-    pub version: str
-    pub unit: str
-    pub entry: str
-    pub payload: str
-    pub binding: Binding
-    pub archive: str
+    pub unit: PackedUnit
     pub path: str
 
 
 pub def closure_units(result: str) -> Result[list[CompiledUnit], str]:
     """
-    The `units` of a compile-closure result's `closure.json`. A closure that refused anything has no units to publish,
-    and every unit is checked before any is packed.
+    The `units` of a compile-closure result. A closure that refused anything has no units to publish, and every unit is
+    checked before any is packed.
     """
-    label = result + "/closure.json"
-    value = read_json(label)?
-    if string_member(value, "schema") != CLOSURE_SCHEMA:
-        return Err(f"{label}: schema must be {CLOSURE_SCHEMA}, the result `oven compile-closure` writes")
-    refused = member(value, "refused")
-    if refused.is_array() and refused.len() > 0:
-        return Err(f"{label}: the closure refused {canonical(refused)?}")
-    rustc = string_member(member(value, "toolchain"), "rustc")
-    match member(value, "units").as_array():
-        Some(items) =>
-            mut out: list[CompiledUnit] = []
-            for item in items:
-                out.append(compiled_unit(item, rustc, label)?)
-            return Ok(out)
-        None => return Err(f"{label}: no `units`")
+    label = result + "/" + CLOSURE_RESULT
+    closure = read_closure_result(Path(label), label)?
+    if len(closure.refused) > 0:
+        mut refused: list[str] = []
+        for refusal in closure.refused:
+            refused.append(f"{refusal.loaf} {refusal.version}: {refusal.reason}")
+        listed = "; ".join(refused)
+        return Err(f"{label}: the closure refused {listed}")
+    mut out: list[CompiledUnit] = []
+    for item in closure.units:
+        out.append(compiled_unit(item, closure.toolchain.rustc, label)?)
+    return Ok(out)
 
 
-def compiled_unit(item: JsonValue, rustc: str, label: str) -> Result[CompiledUnit, str]:
+def compiled_unit(item: ClosureUnit, rustc: str, label: str) -> Result[CompiledUnit, str]:
     """One listed unit, read and checked: a Loaf of a reserved scope, one identity, a library inside its own entry, a binding."""
-    loaf = string_member(item, "loaf")
-    version = string_member(item, "version")
-    if not is_reserved_scope(loaf_scope(loaf)) or len(loaf_name_of(loaf)) == 0 or len(version) == 0:
-        return Err(f"{label}: unit {canonical(item)?} names no Loaf of a reserved scope")
-    where = f"{label}: {loaf} {version}"
-    unit = string_member(item, "entry")
-    if not is_sha256_identity(unit) or string_member(item, "unit") != unit:
+    if not is_reserved_scope(loaf_scope(item.loaf)) or len(loaf_name_of(item.loaf)) == 0 or len(item.version) == 0:
+        return Err(f"{label}: unit `{item.loaf}` `{item.version}` names no Loaf of a reserved scope")
+    where = f"{label}: {item.loaf} {item.version}"
+    unit = item.entry
+    if not is_sha256_identity(unit) or item.unit != unit:
         return Err(f"{where}: `entry` and `unit` must be the same `sha256:` identity")
-    mut payload = string_member(item, "payload_digest")
+    mut payload = item.payload_digest.clone()
     if not payload.startswith("sha256:"):
         payload = "sha256:" + payload
     if not is_sha256_identity(payload):
         return Err(f"{where}: `payload_digest` must be a SHA-256 digest")
-    library = string_member(item, "artifact")
+    library = item.artifact
     entry_files = "entries/sha256-" + unit[7:] + "/artifacts/"
     if not library.startswith(entry_files) or len(library) == len(entry_files) or library[len(entry_files):].contains("/"):
         return Err(f"{where}: `artifact` must name a file directly in {entry_files}")
-    binding = validate_binding(JsonValue.object({
-        "toolchain": JsonValue.string(rustc),
-        "target": member(item, "target"),
-        "profile": member(item, "profile"),
-        "features": member(item, "features"),
-    }), where)?
-    return Ok(CompiledUnit(loaf=loaf, version=version, unit=unit, payload=payload, library=library, binding=binding))
+    mut profile = Profile.Release
+    match Profile.from_value(item.profile):
+        Some(found) => profile = found
+        None => return Err(f"{where}: profile must be one of release, debug")
+    binding = Binding(toolchain=rustc, target=item.target, profile=profile, features=item.features)
+    validate_binding(binding, where)?
+    return Ok(CompiledUnit(
+        loaf=item.loaf, version=item.version, unit=unit, payload=payload, library=library, binding=binding,
+    ))
 
 
 def unit_entries(result: str, unit: CompiledUnit) -> Result[list[TarEntry], str]:
     """
-    The files of one store entry's archive: its `artifact.json`, its library once as `payload`, and its other artifacts.
+    The files of one store entry's archive: its store artifact record, its library once as `payload`, and its other
+    artifacts.
 
-    The entry's `artifact.json` must name the unit, and its library must have the digest the closure gives it, so an
-    archive never carries another unit's bytes.
+    The entry's store artifact record must name the unit, and its library must have the digest the closure gives it, so
+    an archive never carries another unit's bytes.
     """
     label = f"{unit.loaf} {unit.version}"
     directory = result + "/entries/sha256-" + unit.unit[7:]
-    artifact_bytes = read_bytes(directory + "/artifact.json")?
-    artifact = parse_json(artifact_bytes, directory + "/artifact.json")?
-    if string_member(artifact, "entry") != unit.unit:
+    artifact_label = directory + "/" + STORE_ARTIFACT
+    artifact_bytes = read_bytes(Path(artifact_label), artifact_label)?
+    artifact = read_store_artifact(artifact_bytes, artifact_label)?
+    if artifact.entry != unit.unit:
         return Err(f"{label}: store entry sha256-{unit.unit[7:]} does not hold unit {unit.unit}")
-    payload_bytes = read_bytes(result + "/" + unit.library)?
+    payload_bytes = read_bytes(Path(result + "/" + unit.library), result + "/" + unit.library)?
     if digest_bytes(payload_bytes) != unit.payload:
         return Err(f"{label}: its library is not {unit.payload}")
     mut entries: list[TarEntry] = [
-        TarEntry(path="artifact.json", executable=false, data=artifact_bytes),
+        TarEntry(path=STORE_ARTIFACT, executable=false, data=artifact_bytes),
         TarEntry(path="payload", executable=false, data=payload_bytes),
     ]
     # The library travels once, as `payload`.
@@ -143,14 +146,16 @@ def pack_unit(unit: CompiledUnit, entries: list[TarEntry], out: str) -> Result[P
         Ok(_) => pass
         Err(error) => return Err(f"{path}: {error.message()}")
     return Ok(Packed(
-        scope=loaf_scope(unit.loaf),
-        name=loaf_name_of(unit.loaf),
-        version=unit.version,
-        unit=unit.unit,
-        entry=unit.unit,
-        payload=unit.payload,
-        binding=unit.binding,
-        archive=digest,
+        unit=PackedUnit(
+            scope=loaf_scope(unit.loaf),
+            name=loaf_name_of(unit.loaf),
+            version=unit.version,
+            unit=unit.unit,
+            entry=unit.unit,
+            payload=unit.payload,
+            binding=unit.binding,
+            archive=digest,
+        ),
         path=path,
     ))
 
@@ -178,7 +183,8 @@ pub def pack_closure(result: str, only: list[str], out: str, host: HostFolders) 
         entries = unit_entries(result, unit)?
         named = host.named_in(entries)
         if len(named) > 0:
-            leaks.append(f"{unit.loaf} {unit.version} ({unit.binding.profile}): " + ", ".join(named))
+            profile = unit.binding.profile.value()
+            leaks.append(f"{unit.loaf} {unit.version} ({profile}): " + ", ".join(named))
             continue
         packed.append(pack_unit(unit, entries, out)?)
     for selector in only:
@@ -219,17 +225,18 @@ pub def reproduction_differences(first: list[Packed], second: list[Packed]) -> l
     How two compiles of one closure disagree, unit by unit: nothing when every unit has the same unit identity, entry
     and archive in both. Units pair up by package, version and binding, in the order the closure lists them.
     """
-    mut by_selection: Dict[str, list[Packed]] = {}
+    mut by_selection: Dict[str, list[PackedUnit]] = {}
     for item in second:
-        key = selection_key(item)
-        mut members: list[Packed] = []
+        key = selection_key(item.unit)
+        mut members: list[PackedUnit] = []
         if key in by_selection:
             members = by_selection[key]
-        members.append(item)
+        members.append(item.unit)
         by_selection[key] = members
     mut taken: Dict[str, int] = {}
     mut differences: list[str] = []
-    for item in first:
+    for packed in first:
+        item = packed.unit
         key = selection_key(item)
         mut index = 0
         if key in taken:
@@ -246,8 +253,8 @@ pub def reproduction_differences(first: list[Packed], second: list[Packed]) -> l
     return differences
 
 
-def selection_key(item: Packed) -> str:
-    return item.name + "\t" + item.version + "\t" + item.binding.key()
+def selection_key(item: PackedUnit) -> str:
+    return item.name + "\t" + item.version + "\t" + binding_key(item.binding)
 
 
 def artifact_files(directory: str, prefix: str, skip: str, label: str) -> Result[list[TarEntry], str]:
@@ -266,7 +273,8 @@ def artifact_files(directory: str, prefix: str, skip: str, label: str) -> Result
                 if child.is_dir():
                     out = out + artifact_files(directory + "/" + child.name(), path, skip, label)?
                 elif child.is_file():
-                    out.append(TarEntry(path=path, executable=false, data=read_bytes(directory + "/" + child.name())?))
+                    file = directory + "/" + child.name()
+                    out.append(TarEntry(path=path, executable=false, data=read_bytes(Path(file), file)?))
                 else:
                     return Err(f"{label}: {path} is neither a file nor a directory")
         Err(error) => return Err(f"{label}: {directory}: {error.message()}")
@@ -274,8 +282,11 @@ def artifact_files(directory: str, prefix: str, skip: str, label: str) -> Result
 
 
 pub def unit_tag(version: str, binding: Binding) -> Result[str, str]:
-    """A binding's tag: the version's tag, `-`, and the first 12 hex digits of the binding's canonical JSON digest."""
-    tag = version_tag(version)? + "-" + digest_text(canonical(binding.to_json())?)[7:19]
+    """
+    A binding's tag: the version's tag, `-`, and the first 12 hex digits of the digest of the binding's tag preimage
+    (`binding_tag_preimage`).
+    """
+    tag = version_tag(version)? + "-" + digest_text(binding_tag_preimage(binding))[7:19]
     if len(tag) > 128:
         return Err(f"version `{version}` is too long to tag a binding")
     return Ok(tag)
@@ -286,7 +297,7 @@ pub model PushedUnit:
     """One pushed unit: its archive and the location of the tag that lists it."""
 
     pub packed: Packed
-    pub location: JsonValue
+    pub location: Location
 
 
 @derive(Clone)
@@ -306,7 +317,7 @@ pub def push_units(registry: Registry, packed: list[Packed]) -> Result[Pushes, s
     """
     mut groups: Dict[str, list[Packed]] = {}
     for item in packed:
-        key = item.scope + "/" + item.name + "\t" + item.version + "\t" + item.binding.key()
+        key = item.unit.scope + "/" + item.unit.name + "\t" + item.unit.version + "\t" + binding_key(item.unit.binding)
         mut members: list[Packed] = []
         if key in groups:
             members = groups[key]
@@ -316,16 +327,16 @@ pub def push_units(registry: Registry, packed: list[Packed]) -> Result[Pushes, s
     mut tags: list[str] = []
     for key in sorted(list(groups.keys())):
         members = groups[key]
-        first = members[0]
+        first = members[0].unit
         repository_name = repository(registry, first.scope, first.name)
-        binding_text = canonical(first.binding.to_json())?
+        binding_text = binding_tag_preimage(first.binding)
         tag = unit_tag(first.version, first.binding)?
         mut layers: list[Layer] = []
         for item in members:
             layers.append(Layer(path=item.path, media_type=UNIT_LAYER, annotations={
-                "org.opencontainers.image.title": f"{item.name}-{item.version}-{item.unit[7:19]}.tar",
-                "dev.incan.unit.identity": item.unit,
-                "dev.incan.unit.entry": item.entry,
+                "org.opencontainers.image.title": f"{item.unit.name}-{item.unit.version}-{item.unit.unit[7:19]}.tar",
+                "dev.incan.unit.identity": item.unit.unit,
+                "dev.incan.unit.entry": item.unit.entry,
                 "dev.incan.binding": binding_text,
             }))
         annotations: Dict[str, str] = {
@@ -336,11 +347,7 @@ pub def push_units(registry: Registry, packed: list[Packed]) -> Result[Pushes, s
             "dev.incan.binding": binding_text,
         }
         manifest_digest = push(registry, repository_name, tag, UNIT_ARTIFACT, layers, annotations, true)?
-        location = JsonValue.object({
-            "registry": JsonValue.string(registry.host),
-            "repository": JsonValue.string(repository_name),
-            "tag": JsonValue.string(tag),
-        })
+        location = Location(registry=registry.host, repository=repository_name, tag=tag)
         for item in members:
             units.append(PushedUnit(packed=item, location=location))
         tags.append(f"{registry.host}/{repository_name}:{tag} {manifest_digest}")
@@ -354,102 +361,68 @@ def loaf_description(scope: str, name: str) -> str:
     return authored_description(scope + "/" + name)
 
 
-pub def asset_json(pushed: PushedUnit, builder: str, attestation: str, toolchain: str) -> JsonValue:
-    """The `asset` member of an asset event or proposal for one pushed unit."""
-    item = pushed.packed
-    return JsonValue.object({
-        "archive": JsonValue.string(item.archive),
-        "unit_identity": JsonValue.string(item.unit),
-        "entry": JsonValue.string(item.entry),
-        "payload": JsonValue.string(item.payload),
-        "builder": JsonValue.string(builder),
-        "attestation": JsonValue.string(attestation),
-        "toolchain": JsonValue.string(toolchain),
-        "location": pushed.location,
-    })
+pub def asset_record(pushed: PushedUnit, builder: Builder, attestation: str, toolchain: str) -> AssetRecord:
+    """The asset an asset proposal states for one pushed unit; `admit-assets` records it with its revision."""
+    item = pushed.packed.unit
+    return AssetRecord(
+        archive=item.archive,
+        unit_identity=item.unit,
+        entry=item.entry,
+        payload=item.payload,
+        builder=builder,
+        attestation=attestation,
+        location=pushed.location,
+        toolchain=Some(toolchain),
+        revision=None,
+    )
 
 
-pub def write_proposals(pushed: list[PushedUnit], builder: str, attestation: str, toolchain: str, proposals: str) -> Result[None, str]:
-    """Write one asset proposal per pushed unit, named by its archive: what `admit-assets` records on the index."""
+pub def write_proposals(
+    pushed: list[PushedUnit], builder: Builder, attestation: str, toolchain: str, proposals: str
+) -> Result[None, str]:
+    """
+    Write one asset proposal per pushed unit, `<archive hex>.comic`, named by its archive: what `admit-assets` records
+    on the index.
+    """
     for unit in pushed:
-        item = unit.packed
-        proposal = JsonValue.object({
-            "scope": JsonValue.string(item.scope),
-            "name": JsonValue.string(item.name),
-            "version": JsonValue.string(item.version),
-            "binding": item.binding.to_json(),
-            "asset": asset_json(unit, builder, attestation, toolchain),
-        })
-        write_text(Path(proposals + "/" + item.archive[7:] + ".json"), pretty(proposal)? + "\n", "asset proposal")?
+        item = unit.packed.unit
+        proposal = AssetProposal(
+            scope=item.scope,
+            name=item.name,
+            version=item.version,
+            binding=item.binding,
+            asset=asset_record(unit, builder, attestation, toolchain),
+        )
+        file = item.archive[7:] + ".comic"
+        document = RecordCodec.comic[AssetProposal]([proposal])?
+        write_bytes(Path(proposals + "/" + file), document, f"asset proposal {file}")?
     return Ok(None)
 
 
-pub def packed_json(packed: Packed) -> JsonValue:
-    """One line of `units.json`, the list `pack-units` leaves beside the archives for `push-units`."""
-    return JsonValue.object({
-        "scope": JsonValue.string(packed.scope),
-        "name": JsonValue.string(packed.name),
-        "version": JsonValue.string(packed.version),
-        "unit": JsonValue.string(packed.unit),
-        "entry": JsonValue.string(packed.entry),
-        "payload": JsonValue.string(packed.payload),
-        "binding": packed.binding.to_json(),
-        "archive": JsonValue.string(packed.archive),
-    })
-
-
-pub def packed_from_json(value: JsonValue, directory: str) -> Result[Packed, str]:
-    archive = string_member(value, "archive")
-    if not is_sha256_identity(archive):
-        return Err(f"{directory}/units.json: an archive is not a `sha256:` identity")
-    scope = string_member(value, "scope")
-    if not is_reserved_scope(scope):
-        return Err(f"{directory}/units.json: `{scope}` is not a reserved scope")
-    return Ok(Packed(
-        scope=scope,
-        name=string_member(value, "name"),
-        version=string_member(value, "version"),
-        unit=string_member(value, "unit"),
-        entry=string_member(value, "entry"),
-        payload=string_member(value, "payload"),
-        binding=validate_binding(member(value, "binding"), f"{directory}/units.json")?,
-        archive=archive,
-        path=directory + "/" + archive[7:] + ".tar",
-    ))
-
-
 pub def write_units(directory: str, packed: list[Packed]) -> Result[None, str]:
-    mut items: list[JsonValue] = []
+    """`units.comic`: the units `pack-units` packed, for `push-units`."""
+    mut units: list[PackedUnit] = []
     for item in packed:
-        items.append(packed_json(item))
-    return write_text(Path(directory + "/units.json"), pretty(JsonValue.array(items))? + "\n", "units.json")
+        units.append(item.unit)
+    document = RecordCodec.comic[PackedUnits]([PackedUnits(units=units)])?
+    return write_bytes(Path(directory + "/" + UNITS_FILE), document, UNITS_FILE)
 
 
 pub def read_units(directory: str) -> Result[list[Packed], str]:
-    value = read_json(directory + "/units.json")?
+    """The units `pack-units` left in `directory`, each with its archive file, checked before anything is pushed."""
+    label = directory + "/" + UNITS_FILE
+    mut documents: list[PackedUnits] = []
+    match RecordCodec.read[PackedUnits](read_bytes(Path(label), label)?):
+        Ok(found) => documents = found
+        Err(error) => return Err(f"{label}: {error}")
+    if len(documents) != 1:
+        return Err(f"{label}: holds one list of packed units, not {len(documents)}")
     mut out: list[Packed] = []
-    match value.as_array():
-        Some(items) =>
-            for item in items:
-                out.append(packed_from_json(item, directory)?)
-        None => return Err(f"{directory}/units.json: not a list")
+    for unit in documents[0].units:
+        if not is_sha256_identity(unit.archive):
+            return Err(f"{label}: an archive is not a `sha256:` identity")
+        if not is_reserved_scope(unit.scope):
+            return Err(f"{label}: `{unit.scope}` is not a reserved scope")
+        validate_binding(unit.binding, label)?
+        out.append(Packed(unit=unit, path=directory + "/" + unit.archive[7:] + ".tar"))
     return Ok(out)
-
-
-def read_json(path: str) -> Result[JsonValue, str]:
-    return parse_json(read_bytes(path)?, path)
-
-
-def parse_json(data: bytes, path: str) -> Result[JsonValue, str]:
-    match data.decode():
-        Ok(text) =>
-            match JsonValue.parse(text):
-                Ok(value) => return Ok(value)
-                Err(error) => return Err(f"{path}: {error.message()}")
-        Err(_) => return Err(f"{path}: not UTF-8")
-
-
-def read_bytes(path: str) -> Result[bytes, str]:
-    match Path(path).read_bytes():
-        Ok(data) => return Ok(data)
-        Err(error) => return Err(f"{path}: {error.message()}")

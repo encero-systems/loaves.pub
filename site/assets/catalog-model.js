@@ -1,6 +1,55 @@
 // Pure catalog operations, shared by the browser and the tests.
 export const PAGE_SIZE = 50;
 
+// The inverse of `tsv_table` in src/site.incn, the one rule for every table the tool writes for the site: a header line
+// naming the columns, then one line per row. Tabs separate fields and `;` the items of a list field; a backslash
+// escapes the next character, `t`, `n` and `r` standing for a tab, a line break and a carriage return. `name` says
+// which table a refusal is about.
+const TABLE_ESCAPES = {t: '\t', n: '\n', r: '\r'};
+
+export function parseTable(text, columns, lists, name) {
+  const lines = [];
+  let line = [], items = [], item = '';
+  for (let index = 0; index < text.length; index++) {
+    const character = text[index];
+    if (character === '\\') {
+      const next = text[++index];
+      item += TABLE_ESCAPES[next] ?? next;
+    } else if (character === ';') {
+      items.push(item); item = '';
+    } else if (character === '\t' || character === '\n') {
+      items.push(item); line.push(items); items = []; item = '';
+      if (character === '\n') { lines.push(line); line = []; }
+    } else {
+      item += character;
+    }
+  }
+  const [header, ...rows] = lines;
+  if (!header || header.map(field => field.join(';')).join('\t') !== columns.join('\t')) throw Error(`Invalid ${name}`);
+  return rows.map(fields => {
+    if (fields.length !== columns.length) throw Error(`Invalid ${name}`);
+    const entry = {};
+    columns.forEach((column, index) => {
+      const values = fields[index];
+      if (lists.has(column)) entry[column] = values.length === 1 && values[0] === '' ? [] : values;
+      else if (values.length !== 1) throw Error(`Invalid ${name}`);
+      else entry[column] = values[0];
+    });
+    return entry;
+  });
+}
+
+// assets/search.tsv, written by `search_text` in src/site.incn, and its one reader.
+const SEARCH_COLUMNS = ['name', 'latest', 'versions', 'description', 'license', 'build-targets', 'categories', 'keywords'];
+const SEARCH_LISTS = new Set(['build-targets', 'categories', 'keywords']);
+
+export function parseSearch(text) {
+  return parseTable(text, SEARCH_COLUMNS, SEARCH_LISTS, 'search index').map(entry => {
+    entry.versions = Number(entry.versions);
+    return entry;
+  });
+}
+
 export function licenseIdentifiers(expression = '') {
   const tokens = expression.match(/[A-Za-z0-9][A-Za-z0-9.+-]*/g) || [];
   let exception = false;

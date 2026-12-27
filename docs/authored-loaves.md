@@ -8,8 +8,8 @@ An authored Loaf is a package its publisher writes, packages and signs, publishe
 |---|---|
 | package name | `<scope>/<name>`; scope and name each match `[a-z0-9][a-z0-9-]*` and are at most 64 characters |
 | version | SemVer, published once and never replaced |
-| index file | `index/<scope>/<name>`, one line per version |
-| manifests | `<scope>/<name>/<version>/loaf.toml`, the publisher's manifest byte for byte, and `<scope>/<name>/<version>/assets.json` beside it |
+| index file | `index/<scope>/<name>`, one record per version |
+| manifests | `<scope>/<name>/<version>/loaf.toml`, the publisher's manifest byte for byte, and `<scope>/<name>/<version>/assets.comic` beside it |
 | source Loaf archive | `ghcr.io/encero-systems/loaves.pub/<scope>/<name>`, tag `<version>` with `+` written `_` |
 | baked units | the same repository, tag `<version>-<12 hex of the binding>`, as for adopted Loaves |
 | publisher evidence | the publisher's Sigstore bundles and yank requests, stored at `content/sha256/<hex>` on the `index` branch |
@@ -22,21 +22,27 @@ A scope is open for authored publication while a trusted publisher is in force f
 |---|---|---|---|
 | `trusted-publisher` | the scope | adds or removes one identity allowed to publish under the scope | the scope is reserved and is not an adoption scope; an `add` names an identity not already in force, and a `remove` names one that is |
 | `publish` | `<scope>/<name>@<version>` | the source Loaf exists, signed by a trusted publisher | see [Admitting a publication](#admitting-a-publication) |
-| `asset` | `<scope>/<name>@<version>` | a baked unit for one binding is available | as for an adopted Loaf ([external-source-record.md](external-source-record.md)); a `publisher` asset rests on the publisher's attestation, see [Units a publisher bakes](#units-a-publisher-bakes) |
+| `asset` | `<scope>/<name>@<version>` | a baked unit for one binding is available | as for an adopted Loaf ([external-source-record.md](external-source-record.md)); a unit built by `Publisher` rests on the publisher's attestation, see [Units a publisher bakes](#units-a-publisher-bakes) |
 | `yank`, `unyank` | `<scope>/<name>@<version>` | the version is skipped by new resolutions, or no longer | the publisher's attested request; see [Yanking](#yanking) |
 | `advisory` | `<scope>/<name>@<version>` | governance | as for an adopted Loaf |
 
-A `trusted-publisher` event's payload:
+A `trusted-publisher` event is one `TrustedPublisherEvent`:
 
-```json
-{"action":"add","issuer":"https://token.actions.githubusercontent.com","provider":"github-actions","ref":"refs/tags/v*","repository":"encero-systems/<repo>","workflow":".github/workflows/<file>.yml"}
-```
+| field | meaning |
+|---|---|
+| `header` | as for every event; its `subject` names the scope |
+| `action` | `Add` or `Remove` |
+| `provider` | `github-actions` |
+| `issuer` | GitHub's token issuer, `https://token.actions.githubusercontent.com` |
+| `repository` | the publisher's repository, `<owner>/<name>` |
+| `workflow` | the workflow file under `.github/workflows/` |
+| `ref` | a full ref name such as `refs/tags/v1.0.0`, or a prefix of one ending in `*`, such as `refs/tags/v*` |
 
-`ref` is a full ref name, or a prefix ending in `*`. An identity is in force from its `add` until a `remove` with the same `repository`, `workflow` and `ref`. Every event carries the envelope of [external-source-record.md](external-source-record.md), and the signed audit feed signs it ([signing.md](signing.md)).
+An identity is in force from its `Add` until a `Remove` with the same `repository`, `workflow` and `ref`. Every event is a file of the form [external-source-record.md](external-source-record.md) describes, and the signed audit feed states it ([signing.md](signing.md)).
 
-An authored `publish` event's payload:
+An authored `publish` event is one `AuthoredPublishEvent`:
 
-| member | meaning |
+| field | meaning |
 |---|---|
 | `source` | `archive`, the source Loaf digest (`sha256:` and 64 hex digits); `bytes`, its size; `location`, its GHCR `registry`, `repository` and `tag` |
 | `manifest` | the digest of the archive's `loaf.toml`, whose bytes `content/` holds |
@@ -72,11 +78,11 @@ An asset archive is written with the rules of a source Loaf archive and holds no
 
 | member | content |
 |---|---|
-| `artifact.json` | what the unit says about itself |
+| `artifact.json` | what the unit says about itself, as Oven's store records it |
 | `payload` | the unit's library |
 | `artifacts/…` | the unit's other files, at their paths in its store entry |
 
-`artifact.json` is a JSON object with at least these members; others are the producer's own and are not read:
+`artifact.json` is Oven's record, a JSON object read at the tool's Oven boundary, with at least these members; others are Oven's own and are not read:
 
 | member | value |
 |---|---|
@@ -93,52 +99,57 @@ An asset archive is written with the rules of a source Loaf archive and holds no
 2. Skips a unit the version already has in the same archive, and refuses another archive for it: one unit identity names one archive.
 3. Verifies the bundle against each new archive with `gh attestation verify`, as for the source Loaf.
 4. Stores the bundle under `content/`, pushes the units to the version's repository under each binding's tag, and pulls each back without credentials.
-5. Appends one `asset` event per unit: builder `publisher`, `attestation` the attestation page, `toolchain` the Incan toolchain, and `publisher`, the verified run (`identity`, `issuer`, `repository`, `workflow`, `ref`, `commit`) with `bundle`, the stored bundle's digest.
+5. Appends one `asset` event per unit: `attestation` the attestation page, `toolchain` the Incan toolchain, and builder `Publisher`, carrying the verified run as `run` (`identity`, `issuer`, `repository`, `workflow`, `ref`, `commit`) and `bundle`, the stored bundle's digest.
 
-Each publisher-built unit's entry in the version's signed `assets.json` carries that same `publisher`. A consumer verifies the unit's provenance from the manifest alone:
+Each publisher-built unit's entry in the version's signed `assets.comic` carries that same builder. A consumer verifies the unit's provenance from the manifest alone:
 - it reads the bundle at `content/sha256/<hex>` on `index`, and checks its bytes against `bundle`;
 - it verifies the bundle against the archive digest, which may be one of several subjects, since one release's bundle attests all its archives;
 - it checks that the bundle was made by the recorded run.
 
 The registry signed the manifest only after it found that run to be a trusted publisher in force at the event's position, so a later change to the scope's trusted publishers does not reach back to the units already admitted.
 
-`check` re-reads each publisher-built asset offline: the run is a trusted publisher in force at the event's position, and the stored bundle carries a transparency-log entry, names the archive among its subjects and was made by that run. Units a registry bake compiles for an authored version are recorded by `admit-assets` from the proposals `push-units` writes, with builder `registry` and the bake run as `run`, as for an adopted Loaf. A consumer selects a unit by its identity as [selecting-units.md](selecting-units.md) describes.
+`check` re-reads each publisher-built asset offline: the run is a trusted publisher in force at the event's position, and the stored bundle carries a transparency-log entry, names the archive among its subjects and was made by that run. Units a registry bake compiles for an authored version are recorded by `admit-assets` from the proposals `push-units` writes, with builder `Registry` carrying the bake run, as for an adopted Loaf. A consumer selects a unit by its identity as [selecting-units.md](selecting-units.md) describes.
 
 ## Yanking
 
 Only the publisher yanks an authored version. RFC 125 requires a publisher-originated change to be authorized by an identity the scope permits, with that authorization recorded in the event. The publisher's trusted workflow writes a request, attests it, and attaches both to a release; the attesting run is the trusted publisher's workflow at a ref it accepts, so a publisher whose `ref` is a tag pattern runs it at a tag. The `admit-yank` workflow takes the release's request and bundle and runs `loaves-pub admit-yank SCOPE/NAME VERSION --request FILE --bundle FILE --attestation-url URL`.
 
-A request is a JSON object, as `oven yank` writes it:
+A request is one COMIC `YankRequest` of the registry contract:
 
-```json
-{"action":"yank","package":"<scope>/<name>","reason":"panics on empty input, use 0.4.1","version":"0.4.0"}
-```
+| field | meaning |
+|---|---|
+| `action` | `Yank` or `Unyank` |
+| `package` | `<scope>/<name>` |
+| `version` | the version |
+| `reason` | the text a consumer reads; a `Yank` gives a non-empty one |
 
-`action` is `yank` or `unyank`, and a `yank` gives a non-empty `reason`, the text a consumer reads. Other members are not read. `admit-yank`:
+`admit-yank`:
 
 1. Refuses a request for another version, a yank of a yanked version and an unyank of one that is not yanked.
 2. Verifies the bundle against the request with `gh attestation verify`, as for a publication.
-3. Stores the request and the bundle under `content/`, and appends the event the request asks for: `reason`; `request`, the stored request's digest; `publisher`, the verified run with `bundle`; and `attestation`, the attestation page.
+3. Stores the request and the bundle under `content/`, and appends the event the request asks for: `reason`, and `request`, which holds the stored request's digest as `request`, the verified run with `bundle` as `publisher`, and the attestation page as `attestation`.
 
 `check` re-reads it offline: the stored request names this version, this action and the event's `reason`, and a trusted publisher in force at the event's position attested it. A `yank` or `unyank` of an authored version without such a request does not fold. The registry itself speaks about an authored version through an `advisory`.
 
 ## The index line
 
-An authored version's index line has the fields of an adopted line that apply to it:
+An authored version's index line is an `IndexVersion` record with the fields of an adopted line that apply to it:
 
 | field | value |
 |---|---|
-| `name`, `vers` | the subject |
+| `name`, `version` | the subject |
 | `cksum` | the source Loaf digest |
-| `deps` | the manifest's `[dependencies]`, each with `name`, `loaf` or `crate`, `req`, `features`, `default-features` and `optional` |
+| `deps` | the manifest's `[dependencies]`, each with `name`, `loaf`, `req`, `features`, `default_features`, `optional` and `target` when conditional; a `path` or `crate` dependency is refused, since a crates.io crate is named by the Loaf adopted from it |
 | `facets` | the `publish` event's `facets` |
 | `features` | the manifest's `[features]` |
-| `requires` | the toolchain ranges the manifest declares: `incan` from `[project]` `requires-incan`, when it has one |
+| `requires` | the toolchain ranges the manifest declares, when it has `[project]` `requires-incan`: `compiler` and `oven` both take that range, since one toolchain release is the compiler and Oven together |
 | `facts` | empty: an authored Loaf has no build facts |
 | `manifest` | `<scope>/<name>/<version>/loaf.toml` |
 | `publisher` | the verified identity |
 | `yanked`, `advisories`, `assets` | as for an adopted line |
 
+It has no `rust_facet`, `adopted` or `clove`.
+
 ## Statements and serving
 
-`sign` signs `index/<scope>/<name>` as a statement of kind `index`, and each `loaf.toml` and `assets.json` under `<scope>/` as kind `manifest`, with the path-bound preimage of [signing.md](signing.md). The site serves every authored scope's directory beside `crates-io/`.
+`sign` signs `index/<scope>/<name>` as a statement of kind `index`, and each `loaf.toml` and `assets.comic` under `<scope>/` as kind `manifest`, with the path-bound preimage of [signing.md](signing.md). The site serves every authored scope's directory beside `crates-io/`.

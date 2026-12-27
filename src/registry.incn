@@ -6,31 +6,24 @@ facts, attestations, assets and governance events that accrued to it. The render
 are projections of a `Record`; nothing here is authored.
 """
 
-from std.json import JsonValue
+from pub::incan_registry_contract.common import Binding, RecordedUnder
+from pub::incan_registry_contract.event_adopt import AdoptEvent
+from pub::incan_registry_contract.event_advisory import AdvisoryEvent
+from pub::incan_registry_contract.event_asset import AssetRecord
+from pub::incan_registry_contract.event_attest import Attestation
+from pub::incan_registry_contract.event_fact import Fact
+from pub::incan_registry_contract import FactStatus
 
 
 pub def registry_name() -> str:
     return "loaves.pub"
 
 
-pub def event_schema() -> str:
-    """The format every new event is written in."""
-    return "loaves.pub/event/1"
-
-
-pub def earlier_event_schema() -> str:
-    """
-    The same format as the registry wrote it while it was named `incan.pub`. Those events keep the label they were
-    written with, since it is hashed into their ids, and they read as the records they always were.
-    """
-    return "incan.pub/event/1"
-
-
-pub def name_under(schema: str) -> str:
-    """The registry's name as an event of this format wrote it, which the files an adoption added say too."""
-    if schema == earlier_event_schema():
-        return "incan.pub"
-    return registry_name()
+pub def name_under(recorded: RecordedUnder) -> str:
+    """The registry's name as an event recorded under it wrote it, which the files an adoption added say too."""
+    match recorded:
+        RecordedUnder.IncanPub => return "incan.pub"
+        RecordedUnder.LoavesPub => return registry_name()
 
 
 pub def crates_io_index() -> str:
@@ -46,6 +39,11 @@ pub def scope() -> str:
     return "crates-io"
 
 
+pub def clove_scope() -> str:
+    """The scope a Clove, a Loaf derived from part of an adopted package, is published in."""
+    return "c"
+
+
 pub def is_package_word(text: str) -> bool:
     """A scope or an authored package name (RFC 125): `[a-z0-9][a-z0-9-]*`, at most 64 characters."""
     if len(text) == 0 or len(text) > 64 or text.startswith("-"):
@@ -56,40 +54,9 @@ pub def is_package_word(text: str) -> bool:
     return true
 
 
-pub def status_harvested() -> str:
-    return "harvested"
-
-
-pub def status_attested() -> str:
-    return "attested"
-
-
 pub def event_kinds() -> list[str]:
     """The event vocabulary, in the order the documentation lists it."""
     return ["publish", "adopt", "fact", "attest", "asset", "yank", "unyank", "advisory", "trusted-publisher"]
-
-
-pub def binding_keys() -> list[str]:
-    """The four keys that select a fact: a record binds to exactly this tuple."""
-    return ["features", "profile", "target", "toolchain"]
-
-
-pub def fact_keys() -> list[str]:
-    """
-    The complete vocabulary of a bound fact record.
-
-    Closed by design: a value a compilation never observes is not a fact, and a value it does observe needs a key
-    the compiler reads, so the vocabulary grows only when `RustFactRecord` does.
-    """
-    return binding_keys() + ["cfg", "out", "environment", "link", "tool", "harvested-from"]
-
-
-pub def profiles() -> list[str]:
-    return ["release", "debug"]
-
-
-pub def builders() -> list[str]:
-    return ["publisher", "registry", "local"]
 
 
 pub def first_recorded_form() -> int:
@@ -112,81 +79,27 @@ pub def is_toolchain_identity(text: str) -> bool:
     return true
 
 
-@derive(Clone)
-pub class Binding:
-    """One exact selection: the toolchain, target, profile and complete feature set a fact holds under."""
-
-    pub toolchain: str
-    pub target: str
-    pub profile: str
-    pub features: list[str]
-
-    pub def key(self) -> str:
-        """
-        A sort and lookup key that orders bindings as the tuple (toolchain, target, profile, features) would.
-
-        Tab and newline sort below every printable character and admission refuses them inside a binding field, so
-        joining with them preserves lexicographic tuple order.
-        """
-        return self.toolchain + "\t" + self.target + "\t" + self.profile + "\t" + "\n".join(self.features)
-
-    pub def to_json(self) -> JsonValue:
-        return JsonValue.object({
-            "toolchain": JsonValue.string(self.toolchain),
-            "target": JsonValue.string(self.target),
-            "profile": JsonValue.string(self.profile),
-            "features": string_list_json(self.features),
-        })
-
-
-@derive(Clone)
-pub class OutEntry:
-    """A committed generated input: what the build script would have written to `OUT_DIR`."""
-
-    pub name: str
-    pub path: str
-    pub digest: str
-
-
-@derive(Clone)
-pub class EnvironmentEntry:
+pub def binding_key(binding: Binding) -> str:
     """
-    A variable the crate's compile sees because its build script printed `rustc-env`: a `literal`, or `out`, a portable
-    path relative to the compile's own `OUT_DIR` (`.` names `OUT_DIR` itself). Exactly one is set.
+    A sort and lookup key that orders bindings as the tuple (toolchain, target, profile, features) would.
+
+    Tab and newline sort below every printable character and admission refuses them inside a binding field, so joining
+    with them preserves lexicographic tuple order.
     """
-
-    pub name: str
-    pub literal: Option[str]
-    pub out: Option[str]
+    return binding.toolchain + "\t" + binding.target + "\t" + binding.profile.value() + "\t" + "\n".join(binding.features)
 
 
 @derive(Clone)
-pub class Attestation:
-    """An Oven-baked unit proven equivalent to the Cargo-built one, for one binding."""
+pub class BoundFact:
+    """One admitted fact record, as its `fact` event states it, and what has since been established about it."""
 
-    pub asset: str
-    pub unit_identity: str
-    pub reference: str
-
-
-@derive(Clone)
-pub class Fact:
-    """One bound fact record and what has since been established about it."""
-
-    pub binding: Binding
-    pub cfg: list[str]
-    pub out: list[OutEntry]
-    pub environment: list[EnvironmentEntry]
-    pub link: list[JsonValue]
-    pub tool: list[JsonValue]
-    pub harvested_from: Option[str]
-    pub comparable: str
-    pub status: str
+    pub fact: Fact
+    pub status: FactStatus
     pub attestations: list[Attestation]
     pub owners: list[str]
 
     pub def key(self) -> str:
-        return fact_key(self.binding, self.owners)
+        return fact_key(self.fact.binding, self.owners)
 
 
 pub def fact_key(binding: Binding, owners: list[str]) -> str:
@@ -195,51 +108,20 @@ pub def fact_key(binding: Binding, owners: list[str]) -> str:
     and `tool` records run, so one binding holds one fact per compiler owner. A fact with neither has no owners and
     applies wherever its binding does. The tab keeps every fact of one binding together, owner-free first.
     """
-    return binding.key() + "\t" + "\n".join(owners)
+    return binding_key(binding) + "\t" + "\n".join(owners)
 
 
 @derive(Clone)
 pub class Asset:
     """
-    A baked unit available for one binding: the archive holding its store entry, the unit and entry identities and
-    payload digest inside it, who built it and on what attestation, where the archive is pushed, the full toolchain
-    that built it (empty on an asset recorded before asset records named it), the revisions of the version it serves,
-    and for a publisher-built unit `publisher`: the trusted publisher's verified run and the digest of the stored bundle
-    that attests the archive, which a consumer verifies the unit's provenance against; for a registry-built unit
-    admitted since runs are recorded, `run`: the registry's bake run and its stored bundle, in the same form.
+    A baked unit available for one binding, as its `asset` event records it (the archive holding its store entry, the
+    unit and entry identities and payload digest inside it, who built it and on what attestation, where the archive is
+    pushed, the full toolchain that built it), and the revisions of the version it serves.
     """
 
     pub binding: Binding
-    pub archive: str
-    pub unit_identity: str
-    pub entry: str
-    pub payload: str
-    pub builder: str
-    pub attestation: str
-    pub location: JsonValue
-    pub toolchain: str
+    pub record: AssetRecord
     pub revisions: list[int]
-    pub publisher: JsonValue
-    pub run: JsonValue
-
-    pub def to_json(self) -> JsonValue:
-        mut fields: Dict[str, JsonValue] = {
-            "binding": self.binding.to_json(),
-            "archive": JsonValue.string(self.archive),
-            "unit_identity": JsonValue.string(self.unit_identity),
-            "entry": JsonValue.string(self.entry),
-            "payload": JsonValue.string(self.payload),
-            "builder": JsonValue.string(self.builder),
-            "attestation": JsonValue.string(self.attestation),
-            "location": self.location,
-        }
-        if len(self.toolchain) > 0:
-            fields["toolchain"] = JsonValue.string(self.toolchain)
-        if self.publisher.is_object():
-            fields["publisher"] = self.publisher
-        if self.run.is_object():
-            fields["run"] = self.run
-        return JsonValue.object(fields)
 
 
 @derive(Clone)
@@ -247,9 +129,9 @@ pub class EarlierRevision:
     """A revision a later `adopt` superseded: a lockfile pinned to it keeps resolving to it."""
 
     pub revision: int
-    pub payload: JsonValue
+    pub adopt: AdoptEvent
     pub at: str
-    # The registry's name when this revision was adopted (`name_under` its event's format), which the files it added say.
+    # The registry's name when this revision was adopted, which the files it added say.
     pub adopted_under: str
 
 
@@ -258,7 +140,7 @@ pub class Record:
     """
     The record of one crates.io package version: published as an external-source record, adopted as a Loaf.
 
-    `adopt` is the payload of the highest revision's `adopt` event: its Rust facet, features, dependencies and the
+    `adopt` is the highest revision's `adopt` event: its Rust facet, features, dependencies and the
     digests of its manifest and source Loaf archive. A record without it is a v0 external-source record. `earlier`
     holds the revisions it superseded, oldest first; facts and yanks belong to the version, across its revisions.
     """
@@ -269,41 +151,29 @@ pub class Record:
     pub checksum: str
     pub notes: str
     pub adopter: str
-    pub facts: Dict[str, Fact]
+    pub facts: Dict[str, BoundFact]
     pub yanked: bool
     pub yank_reason: str
     pub assets: list[Asset]
-    pub advisories: list[JsonValue]
-    pub adopt: Option[JsonValue]
+    pub advisories: list[AdvisoryEvent]
+    pub adopt: Option[AdoptEvent]
     pub publisher: str
     pub adopted_at: str
     pub adopted_under: str
     pub revision: int
     pub earlier: list[EarlierRevision]
 
-    pub def sorted_facts(self) -> list[Fact]:
+    pub def sorted_facts(self) -> list[BoundFact]:
         """The bound facts in binding order."""
-        mut out: list[Fact] = []
+        mut out: list[BoundFact] = []
         for key in sorted(keys_of(self.facts)):
             out.append(self.facts[key])
         return out
 
 
-pub def producer_key_order() -> list[str]:
-    """The order a producer record renders its keys in: identity, then invocation, then closure."""
-    return ["name", "target", "executable", "arguments", "environment", "sources", "objects", "inputs", "outputs", "library"]
-
-
 pub def record_key(name: str, version: str) -> str:
     """The lookup key of a record; sorts as the pair (name, version) would."""
     return name + "\t" + version
-
-
-pub def string_list_json(values: list[str]) -> JsonValue:
-    mut items: list[JsonValue] = []
-    for value in values:
-        items.append(JsonValue.string(value))
-    return JsonValue.array(items)
 
 
 pub def sorted_unique(values: list[str]) -> bool:

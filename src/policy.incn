@@ -2,19 +2,17 @@
 The registry's published policy (RFC 125): the scopes it reserves, the release-age floor intake applies
 (src/intake.incn), the toolchains it supports, and the bake workflow whose runs build its own units.
 
-`catalog/policy.json` renders it, so a reader gets it from the checkpoint it pins, and `check` holds it to these lists
-like every other projection. docs/policy.md says what it means. A publish to a reserved scope must be refused from an
-identity not authorized for it: `crates-io` and `c` take only the registry's own adoptions (src/admission.incn,
-src/cloves.incn), and an authored scope only a trusted publisher in force for it (src/authored.incn).
+`catalog/policy.comic` renders it as the registry contract's `Policy`, so a reader gets it from the checkpoint it pins,
+and `check` holds it to these lists like every other projection. docs/policy.md says what it means. A publish to a
+reserved scope must be refused from an identity not authorized for it: `crates-io` and `c` take only the registry's
+own adoptions (src/admission.incn, src/cloves.incn), and an authored scope only a trusted publisher in force for it
+(src/authored.incn).
 """
 
-from std.json import JsonValue
+from pub::incan_registry_contract import RecordCodec
+from pub::incan_registry_contract.policy import Policy, RegistryBuilder
 
-from canonical import pretty
 from intake import RELEASE_AGE_FLOOR_HOURS
-from registry import string_list_json
-
-const POLICY_SCHEMA: str = "loaves.pub/policy/1"
 
 
 pub def reserved_scopes() -> list[str]:
@@ -68,27 +66,27 @@ pub def registry_bake_ref() -> str:
     return "refs/heads/main"
 
 
-pub def registry_builder_json() -> JsonValue:
+pub def registry_builder() -> RegistryBuilder:
     """The registry's bake identity, which a consumer pins to verify a registry-built unit's provenance."""
-    return JsonValue.object({
-        "repository": JsonValue.string(registry_bake_repository()),
-        "workflow": JsonValue.string(registry_bake_workflow()),
-        "ref": JsonValue.string(registry_bake_ref()),
-    })
+    return RegistryBuilder(
+        repository=registry_bake_repository(),
+        workflow=registry_bake_workflow(),
+        ref=registry_bake_ref(),
+    )
 
 
 pub def is_reserved_scope(scope: str) -> bool:
     return reserved_scopes().contains(scope)
 
 
-pub def render_policy() -> Result[str, str]:
-    """`catalog/policy.json`."""
-    return Ok(pretty(JsonValue.object({
-        "schema": JsonValue.string(POLICY_SCHEMA),
-        "adoption-scopes": string_list_json(adoption_scopes()),
-        "authored-scopes": string_list_json(authored_scopes()),
-        "registry-builder": registry_builder_json(),
-        "release-age-floor-hours": JsonValue.int(RELEASE_AGE_FLOOR_HOURS),
-        "reserved-scopes": string_list_json(reserved_scopes()),
-        "supported-toolchains": string_list_json(supported_toolchains()),
-    }))? + "\n")
+pub def render_policy() -> Result[bytes, str]:
+    """`catalog/policy.comic`: one `Policy` document."""
+    policy = Policy(
+        reserved_scopes=reserved_scopes(),
+        adoption_scopes=adoption_scopes(),
+        authored_scopes=authored_scopes(),
+        release_age_floor_hours=RELEASE_AGE_FLOOR_HOURS,
+        supported_toolchains=supported_toolchains(),
+        registry_builder=registry_builder(),
+    )
+    return RecordCodec.comic[Policy]([policy])

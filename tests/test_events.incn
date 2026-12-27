@@ -1,0 +1,90 @@
+"""
+The event log on a scratch registry: an event is written as one COMIC document whose root is its kind's own model, it
+reads back as the same event, its id is the digest of its file's bytes, and a file holding another kind's model, a
+gap in the sequence or an authored subject in the crates.io scope is refused.
+"""
+
+from std.fs import Path
+from std.testing import assert_eq, assert_true
+
+from pub::incan_registry_contract.events import Event
+from pub::incan_registry_contract.event_advisory import AdvisoryEvent
+from pub::incan_registry_contract.event_publish import CratesSource, PublishEvent
+
+from canonical import digest_bytes
+from events import append_event, event_files, load_events, new_header, read_bytes, write_bytes
+from host import environment_value
+
+
+def scratch(name: str) -> Path:
+    location = environment_value("TMPDIR").unwrap_or("/tmp").strip() + "/loaves-pub-events-test-" + name
+    path = Path(location)
+    if path.is_dir():
+        path.remove_tree().unwrap()
+    path.mkdir(parents=true, exist_ok=true).unwrap()
+    return path
+
+
+def publication(name: str) -> Event:
+    return Event.Publish(PublishEvent(
+        header=new_header("crates-io", name, "1.0.0", "tests").unwrap(),
+        source=CratesSource(
+            registry="https://github.com/rust-lang/crates.io-index",
+            checksum="sha256:b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981",
+        ),
+        notes="",
+    ))
+
+
+def advisory(name: str, text: str) -> Event:
+    return Event.Advisory(AdvisoryEvent(header=new_header("crates-io", name, "1.0.0", "tests").unwrap(), text=text))
+
+
+def test_an_event_reads_back_as_written_and_its_id_is_the_digest_of_its_bytes() -> None:
+    root = scratch("round-trip")
+    assert_eq(append_event(root, publication("serde")).unwrap(), "events/000001-publish-crates-io-serde-1.0.0.comic")
+    assert_eq(append_event(root, advisory("serde", "a note")).unwrap(), "events/000002-advisory-crates-io-serde-1.0.0.comic")
+    events = load_events(root).unwrap()
+    assert_eq(len(events), 2)
+    assert_eq(events[0].kind, "publish")
+    assert_eq(events[0].name, "serde")
+    assert_eq(events[1].sequence, 2)
+    data = read_bytes(root / "events" / "000002-advisory-crates-io-serde-1.0.0.comic", "advisory").unwrap()
+    assert_eq(events[1].id, digest_bytes(data))
+    match events[1].event:
+        Event.Advisory(found) => assert_eq(found.text, "a note")
+        _ => assert_true(false)
+
+
+def test_a_file_whose_root_is_another_kind_s_model_is_refused() -> None:
+    root = scratch("wrong-model")
+    append_event(root, publication("serde")).unwrap()
+    append_event(root, advisory("serde", "a note")).unwrap()
+    publication_bytes = read_bytes(root / "events" / "000001-publish-crates-io-serde-1.0.0.comic", "publish").unwrap()
+    write_bytes(root / "events" / "000002-advisory-crates-io-serde-1.0.0.comic", publication_bytes, "advisory").unwrap()
+    match load_events(root):
+        Ok(_) => assert_true(false)
+        Err(error) => assert_true(error.contains("events/000002-advisory-crates-io-serde-1.0.0.comic: not a advisory event"))
+
+
+def test_a_gap_in_the_sequence_is_refused() -> None:
+    root = scratch("gap")
+    append_event(root, publication("serde")).unwrap()
+    append_event(root, publication("toml")).unwrap()
+    (root / "events" / "000001-publish-crates-io-serde-1.0.0.comic").unlink().unwrap()
+    match load_events(root):
+        Ok(_) => assert_true(false)
+        Err(error) => assert_true(error.contains("sequence must be contiguous"))
+    assert_eq(len(event_files(root).unwrap()), 1)
+
+
+def test_a_crates_io_publication_outside_its_scope_is_refused() -> None:
+    root = scratch("scope")
+    event = Event.Publish(PublishEvent(
+        header=new_header("acme", "widget", "1.0.0", "tests").unwrap(),
+        source=CratesSource(registry="https://github.com/rust-lang/crates.io-index", checksum="sha256:00"),
+        notes="",
+    ))
+    match append_event(root, event):
+        Ok(_) => assert_true(false)
+        Err(error) => assert_true(error.contains("a crates.io publication's subject is in scope crates-io"))

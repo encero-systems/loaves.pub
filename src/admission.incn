@@ -1,60 +1,68 @@
 """
 Admission: folding the log into the registry's current state, applying every rule in order.
 
-The registry is a notary, not a judge. These rules establish that an event is well-formed, that it names something
-that exists, that nothing published is changed, and that committed bytes match the digests that name them. They
-cannot establish that a `cfg` answer is true; that is what harvest evidence and attestation are for.
+The registry is a notary, not a judge. These rules establish that an event names something that exists, that nothing
+published is changed, and that committed bytes match the digests that name them. An event's shape is its model's
+(src/events.incn reads each file as its kind's model), so what is checked here is what a model cannot say: a digest's
+form, a portable path, a sorted list, a closed set of declared names. The rules cannot establish that a `cfg` answer
+is true; that is what harvest evidence and attestation are for.
 """
 
 from std.fs import Path
-from std.json import JsonValue
 
-from adoption import (
-    Adoption,
-    adoption_from_payload,
-    among,
-    content_path,
-    loaf_name,
-    render_adopted_manifest,
-    required_dependencies,
+from pub::incan_registry_contract import FactStatus, RecordCodec
+from pub::incan_registry_contract.common import Binding, EventHeader, RecordedUnder, Subject
+from pub::incan_registry_contract.events import Event
+from pub::incan_registry_contract.event_adopt import AdoptEvent, Document
+from pub::incan_registry_contract.event_advisory import AdvisoryEvent
+from pub::incan_registry_contract.event_asset import AssetRecord
+from pub::incan_registry_contract.event_attest import AttestEvent
+from pub::incan_registry_contract.event_fact import (
+    Argument,
+    Artifact,
+    ArtifactKind,
+    CompiledObject,
+    Executable,
+    Fact,
+    FactEnvironment,
+    FactEvent,
+    FactValue,
+    LinkRecord,
+    OutFile,
+    RecordEnvironment,
+    RecordValue,
+    ToolOutput,
+    ToolRecord,
 )
-from canonical import canonical, digest_bytes, digest_text, is_sha256_identity
-from events import Event, member, string_list_member, string_member
+from pub::incan_registry_contract.event_publish import PublishEvent
+
+from adoption import Adoption, adoption_from_event, content_path, loaf_name, render_adopted_manifest, required_dependencies
+from canonical import digest_bytes, digest_text, is_sha256_identity
+from events import LoggedEvent
 from graph import validate_evidence
 from registry import (
     Asset,
-    Attestation,
-    Binding,
+    BoundFact,
     EarlierRevision,
-    EnvironmentEntry,
-    Fact,
-    OutEntry,
     Record,
-    binding_keys,
-    builders,
     crates_io_index,
     fact_key,
-    fact_keys,
     first_recorded_form,
-    has_key,
     is_toolchain_identity,
     name_under,
-    profiles,
     record_key,
     scope,
     sorted_unique,
-    status_attested,
-    status_harvested,
 )
 from semver import parse_requirement, parse_version, satisfies
 
 
-pub def replay(events: list[Event], root: Path) -> Result[Dict[str, Record], str]:
+pub def replay(events: list[LoggedEvent], root: Path) -> Result[Dict[str, Record], str]:
     """Fold the log into the current state, or say which event breaks which rule."""
     return replay_onto({}, events, root)
 
 
-pub def replay_onto(initial: Dict[str, Record], events: list[Event], root: Path) -> Result[Dict[str, Record], str]:
+pub def replay_onto(initial: Dict[str, Record], events: list[LoggedEvent], root: Path) -> Result[Dict[str, Record], str]:
     """
     Fold more events onto a state already folded from the events before them.
 
@@ -64,42 +72,33 @@ pub def replay_onto(initial: Dict[str, Record], events: list[Event], root: Path)
     mut state = initial.clone()
     mut adopted = adopted_versions(state)
     for event in events:
-        # Authored scopes fold in src/authored.incn; the records here are the crates.io ones.
+        # Authored scopes fold in src/authored.incn and Cloves in src/cloves.incn; the records here are the crates.io ones.
         if event.scope != scope():
             continue
         key = record_key(event.name, event.version)
-        if event.kind == "publish":
-            if key in state:
-                return Err(f"{event.label}: {event.name} {event.version} is already published; versions are immutable")
-            state[key] = fold_publish(event)?
-            continue
-        if event.kind == "adopt":
-            state[key] = fold_adopt(state, adopted, event, root)?
-            mut versions: list[str] = []
-            if event.name in adopted:
-                versions = adopted[event.name]
-            if not versions.contains(event.version):
-                versions.append(event.version)
-            adopted[event.name] = versions
-            continue
-        if key not in state:
-            return Err(f"{event.label}: {event.name} {event.version} has no publish or adopt event before this {event.kind}")
-        state[key] = fold_record_event(state[key], event, root)?
+        match event.event:
+            Event.Publish(found) =>
+                if key in state:
+                    return Err(f"{event.label}: {event.name} {event.version} is already published; versions are immutable")
+                state[key] = fold_publish(event, found)?
+            Event.Adopt(found) =>
+                state[key] = fold_adopt(state, adopted, event, found, root)?
+                remember_adopted(adopted, loaf_name(event.name), event.version)
+            _ =>
+                if key not in state:
+                    return Err(f"{event.label}: {event.name} {event.version} has no publish or adopt event before this {event.kind}")
+                state[key] = fold_record_event(state[key], event, root)?
     return Ok(state)
 
 
-def fold_publish(event: Event) -> Result[Record, str]:
-    """A v0 external-source record: the crates.io checksum, before anything is adopted or bound."""
-    source = event.payload("source")
-    checksum = string_member(source, "checksum")
-    if string_member(source, "registry") != crates_io_index() or not is_sha256_identity(checksum):
-        return Err(f"{event.label}: source must name the crates.io index and a `sha256:` checksum")
-    return Ok(Record(
+def new_record(event: LoggedEvent, checksum: str, notes: str) -> Record:
+    """A record of the event's subject with nothing adopted, bound or governed yet."""
+    return Record(
         name=event.name,
         version=event.version,
         registry=crates_io_index(),
         checksum=checksum,
-        notes=string_member(event.body, "notes"),
+        notes=notes,
         adopter=event.actor,
         facts={},
         yanked=false,
@@ -112,7 +111,15 @@ def fold_publish(event: Event) -> Result[Record, str]:
         adopted_under="",
         revision=1,
         earlier=[],
-    ))
+    )
+
+
+def fold_publish(event: LoggedEvent, publish: PublishEvent) -> Result[Record, str]:
+    """A v0 external-source record: the crates.io checksum, before anything is adopted or bound."""
+    checksum = publish.source.checksum
+    if publish.source.registry != crates_io_index() or not is_sha256_identity(checksum):
+        return Err(f"{event.label}: source must name the crates.io index and a `sha256:` checksum")
+    return Ok(new_record(event, checksum, publish.notes))
 
 
 pub def adopted_adoptions(state: Dict[str, Record]) -> Result[Dict[str, Adoption], str]:
@@ -121,248 +128,212 @@ pub def adopted_adoptions(state: Dict[str, Record]) -> Result[Dict[str, Adoption
     for key in state.keys():
         record = state[key]
         match record.adopt:
-            Some(payload) =>
-                out[record.name + "\t" + record.version] = adoption_from_payload(payload, f"{record.name} {record.version}")?
+            Some(adopt) =>
+                out[record.name + "\t" + record.version] = adoption_from_event(adopt, f"{record.name} {record.version}")?
             None => pass
     return Ok(out)
 
 
 pub def adopted_versions(state: Dict[str, Record]) -> Dict[str, list[str]]:
-    """The adopted versions of every package, which is what a dependency requirement is checked against."""
+    """The adopted versions of every Loaf, by Loaf name, which is what a dependency requirement is checked against."""
     mut out: Dict[str, list[str]] = {}
     for key in state.keys():
         record = state[key]
         match record.adopt:
-            Some(_) =>
-                mut versions: list[str] = []
-                if record.name in out:
-                    versions = out[record.name]
-                versions.append(record.version)
-                out[record.name] = versions
+            Some(_) => remember_adopted(out, loaf_name(record.name), record.version)
             None => pass
     return out
 
 
+def remember_adopted(mut adopted: Dict[str, list[str]], loaf: str, version: str) -> None:
+    mut versions: list[str] = []
+    if loaf in adopted:
+        versions = adopted[loaf]
+    if not versions.contains(version):
+        versions.append(version)
+    adopted[loaf] = versions
+
+
+# ---------------------------------------------------------------- adoption --------------------------------------
+
+
 def fold_adopt(
-    state: Dict[str, Record], adopted: Dict[str, list[str]], event: Event, root: Path
+    state: Dict[str, Record], adopted: Dict[str, list[str]], event: LoggedEvent, adopt: AdoptEvent, root: Path
 ) -> Result[Record, str]:
     """
-    Admit an `adopt` event: a payload in shape, a manifest digest the payload reproduces, and every dependency
-    requirement active under its default features, on any target, already met by an adopted version. A version already
-    adopted takes only an identical repetition, which is a no-op, or its next revision.
+    Admit an `adopt` event: an adoption of the event's subject, whose manifest digest the event reproduces, whose
+    documents are committed, and every dependency requirement of which, active under its default features on any
+    target, an adopted version already meets. A version already adopted takes only an identical repetition, which is a
+    no-op, or its next revision.
     """
     label = event.label
-    adoption = adoption_from_payload(event.body, label)?
-    if adoption.package.lower() != event.name or adoption.version != event.version:
-        return Err(f"{label}: the adopted package and version must be the event's subject")
-    check_recorded_adoption(event, adoption)?
-    revision = revision_of(event.body, label)?
-    if not is_sha256_identity(adoption.checksum):
-        return Err(f"{label}: adopted.checksum must be a `sha256:` identity")
-    manifest = string_member(event.body, "manifest")
-    archive = string_member(event.body, "archive")
-    if not is_sha256_identity(manifest) or not is_sha256_identity(archive):
-        return Err(f"{label}: `manifest` and `archive` must be `sha256:` identities")
-    if digest_text(render_adopted_manifest(adoption)) != manifest:
-        return Err(f"{label}: `manifest` is not the digest of the manifest this payload renders")
-    validate_documents(event.body, root, label)?
-    for dependency in required_dependencies(adoption):
-        if not requirement_met(adopted, dependency.package, dependency.req, label)?:
-            return Err(
-                f"{label}: dependency `{dependency.key}` ({loaf_name(dependency.package)} {dependency.req}) has no adopted version; "
-                + "adoption is closed under dependencies"
-            )
-    payload = adopt_payload(event.body)
+    check_adoption(adopted, event, adopt, root)?
     key = record_key(event.name, event.version)
     if key not in state:
-        if revision != 1:
-            return Err(f"{label}: revision {revision} of a version with no revision 1; revisions are contiguous")
-        return Ok(Record(
-            name=event.name,
-            version=event.version,
-            registry=crates_io_index(),
-            checksum=adoption.checksum,
-            notes="",
-            adopter=event.actor,
-            facts={},
-            yanked=false,
-            yank_reason="",
-            assets=[],
-            advisories=[],
-            adopt=Some(payload),
-            publisher=event.actor,
-            adopted_at=event.at,
-            adopted_under=name_under(event.schema),
-            revision=1,
-            earlier=[],
-        ))
-    mut record = state[key].clone()
-    if record.checksum != adoption.checksum:
+        if adopt.revision != 1:
+            return Err(f"{label}: revision {adopt.revision} of a version with no revision 1; revisions are contiguous")
+        return Ok(adopted_record(new_record(event, adopt.upstream.checksum, ""), adopt, event))
+    record = state[key]
+    if record.checksum != adopt.upstream.checksum:
         return Err(f"{label}: the adopted checksum differs from the published record's")
     match record.adopt:
-        Some(current) => return fold_revision(record, current, payload, revision, event)
+        Some(current) => return fold_revision(record, current, adopt, event)
         None => pass
-    if revision != 1:
-        return Err(f"{label}: revision {revision} of a version with no revision 1; revisions are contiguous")
-    record.adopt = Some(payload)
+    if adopt.revision != 1:
+        return Err(f"{label}: revision {adopt.revision} of a version with no revision 1; revisions are contiguous")
+    return Ok(adopted_record(record, adopt, event))
+
+
+def check_adoption(adopted: Dict[str, list[str]], event: LoggedEvent, adopt: AdoptEvent, root: Path) -> Result[None, str]:
+    """What an `adopt` event must hold whatever the record already has: subject, digests, documents and dependencies."""
+    label = event.label
+    adoption = adoption_from_event(adopt, label)?
+    upstream = adopt.upstream
+    if upstream.package.lower() != event.name or upstream.version != event.version:
+        return Err(f"{label}: the adopted package and version must be the event's subject")
+    check_recorded_adoption(adopt, event.sequence, label)?
+    if adopt.revision < 1:
+        return Err(f"{label}: a revision counts from 1")
+    if not is_sha256_identity(upstream.checksum):
+        return Err(f"{label}: `upstream.checksum` must be a `sha256:` identity")
+    if not is_sha256_identity(adopt.manifest) or not is_sha256_identity(adopt.archive):
+        return Err(f"{label}: `manifest` and `archive` must be `sha256:` identities")
+    if digest_text(render_adopted_manifest(adoption)) != adopt.manifest:
+        return Err(f"{label}: `manifest` is not the digest of the manifest this payload renders")
+    validate_documents(adopt.documents, root, label)?
+    for dependency in required_dependencies(adoption):
+        if not requirement_met(adopted, dependency.loaf, dependency.req, label)?:
+            return Err(
+                f"{label}: dependency `{dependency.name}` ({dependency.loaf} {dependency.req}) has no adopted version; "
+                + "adoption is closed under dependencies"
+            )
+    return Ok(None)
+
+
+def adopted_record(initial: Record, adopt: AdoptEvent, event: LoggedEvent) -> Record:
+    """`initial` with `adopt` as its current revision, adopted by the event's actor at the event's time."""
+    mut record = initial.clone()
+    record.adopt = Some(adopt.clone())
+    record.revision = adopt.revision
     record.publisher = event.actor
     record.adopted_at = event.at
-    record.adopted_under = name_under(event.schema)
-    return Ok(record)
+    record.adopted_under = name_under(event.recorded_under)
+    return record
 
 
-def fold_revision(
-    initial: Record, current: JsonValue, payload: JsonValue, revision: int, event: Event
-) -> Result[Record, str]:
+def fold_revision(initial: Record, current: AdoptEvent, adopt: AdoptEvent, event: LoggedEvent) -> Result[Record, str]:
     """
     An `adopt` event for a version already adopted: a repeated revision must be identical, and a correction must be the
     next revision, naming the revision it supersedes and why, with an archive of its own. Revisions are immutable.
     """
-    mut record = initial.clone()
     label = event.label
-    if revision <= record.revision:
-        mut recorded = current.clone()
-        for earlier in record.earlier:
-            if earlier.revision == revision:
-                recorded = earlier.payload
-        if canonical(recorded)? != canonical(payload)?:
+    revision = adopt.revision
+    if revision <= initial.revision:
+        # Only a repetition is compared, so the fold encodes no adoption it merely appends.
+        if adoption_bytes(recorded_revision(initial, current, revision))? != adoption_bytes(adopt)?:
             return Err(f"{label}: revision {revision} of {event.name} {event.version} is already adopted differently; a revision is immutable, and a correction is a new revision")
-        return Ok(record)
-    if revision != record.revision + 1:
-        return Err(f"{label}: revision {revision} follows revision {record.revision}; revisions are contiguous")
-    match member(payload, "supersedes").as_int():
-        Some(superseded) =>
-            if superseded < 1 or superseded > record.revision:
+        return Ok(initial.clone())
+    if revision != initial.revision + 1:
+        return Err(f"{label}: revision {revision} follows revision {initial.revision}; revisions are contiguous")
+    match adopt.correction:
+        Some(correction) =>
+            if correction.supersedes < 1 or correction.supersedes > initial.revision:
                 return Err(f"{label}: `supersedes` must name an existing revision of {event.name} {event.version}")
+            if len(correction.reason.strip()) == 0:
+                return Err(f"{label}: a correction says why in `reason`")
         None => return Err(f"{label}: a correction names the revision it supersedes in `supersedes`")
-    if len(string_member(payload, "reason").strip()) == 0:
-        return Err(f"{label}: a correction says why in `reason`")
-    if string_member(payload, "archive") == string_member(current, "archive"):
-        return Err(f"{label}: a correction changes the archive; this one is revision {record.revision}'s")
+    if adopt.archive == current.archive:
+        return Err(f"{label}: a correction changes the archive; this one is revision {initial.revision}'s")
+    mut record = initial.clone()
     record.earlier.append(EarlierRevision(
-        revision=record.revision, payload=current, at=record.adopted_at, adopted_under=record.adopted_under
+        revision=initial.revision, adopt=current.clone(), at=initial.adopted_at, adopted_under=initial.adopted_under
     ))
-    record.adopt = Some(payload)
-    record.revision = revision
-    record.publisher = event.actor
-    record.adopted_at = event.at
-    record.adopted_under = name_under(event.schema)
-    return Ok(record)
+    return Ok(adopted_record(record, adopt, event))
 
 
-pub def check_recorded_adoption(event: Event, adoption: Adoption) -> Result[None, str]:
+def recorded_revision(record: Record, current: AdoptEvent, revision: int) -> AdoptEvent:
+    """The `adopt` event the record holds for `revision`: an earlier one, or the current one."""
+    for earlier in record.earlier:
+        if earlier.revision == revision:
+            return earlier.adopt.clone()
+    return current.clone()
+
+
+pub def check_recorded_adoption(adopt: AdoptEvent, sequence: int, label: str) -> Result[None, str]:
     """
-    What a new `adopt` event must state (RFC 125): its revision, the adoption tool version, and whether the package has
-    a build script, so that a package with a real one can't read as having none. Only the events before
-    `first_recorded_form` may lack them.
+    What a new `adopt` event must state (RFC 125): the adoption tool version, and whether the package has a build
+    script, so that a package with a real one can't read as having none. Only the events before
+    `first_recorded_form`, recorded before the rule, may lack them; they name no tool, and their revision is 1.
     """
-    label = event.label
-    match event.body.get("revision"):
-        Some(_) => pass
+    match adopt.tool:
+        Some(tool) =>
+            if len(tool) == 0:
+                return Err(f"{label}: a new adoption states the adoption tool version in `tool`")
         None =>
-            if event.sequence >= first_recorded_form():
-                return Err(f"{label}: a new adoption states its `revision`")
-            return Ok(None)
-    if len(string_member(event.body, "tool")) == 0:
-        return Err(f"{label}: a new adoption states the adoption tool version in `tool`")
-    match adoption.build_script:
+            if sequence < first_recorded_form():
+                return Ok(None)
+            return Err(f"{label}: a new adoption states the adoption tool version in `tool`")
+    match adopt.rust_facet.build_script:
         Some(_) => return Ok(None)
         None => return Err(f"{label}: a new adoption states `[rust] build-script`")
 
 
-pub def revision_of(value: JsonValue, label: str) -> Result[int, str]:
-    """The revision an `adopt` event or an asset names; an older record names none, and that is revision 1."""
-    match value.get("revision"):
-        Some(stated) =>
-            match stated.as_int():
-                Some(number) =>
-                    if number < 1:
-                        return Err(f"{label}: a revision counts from 1")
-                    return Ok(number)
-                None => return Err(f"{label}: `revision` must be a number")
-        None => return Ok(1)
+def bare(adopt: AdoptEvent) -> AdoptEvent:
+    """`adopt` without its header: who recorded it, when and under which name is the event's, not the adoption's."""
+    mut out = adopt.clone()
+    out.header = EventHeader(
+        at="", actor="", subject=Subject(scope="", name="", version=""), recorded_under=RecordedUnder.LoavesPub
+    )
+    return out
 
 
-const DOCUMENT_ROLES: FrozenList[str] = ["readme", "license", "license-notice", "changelog"]
-const DOCUMENT_FORMATS: FrozenList[str] = ["markdown", "text", "restructuredtext", "asciidoc"]
+def adoption_bytes(adopt: AdoptEvent) -> Result[bytes, str]:
+    """What a repeated revision must state identically: the adoption, in the codec's bytes, without its header."""
+    return RecordCodec.comic[AdoptEvent]([bare(adopt)])
 
 
-def validate_documents(body: JsonValue, root: Path, label: str) -> Result[None, str]:
+pub def adoption_statement(adopt: AdoptEvent) -> Result[bytes, str]:
     """
-    An adoption's `documents` in shape, each held to its bytes at `content/sha256/<hex>`: a role, the path in the
-    archive, a `sha256:` digest, the byte count, a format and an origin. Adoptions recorded before documents have none.
+    What an adoption says about the package, without which revision says it, why, or with which tool: what a
+    correction must change. Two adoptions state the same thing when these bytes are equal.
     """
-    match body.get("documents"):
-        Some(value) =>
-            match value.as_array():
-                Some(documents) =>
-                    for document in documents:
-                        validate_document(document, root, label)?
-                None => return Err(f"{label}: `documents` must be a list")
-        None => pass
+    mut statement = bare(adopt)
+    statement.revision = 1
+    statement.tool = None
+    statement.correction = None
+    return RecordCodec.comic[AdoptEvent]([statement])
+
+
+def validate_documents(documents: list[Document], root: Path, label: str) -> Result[None, str]:
+    """
+    An adoption's documents, each held to its bytes at `content/sha256/<hex>`: the path in the archive is plain and
+    relative, the digest a `sha256:` identity of the stored bytes, and the byte count theirs. Adoptions recorded before
+    documents have none.
+    """
+    for document in documents:
+        path = document.path
+        if len(path) == 0 or path.startswith("/") or path.split("/").contains(".."):
+            return Err(f"{label}: a document needs a plain relative path in the archive")
+        digest = document.digest
+        if not is_sha256_identity(digest):
+            return Err(f"{label}: document {path} needs a `sha256:` digest")
+        stored = content_path(digest)
+        match root.joinpath(stored).read_bytes():
+            Ok(data) =>
+                if digest_bytes(data) != digest:
+                    return Err(f"{label}: document {path}: {stored} does not hold its bytes")
+                if document.bytes != len(data):
+                    return Err(f"{label}: document {path} states a byte count other than its bytes'")
+            Err(_) => return Err(f"{label}: document {path} names {stored}, which the checkout lacks")
     return Ok(None)
 
 
-def validate_document(document: JsonValue, root: Path, label: str) -> Result[None, str]:
-    path = string_member(document, "path")
-    for key in document.keys():
-        if not ["role", "path", "digest", "bytes", "format", "origin"].contains(key):
-            return Err(f"{label}: document {path} has an unknown key `{key}`")
-    role = string_member(document, "role")
-    if not among(DOCUMENT_ROLES, role):
-        return Err(f"{label}: document {path} has role `{role}`, not one of readme, license, license-notice, changelog")
-    if len(path) == 0 or path.startswith("/") or path.split("/").contains(".."):
-        return Err(f"{label}: a document needs a plain relative path in the archive")
-    if not among(DOCUMENT_FORMATS, string_member(document, "format")):
-        return Err(f"{label}: document {path} has an unknown format")
-    origin = string_member(document, "origin")
-    if origin != "package" and origin != "registry":
-        return Err(f"{label}: document {path} has origin `{origin}`, not package or registry")
-    digest = string_member(document, "digest")
-    if not is_sha256_identity(digest):
-        return Err(f"{label}: document {path} needs a `sha256:` digest")
-    content = root / content_path(digest)
-    match content.read_bytes():
-        Ok(data) =>
-            if digest_bytes(data) != digest:
-                return Err(f"{label}: document {path}: {content_path(digest)} does not hold its bytes")
-            match document.get("bytes"):
-                Some(count) =>
-                    if count.as_int().unwrap_or(-1) != len(data):
-                        return Err(f"{label}: document {path} states a byte count other than its bytes'")
-                None => return Err(f"{label}: document {path} needs its byte count")
-        Err(_) => return Err(f"{label}: document {path} names {content_path(digest)}, which the checkout lacks")
-    return Ok(None)
-
-
-pub def adopt_payload(body: JsonValue) -> JsonValue:
-    """The members of an `adopt` event that state the adoption, without the event envelope."""
-    mut payload: Dict[str, JsonValue] = {}
-    for key in [
-        "revision", "supersedes", "reason", "tool",
-        "about", "files", "documents", "vcs", "taxonomy", "adopted", "rust", "features", "deps", "manifest", "archive",
-    ]:
-        match body.get(key):
-            Some(value) => payload[key] = value
-            None => pass
-    return JsonValue.object(payload)
-
-
-pub def adoption_statement(payload: JsonValue) -> JsonValue:
-    """What an adoption says about the package, without which revision says it: what a correction must change."""
-    mut statement: Dict[str, JsonValue] = {}
-    for key in payload.keys():
-        if key != "revision" and key != "supersedes" and key != "reason" and key != "tool":
-            statement[key] = member(payload, key)
-    return JsonValue.object(statement)
-
-
-pub def requirement_met(adopted: Dict[str, list[str]], package: str, requirement: str, label: str) -> Result[bool, str]:
-    """Whether some adopted version of `package` satisfies `requirement`."""
+pub def requirement_met(adopted: Dict[str, list[str]], loaf: str, requirement: str, label: str) -> Result[bool, str]:
+    """Whether some adopted version of `loaf` satisfies `requirement`."""
     comparators = parse_requirement(requirement)?
-    if package not in adopted:
+    if loaf not in adopted:
         return Ok(false)
-    for text in adopted[package]:
+    for text in adopted[loaf]:
         match parse_version(text):
             Ok(version) =>
                 if satisfies(version, comparators):
@@ -371,65 +342,92 @@ pub def requirement_met(adopted: Dict[str, list[str]], package: str, requirement
     return Ok(false)
 
 
-def fold_record_event(initial: Record, event: Event, root: Path) -> Result[Record, str]:
+# ---------------------------------------------------------------- record events ---------------------------------
+
+
+def fold_record_event(initial: Record, event: LoggedEvent, root: Path) -> Result[Record, str]:
     """Fold one event about an existing record: a bound fact, an attestation, an asset, a yank or an advisory."""
+    label = event.label
+    match event.event:
+        Event.Fact(found) => return fold_fact(initial, event, found, root)
+        Event.Attest(found) => return fold_attest(initial, found, label)
+        Event.Asset(found) =>
+            if event.sequence >= first_recorded_form():
+                require_toolchain(found.asset, label)?
+            return admit_asset(initial, found.binding, found.asset, label)
+        Event.Yank(found) => return Ok(with_yank(initial, true, found.reason))
+        Event.Unyank(_) => return Ok(with_yank(initial, false, ""))
+        Event.Advisory(found) => return with_advisory(initial, found, label)
+        _ => return Ok(initial.clone())
+
+
+def with_yank(initial: Record, yanked: bool, reason: str) -> Record:
     mut record = initial.clone()
-    if event.kind == "fact":
-        validate_evidence(event.payload("evidence"), root, event.label)?
-        fact = validate_fact(event.payload("fact"), event.name, event.version, event.label, root)?
-        selected = fact.key()
-        if has_key(record.facts, selected):
-            if record.facts[selected].comparable != fact.comparable:
-                return Err(f"{event.label}: binding {describe_binding(fact.binding)}{describe_owners(fact.owners)} already has a different record; a fact is immutable")
-            return Ok(record)
-        record.facts[selected] = fact
-    elif event.kind == "attest":
-        binding = validate_binding(event.payload("binding"), event.label)?
-        mut owners: list[str] = []
-        match string_list_member(event.body, "owners"):
-            Some(values) =>
-                if not sorted_unique(values):
-                    return Err(f"{event.label}: owners must be a sorted, unique list")
-                owners = values
-            None => pass
-        binding_key = fact_key(binding, owners)
-        if not has_key(record.facts, binding_key):
-            return Err(f"{event.label}: attestation names a binding with no fact record")
-        attestation = event.payload("attestation")
-        for field in ["asset", "unit_identity", "reference"]:
-            if len(string_member(attestation, field)) == 0:
-                return Err(f"{event.label}: attestation requires `{field}`")
-        asset = string_member(attestation, "asset")
-        unit_identity = string_member(attestation, "unit_identity")
-        if not is_sha256_identity(asset) or not is_sha256_identity(unit_identity):
-            return Err(f"{event.label}: attestation asset and unit identity must be `sha256:` identities")
-        mut fact = record.facts[binding_key]
-        fact.attestations.append(Attestation(
-            asset=asset,
-            unit_identity=unit_identity,
-            reference=string_member(attestation, "reference"),
-        ))
-        fact.status = status_attested()
-        record.facts[binding_key] = fact
-    elif event.kind == "asset":
-        if event.sequence >= first_recorded_form():
-            require_toolchain(event.payload("asset"), event.label)?
-        record = admit_asset(record, event.payload("binding"), event.payload("asset"), event.label)?
-    elif event.kind == "yank":
-        record.yanked = true
-        record.yank_reason = string_member(event.body, "reason")
-    elif event.kind == "unyank":
-        record.yanked = false
-        record.yank_reason = ""
-    elif event.kind == "advisory":
-        advisory = event.payload("advisory")
-        if len(string_member(advisory, "text").strip()) == 0:
-            return Err(f"{event.label}: an advisory carries a non-empty `text`")
-        record.advisories.append(advisory)
+    record.yanked = yanked
+    record.yank_reason = reason
+    return record
+
+
+def with_advisory(initial: Record, advisory: AdvisoryEvent, label: str) -> Result[Record, str]:
+    if len(advisory.text.strip()) == 0:
+        return Err(f"{label}: an advisory carries a non-empty `text`")
+    mut record = initial.clone()
+    record.advisories.append(advisory.clone())
     return Ok(record)
 
 
-pub def admit_asset(initial: Record, binding_value: JsonValue, asset: JsonValue, label: str) -> Result[Record, str]:
+def fold_fact(initial: Record, event: LoggedEvent, found: FactEvent, root: Path) -> Result[Record, str]:
+    """
+    Admit one bound fact: its evidence, then the fact against the vocabulary and the committed inputs it names. A
+    second fact for a binding and owners already on record is a no-op when it states the same fact and a refusal
+    otherwise; only then are the two encoded and compared.
+    """
+    label = event.label
+    validate_evidence(found.evidence, root, label)?
+    bound = validate_fact(found.fact, event.name, event.version, label, root)?
+    selected = bound.key()
+    if selected in initial.facts:
+        if not same_fact(initial.facts[selected].fact, bound.fact)?:
+            return Err(f"{label}: binding {describe_binding(bound.fact.binding)}{describe_owners(bound.owners)} already has a different record; a fact is immutable")
+        return Ok(initial.clone())
+    mut record = initial.clone()
+    record.facts[selected] = bound
+    return Ok(record)
+
+
+def fold_attest(initial: Record, found: AttestEvent, label: str) -> Result[Record, str]:
+    """An attestation of a bound fact: its asset and unit identities and its reference; the binding becomes attested."""
+    validate_binding(found.binding, label)?
+    if not sorted_unique(found.owners):
+        return Err(f"{label}: owners must be a sorted, unique list")
+    selected = fact_key(found.binding, found.owners)
+    if selected not in initial.facts:
+        return Err(f"{label}: attestation names a binding with no fact record")
+    attestation = found.attestation
+    require_field(attestation.asset, "attestation", "asset", label)?
+    require_field(attestation.unit_identity, "attestation", "unit_identity", label)?
+    require_field(attestation.reference, "attestation", "reference", label)?
+    if not is_sha256_identity(attestation.asset) or not is_sha256_identity(attestation.unit_identity):
+        return Err(f"{label}: attestation asset and unit identity must be `sha256:` identities")
+    mut bound = initial.facts[selected].clone()
+    bound.attestations.append(attestation.clone())
+    bound.status = FactStatus.Attested
+    mut record = initial.clone()
+    record.facts[selected] = bound
+    return Ok(record)
+
+
+def require_field(value: str, owner: str, field: str, label: str) -> Result[None, str]:
+    """A text field a record states and may not leave empty."""
+    if len(value) == 0:
+        return Err(f"{label}: {owner} requires `{field}`")
+    return Ok(None)
+
+
+# ---------------------------------------------------------------- assets ----------------------------------------
+
+
+pub def admit_asset(initial: Record, binding: Binding, asset: AssetRecord, label: str) -> Result[Record, str]:
     """
     Add one baked unit to an adopted record, or return the record unchanged when it already holds that very asset.
 
@@ -438,68 +436,54 @@ pub def admit_asset(initial: Record, binding_value: JsonValue, asset: JsonValue,
     a plan selects never matches that plan, and only the crate archive, which admission does not read, says whether a
     binding needs a fact at all (a package without a build script needs none).
     """
-    mut record = initial.clone()
-    revision = revision_of(asset, label)?
-    admitted = asset_from_event(binding_value, asset, revision, label)?
-    match record.adopt:
+    revision = asset_revision(asset, label)?
+    admitted = asset_from_event(binding, asset, revision, label)?
+    match initial.adopt:
         Some(_) => pass
-        None => return Err(f"{label}: an asset is compiled from an adopted source Loaf; {record.name} {record.version} is not adopted")
-    if revision > record.revision:
-        return Err(f"{label}: the asset names revision {revision}; {record.name} {record.version} has {record.revision}")
+        None => return Err(f"{label}: an asset is compiled from an adopted source Loaf; {initial.name} {initial.version} is not adopted")
+    if revision > initial.revision:
+        return Err(f"{label}: the asset names revision {revision}; {initial.name} {initial.version} has {initial.revision}")
+    mut record = initial.clone()
     record.assets = with_asset(record.assets, admitted, label)?
     return Ok(record)
 
 
-pub def asset_from_event(binding_value: JsonValue, asset: JsonValue, revision: int, label: str) -> Result[Asset, str]:
-    """
-    One `asset` event's unit, its fields checked: digests, builder kind, registry location, binding and toolchain. A
-    publisher-built unit keeps the event's `publisher`, and a registry-built one its `run`; `check` holds each to its
-    stored bundle.
-    """
-    for field in ["archive", "unit_identity", "entry", "payload", "builder", "attestation"]:
-        if len(string_member(asset, field)) == 0:
-            return Err(f"{label}: asset requires `{field}`")
-    for field in ["archive", "unit_identity", "entry", "payload"]:
-        if not is_sha256_identity(string_member(asset, field)):
-            return Err(f"{label}: asset `{field}` must be a `sha256:` identity")
-    if not builders().contains(string_member(asset, "builder")):
-        return Err(f"{label}: asset builder must be publisher, registry or local")
-    location = member(asset, "location")
-    for field in ["registry", "repository", "tag"]:
-        if len(string_member(location, field)) == 0:
-            return Err(f"{label}: asset location requires `{field}`")
-    binding = validate_binding(binding_value, label)?
-    toolchain = string_member(asset, "toolchain")
-    if len(toolchain) > 0 and not is_toolchain_identity(toolchain):
-        return Err(f"{label}: an asset's toolchain is `incan@` and the 40-digit commit it was built from, not `{toolchain}`")
-    publisher = recorded_run(asset, "publisher", "publisher")
-    run = recorded_run(asset, "registry", "run")
-    return Ok(Asset(
-        binding=binding,
-        archive=string_member(asset, "archive"),
-        unit_identity=string_member(asset, "unit_identity"),
-        entry=string_member(asset, "entry"),
-        payload=string_member(asset, "payload"),
-        builder=string_member(asset, "builder"),
-        attestation=string_member(asset, "attestation"),
-        location=location,
-        toolchain=toolchain,
-        revisions=[revision],
-        publisher=publisher,
-        run=run,
-    ))
+pub def asset_revision(asset: AssetRecord, label: str) -> Result[int, str]:
+    """The revision an asset serves; an asset recorded before assets named one serves revision 1."""
+    match asset.revision:
+        Some(number) =>
+            if number < 1:
+                return Err(f"{label}: a revision counts from 1")
+            return Ok(number)
+        None => return Ok(1)
 
 
-def recorded_run(asset: JsonValue, builder: str, field: str) -> JsonValue:
+pub def asset_from_event(binding: Binding, record: AssetRecord, revision: int, label: str) -> Result[Asset, str]:
     """
-    The run an asset built by `builder` records under `field` (`publisher` for a publisher, `run` for the registry), or
-    null for any other builder and for an asset recorded before it carried one.
+    One `asset` event's unit, its fields checked: digests, attestation, registry location, binding and toolchain. The
+    builder carries its own run where it has one (a publisher always, the registry since runs are recorded), and
+    `check` holds each run to its stored bundle.
     """
-    if string_member(asset, "builder") != builder:
-        return JsonValue.null()
-    match asset.get(field):
-        Some(value) => return value
-        None => return JsonValue.null()
+    digests = [
+        ["archive", record.archive], ["unit_identity", record.unit_identity], ["entry", record.entry],
+        ["payload", record.payload],
+    ]
+    for digest in digests:
+        require_field(digest[1], "asset", digest[0], label)?
+    require_field(record.attestation, "asset", "attestation", label)?
+    for digest in digests:
+        if not is_sha256_identity(digest[1]):
+            return Err(f"{label}: asset `{digest[0]}` must be a `sha256:` identity")
+    require_field(record.location.registry, "asset location", "registry", label)?
+    require_field(record.location.repository, "asset location", "repository", label)?
+    require_field(record.location.tag, "asset location", "tag", label)?
+    validate_binding(binding, label)?
+    match record.toolchain:
+        Some(toolchain) =>
+            if len(toolchain) > 0 and not is_toolchain_identity(toolchain):
+                return Err(f"{label}: an asset's toolchain is `incan@` and the 40-digit commit it was built from, not `{toolchain}`")
+        None => pass
+    return Ok(Asset(binding=binding.clone(), record=record.clone(), revisions=[revision]))
 
 
 pub def with_asset(assets: list[Asset], asset: Asset, label: str) -> Result[list[Asset], str]:
@@ -511,167 +495,118 @@ pub def with_asset(assets: list[Asset], asset: Asset, label: str) -> Result[list
     mut out = assets.clone()
     mut index = 0
     while index < len(out):
-        mut present = out[index]
-        if present.unit_identity == asset.unit_identity:
-            if present.archive != asset.archive:
-                return Err(f"{label}: unit {asset.unit_identity} already has asset {present.archive}; a second archive for one unit is a determinism conflict")
+        mut present = out[index].clone()
+        if present.record.unit_identity == asset.record.unit_identity:
+            if present.record.archive != asset.record.archive:
+                return Err(f"{label}: unit {asset.record.unit_identity} already has asset {present.record.archive}; a second archive for one unit is a determinism conflict")
             for revision in asset.revisions:
                 if not present.revisions.contains(revision):
                     present.revisions.append(revision)
             out[index] = present
             return Ok(out)
         index += 1
-    out.append(asset)
+    out.append(asset.clone())
     return Ok(out)
 
 
-pub def require_toolchain(asset: JsonValue, label: str) -> Result[None, str]:
+pub def require_toolchain(record: AssetRecord, label: str) -> Result[None, str]:
     """A new asset's record names its full toolchain identity, so retention can tell which toolchain it belongs to."""
-    if len(string_member(asset, "toolchain")) == 0:
-        return Err(f"{label}: a new asset names its full toolchain identity in `toolchain`")
+    match record.toolchain:
+        Some(toolchain) =>
+            if len(toolchain) > 0:
+                return Ok(None)
+        None => pass
+    return Err(f"{label}: a new asset names its full toolchain identity in `toolchain`")
+
+
+# ---------------------------------------------------------------- facts -----------------------------------------
+
+
+pub def validate_binding(binding: Binding, label: str) -> Result[None, str]:
+    """
+    A binding's text fields hold no tab or newline, which `binding_key` joins with, and its features are a sorted,
+    unique list; the toolchain names the exact compiler and the target a triple.
+    """
+    if len(binding.toolchain.strip()) == 0 or has_separator(binding.toolchain):
+        return Err(f"{label}: toolchain must name the exact compiler")
+    if len(binding.target.strip()) == 0 or has_separator(binding.target):
+        return Err(f"{label}: target must name a triple")
+    if not sorted_unique(binding.features):
+        return Err(f"{label}: features must be a sorted, unique list")
+    for feature in binding.features:
+        if has_separator(feature):
+            return Err(f"{label}: features must be a sorted, unique list")
     return Ok(None)
 
 
-pub def validate_binding(binding: JsonValue, label: str) -> Result[Binding, str]:
-    """Check the four binding keys and return the typed binding."""
-    for key in ["toolchain", "target", "profile", "features"]:
-        if not binding.contains_key(key):
-            return Err(f"{label}: missing binding key `{key}`")
-    toolchain = string_member(binding, "toolchain")
-    target = string_member(binding, "target")
-    profile = string_member(binding, "profile")
-    if len(toolchain.strip()) == 0 or toolchain.contains("\t") or toolchain.contains("\n"):
-        return Err(f"{label}: toolchain must name the exact compiler")
-    if len(target.strip()) == 0 or target.contains("\t") or target.contains("\n"):
-        return Err(f"{label}: target must name a triple")
-    if not profiles().contains(profile):
-        allowed = ", ".join(profiles())
-        return Err(f"{label}: profile must be one of {allowed}")
-    match string_list_member(binding, "features"):
-        Some(features) =>
-            if not sorted_unique(features):
-                return Err(f"{label}: features must be a sorted, unique list")
-            for feature in features:
-                if feature.contains("\t") or feature.contains("\n"):
-                    return Err(f"{label}: features must be a sorted, unique list")
-            return Ok(Binding(toolchain=toolchain, target=target, profile=profile, features=features))
-        None => return Err(f"{label}: features must be a sorted, unique list")
+def has_separator(text: str) -> bool:
+    return text.contains("\t") or text.contains("\n")
 
 
-pub def validate_fact(fact: JsonValue, name: str, version: str, label: str, root: Path) -> Result[Fact, str]:
-    """Check one bound fact record against the vocabulary and the committed generated inputs it names."""
-    binding = validate_binding(fact, label)?
-    mut unknown: list[str] = []
-    for key in sorted(fact.keys()):
-        if not fact_keys().contains(key):
-            unknown.append(key)
-    if len(unknown) > 0:
-        listed = ", ".join(unknown)
-        return Err(f"{label}: unknown fact keys [{listed}]")
-    mut cfg: list[str] = []
-    match string_list_member(fact, "cfg"):
-        Some(values) =>
-            if not sorted_unique(values):
-                return Err(f"{label}: cfg must be a sorted, unique list; an empty list is a stated fact")
-            cfg = values
-        None => return Err(f"{label}: cfg must be a sorted, unique list; an empty list is a stated fact")
-    out_dir = root / "crates-io" / name / version
-    mut out: list[OutEntry] = []
-    mut names: list[str] = []
-    mut out_items: list[JsonValue] = []
-    match fact.get("out"):
-        Some(value) =>
-            match value.as_array():
-                Some(items) => out_items = items
-                None => return Err(f"{label}: out must be a list of entries")
+pub def validate_fact(fact: Fact, name: str, version: str, label: str, root: Path) -> Result[BoundFact, str]:
+    """
+    Check one bound fact against the rules its model cannot state and the committed generated inputs it names, and
+    return it as a harvested fact under the owners its executables name.
+    """
+    validate_binding(fact.binding, label)?
+    if not sorted_unique(fact.cfg):
+        return Err(f"{label}: cfg must be a sorted, unique list; an empty list is a stated fact")
+    out_names = validate_out(fact.out, root.joinpath("crates-io").joinpath(name).joinpath(version), label)?
+    validate_fact_environment(fact.environment, label)?
+    validate_producers(fact, label)?
+    validate_one_producer_per_generated_file(fact, out_names, label)?
+    match fact.harvested_from:
+        Some(receipt) =>
+            if not is_sha256_identity(receipt):
+                return Err(f"{label}: `harvested_from` must be a `sha256:` receipt identity")
         None => pass
-    for entry in out_items:
-        for field in ["name", "path", "digest"]:
-            if not entry.contains_key(field):
-                return Err(f"{label}: out entry missing `{field}`")
-        entry_name = string_member(entry, "name")
-        entry_path = string_member(entry, "path")
-        entry_digest = string_member(entry, "digest")
-        if entry_path.startswith("/") or entry_path.split("/").contains(".."):
-            return Err(f"{label}: out `{entry_name}` must be a plain relative path")
-        committed = out_dir / entry_path
+    return Ok(BoundFact(fact=fact.clone(), status=FactStatus.Harvested, attestations=[], owners=fact_owners(fact)))
+
+
+def validate_out(entries: list[OutFile], out_dir: Path, label: str) -> Result[list[str], str]:
+    """
+    The generated inputs a fact commits under its version's directory: each a plain relative path to a committed
+    file holding exactly the bytes its digest names, each name declared once. Returns the names.
+    """
+    mut names: list[str] = []
+    for entry in entries:
+        if entry.path.startswith("/") or entry.path.split("/").contains(".."):
+            return Err(f"{label}: out `{entry.name}` must be a plain relative path")
+        committed = out_dir.joinpath(entry.path)
         if not committed.is_file():
-            return Err(f"{label}: out `{entry_name}` names a missing committed file {entry_path}")
+            return Err(f"{label}: out `{entry.name}` names a missing committed file {entry.path}")
         match committed.read_bytes():
             Ok(data) =>
-                if digest_bytes(data) != entry_digest:
-                    return Err(f"{label}: out `{entry_name}` digest does not match the committed bytes")
-            Err(error) => return Err(f"{label}: out `{entry_name}`: {error.message()}")
-        if names.contains(entry_name):
-            return Err(f"{label}: out `{entry_name}` is declared twice")
-        names.append(entry_name)
-        out.append(OutEntry(name=entry_name, path=entry_path, digest=entry_digest))
-    environment = validate_environment(fact, label)?
-    validate_producers(fact, label)?
-    validate_one_producer_per_generated_file(fact, names, label)?
-    mut harvested_from: Option[str] = None
-    match fact.get("harvested-from"):
-        Some(_) =>
-            harvested = string_member(fact, "harvested-from")
-            if not is_sha256_identity(harvested):
-                return Err(f"{label}: harvested-from must be a `sha256:` receipt identity")
-            harvested_from = Some(harvested)
-        None => pass
-    link = producer_records(fact, "link", label)?
-    tool = producer_records(fact, "tool", label)?
-    return Ok(Fact(
-        binding=binding,
-        cfg=cfg,
-        out=out,
-        environment=environment,
-        link=link,
-        tool=tool,
-        harvested_from=harvested_from,
-        comparable=fact_comparable(fact)?,
-        status=status_harvested(),
-        attestations=[],
-        owners=executable_owners(link + tool),
-    ))
+                if digest_bytes(data) != entry.digest:
+                    return Err(f"{label}: out `{entry.name}` digest does not match the committed bytes")
+            Err(error) => return Err(f"{label}: out `{entry.name}`: {error.message()}")
+        if names.contains(entry.name):
+            return Err(f"{label}: out `{entry.name}` is declared twice")
+        names.append(entry.name.clone())
+    return Ok(names)
 
 
-def validate_environment(fact: JsonValue, label: str) -> Result[list[EnvironmentEntry], str]:
+def validate_fact_environment(entries: list[FactEnvironment], label: str) -> Result[None, str]:
     """
     The variables a fact sets for the crate's compile, as the compiler's RustFactRecord states them: sorted by unique
-    name, each with exactly one of `literal` and `out`, an `out` a portable path below `OUT_DIR` (`.` for itself).
+    name, an `out` a portable path below `OUT_DIR` (`.` for itself).
     """
-    mut items: list[JsonValue] = []
-    match fact.get("environment"):
-        Some(value) =>
-            match value.as_array():
-                Some(found) => items = found
-                None => return Err(f"{label}: environment must be a list of entries")
-        None => return Ok([])
-    mut entries: list[EnvironmentEntry] = []
     mut names: list[str] = []
-    for item in items:
-        name = string_member(item, "name")
+    for entry in entries:
+        name = entry.name
         if len(name) == 0 or name.contains("="):
             return Err(f"{label}: an environment entry needs a name without `=`")
-        for key in item.keys():
-            if key != "name" and key != "literal" and key != "out":
-                return Err(f"{label}: environment `{name}` has an unknown key `{key}`")
-        has_literal = item.contains_key("literal")
-        has_out = item.contains_key("out")
-        if has_literal == has_out:
-            return Err(f"{label}: environment `{name}` must state exactly one of `literal` and `out`")
         if names.contains(name):
             return Err(f"{label}: environment `{name}` is declared twice")
         if len(names) > 0 and name < names[len(names) - 1]:
             return Err(f"{label}: environment entries must be sorted by name")
-        names.append(name)
-        if has_out:
-            path = string_member(item, "out")
-            if not portable_out_path(path):
-                return Err(f"{label}: environment `{name}` out `{path}` is not a portable path below OUT_DIR")
-            entries.append(EnvironmentEntry(name=name, literal=None, out=Some(path)))
-        else:
-            entries.append(EnvironmentEntry(name=name, literal=Some(string_member(item, "literal")), out=None))
-    return Ok(entries)
+        names.append(name.clone())
+        match entry.value:
+            FactValue.Out(path) =>
+                if not portable_out_path(path):
+                    return Err(f"{label}: environment `{name}` out `{path}` is not a portable path below OUT_DIR")
+            FactValue.Literal(_) => pass
+    return Ok(None)
 
 
 def portable_out_path(path: str) -> bool:
@@ -686,63 +621,37 @@ def portable_out_path(path: str) -> bool:
     return true
 
 
-pub def executable_owners(records: list[JsonValue]) -> list[str]:
-    """The sorted, unique owner identities of the executables `link` and `tool` records run."""
+pub def fact_owners(fact: Fact) -> list[str]:
+    """The sorted, unique owner identities of the executables a fact's `link` and `tool` records run."""
     mut owners: list[str] = []
-    for record in records:
-        owner = string_member(member(record, "executable"), "owner")
-        if not owners.contains(owner):
-            owners.append(owner)
+    for link in fact.link:
+        if not owners.contains(link.executable.owner):
+            owners.append(link.executable.owner.clone())
+    for tool in fact.tool:
+        if not owners.contains(tool.executable.owner):
+            owners.append(tool.executable.owner.clone())
     return sorted(owners)
 
 
-pub def fact_owners(fact: JsonValue) -> list[str]:
-    """`executable_owners` of a fact as it is written in an event."""
-    mut records: list[JsonValue] = []
-    for table in ["link", "tool"]:
-        match fact.get(table):
-            Some(value) =>
-                match value.as_array():
-                    Some(items) => records = records + items
-                    None => pass
-            None => pass
-    return executable_owners(records)
+pub def same_fact(left: Fact, right: Fact) -> Result[bool, str]:
+    """Whether two facts for one binding and owners state the same answer (`fact_statement`)."""
+    return Ok(fact_statement(left)? == fact_statement(right)?)
 
 
-pub def fact_comparable(fact: JsonValue) -> Result[str, str]:
+def fact_statement(fact: Fact) -> Result[bytes, str]:
     """
-    Everything a later record for the same binding must repeat exactly: every fact key except the binding itself and
-    `harvested-from`, which names the observation rather than the answer.
-
-    Reading the keys off the record instead of naming `cfg` and `out` means a key the vocabulary gains later is
-    immutable on the day it is admitted, rather than silently ignorable until someone remembers this function.
-    An omitted key and a stated absence — an empty list or table — are the same fact, and the rendered record
-    spells both by omitting the key.
+    Everything a later record for the same binding must repeat exactly: the whole fact in the codec's bytes, except
+    `harvested_from`, which names the observation rather than the answer. Encoding the whole record means a field the
+    vocabulary gains later is immutable on the day it is admitted.
     """
-    mut subset: Dict[str, JsonValue] = {}
-    for key in sorted(fact.keys()):
-        if binding_keys().contains(key) or key == "harvested-from":
-            continue
-        match fact.get(key):
-            Some(value) =>
-                if not is_stated_absence(value):
-                    subset[key] = value
-            None => pass
-    return canonical(JsonValue.object(subset))
-
-
-def is_stated_absence(value: JsonValue) -> bool:
-    """Whether a value says exactly what omitting its key says: an empty list or an empty table."""
-    if value.is_array():
-        return value.len() == 0
-    if value.is_object():
-        return len(value.keys()) == 0
-    return false
+    mut statement = fact.clone()
+    statement.harvested_from = None
+    return RecordCodec.comic[Fact]([statement])
 
 
 pub def describe_binding(binding: Binding) -> str:
     features = ", ".join(binding.features)
-    return f"({binding.toolchain}, {binding.target}, {binding.profile}, [{features}])"
+    return f"({binding.toolchain}, {binding.target}, {binding.profile.value()}, [{features}])"
 
 
 pub def describe_owners(owners: list[str]) -> str:
@@ -761,263 +670,220 @@ pub def describe_owners(owners: list[str]) -> str:
 # an executable without an identity, an input without a digest, an argument naming something undeclared.
 
 
-def validate_one_producer_per_generated_file(fact: JsonValue, out_names: list[str], label: str) -> Result[None, str]:
+def validate_one_producer_per_generated_file(fact: Fact, out_names: list[str], label: str) -> Result[None, str]:
     """
     Refuse a generated file that two producers claim.
 
-    An `out` entry's `name` and a tool output's `path` are the same `OUT_DIR`-relative namespace — an `out` entry's
-    `path` only says where the committed bytes sit — so a generated file is declared exactly once: committed because
+    An `out` entry's `name` and a tool output's `path` are the same `OUT_DIR`-relative namespace (an `out` entry's
+    `path` only says where the committed bytes sit), so a generated file is declared exactly once: committed because
     it was merely observed, or produced by a declared tool. Two claims on one file is the ambiguity RFC 119 refuses
     rather than resolves by order.
     """
-    for record in producer_records(fact, "tool", label)?:
-        producer = string_member(record, "name")
-        for output in producer_records(record, "outputs", label)?:
-            path = string_member(output, "path")
+    for record in fact.tool:
+        for output in record.outputs:
             for name in out_names:
-                if paths_overlap(name, path):
-                    return Err(f"{label}: generated file `{path}` is declared by tool `{producer}` and committed as out `{name}`")
+                if paths_overlap(name, output.path):
+                    return Err(f"{label}: generated file `{output.path}` is declared by tool `{record.name}` and committed as out `{name}`")
     return Ok(None)
 
 
-pub def validate_producers(fact: JsonValue, label: str) -> Result[None, str]:
-    """Check both producer lists of one record: sorted by unique name, one name space across the two, each closed."""
+pub def validate_producers(fact: Fact, label: str) -> Result[None, str]:
+    """Check both producer lists of one record: each sorted by unique name, one name space across the two, each closed."""
     mut work_names: list[str] = []
-    for kind in ["link", "tool"]:
-        mut previous = ""
-        for record in producer_records(fact, kind, label)?:
-            name = string_member(record, "name")
-            validate_producer_name(name, f"{label}: {kind} name")?
-            if len(previous) > 0 and not (previous < name):
-                return Err(f"{label}: {kind} must be sorted by unique name")
-            previous = name.to_string()
-            if work_names.contains(name):
-                return Err(f"{label}: publisher work name `{name}` is declared twice")
-            work_names.append(name.to_string())
-            validate_producer(record, kind, f"{label}: {kind} `{name}`")?
-            if kind == "link":
-                validate_out_sources(record, fact, f"{label}: {kind} `{name}`")?
+    mut previous = ""
+    for record in fact.link:
+        claim_work_name(record.name, "link", previous, work_names, label)?
+        previous = record.name.clone()
+        work_names.append(record.name.clone())
+        where = f"{label}: link `{record.name}`"
+        validate_link(record, where)?
+        validate_out_sources(record, fact, where)?
+    previous = ""
+    for record in fact.tool:
+        claim_work_name(record.name, "tool", previous, work_names, label)?
+        previous = record.name.clone()
+        work_names.append(record.name.clone())
+        validate_tool(record, f"{label}: tool `{record.name}`")?
     return Ok(None)
 
 
-def validate_out_sources(record: JsonValue, fact: JsonValue, label: str) -> Result[None, str]:
+def claim_work_name(name: str, kind: str, previous: str, taken: list[str], label: str) -> Result[None, str]:
+    """A producer's name: plain, after the one before it in its list, and unused by any producer of the record."""
+    validate_producer_name(name, f"{label}: {kind} name")?
+    if len(previous) > 0 and not (previous < name):
+        return Err(f"{label}: {kind} must be sorted by unique name")
+    if taken.contains(name):
+        return Err(f"{label}: publisher work name `{name}` is declared twice")
+    return Ok(None)
+
+
+def validate_link(record: LinkRecord, label: str) -> Result[None, str]:
+    """A native compile into a named library: its complete source closure, its environment and its object closure."""
+    validate_target(record.target, label)?
+    validate_executable(record.executable, label)?
+    sources = validate_artifacts(record.sources, "sources", true, label)?
+    validate_record_environment(record.environment, sources, label)?
+    if len(sources) == 0:
+        return Err(f"{label}: sources must declare the complete, non-empty source closure")
+    validate_objects(record.objects, sources, label)?
+    validate_producer_name(record.library.name, f"{label}: library name")?
+    return Ok(None)
+
+
+def validate_tool(record: ToolRecord, label: str) -> Result[None, str]:
+    """A generator run: its complete inputs, its non-empty output contract, its argv and its environment."""
+    validate_target(record.target, label)?
+    validate_executable(record.executable, label)?
+    inputs = validate_artifacts(record.inputs, "inputs", false, label)?
+    outputs = validate_outputs(record.outputs, label)?
+    for name in inputs:
+        if outputs.contains(name):
+            return Err(f"{label}: logical name `{name}` is claimed as both an input and an output")
+    for consumed in record.inputs:
+        for produced in record.outputs:
+            if paths_overlap(consumed.path, produced.path):
+                return Err(f"{label}: input path `{consumed.path}` overlaps output path `{produced.path}`")
+    validate_argument_list(record.arguments, inputs, outputs, label)?
+    validate_record_environment(record.environment, inputs, label)?
+    if len(outputs) == 0:
+        return Err(f"{label}: outputs must declare the complete, non-empty output contract")
+    return Ok(None)
+
+
+def validate_target(target: str, label: str) -> Result[None, str]:
+    if len(target.strip()) == 0 or target.strip() != target:
+        return Err(f"{label}: target must name an exact triple or a `cfg(...)` predicate")
+    return Ok(None)
+
+
+def validate_out_sources(record: LinkRecord, fact: Fact, label: str) -> Result[None, str]:
     """
     A `link` source of kind `out` names files the same fact commits under `out` (RFC 119): each file, or each member of
     a tree, by its path below the output directory, with the digest its `out` entry carries.
     """
     mut committed: Dict[str, str] = {}
-    match fact.get("out"):
-        Some(entries) =>
-            for entry in entries.as_array().unwrap_or([]):
-                committed[string_member(entry, "name")] = string_member(entry, "digest")
-        None => pass
-    for source in producer_records(record, "sources", label)?:
-        if string_member(source, "kind") != "out":
+    for entry in fact.out:
+        committed[entry.name] = entry.digest
+    for source in record.sources:
+        if not is_generated(source.kind):
             continue
-        name = string_member(source, "name")
-        base = string_member(source, "path")
-        members = producer_records(source, "members", label)?
-        mut files: list[list[str]] = []
-        if len(members) == 0:
-            files.append([base, string_member(source, "digest")])
-        for entry in members:
-            mut path = string_member(entry, "path")
-            if base != ".":
-                path = base + "/" + path
-            files.append([path, string_member(entry, "digest")])
-        for file in files:
-            if not has_key(committed, file[0]):
-                return Err(f"{label}: out source `{name}` names `{file[0]}`, which the fact commits under no `out` entry")
+        for file in generated_files(source):
+            if file[0] not in committed:
+                return Err(f"{label}: out source `{source.name}` names `{file[0]}`, which the fact commits under no `out` entry")
             if committed[file[0]] != file[1]:
-                return Err(f"{label}: out source `{name}` names `{file[0]}` with another digest than its `out` entry")
+                return Err(f"{label}: out source `{source.name}` names `{file[0]}` with another digest than its `out` entry")
     return Ok(None)
 
 
-def producer_records(fact: JsonValue, kind: str, label: str) -> Result[list[JsonValue], str]:
-    match fact.get(kind):
-        Some(value) =>
-            match value.as_array():
-                Some(items) => return Ok(items)
-                None => return Err(f"{label}: {kind} must be a list of producer records")
-        None => return Ok([])
+def generated_files(source: Artifact) -> list[list[str]]:
+    """The `[path, digest]` of each file an `out` source names below the output directory: itself, or its members."""
+    mut files: list[list[str]] = []
+    if len(source.members) == 0:
+        files.append([source.path, source.digest])
+    for entry in source.members:
+        mut path = entry.path.clone()
+        if source.path != ".":
+            path = source.path + "/" + entry.path
+        files.append([path, entry.digest])
+    return files
 
 
-def validate_producer(record: JsonValue, kind: str, label: str) -> Result[None, str]:
-    """Check one `link` or `tool` record against its closed shape and its own declared names."""
-    mut allowed = ["environment", "executable", "name", "target"]
-    if kind == "link":
-        allowed = allowed + ["library", "objects", "sources"]
-    else:
-        allowed = allowed + ["arguments", "inputs", "outputs"]
-    mut unknown: list[str] = []
-    for key in sorted(record.keys()):
-        if not allowed.contains(key):
-            unknown.append(key)
-    if len(unknown) > 0:
-        listed = ", ".join(unknown)
-        return Err(f"{label}: unknown keys [{listed}]")
-    target = string_member(record, "target")
-    if len(target.strip()) == 0 or target.strip() != target:
-        return Err(f"{label}: target must name an exact triple or a `cfg(...)` predicate")
-    validate_executable(member(record, "executable"), label)?
-    input_key = producer_input_key(kind)
-    input_names = validate_artifacts(record, input_key, label)?
-    output_names = validate_outputs(record, label)?
-    for name in input_names:
-        if output_names.contains(name):
-            return Err(f"{label}: logical name `{name}` is claimed as both an input and an output")
-    for input_path in declared_paths(record, input_key, label)?:
-        for output_path in declared_paths(record, "outputs", label)?:
-            if paths_overlap(input_path, output_path):
-                return Err(f"{label}: input path `{input_path}` overlaps output path `{output_path}`")
-    validate_arguments(record, input_names, output_names, label)?
-    validate_environment(record, input_names, label)?
-    if kind == "link":
-        if len(input_names) == 0:
-            return Err(f"{label}: sources must declare the complete, non-empty source closure")
-        validate_objects(record, input_names, label)?
-        library = member(record, "library")
-        mut library_unknown: list[str] = []
-        for key in sorted(library.keys()):
-            if not ["kind", "name"].contains(key):
-                library_unknown.append(key)
-        if len(library_unknown) > 0:
-            listed = ", ".join(library_unknown)
-            return Err(f"{label}: library has unknown keys [{listed}]")
-        validate_producer_name(string_member(library, "name"), f"{label}: library name")?
-        if not ["dynamic", "static"].contains(string_member(library, "kind")):
-            return Err(f"{label}: library kind must be `static` or `dynamic`")
-    elif len(output_names) == 0:
-        return Err(f"{label}: outputs must declare the complete, non-empty output contract")
-    return Ok(None)
+def is_generated(kind: ArtifactKind) -> bool:
+    """Whether an artifact is what the build script generated, read from the output directory."""
+    match kind:
+        ArtifactKind.Out => return true
+        _ => return false
 
 
-def declared_paths(record: JsonValue, key: str, label: str) -> Result[list[str], str]:
-    """The paths one declared list states, in declaration order."""
-    mut paths: list[str] = []
-    for entry in producer_records(record, key, label)?:
-        paths.append(string_member(entry, "path"))
-    return Ok(paths)
+def names_a_directory(kind: ArtifactKind) -> bool:
+    """Whether an artifact is a directory of members: a tree, or generated output read as one."""
+    match kind:
+        ArtifactKind.File => return false
+        _ => return true
 
 
-def producer_input_key(kind: str) -> str:
-    """A link declares `sources`, a tool declares `inputs`; both are one complete, digest-bound input closure."""
-    if kind == "tool":
-        return "inputs"
-    return "sources"
-
-
-def validate_executable(executable: JsonValue, label: str) -> Result[None, str]:
+def validate_executable(executable: Executable, label: str) -> Result[None, str]:
     """An executable is identified, not carried: an owner identity, an owner-relative path, and its exact bytes."""
-    mut unknown: list[str] = []
-    for key in sorted(executable.keys()):
-        if not ["digest", "name", "owner", "path"].contains(key):
-            unknown.append(key)
-    if len(unknown) > 0:
-        listed = ", ".join(unknown)
-        return Err(f"{label}: executable has unknown keys [{listed}]")
-    validate_producer_name(string_member(executable, "name"), f"{label}: executable name")?
-    validate_portable_path(string_member(executable, "path"), f"{label}: executable path")?
-    for key in ["digest", "owner"]:
-        if not is_sha256_identity(string_member(executable, key)):
-            return Err(f"{label}: executable {key} must be a `sha256:` identity")
+    validate_producer_name(executable.name, f"{label}: executable name")?
+    validate_portable_path(executable.path, f"{label}: executable path")?
+    if not is_sha256_identity(executable.digest):
+        return Err(f"{label}: executable digest must be a `sha256:` identity")
+    if not is_sha256_identity(executable.owner):
+        return Err(f"{label}: executable owner must be a `sha256:` identity")
     return Ok(None)
 
 
-def validate_artifacts(record: JsonValue, key: str, label: str) -> Result[list[str], str]:
-    """Check one complete input closure: sorted by unique name, every byte bound, a tree cataloged in full."""
+def validate_artifacts(artifacts: list[Artifact], key: str, generated: bool, label: str) -> Result[list[str], str]:
+    """
+    Check one complete input closure (`key` is `sources` or `inputs`): sorted by unique name, every byte bound, a tree
+    cataloged in full. Only a link compile may read what the build script generated (`generated`), as a source of kind
+    `out` (RFC 119); a tool may not. Returns the names.
+    """
     mut names: list[str] = []
-    mut paths: list[str] = []
     mut previous = ""
-    for artifact in producer_records(record, key, label)?:
-        mut unknown: list[str] = []
-        for member_key in sorted(artifact.keys()):
-            if not ["digest", "kind", "members", "name", "path"].contains(member_key):
-                unknown.append(member_key)
-        if len(unknown) > 0:
-            listed = ", ".join(unknown)
-            return Err(f"{label}: {key} has unknown keys [{listed}]")
-        name = string_member(artifact, "name")
+    for artifact in artifacts:
+        name = artifact.name
         validate_producer_name(name, f"{label}: {key} name")?
         if len(previous) > 0 and not (previous < name):
             return Err(f"{label}: {key} must be sorted by unique name")
-        previous = name.to_string()
-        kind = string_member(artifact, "kind")
-        # A link compile may read what the build script generated, as a source of kind `out` (RFC 119); a tool may not.
-        mut generated = false
-        if key == "sources":
-            if kind == "out":
-                generated = true
-        if not generated and not ["file", "tree"].contains(kind):
+        previous = name.clone()
+        if is_generated(artifact.kind) and not generated:
             return Err(f"{label}: {key} `{name}` kind must be `file` or `tree`, or `out` among a link record's sources")
-        path = string_member(artifact, "path")
-        # No overlap rule among declared inputs: an include directory legitimately contains the sources compiled
-        # from it, which is how every C crate passes `-I`. Overlap matters only against what the work produces.
+        # No overlap rule among declared inputs: an include directory legitimately contains the sources compiled from
+        # it, which is how every C crate passes `-I`. Overlap matters only against what the work produces.
         #
         # A tree may name the owner root as `.`, which is how a crate that keeps its `config.h` beside its sources
-        # passes itself as an include directory. Nothing else may: a file, an output or an executable at `.` names
-        # a directory where bytes are expected.
-        # Written as nested ifs rather than as one negated conjunction: the 0.5.1 toolchain that builds this tool
-        # lowers a negated parenthesized `and` to a constant false, so the check it guards never runs.
-        # Correct on 0.6, where fixtures now pin it (encero-systems/incan#1966); this shape goes when the tool
-        # moves off 0.5.1, and `build.sh` refuses it until then.
-        # An `out` tree at `.` is the output directory itself, which the script's generated headers are included from.
-        mut owner_root = false
-        if kind == "tree" or kind == "out":
-            if path == ".":
-                owner_root = true
-        if not owner_root:
-            validate_portable_path(path, f"{label}: {key} `{name}` path")?
-        paths.append(path)
-        if not is_sha256_identity(string_member(artifact, "digest")):
+        # passes itself as an include directory, and an `out` tree at `.` is the output directory itself, which the
+        # script's generated headers are included from. Nothing else may: a file, an output or an executable at `.`
+        # names a directory where bytes are expected.
+        if not (artifact.path == "." and names_a_directory(artifact.kind)):
+            validate_portable_path(artifact.path, f"{label}: {key} `{name}` path")?
+        if not is_sha256_identity(artifact.digest):
             return Err(f"{label}: {key} `{name}` digest must be a `sha256:` identity")
-        members = producer_records(artifact, "members", label)?
-        if kind == "file" and len(members) > 0:
-            return Err(f"{label}: file {key} `{name}` cannot declare tree members")
-        mut previous_member = ""
-        for entry in members:
-            member_path = string_member(entry, "path")
-            validate_portable_path(member_path, f"{label}: tree {key} `{name}` member")?
-            if len(previous_member) > 0 and not (previous_member < member_path):
-                return Err(f"{label}: tree {key} `{name}` members must be sorted and unique")
-            previous_member = member_path.to_string()
-            if not is_sha256_identity(string_member(entry, "digest")):
-                return Err(f"{label}: tree {key} `{name}` member `{member_path}` digest must be a `sha256:` identity")
-        names.append(name.to_string())
+        validate_members(artifact, key, label)?
+        names.append(name.clone())
     return Ok(names)
 
 
-def validate_outputs(record: JsonValue, label: str) -> Result[list[str], str]:
-    """An output is a contract, not bytes: a name, a kind and a path under the product root, with no digest."""
+def validate_members(artifact: Artifact, key: str, label: str) -> Result[None, str]:
+    """A tree's members: portable paths, sorted and unique, each bound by digest; a file has none."""
+    name = artifact.name
+    if not names_a_directory(artifact.kind) and len(artifact.members) > 0:
+        return Err(f"{label}: file {key} `{name}` cannot declare tree members")
+    mut previous = ""
+    for entry in artifact.members:
+        validate_portable_path(entry.path, f"{label}: tree {key} `{name}` member")?
+        if len(previous) > 0 and not (previous < entry.path):
+            return Err(f"{label}: tree {key} `{name}` members must be sorted and unique")
+        previous = entry.path.clone()
+        if not is_sha256_identity(entry.digest):
+            return Err(f"{label}: tree {key} `{name}` member `{entry.path}` digest must be a `sha256:` identity")
+    return Ok(None)
+
+
+def validate_outputs(outputs: list[ToolOutput], label: str) -> Result[list[str], str]:
+    """An output is a contract, not bytes: a name, a kind and a path under the product root. Returns the names."""
     mut names: list[str] = []
     mut paths: list[str] = []
     mut previous = ""
-    for output in producer_records(record, "outputs", label)?:
-        mut unknown: list[str] = []
-        for key in sorted(output.keys()):
-            if not ["kind", "name", "path"].contains(key):
-                unknown.append(key)
-        if len(unknown) > 0:
-            listed = ", ".join(unknown)
-            return Err(f"{label}: outputs has unknown keys [{listed}]; a product digest belongs to the asset")
-        name = string_member(output, "name")
+    for output in outputs:
+        name = output.name
         validate_producer_name(name, f"{label}: outputs name")?
         if len(previous) > 0 and not (previous < name):
             return Err(f"{label}: outputs must be sorted by unique name")
-        previous = name.to_string()
-        path = string_member(output, "path")
-        validate_portable_path(path, f"{label}: outputs `{name}` path")?
+        previous = name.clone()
+        validate_portable_path(output.path, f"{label}: outputs `{name}` path")?
         for existing in paths:
-            if paths_overlap(existing, path):
-                return Err(f"{label}: outputs path `{path}` overlaps another declared path")
-        paths.append(path)
-        if not ["file", "tree"].contains(string_member(output, "kind")):
+            if paths_overlap(existing, output.path):
+                return Err(f"{label}: outputs path `{output.path}` overlaps another declared path")
+        paths.append(output.path.clone())
+        if is_generated(output.kind):
             return Err(f"{label}: outputs `{name}` kind must be `file` or `tree`")
-        names.append(name.to_string())
+        names.append(name.clone())
     return Ok(names)
 
 
-def validate_objects(record: JsonValue, sources: list[str], label: str) -> Result[None, str]:
+def validate_objects(objects: list[CompiledObject], sources: list[str], label: str) -> Result[None, str]:
     """
     Check a link record's object closure: one compile per object file, each naming what it compiles.
 
@@ -1025,37 +891,27 @@ def validate_objects(record: JsonValue, sources: list[str], label: str) -> Resul
     cannot drift. Every object compiles at least one declared source and every declared source is compiled by some
     object, which is what makes `sources` the closure rather than a bag.
     """
-    objects = producer_records(record, "objects", label)?
     if len(objects) == 0:
         return Err(f"{label}: objects must declare the complete, non-empty object closure")
     mut previous = ""
     mut compiled: list[str] = []
     for object in objects:
-        mut unknown: list[str] = []
-        for key in sorted(object.keys()):
-            if not ["arguments", "language", "name", "reads"].contains(key):
-                unknown.append(key)
-        if len(unknown) > 0:
-            listed = ", ".join(unknown)
-            return Err(f"{label}: objects has unknown keys [{listed}]")
-        name = string_member(object, "name")
+        name = object.name
         validate_producer_name(name, f"{label}: objects name")?
         if len(previous) > 0 and not (previous < name):
             return Err(f"{label}: objects must be sorted by unique name")
-        previous = name.to_string()
+        previous = name.clone()
         if sources.contains(name):
             return Err(f"{label}: logical name `{name}` is claimed as both a source and an object")
-        if not ["assembly", "c", "cpp"].contains(string_member(object, "language")):
-            return Err(f"{label}: object `{name}` language must be `c`, `cpp` or `assembly`")
-        arguments = producer_records(object, "arguments", label)?
-        validate_argument_list(arguments, sources, [name], f"{label}: object `{name}`")?
-        produced = argument_references(arguments, "output")
-        if len(produced) != 1:
-            return Err(f"{label}: object `{name}` argv names its own object file exactly once and no other output")
-        referenced = argument_references(arguments, "input")
+        where = f"{label}: object `{name}`"
+        validate_argument_list(object.arguments, sources, [name], where)?
+        if len(argument_outputs(object.arguments)) != 1:
+            return Err(f"{where} argv names its own object file exactly once and no other output")
+        referenced = argument_inputs(object.arguments)
         if len(referenced) == 0:
-            return Err(f"{label}: object `{name}` argv must reference at least one declared source")
-        for source in referenced + object_reads(object, sources, name, label)?:
+            return Err(f"{where} argv must reference at least one declared source")
+        validate_reads(object.reads, sources, where)?
+        for source in referenced + object.reads:
             if not compiled.contains(source):
                 compiled.append(source)
     for source in sources:
@@ -1064,92 +920,78 @@ def validate_objects(record: JsonValue, sources: list[str], label: str) -> Resul
     return Ok(None)
 
 
-def object_reads(object: JsonValue, sources: list[str], name: str, label: str) -> Result[list[str], str]:
+def validate_reads(reads: list[str], sources: list[str], label: str) -> Result[None, str]:
     """
     An object's `reads` (RFC 119): declared sources its compile reads without its arguments naming them, as its
     dependency output reported at recording. Sorted, unique, and every one declared.
     """
-    if not object.contains_key("reads"):
-        return Ok([])
-    mut out: list[str] = []
-    match string_list_member(object, "reads"):
-        Some(names) =>
-            if len(names) == 0:
-                return Err(f"{label}: object `{name}` reads is omitted when empty, never stated as []")
-            for read in names:
-                if not sources.contains(read):
-                    return Err(f"{label}: object `{name}` reads `{read}`, which is not a declared source")
-                if len(out) > 0 and not (out[len(out) - 1] < read):
-                    return Err(f"{label}: object `{name}` reads must be sorted and unique")
-                out.append(read)
-        None => return Err(f"{label}: object `{name}` reads must be a list of declared source names")
-    return Ok(out)
-
-
-def argument_references(arguments: list[JsonValue], key: str) -> list[str]:
-    """Every name an argv references under `key`, which is `input` or `output`."""
-    mut names: list[str] = []
-    for argument in arguments:
-        if argument.contains_key(key):
-            names.append(string_member(argument, key))
-    return names
-
-
-def validate_arguments(record: JsonValue, inputs: list[str], outputs: list[str], label: str) -> Result[None, str]:
-    """Check a record-level argv, which only a `tool` producer carries."""
-    return validate_argument_list(producer_records(record, "arguments", label)?, inputs, outputs, label)
-
-
-def validate_argument_list(arguments: list[JsonValue], inputs: list[str], outputs: list[str], label: str) -> Result[None, str]:
-    """
-    Every argument is a literal or a reference to something the record names; no host path reaches the command line.
-
-    Four forms: a `literal`, a declared `input`, a declared `output`, and an `owner` path, which resolves inside the
-    immutable owner the executable names — how a compile points at its SDK and resource directory without knowing
-    where that owner sits on any particular machine.
-    """
-    for argument in arguments:
-        keys = sorted(argument.keys())
-        if len(keys) != 1 or not ["input", "literal", "output", "owner"].contains(keys[0]):
-            return Err(f"{label}: each argument states exactly one of literal, input, output or owner")
-        value = string_member(argument, keys[0])
-        if keys[0] == "input" and not inputs.contains(value):
-            return Err(f"{label}: argument references undeclared input `{value}`")
-        if keys[0] == "output" and not outputs.contains(value):
-            return Err(f"{label}: argument references undeclared output `{value}`")
-        if keys[0] == "owner":
-            validate_portable_path(value, f"{label}: owner argument")?
-        if keys[0] == "literal" and value.contains("\0"):
-            return Err(f"{label}: a literal argument cannot contain NUL")
+    mut previous = ""
+    for read in reads:
+        if not sources.contains(read):
+            return Err(f"{label} reads `{read}`, which is not a declared source")
+        if len(previous) > 0 and not (previous < read):
+            return Err(f"{label} reads must be sorted and unique")
+        previous = read.clone()
     return Ok(None)
 
 
-def validate_environment(record: JsonValue, inputs: list[str], label: str) -> Result[None, str]:
+def argument_inputs(arguments: list[Argument]) -> list[str]:
+    """Every declared input an argv references."""
+    mut names: list[str] = []
+    for argument in arguments:
+        match argument:
+            Argument.Input(name) => names.append(name)
+            _ => pass
+    return names
+
+
+def argument_outputs(arguments: list[Argument]) -> list[str]:
+    """Every declared output an argv references."""
+    mut names: list[str] = []
+    for argument in arguments:
+        match argument:
+            Argument.Output(name) => names.append(name)
+            _ => pass
+    return names
+
+
+def validate_argument_list(arguments: list[Argument], inputs: list[str], outputs: list[str], label: str) -> Result[None, str]:
+    """
+    Every argument is a literal or a reference to something the record names; no host path reaches the command line.
+
+    An `owner` path resolves inside the immutable owner the executable names: how a compile points at its SDK and
+    resource directory without knowing where that owner sits on any particular machine.
+    """
+    for argument in arguments:
+        match argument:
+            Argument.Input(name) =>
+                if not inputs.contains(name):
+                    return Err(f"{label}: argument references undeclared input `{name}`")
+            Argument.Output(name) =>
+                if not outputs.contains(name):
+                    return Err(f"{label}: argument references undeclared output `{name}`")
+            Argument.Owner(path) => validate_portable_path(path, f"{label}: owner argument")?
+            Argument.Literal(text) =>
+                if text.contains("\u{0}"):
+                    return Err(f"{label}: a literal argument cannot contain NUL")
+    return Ok(None)
+
+
+def validate_record_environment(entries: list[RecordEnvironment], inputs: list[str], label: str) -> Result[None, str]:
     """The environment is explicit and closed: a sorted set of names, each an inline value or a declared input."""
     mut previous = ""
-    for entry in producer_records(record, "environment", label)?:
-        mut unknown: list[str] = []
-        for key in sorted(entry.keys()):
-            if not ["input", "literal", "name"].contains(key):
-                unknown.append(key)
-        if len(unknown) > 0:
-            listed = ", ".join(unknown)
-            return Err(f"{label}: environment has unknown keys [{listed}]")
-        name = string_member(entry, "name")
+    for entry in entries:
+        name = entry.name
         if not is_environment_name(name):
             return Err(f"{label}: environment name `{name}` is invalid")
         if len(previous) > 0 and not (previous < name):
             return Err(f"{label}: environment must be sorted by unique name")
-        previous = name.to_string()
-        mut stated = 0
-        for key in ["input", "literal"]:
-            if entry.contains_key(key):
-                stated += 1
-        if stated != 1:
-            return Err(f"{label}: environment `{name}` states exactly one of literal or input")
-        if entry.contains_key("input") and not inputs.contains(string_member(entry, "input")):
-            input_name = string_member(entry, "input")
-            return Err(f"{label}: environment `{name}` references undeclared input `{input_name}`")
+        previous = name.clone()
+        match entry.value:
+            RecordValue.Input(input_name) =>
+                if not inputs.contains(input_name):
+                    return Err(f"{label}: environment `{name}` references undeclared input `{input_name}`")
+            RecordValue.Literal(_) => pass
     return Ok(None)
 
 
@@ -1202,4 +1044,3 @@ def paths_overlap(left: str, right: str) -> bool:
     if left == right:
         return true
     return left.startswith(right + "/") or right.startswith(left + "/")
-

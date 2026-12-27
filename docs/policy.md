@@ -1,6 +1,6 @@
 # The registry's published policy
 
-RFC 125 leaves four things to a registry's published policy: which scopes beyond its own it reserves, which of them hold adopted Loaves and which take authored ones, how old a release must be before it is adopted, and which toolchains it supports. [`src/policy.incn`](../src/policy.incn) holds them, and `catalog/policy.json` on the `index` branch publishes them, so a reader gets the policy from the same checkpoint as everything else.
+RFC 125 leaves four things to a registry's published policy: which scopes beyond its own it reserves, which of them hold adopted Loaves and which take authored ones, how old a release must be before it is adopted, and which toolchains it supports. [`src/policy.incn`](../src/policy.incn) holds them, and `catalog/policy.comic` on the `index` branch publishes them as one `Policy` record of the registry contract, so a reader gets the policy from the same checkpoint as everything else.
 
 ## Reserved scopes
 
@@ -22,11 +22,11 @@ A scope is the first part of a package name. A reserved scope can't be claimed b
 
 ## Authored scopes
 
-`encero`, `encero-systems`, `incan`, `oven` and `std` are authored scopes (`authored-scopes` in `catalog/policy.json`): the reserved scopes that are not adoption scopes. One opens for authored publication once the registry records a trusted publisher for it, and then takes publications only from a trusted publisher in force ([authored-loaves.md](authored-loaves.md)).
+`encero`, `encero-systems`, `incan`, `oven` and `std` are authored scopes (`authored_scopes` in `catalog/policy.comic`): the reserved scopes that are not adoption scopes. One opens for authored publication once the registry records a trusted publisher for it, and then takes publications only from a trusted publisher in force ([authored-loaves.md](authored-loaves.md)).
 
 ## Release-age floor and selection hazards
 
-A crates.io version enters adoption only once it is 72 hours old (`release-age-floor-hours` in `catalog/policy.json`), by the `pubtime` its index line records; a consumer filling a miss locally applies the same floor. Two signals hold a version back even past the floor: a patch release that depends, normally or to build, on a package its previous patch release did not, and a yank burst, three or more of the crate's five newest versions yanked. Automatic selection passes over a version any rule holds back and names the reason; a version adopted by name is refused for it unless the adoption accepts the hazards ([src/intake.incn](../src/intake.incn)).
+A crates.io version enters adoption only once it is 72 hours old (`release_age_floor_hours` in `catalog/policy.comic`), by the `pubtime` its index line records; a consumer filling a miss locally applies the same floor. Two signals hold a version back even past the floor: a patch release that depends, normally or to build, on a package its previous patch release did not, and a yank burst, three or more of the crate's five newest versions yanked. Automatic selection passes over a version any rule holds back and names the reason; a version adopted by name is refused for it unless the adoption accepts the hazards ([src/intake.incn](../src/intake.incn)).
 
 ## Supported toolchains
 
@@ -36,4 +36,4 @@ The supported set is `incan@0cb030e9c6d9817c620e481854e7d6f6440fd9d6`, the 0.6.0
 
 ## Registry builder
 
-The units the registry compiles itself, with builder `registry`, come from one workflow run at one ref: `bake.yml` in `encero-systems/loaves.pub` on `refs/heads/main` (`registry-builder` in `catalog/policy.json`, which carries a statement of kind `policy`, [signing.md](signing.md)). `admit-assets` admits a unit only when the run's Sigstore bundle verifies its archive under that workflow identity. It then records the run on the asset, with the bundle stored under `content/`. A consumer pins this identity in its own configuration, beside the registry's signing key, and verifies a registry-built unit's provenance against it ([selecting-units.md](selecting-units.md)). Units admitted before runs were recorded carry none.
+The units the registry compiles itself, with builder `Registry`, come from one workflow run at one ref: `.github/workflows/bake.yml` in `encero-systems/loaves.pub` on `refs/heads/main` (`registry_builder` in `catalog/policy.comic`: its `repository`, `workflow` and `ref`; the file carries a statement of kind `policy`, [signing.md](signing.md)). `admit-assets` admits a unit only when the run's Sigstore bundle verifies its archive under that workflow identity. It then records the run on the asset's builder, with the bundle stored under `content/`. A consumer pins this identity in its own configuration, beside the registry's signing key, and verifies a registry-built unit's provenance against it ([selecting-units.md](selecting-units.md)). Units admitted before runs were recorded carry none.

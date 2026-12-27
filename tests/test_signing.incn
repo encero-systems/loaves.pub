@@ -1,36 +1,51 @@
 """
-The signed audit feed: the preimages Oven verifies, byte for byte, then `delegate`, `revoke-key` and `sign` on a
-scratch log with keys OpenSSL generates for the test, and every refusal `check` gives for a feed.
+The signed audit feed, version 2: the preimages and accumulator lines Oven verifies, byte for byte, then `delegate`,
+`revoke-key` and `sign` on a scratch log with keys OpenSSL generates for the test, the transition a converted feed
+opens with, segments that fill and never change, and every refusal `check` gives for a feed.
 """
 
-from std.encoding import base64
 from std.fs import Path
-from std.json import JsonValue, parse
 from std.testing import assert_eq, assert_true
 
-from canonical import pretty
-from events import append_event, event_id, load_events, read_text, write_text
+from pub::incan_registry_contract import ROOT_FILE
+from pub::incan_registry_contract.common import Subject
+from pub::incan_registry_contract.events import Event
+from pub::incan_registry_contract.event_advisory import AdvisoryEvent
+from pub::incan_registry_contract.event_publish import CratesSource, PublishEvent
+
+from pub::incan_registry_contract.audit_feed import SEGMENT_SIZE, Advisory, AdvisoryAction, Checkpoint, Delegation, Envelope, KeyKind, KeyRevocation, Transition
+from events import append_event, encode_event, load_events, new_header, read_bytes, write_bytes
 from host import environment_value, run_program
 from signing import (
-    FEED_PATH,
+    HEAD_PATH,
+    Feed,
     OpenSsl,
     accumulate,
     advisory_payload,
     checkpoint_payload,
+    check_feed,
     check_signatures,
     delegate,
     delegation_preimage,
-    event_payload,
+    event_statement_preimage,
+    note_latest,
     openssl,
     public_key,
     read_feed,
     read_root,
     revocation_preimage,
     revoke,
-    sha256_hex,
+    seed,
     sign_log,
     statement_preimage,
+    transition_preimage,
+    withdrawal_payload,
+    write_feed,
+    write_root,
 )
+
+const ZERO: str = "0000000000000000000000000000000000000000000000000000000000000000"
+const SEGMENTS: str = "audit/v2/segments"
 
 
 @derive(Clone)
@@ -59,19 +74,23 @@ def scratch(name: str) -> Scratch:
     return Scratch(location=location)
 
 
+def publication(name: str, actor: str) -> Event:
+    return Event.Publish(PublishEvent(
+        header=new_header("crates-io", name, "1.0.0", actor).unwrap(),
+        source=CratesSource(
+            registry="https://github.com/rust-lang/crates.io-index",
+            checksum="sha256:b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981",
+        ),
+        notes="",
+    ))
+
+
 def publish(root: Path, name: str) -> None:
-    mut payload: Dict[str, JsonValue] = {}
-    payload["source"] = JsonValue.object({
-        "registry": JsonValue.string("https://github.com/rust-lang/crates.io-index"),
-        "checksum": JsonValue.string("sha256:b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"),
-    })
-    append_event(root, "publish", name, "1.0.0", "tests", payload).unwrap()
+    append_event(root, publication(name, "tests")).unwrap()
 
 
 def advise(root: Path, name: str, text: str) -> None:
-    mut payload: Dict[str, JsonValue] = {}
-    payload["advisory"] = JsonValue.object({"text": JsonValue.string(text)})
-    append_event(root, "advisory", name, "1.0.0", "tests", payload).unwrap()
+    append_event(root, Event.Advisory(AdvisoryEvent(header=new_header("crates-io", name, "1.0.0", "tests").unwrap(), text=text))).unwrap()
 
 
 def checked(root: Path, at_head: bool) -> str:
@@ -96,28 +115,52 @@ def signed_log(directory: Scratch, ssl: OpenSsl) -> str:
     return online_key
 
 
-def feed_lines(root: Path) -> list[str]:
-    return read_text(root / FEED_PATH, FEED_PATH).unwrap().split("\n")
+def feed_of(root: Path) -> Feed:
+    return read_feed(root).unwrap().unwrap()
 
 
-def write_feed_lines(root: Path, lines: list[str]) -> None:
-    write_text(root / FEED_PATH, "\n".join(lines), FEED_PATH).unwrap()
+def rewrite(root: Path, feed: Feed, envelopes: list[Envelope], checkpoint: Option[Checkpoint]) -> None:
+    """Write `envelopes` and `checkpoint` as the feed, every segment and summary computed again, as a mirror could."""
+    write_feed(root, Feed(registry=feed.registry, transition=feed.transition, checkpoint=checkpoint, envelopes=envelopes, summaries=[])).unwrap()
 
 
-def test_every_preimage_is_the_bytes_oven_verifies() -> None:
+def test_every_preimage_and_accumulator_line_is_the_bytes_oven_verifies() -> None:
     assert_eq(delegation_preimage("r", "k"), b"incan-registry-delegation-v1\nregistry=r\nkey-kind=ed25519\nkey=k\n")
     assert_eq(revocation_preimage("r", "k", 7, "lost"), b"incan-registry-key-revocation-v1\nregistry=r\nkey=k\nsequence=7\nreason=lost\n")
     assert_eq(
         statement_preimage("r", "k", "event", 2, b"abc"),
         b"incan-registry-statement-v1\nregistry=r\nkey=k\nkind=event\nsequence=2\npayload-sha256=ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\n",
     )
+    assert_eq(
+        event_statement_preimage("r", "k", 2, Subject(scope="crates-io", name="widget", version="1.0.0"), "ab"),
+        b"incan-registry-statement-v1\nregistry=r\nkey=k\nkind=event\nsequence=2\npackage=crates-io/widget\nversion=1.0.0\npayload-sha256=ab\n",
+    )
+    assert_eq(
+        event_statement_preimage("r", "k", 2, Subject(scope="acme", name="", version=""), "ab"),
+        b"incan-registry-statement-v1\nregistry=r\nkey=k\nkind=event\nsequence=2\npackage=acme/\nversion=\npayload-sha256=ab\n",
+    )
     assert_eq(checkpoint_payload("h", 3, 1764000000), b"incan-registry-checkpoint-v1\nhead=h\nlength=3\ntimestamp=1764000000\n")
     assert_eq(
         advisory_payload("a", "crates-io/widget", "1.0.0", "publish", "why"),
         b"incan-registry-advisory-v1\nid=a\npackage=crates-io/widget\nversion=1.0.0\naction=publish\nreason=why\n",
     )
-    zero = "0000000000000000000000000000000000000000000000000000000000000000"
-    assert_eq(accumulate(zero, 1, b"abc"), "06114015ca7229edc94aa66d65eb1804b07abd4ce8f32d781e8586687a26b350")
+    assert_eq(withdrawal_payload("publisher", "t", "why"), b"incan-registry-revocation-v1\nkind=publisher\ntarget=t\nreason=why\n")
+    transition = Transition(
+        previous_feed="audit/v1.json", previous_head="h", previous_length=3, previous_timestamp=1764000000, key="k", signature=None,
+    )
+    assert_eq(
+        transition_preimage("r", transition),
+        b"incan-registry-feed-transition-v1\nregistry=r\nkey=k\nprevious-feed=audit/v1.json\nprevious-head=h\nprevious-length=3\nprevious-timestamp=1764000000\n",
+    )
+    assert_eq(seed("r", Some(transition)), "be360461ee37ade2780c55a7f030eaa9544b986c11482d3fa5927d07971407a1")
+    assert_eq(seed("r", None), ZERO)
+    delegation = Envelope.Delegate(Delegation(sequence=1, key="k", key_kind=KeyKind.Ed25519, signature="s"))
+    assert_eq(accumulate(ZERO, delegation), "27fdb55a1ee2deff22512971c1de54c2f2b5bcb044aa5cab2a18f6c1a3022352")
+    advisory = Envelope.Advisory(Advisory(
+        sequence=2, key="k", file="f", event_id="sha256:e", subject=Subject(scope="crates-io", name="widget", version="1.0.0"),
+        action=AdvisoryAction.Publish, reason="why", signature="s",
+    ))
+    assert_eq(accumulate(ZERO, advisory), "1c7eb12750f2f152c906f6263e8181aa9b71afbbc32104036e77e60d28c2e596")
 
 
 def test_a_key_s_id_is_the_digest_of_its_raw_bytes() -> None:
@@ -137,7 +180,7 @@ def test_a_registry_that_signed_nothing_reads_as_unsigned() -> None:
     root = directory.root()
     publish(root, "widget")
     assert_eq(checked(root, false), "unsigned")
-    assert_eq(checked(root, true), "refused: keys/root.json names no root, so nothing is signed")
+    assert_eq(checked(root, true), f"refused: {ROOT_FILE} names no root, so nothing is signed")
 
 
 def test_the_first_delegate_names_the_root_and_a_signed_feed_covers_the_log() -> None:
@@ -146,43 +189,56 @@ def test_the_first_delegate_names_the_root_and_a_signed_feed_covers_the_log() ->
     root = directory.root()
     signed_log(directory, ssl)
     root_key = read_root(root).unwrap().unwrap()
-    feed = read_feed(root).unwrap().unwrap()
+    feed = feed_of(root)
     assert_eq(feed.registry, root_key.id)
-    assert_eq(len(feed.entries), 3)
-    assert_eq(feed.entries[0].kind, "delegate")
+    assert_eq(len(feed.envelopes), 3)
+    assert_eq(len(feed.summaries), 1)
+    match feed.envelopes[0]:
+        Envelope.Delegate(_) => pass
+        _ => assert_true(false)
+    assert_true(feed.transition.is_none())
     note = checked(root, true)
     assert_true(note.startswith(f"signed under {root_key.id}, checkpoint "))
     assert_true(note.endswith(" at 3 of 3 envelope(s), 0 event(s) awaiting signature"))
 
 
-def test_a_statement_signs_the_event_s_canonical_body_and_an_advisory_its_line_preimage() -> None:
+def test_a_statement_names_its_event_s_id_and_an_advisory_carries_its_text() -> None:
     ssl = openssl().unwrap()
     directory = scratch("payloads")
     root = directory.root()
     signed_log(directory, ssl)
     events = load_events(root).unwrap()
-    feed = read_feed(root).unwrap().unwrap()
-    published = events[0].body.get("id").unwrap().as_str().unwrap()
-    assert_eq("sha256:" + sha256_hex(base64.b64decode(feed.entries[1].payload).unwrap()), published)
-    advisory = events[1].body.get("id").unwrap().as_str().unwrap()
-    assert_eq(
-        base64.b64decode(feed.entries[2].payload).unwrap(),
-        advisory_payload(advisory[7:], "crates-io/widget", "1.0.0", "publish", "Versions before 1.0.1 drop the last byte."),
-    )
-    assert_eq(base64.b64encode(event_payload(events[1]).unwrap()), feed.entries[2].payload)
+    feed = feed_of(root)
+    match feed.envelopes[1]:
+        Envelope.Statement(found) =>
+            assert_eq(found.event_id, events[0].id)
+            assert_eq(found.file, "000001-publish-crates-io-widget-1.0.0.comic")
+            assert_eq(found.kind.value(), "publish")
+            assert_eq(f"{found.subject.scope}/{found.subject.name}@{found.subject.version}", "crates-io/widget@1.0.0")
+        _ => assert_true(false)
+    match feed.envelopes[2]:
+        Envelope.Advisory(found) =>
+            assert_eq(found.event_id, events[1].id)
+            assert_eq(found.reason, "Versions before 1.0.1 drop the last byte.")
+            assert_eq(found.subject.name, "widget")
+        _ => assert_true(false)
 
 
-def test_an_advisory_whose_payload_a_mirror_changed_is_refused() -> None:
+def test_an_advisory_whose_reason_a_mirror_changed_is_refused() -> None:
     ssl = openssl().unwrap()
     directory = scratch("tamper")
     root = directory.root()
     signed_log(directory, ssl)
-    mut lines = feed_lines(root)
-    changed = advisory_payload("x", "crates-io/widget", "1.0.0", "withdraw", "Every version is fine.")
-    original = read_feed(root).unwrap().unwrap().entries[2].payload
-    lines[3] = lines[3].replace(original, base64.b64encode(changed))
-    write_feed_lines(root, lines)
-    assert_eq(checked(root, false), f"refused: {FEED_PATH}: entry 3: statement 2 does not sign events/000002-advisory-crates-io-widget-1.0.0.json")
+    feed = feed_of(root)
+    mut envelopes = feed.envelopes.clone()
+    match feed.envelopes[2]:
+        Envelope.Advisory(found) =>
+            mut changed = found.clone()
+            changed.reason = "Every version is fine."
+            envelopes[2] = Envelope.Advisory(changed)
+        _ => assert_true(false)
+    rewrite(root, feed, envelopes, feed.checkpoint)
+    assert_eq(checked(root, false), f"refused: {SEGMENTS}: envelope 3: its reason is not the text of events/000002-advisory-crates-io-widget-1.0.0.comic")
 
 
 def test_a_signature_that_does_not_verify_is_refused() -> None:
@@ -190,14 +246,35 @@ def test_a_signature_that_does_not_verify_is_refused() -> None:
     directory = scratch("forged")
     root = directory.root()
     online = signed_log(directory, ssl)
-    mut lines = feed_lines(root)
-    signature = read_feed(root).unwrap().unwrap().entries[2].signature
-    mut forged = signature[0:126] + "00"
-    if forged == signature:
-        forged = signature[0:126] + "11"
-    lines[3] = lines[3].replace(signature, forged)
-    write_feed_lines(root, lines)
-    assert_eq(checked(root, false), f"refused: {FEED_PATH}: entry 3: the signature does not verify under key {ssl.public_key(online).unwrap().id}")
+    feed = feed_of(root)
+    mut envelopes = feed.envelopes.clone()
+    match feed.envelopes[1]:
+        Envelope.Statement(found) =>
+            mut changed = found.clone()
+            changed.signature = found.signature[0:126] + "00"
+            if changed.signature == found.signature:
+                changed.signature = found.signature[0:126] + "11"
+            envelopes[1] = Envelope.Statement(changed)
+        _ => assert_true(false)
+    rewrite(root, feed, envelopes, feed.checkpoint)
+    assert_eq(checked(root, false), f"refused: {SEGMENTS}: envelope 2: the signature does not verify under key {ssl.public_key(online).unwrap().id}")
+
+
+def test_a_statement_naming_another_subject_is_refused() -> None:
+    ssl = openssl().unwrap()
+    directory = scratch("subject")
+    root = directory.root()
+    signed_log(directory, ssl)
+    feed = feed_of(root)
+    mut envelopes = feed.envelopes.clone()
+    match feed.envelopes[1]:
+        Envelope.Statement(found) =>
+            mut changed = found.clone()
+            changed.subject = Subject(scope="crates-io", name="widget", version="2.0.0")
+            envelopes[1] = Envelope.Statement(changed)
+        _ => assert_true(false)
+    rewrite(root, feed, envelopes, feed.checkpoint)
+    assert_eq(checked(root, false), f"refused: {SEGMENTS}: envelope 2: names another subject than events/000001-publish-crates-io-widget-1.0.0.comic")
 
 
 def test_a_feed_that_omits_an_envelope_is_refused() -> None:
@@ -205,9 +282,20 @@ def test_a_feed_that_omits_an_envelope_is_refused() -> None:
     directory = scratch("omit")
     root = directory.root()
     signed_log(directory, ssl)
-    lines = feed_lines(root)
-    write_feed_lines(root, [lines[0], lines[1], lines[3], lines[4], lines[5]])
-    assert_eq(checked(root, false), f"refused: {FEED_PATH}: entry 2: sequence must be 2; the feed omits, repeats or reorders nothing")
+    feed = feed_of(root)
+    rewrite(root, feed, [feed.envelopes[0], feed.envelopes[2]], feed.checkpoint)
+    assert_eq(checked(root, false), f"refused: {SEGMENTS}/000001.comic: envelope 3 at position 2")
+
+
+def test_a_segment_whose_bytes_are_not_the_head_s_digest_is_refused() -> None:
+    ssl = openssl().unwrap()
+    directory = scratch("segment-bytes")
+    root = directory.root()
+    signed_log(directory, ssl)
+    location = f"{SEGMENTS}/000001.comic"
+    # Another valid COMIC document in its place: its bytes are not the ones the head names.
+    write_bytes(root.joinpath(location), read_bytes(root.joinpath(HEAD_PATH), HEAD_PATH).unwrap(), location).unwrap()
+    assert_eq(checked(root, false), f"refused: {location}: its bytes are not the digest {HEAD_PATH} states")
 
 
 def test_a_checkpoint_whose_head_is_not_the_accumulator_is_refused() -> None:
@@ -215,12 +303,11 @@ def test_a_checkpoint_whose_head_is_not_the_accumulator_is_refused() -> None:
     directory = scratch("head-mismatch")
     root = directory.root()
     signed_log(directory, ssl)
-    feed = read_feed(root).unwrap().unwrap()
-    mut lines = feed_lines(root)
-    head = feed.checkpoint.unwrap().head
-    lines[0] = lines[0].replace(head, "0000000000000000000000000000000000000000000000000000000000000000")
-    write_feed_lines(root, lines)
-    assert_eq(checked(root, false), f"refused: {FEED_PATH}: checkpoint: head is not the log accumulator at 3")
+    feed = feed_of(root)
+    mut checkpoint = feed.checkpoint.unwrap()
+    checkpoint.head = ZERO
+    rewrite(root, feed, feed.envelopes, Some(checkpoint))
+    assert_eq(checked(root, false), f"refused: {HEAD_PATH}: checkpoint: head is not the log accumulator at 3")
 
 
 def test_events_after_the_feed_wait_for_sign_and_signed_refuses_them() -> None:
@@ -240,17 +327,10 @@ def test_a_statement_that_no_longer_matches_its_event_is_refused() -> None:
     directory = scratch("drift")
     root = directory.root()
     signed_log(directory, ssl)
-    file_name = "000001-publish-crates-io-widget-1.0.0.json"
-    path = root / "events" / file_name
-    event = parse(read_text(path, file_name).unwrap()).unwrap()
-    mut body: Dict[str, JsonValue] = {}
-    for key in event.keys():
-        body[key] = event.get(key).unwrap()
-    body["actor"] = JsonValue.string("someone else")
-    # The edited event is consistent with its own id, which the feed never signed.
-    body["id"] = JsonValue.string(event_id(JsonValue.object(body)).unwrap())
-    write_text(path, pretty(JsonValue.object(body)).unwrap() + "\n", file_name).unwrap()
-    assert_eq(checked(root, false), f"refused: {FEED_PATH}: entry 2: statement 1 does not sign events/{file_name}")
+    file_name = "000001-publish-crates-io-widget-1.0.0.comic"
+    # The edited event is a valid event of its own, with its own id, which the feed never stated.
+    write_bytes(root.joinpath("events").joinpath(file_name), encode_event(publication("widget", "someone else")).unwrap(), file_name).unwrap()
+    assert_eq(checked(root, false), f"refused: {SEGMENTS}: envelope 2: does not state events/{file_name} (its kind, file and id)")
 
 
 def test_a_key_the_root_never_delegated_signs_nothing() -> None:
@@ -279,9 +359,13 @@ def test_a_revoked_key_signs_nothing_after_its_revocation_and_a_new_delegate_tak
     second = directory.new_key(ssl, "second")
     delegate(root, root_key, ssl.public_key(second).unwrap().text, ssl).unwrap()
     sign_log(root, load_events(root).unwrap(), second, ssl).unwrap()
-    feed = read_feed(root).unwrap().unwrap()
-    assert_eq(feed.entries[3].kind, "revoke-key")
-    assert_eq(feed.entries[4].kind, "delegate")
+    feed = feed_of(root)
+    match feed.envelopes[3]:
+        Envelope.RevokeKey(_) => pass
+        _ => assert_true(false)
+    match feed.envelopes[4]:
+        Envelope.Delegate(_) => pass
+        _ => assert_true(false)
     assert_true(checked(root, true).endswith(" at 6 of 6 envelope(s), 0 event(s) awaiting signature"))
 
 
@@ -304,25 +388,215 @@ def test_an_advisory_of_more_than_one_line_is_not_signed() -> None:
     advise(root, "widget", "First line.\nSecond line.")
     match sign_log(root, load_events(root).unwrap(), online, ssl):
         Ok(_) => assert_true(false)
-        Err(message) => assert_eq(message, "events/000003-advisory-crates-io-widget-1.0.0.json: an advisory the feed signs is one line of text")
+        Err(message) => assert_eq(message, "events/000003-advisory-crates-io-widget-1.0.0.comic: a reason is one line of text")
 
 
-def fixture_verdict(feed: str) -> str:
-    """`check`'s verdict on the committed fixture's log, with `feed` (a path under the fixture) as its audit feed."""
-    fixture = Path("tests/fixtures/signed-feed")
-    directory = scratch("fixture-" + feed.replace("/", "-"))
+def converted(directory: Scratch, ssl: OpenSsl, transition_key: str) -> str:
+    """
+    A registry as the conversion leaves it: its root, a feed holding only the root's delegation of the online key, an
+    unsigned transition naming `transition_key` (an id) and no checkpoint, and one event; returns the online key.
+    """
     root = directory.root()
-    write_text(root / "keys" / "root.json", read_text(fixture / "keys" / "root.json", "root").unwrap(), "root").unwrap()
-    write_text(root / FEED_PATH, read_text(fixture / feed, feed).unwrap(), feed).unwrap()
-    match check_signatures(root, load_events(fixture).unwrap(), true):
-        Ok(note) => return note
+    root_file = directory.new_key(ssl, "root")
+    online_file = directory.new_key(ssl, "online")
+    root_key = ssl.public_key(root_file).unwrap()
+    online = ssl.public_key(online_file).unwrap()
+    write_root(root, root_key).unwrap()
+    mut key = transition_key.clone()
+    if key == "":
+        key = online.id
+    transition = Transition(
+        previous_feed="audit/v1.json", previous_head="57b022b0e7bd" + ZERO[12:], previous_length=2,
+        previous_timestamp=1798285703, key=key, signature=None,
+    )
+    signature = ssl.sign(root_file, delegation_preimage(root_key.id, online.raw)).unwrap()
+    delegation = Envelope.Delegate(Delegation(sequence=1, key=online.raw, key_kind=KeyKind.Ed25519, signature=signature))
+    write_feed(root, Feed(registry=root_key.id, transition=Some(transition), checkpoint=None, envelopes=[delegation], summaries=[])).unwrap()
+    publish(root, "widget")
+    return online_file
+
+
+def test_a_converted_feed_awaits_the_transition_s_signature_and_sign_gives_it() -> None:
+    ssl = openssl().unwrap()
+    directory = scratch("transition")
+    root = directory.root()
+    online = converted(directory, ssl, "")
+    note = checked(root, false)
+    assert_true(note.contains("no checkpoint, the transition from v1 awaiting its signature"))
+    assert_true(note.endswith("1 event(s) awaiting signature"))
+    assert_true(checked(root, true).contains("the transition from v1 awaiting its signature; run loaves-pub sign"))
+    sign_log(root, load_events(root).unwrap(), online, ssl).unwrap()
+    assert_true(feed_of(root).transition.unwrap().signature.is_some())
+    assert_true(checked(root, true).endswith(" at 2 of 2 envelope(s), 0 event(s) awaiting signature"))
+
+
+def test_a_transition_named_for_a_key_the_feed_never_delegated_is_refused() -> None:
+    ssl = openssl().unwrap()
+    directory = scratch("transition-key")
+    root = directory.root()
+    converted(directory, ssl, ZERO)
+    assert_eq(
+        checked(root, false),
+        f"refused: {HEAD_PATH}: transition: signed by {ZERO}, which the feed's delegations do not show in force at v1's final length 2",
+    )
+
+
+def test_a_transition_whose_key_is_revoked_by_v1_s_final_length_is_refused() -> None:
+    ssl = openssl().unwrap()
+    directory = scratch("transition-revoked")
+    root = directory.root()
+    online = converted(directory, ssl, "")
+    key_id = ssl.public_key(online).unwrap().id
+    revoke(root, directory.location + "/root.pem", key_id, "Rotated.", ssl).unwrap()
+    assert_eq(
+        checked(root, false),
+        f"refused: {HEAD_PATH}: transition: signed by {key_id}, which the feed's delegations do not show in force at v1's final length 2",
+    )
+
+
+def retransition(root: Path, previous_length: int, previous_timestamp: int) -> None:
+    """Name another v1 final length and checkpoint time in the converted feed's transition, still unsigned."""
+    feed = feed_of(root)
+    mut transition = feed.transition.unwrap()
+    transition.previous_length = previous_length
+    transition.previous_timestamp = previous_timestamp
+    write_feed(root, Feed(registry=feed.registry, transition=Some(transition), checkpoint=None, envelopes=feed.envelopes, summaries=[])).unwrap()
+
+
+def test_sign_refuses_a_clock_before_v1_s_final_checkpoint() -> None:
+    ssl = openssl().unwrap()
+    directory = scratch("transition-clock")
+    root = directory.root()
+    online = converted(directory, ssl, "")
+    retransition(root, 2, 4102444800)
+    match sign_log(root, load_events(root).unwrap(), online, ssl):
+        Ok(_) => assert_true(false)
+        Err(message) => assert_true(message.startswith("v1's final checkpoint is dated 4102444800, after this clock's "))
+    assert_true(feed_of(root).checkpoint.is_none())
+
+
+def test_a_checkpoint_shorter_than_v1_s_final_length_is_refused() -> None:
+    ssl = openssl().unwrap()
+    directory = scratch("transition-length")
+    root = directory.root()
+    online = converted(directory, ssl, "")
+    retransition(root, 3, 1798285703)
+    sign_log(root, load_events(root).unwrap(), online, ssl).unwrap()
+    assert_eq(checked(root, false), f"refused: {HEAD_PATH}: checkpoint: length 2 is shorter than v1's final length 3")
+
+
+def test_a_checkpoint_dated_before_v1_s_final_checkpoint_is_refused_and_one_dated_at_it_passes() -> None:
+    ssl = openssl().unwrap()
+    directory = scratch("transition-date")
+    root = directory.root()
+    online = converted(directory, ssl, "")
+    sign_log(root, load_events(root).unwrap(), online, ssl).unwrap()
+    feed = feed_of(root)
+    for timestamp in [1798285703, 1798285702]:
+        mut checkpoint = feed.checkpoint.unwrap()
+        checkpoint.timestamp = timestamp
+        payload = checkpoint_payload(checkpoint.head, checkpoint.length, timestamp)
+        checkpoint.signature = ssl.sign(online, statement_preimage(feed.registry, checkpoint.key, "checkpoint", checkpoint.length, payload)).unwrap()
+        rewrite(root, feed, feed.envelopes, Some(checkpoint))
+    assert_eq(checked(root, false), f"refused: {HEAD_PATH}: checkpoint: dated 1798285702, before v1's final checkpoint at 1798285703")
+    mut at = feed.checkpoint.unwrap()
+    at.timestamp = 1798285703
+    at.signature = ssl.sign(online, statement_preimage(feed.registry, at.key, "checkpoint", at.length, checkpoint_payload(at.head, at.length, 1798285703))).unwrap()
+    rewrite(root, feed, feed.envelopes, Some(at))
+    assert_true(checked(root, true).endswith("checkpoint 1798285703 at 2 of 2 envelope(s), 0 event(s) awaiting signature"))
+
+
+def reason_of(size: int) -> str:
+    mut text = ""
+    while len(text) < size:
+        text = text + "x"
+    return text
+
+
+def test_a_key_revocation_s_reason_holds_at_most_1024_bytes() -> None:
+    ssl = openssl().unwrap()
+    directory = scratch("revocation-reason")
+    root = directory.root()
+    online = signed_log(directory, ssl)
+    root_key = directory.location + "/root.pem"
+    key_id = ssl.public_key(online).unwrap().id
+    match revoke(root, root_key, key_id, reason_of(1025), ssl):
+        Ok(_) => assert_true(false)
+        Err(message) => assert_eq(message, "--reason: a key revocation's reason holds at most 1024 bytes, not 1025")
+    feed = feed_of(root)
+    signature = ssl.sign(root_key, revocation_preimage(feed.registry, key_id, 4, reason_of(1025))).unwrap()
+    mut envelopes = feed.envelopes.clone()
+    envelopes.append(Envelope.RevokeKey(KeyRevocation(sequence=4, key=key_id, reason=reason_of(1025), signature=signature)))
+    rewrite(root, feed, envelopes, feed.checkpoint)
+    assert_eq(checked(root, false), f"refused: {SEGMENTS}: envelope 4: a key revocation's reason holds at most 1024 bytes, not 1025")
+    rewrite(root, feed, feed.envelopes, feed.checkpoint)
+    revoke(root, root_key, key_id, reason_of(1024), ssl).unwrap()
+    assert_true(checked(root, false).contains("at 3 of 4 envelope(s)"))
+
+
+def test_only_a_subject_naming_a_package_gives_it_a_latest_position() -> None:
+    mut latest: Dict[str, int] = {}
+    scope_only = Subject(scope="acme", name="", version="")
+    package = Subject(scope="crates-io", name="widget", version="1.0.0")
+    for subject in [scope_only, package]:
+        note_latest(latest, Envelope.Advisory(Advisory(
+            sequence=7, key="k", file="f", event_id="sha256:e", subject=subject, action=AdvisoryAction.Publish, reason="why", signature="s",
+        )))
+    note_latest(latest, Envelope.Delegate(Delegation(sequence=8, key="k", key_kind=KeyKind.Ed25519, signature="s")))
+    assert_eq(len(latest), 1)
+    assert_eq(latest["crates-io/widget"], 7)
+
+
+def test_a_full_segment_never_changes_and_the_next_envelope_opens_another() -> None:
+    ssl = openssl().unwrap()
+    directory = scratch("segments")
+    root = directory.root()
+    root_key = directory.new_key(ssl, "root")
+    online = directory.new_key(ssl, "online")
+    mut count = 0
+    while count < SEGMENT_SIZE:
+        publish(root, f"widget{count}")
+        count += 1
+    delegate(root, root_key, ssl.public_key(online).unwrap().text, ssl).unwrap()
+    sign_log(root, load_events(root).unwrap(), online, ssl).unwrap()
+    first = f"{SEGMENTS}/000001.comic"
+    before = read_bytes(root.joinpath(first), first).unwrap()
+    assert_eq(len(feed_of(root).summaries), 2)
+    publish(root, "gadget")
+    sign_log(root, load_events(root).unwrap(), online, ssl).unwrap()
+    assert_eq(read_bytes(root.joinpath(first), first).unwrap(), before)
+    feed = feed_of(root)
+    assert_eq(feed.summaries[0].count, SEGMENT_SIZE)
+    assert_eq(feed.summaries[1].count, 2)
+    assert_true(checked(root, true).endswith(f" at {SEGMENT_SIZE + 2} of {SEGMENT_SIZE + 2} envelope(s), 0 event(s) awaiting signature"))
+
+
+def fixture_verdict(feed: str, at_head: bool) -> str:
+    """`check`'s verdict on one feed of tests/fixtures/signed-feed, over the fixture's four events."""
+    fixture = Path("tests/fixtures/signed-feed")
+    match check_feed(fixture.joinpath(feed), load_events(fixture).unwrap(), at_head):
+        Ok(checked) => return checked.note
         Err(message) => return "refused: " + message
 
 
-def test_the_published_fixture_verifies_and_each_variant_is_refused_by_its_rule() -> None:
-    assert_true(fixture_verdict("audit/v1.json").endswith(" at 7 of 7 envelope(s), 0 event(s) awaiting signature"))
-    assert_true(fixture_verdict("earlier/v1.json").startswith("refused: audit/v1.json: signs 2 of 4 event(s)"))
-    assert_true(fixture_verdict("variants/payload-changed.json").endswith("entry 3: statement 2 does not sign events/000002-advisory-crates-io-widget-1.0.0.json"))
-    assert_true(fixture_verdict("variants/envelope-omitted.json").endswith("entry 2: sequence must be 2; the feed omits, repeats or reorders nothing"))
-    assert_true(fixture_verdict("variants/head-changed.json").endswith("checkpoint: head is not the log accumulator at 7"))
-    assert_true(fixture_verdict("variants/revoked-key-signs.json").endswith("entry 6: signed by 5991e3d24321715953aa8c257e374c1d78a4f3e308767b55b703da4f2ec0a034, which is not a key the root delegated and has not revoked"))
+def test_the_published_fixture_feed_and_its_earlier_checkpoint_verify() -> None:
+    root = "signed under d8bf0d2a919381bc2b2cffc2cac9df0b0c611c794f798f80e582bef9c116a88e"
+    assert_eq(fixture_verdict(".", true), f"{root}, checkpoint 1798360759 at 7 of 7 envelope(s), 0 event(s) awaiting signature")
+    assert_eq(fixture_verdict("earlier", false), f"{root}, checkpoint 1798360756 at 3 of 3 envelope(s), 2 event(s) awaiting signature")
+
+
+def test_each_tampered_fixture_feed_is_refused_for_its_tampering() -> None:
+    assert_eq(
+        fixture_verdict("variants/payload-changed", false),
+        "refused: audit/v2/segments: envelope 3: an advisory event of the log is published, not withdrawn",
+    )
+    assert_eq(fixture_verdict("variants/envelope-omitted", false), "refused: audit/v2/segments/000001.comic: envelope 3 at position 2")
+    assert_eq(
+        fixture_verdict("variants/head-changed", false),
+        "refused: audit/v2/head.comic: checkpoint: head is not the log accumulator at 7",
+    )
+    assert_eq(
+        fixture_verdict("variants/revoked-key-signs", false),
+        "refused: audit/v2/segments: envelope 6: signed by 5991e3d24321715953aa8c257e374c1d78a4f3e308767b55b703da4f2ec0a034, "
+        + "which is not a key the root delegated and has not revoked",
+    )

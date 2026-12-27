@@ -14,18 +14,18 @@ The binding (toolchain, target, profile and features) is part of the unit identi
 ## Steps
 
 1. Read the version's asset manifest and verify it against its signed `manifest` statement ([signing.md](signing.md)):
-   - for an authored Loaf, `<scope>/<name>/<version>/assets.json`;
-   - for an adopted Loaf, `crates-io/<name>/<version>/assets.json` for the highest revision, and `crates-io/<name>/<version>/r<N>/assets.json` for a superseded revision `N`.
+   - for an authored Loaf, `<scope>/<name>/<version>/assets.comic`;
+   - for an adopted Loaf, `crates-io/<name>/<version>/assets.comic` for the highest revision, and `crates-io/<name>/<version>/r<N>/assets.comic` for a superseded revision `N`.
    
-   A version without `assets.json` has no units: the answer is "not published".
-2. Take the entry of `assets` whose `unit_identity` is the identity. None means "not published". Admission refuses a second archive for one identity, so there is at most one.
-3. Check the entry against the consumer's own policy before fetching anything:
-   - `builder`: `registry`, `publisher` or `local`;
+   The manifest is one `AssetManifest` of the registry contract, whose `assets` are entries of the unit's `binding` beside its `asset` record. A version without `assets.comic` has no units: the answer is "not published".
+2. Take the entry whose `asset.unit_identity` is the identity. None means "not published". Admission refuses a second archive for one identity, so there is at most one.
+3. Check the entry's `asset` against the consumer's own policy before fetching anything:
+   - `builder`: `Registry`, `Publisher` or `Local`;
    - `attestation`: the reference the builder gave;
    - `toolchain`: the Incan toolchain that built it, `incan@` and its commit.
-   - `publisher`, on a unit with builder `publisher` only: the trusted publisher's verified run, and `bundle`, the digest of the Sigstore bundle that attests the archive. [authored-loaves.md](authored-loaves.md#units-a-publisher-bakes) says how a consumer verifies it.
-   - `run`, on a unit with builder `registry`: the registry's bake run, in the same form, which must be the bake workflow `registry-builder` names in `catalog/policy.json`. It is verified the same way. A unit admitted before runs were recorded has none.
-4. Pull the archive by digest from `location`. With `repository` written as `R` and `archive` as `D`:
+   - on a unit built by `Publisher`, the builder carries the trusted publisher's verified run as `run` (`identity`, `issuer`, `repository`, `workflow`, `ref`, `commit`) and `bundle`, the digest of the Sigstore bundle that attests the archive. [authored-loaves.md](authored-loaves.md#units-a-publisher-bakes) says how a consumer verifies it.
+   - on a unit built by `Registry`, the builder carries the registry's bake run in the same form, which must be the bake workflow `registry_builder` names in `catalog/policy.comic`. It is verified the same way. A unit admitted before runs were recorded has none.
+4. Pull the archive by digest from `asset.location`. With `repository` written as `R` and `archive` as `D`:
    - get an anonymous pull token from `https://<registry>/token?service=<registry>&scope=repository:R:pull`;
    - fetch `https://<registry>/v2/R/blobs/D` with that token;
    - refuse the bytes unless their SHA-256 is `D`.
@@ -46,5 +46,5 @@ The asset archive is the whole store entry of the unit: its library, sent once a
 | answer | when |
 |---|---|
 | the asset | an entry names the identity, its statement verifies, and the archive and payload have their digests |
-| not published | the version has no `assets.json`, or no entry names the identity; the consumer builds from the source Loaf the index line's `cksum` names |
+| not published | the version has no `assets.comic`, or no entry names the identity; the consumer builds from the source Loaf the index line's `cksum` names |
 | refused | a statement does not verify, or the archive or payload has other bytes; the consumer does not fall back silently |

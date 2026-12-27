@@ -17,34 +17,35 @@ The manifest holds `[project]` and `[c]` alone. `[project]` names `c/<name>` at 
 
 ## The `adopt` event
 
-`derive-clove` appends one `adopt` event about `c/<name>` at the version:
+`derive-clove` appends one `adopt` event about `c/<name>` at the version, a `CloveAdoptEvent`:
 
 | field | value |
 |---|---|
+| `header` | as for every event ([external-source-record.md](external-source-record.md)) |
 | `archive` | the Clove's source Loaf digest |
 | `manifest` | the digest of `loaf.toml`, whose bytes are stored at `content/sha256/<hex>` |
 | `revision` | `1`; a corrected revision is not defined yet |
 | `tool` | `1`, the derivation's version: what the added files say and how the archive is put together |
-| `source.derived-from` | `loaf` (the crate, `crates-io/<name>`), `version`, `revision` (the crate adoption's), `cksum` (that revision's source Loaf digest) and `subtree` |
+| `derived_from` | `loaf` (the crate, `crates-io/<name>`), `version`, `revision` (the crate adoption's), `cksum` (that revision's source Loaf digest) and `subtree` |
 
-The fold refuses any other field, a `derived-from` that names a crate revision the log does not hold or holds with another digest, a manifest that fails the checks above, and a second `adopt` of one version. A Clove takes no other event kind yet; a yank or an advisory waits until one is needed.
+The fold refuses another `revision` or `tool`, a `derived_from` that names a crate revision the log does not hold or holds with another digest, a manifest that fails the checks above, and a second `adopt` of one version. A Clove takes no other event kind yet; a yank or an advisory waits until one is needed.
 
 ## The index line
 
-`index/c/<name>` holds one line per version:
+`index/c/<name>` holds one `IndexVersion` record per version:
 
 | field | value |
 |---|---|
-| `name`, `vers` | `c/<name>`, the version |
+| `name`, `version` | `c/<name>`, the version |
 | `cksum` | the source Loaf digest |
 | `deps`, `features`, `facts` | empty |
 | `facets` | `["c"]` |
-| `adopted` | `revision` and `derived-from`, the event's `source.derived-from` |
+| `clove` | `revision` and `derived_from`, the event's |
 | `manifest` | `c/<name>/<version>/loaf.toml` |
 | `publisher` | the event's actor |
 | `yanked`, `advisories`, `assets` | `false`, `0`, `0` |
 
-Oven reads `name`, `vers`, `adopted.revision`, `cksum`, `yanked` and `manifest`. `derived-from` is the record of provenance RFC 159 asks for; no build reads it.
+It has no `rust_facet`, `adopted` or `requires`. `clove.derived_from` is the record of provenance RFC 159 asks for.
 
 ## Checking and serving
 

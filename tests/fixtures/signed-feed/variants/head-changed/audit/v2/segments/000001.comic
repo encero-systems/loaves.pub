@@ -1,0 +1,142 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_10df8e636b5400.Advisory = Record {
+    signature: string
+    key: string
+    file: string
+    event_id: string
+    reason: string
+    subject: n_0bfb15de872000.Subject
+    action: n_b549e3449d1600.AdvisoryAction
+    sequence: i64
+    withdraws: string? = None
+}
+
+n_184ca9251ebf00.FeedSegment = Record {
+    envelopes: list<n_e8c7eaf15f5600.Envelope>
+    registry: string
+    first_sequence: i64
+    previous_head: string
+}
+
+n_3690d1421bb100.Delegation = Record {
+    signature: string
+    key: string
+    key_kind: n_de36a1505a6d00.KeyKind
+    sequence: i64
+}
+
+n_3ee18c361ed400.EventKind = Enum { Adopt, Fact, Yank, Unyank, Asset, Publish, TrustedPublisher, Attest }
+
+n_56f7c82c654f00.KeyRevocation = Record { signature: string, key: string, reason: string, sequence: i64 }
+
+n_939ee7cae26c00.Revocation = Record {
+    kind: n_9640d311b74b00.RevocationKind
+    signature: string
+    key: string
+    target: string
+    reason: string
+    sequence: i64
+}
+
+n_9640d311b74b00.RevocationKind = Enum { Publisher, Artifact }
+
+n_aa1bdd5d447b00.Statement = Record {
+    kind: n_3ee18c361ed400.EventKind
+    signature: string
+    key: string
+    file: string
+    event_id: string
+    subject: n_0bfb15de872000.Subject
+    sequence: i64
+}
+
+n_b549e3449d1600.AdvisoryAction = Enum { Withdraw, Publish }
+
+n_de36a1505a6d00.KeyKind = Enum { Ed25519 }
+
+n_e8c7eaf15f5600.Envelope = Enum {
+    Statement(item_0: n_aa1bdd5d447b00.Statement)
+    RevokeKey(item_0: n_56f7c82c654f00.KeyRevocation)
+    Delegate(item_0: n_3690d1421bb100.Delegation)
+    Revoke(item_0: n_939ee7cae26c00.Revocation)
+    Advisory(item_0: n_10df8e636b5400.Advisory)
+}
+
+n_184ca9251ebf00.FeedSegment << (
+    envelopes=[
+        Delegate(
+            (
+                "d236013834dee6d72646e36f1174f2c18a4daa4f1fb646683b19011550236625070bf2317d28d3dc4dd2edba0864ff2f85d56a9ee78a44b841dafcdfe7746a08",
+                "3b163eaeef567dbdf79c41f232d77e6d5cbfd2e6dc37f4249e0fb734ecb011cb",
+                Ed25519,
+                1,
+            ),
+        ),
+        Statement(
+            (
+                Publish,
+                "261da79c64cfd5cfb7b9027d81ee12ce09ef980df10b4ef3d365a7a5e67f12ecdfc8a448b980c9321bdadfc0c7145c283808f123bf561143d732ec7af05b3801",
+                "5991e3d24321715953aa8c257e374c1d78a4f3e308767b55b703da4f2ec0a034",
+                "000001-publish-crates-io-widget-1.0.0.comic",
+                "sha256:454caf73e0bbc3d01ec5385453ddf18a07471e04bd0368c2cb48e600c97205c3",
+                ("1.0.0", "crates-io", "widget"),
+                2,
+            ),
+        ),
+        Advisory(
+            (
+                "751d1be5c204f904dd89e8d2696080086327b4721c5b262e552dbda4ba2dd6d88ad5acf5944f18aa95a8b6fb7cd6700c709d8ee5d4e63d1a941870ac4dfee809",
+                "5991e3d24321715953aa8c257e374c1d78a4f3e308767b55b703da4f2ec0a034",
+                "000002-advisory-crates-io-widget-1.0.0.comic",
+                "sha256:114da6f19645c48afa9da13ec595073aad5f4d2c646f8297404c66d7949794f6",
+                "Versions before 1.0.1 drop the last byte of every frame.",
+                ("1.0.0", "crates-io", "widget"),
+                Publish,
+                3,
+            ),
+        ),
+        RevokeKey(
+            (
+                "759464067e93d56cbc487eaac70de16a3afacc713643d136655c72fc6d68ead7d771d2585631eec561bde8675c5fecb166750ce22e5c51b338072cd85c9cba08",
+                "5991e3d24321715953aa8c257e374c1d78a4f3e308767b55b703da4f2ec0a034",
+                "Fixture: the first online key is retired.",
+                4,
+            ),
+        ),
+        Delegate(
+            (
+                "fc6373d5aac448127719f6a46056602250fd5a57866dd3d5d533cdd33512bd3ef26295ea5e02a76ced5cafce8702395d76f60d937cc82fb00abf3ff7f3e84602",
+                "c000ccd5e77c419921f6c0afe1164c9e3a353e6c3b73b35581159cfda294ad6b",
+                Ed25519,
+                5,
+            ),
+        ),
+        Statement(
+            (
+                Publish,
+                "e3b73cb88b46cca275bd467ffa71a51d83af81c176e321c805f0ba43be45ffd1be254bc3ff414b02ab8691c9b88242b3effa9519e1449c9245b3eec9855dad06",
+                "4ddd6ee8f1b69ef1d231c0086423e53895687ead97beac1bd286ae0932038113",
+                "000003-publish-crates-io-gadget-2.0.0.comic",
+                "sha256:5ab8349841cb0223bceaa55a74bb96293a5fd522092a1b9d879c4beb97a2dd71",
+                ("2.0.0", "crates-io", "gadget"),
+                6,
+            ),
+        ),
+        Advisory(
+            (
+                "8da57871d9f6715a278396c5bf4655af8c85bbdd0ea3b6346cefac890bc92a397c1aaa7fd6ba6b56128793c53c0d3a7560472ef4f3a5d63b15b926f7ef025502",
+                "4ddd6ee8f1b69ef1d231c0086423e53895687ead97beac1bd286ae0932038113",
+                "000004-advisory-crates-io-gadget-2.0.0.comic",
+                "sha256:5db99b483399eda22d6b5bd61d8c0b804f4137fcf41d96ab9500359103350265",
+                "2.0.0 reads configuration from the working directory; 2.0.1 does not.",
+                ("2.0.0", "crates-io", "gadget"),
+                Publish,
+                7,
+            ),
+        ),
+    ],
+    registry="d8bf0d2a919381bc2b2cffc2cac9df0b0c611c794f798f80e582bef9c116a88e",
+    first_sequence=1,
+    previous_head="0000000000000000000000000000000000000000000000000000000000000000",
+)

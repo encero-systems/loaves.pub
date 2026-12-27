@@ -3,14 +3,27 @@ The web surface (RFC 125, "Documents, references and the web surface"): static p
 
 `loaves-pub site` reads a checkout of `index` and writes a page for every package and indexed version, the paginated
 catalog, its search index and the home page. `site/format-documents.mjs` formats each document's Markdown and code
-beforehand, and the pages embed what it wrote. Nothing on a page needs a live service. Everything a package says about
-itself comes from its upstream, so every value is escaped and a link out must be `http` or `https`.
+beforehand, from the list `write_format_list` gives it, and the pages embed what it wrote. Nothing on a page needs a
+live service. Everything a package says about itself comes from its upstream, so every value is escaped and a link out
+must be `http` or `https`.
 """
 
 from std.fs import Path
-from std.json import JsonValue
 
-from events import member, read_text, string_member, write_text
+from pub::incan_registry_contract import RecordCodec
+from pub::incan_registry_contract.asset_manifest import ManifestAsset
+from pub::incan_registry_contract.catalog import (
+    Catalog,
+    CatalogCounts,
+    CatalogDocument,
+    CatalogEntry,
+    CatalogPage,
+    CatalogVersion,
+)
+from pub::incan_registry_contract.event_adopt import About, Dependency, DocumentRole, FileOrigin
+from pub::incan_registry_contract.event_asset import Builder
+
+from events import read_bytes, read_text, write_text
 from oci import SOURCE_REPOSITORY
 from registry import has_key, keys_of
 
@@ -89,23 +102,22 @@ pub def expand(template: str, values: Dict[str, str]) -> Result[str, str]:
     return Ok(out)
 
 
-def items_of(value: JsonValue, key: str) -> list[JsonValue]:
-    return member(value, key).as_array().unwrap_or([])
-
-
-def joined(value: JsonValue, key: str) -> str:
-    mut names: list[str] = []
-    for item in items_of(value, key):
-        names.append(item.as_str().unwrap_or(""))
-    return ", ".join(names)
-
-
-def int_text(value: JsonValue, key: str) -> str:
-    return str(member(value, key).as_int().unwrap_or(0))
-
-
-def is_true(value: JsonValue, key: str) -> bool:
-    return member(value, key).as_bool().unwrap_or(false)
+def about_of(version: CatalogVersion) -> About:
+    """What the version's manifest says about it; a version that recorded nothing says nothing."""
+    match version.about:
+        Some(about) => return about
+        None =>
+            return About(
+                authors=[],
+                description="",
+                documentation="",
+                homepage="",
+                license="",
+                license_file="",
+                readme="",
+                repository="",
+                rust_version="",
+            )
 
 
 def section(id: str, title: str, label: str, body: str) -> str:
@@ -119,9 +131,9 @@ def table(headings: list[str], body: str) -> str:
     return "<div class=\"table-scroll\" tabindex=\"0\" role=\"region\" aria-label=\"Package records\"><table><thead><tr>" + heads + "</tr></thead><tbody>" + body + "</tbody></table></div>"
 
 
-def repository_of(version: JsonValue) -> str:
+def repository_of(version: CatalogVersion) -> str:
     """The version's repository as `https://host/owner/name` on a forge whose file URLs are known, or nothing."""
-    repository = string_member(member(version, "about"), "repository")
+    repository = about_of(version).repository
     if not repository.startswith("https://github.com/") and not repository.startswith("https://gitlab.com/"):
         return ""
     parts = repository.split("/")
@@ -133,16 +145,20 @@ def repository_of(version: JsonValue) -> str:
     return base
 
 
-def source_url(version: JsonValue, document: JsonValue, url: str) -> str:
+def source_url(version: CatalogVersion, document: CatalogDocument, url: str) -> str:
     """Where a document's relative link points: the file at its recorded commit, or the upstream page without one."""
-    upstream = member(version, "upstream")
-    fallback = "https://crates.io/crates/" + string_member(upstream, "package") + "/" + string_member(version, "version")
-    commit = string_member(member(version, "vcs"), "commit")
+    fallback = "https://crates.io/crates/" + version.upstream.package + "/" + version.version
+    mut commit = ""
+    mut package_path = ""
+    match version.vcs:
+        Some(vcs) =>
+            commit = vcs.commit
+            package_path = vcs.path
+        None => pass
     repository = repository_of(version)
     if len(commit) == 0 or len(repository) == 0:
         return fallback
-    package_path = string_member(member(version, "vcs"), "path")
-    document_path = string_member(document, "path")
+    document_path = document.document.path
     if url.startswith("#"):
         mut full = document_path.clone()
         if len(package_path) > 0:
@@ -159,7 +175,7 @@ def source_url(version: JsonValue, document: JsonValue, url: str) -> str:
     return repository + "/blob/" + commit + "/" + directory + url
 
 
-def rewrite_links(fragment: str, version: JsonValue, document: JsonValue) -> str:
+def rewrite_links(fragment: str, version: CatalogVersion, document: CatalogDocument) -> str:
     """A document's relative links resolved against its source: on this site they would point nowhere."""
     chunks = fragment.split("href=\"")
     mut out = chunks[0].clone()
@@ -172,53 +188,54 @@ def rewrite_links(fragment: str, version: JsonValue, document: JsonValue) -> str
     return out
 
 
-def documents_of(site: Site, version: JsonValue, role: str) -> Result[str, str]:
+def formatted_name(document: CatalogDocument) -> str:
+    """The fragment `site/format-documents.mjs` writes for a document: `<hex>.<format>.html`."""
+    return document.document.digest[7:] + "." + document.document.format.value() + ".html"
+
+
+def documents_of(site: Site, version: CatalogVersion, role: DocumentRole) -> Result[str, str]:
     """The version's formatted documents of one role, the README open and every other collapsed."""
     mut body = ""
-    for document in items_of(version, "documents"):
-        if string_member(document, "role") != role:
+    for item in version.documents:
+        document = item.document
+        if document.role != role:
             continue
-        digest = string_member(document, "digest")
-        file_name = digest[7:] + "." + string_member(document, "format") + ".html"
-        fragment = rewrite_links(read_text(site.formatted / file_name, file_name)?, version, document)
+        file_name = formatted_name(item)
+        fragment = rewrite_links(read_text(site.formatted.joinpath(file_name), file_name)?, version, item)
         mut origin = "Author-provided"
-        if string_member(document, "origin") == "registry":
+        if document.origin == FileOrigin.Registry:
             origin = "Registry-generated"
-        label = escape(string_member(document, "path")) + " · " + origin
-        if role == "readme":
+        label = escape(document.path) + " · " + origin
+        if role == DocumentRole.Readme:
             body = body + "<p class=\"document-source\">" + label + "</p><div class=\"readme\">" + fragment + "</div>"
         else:
-            body = body + "<details class=\"document-file\"><summary>" + label + "</summary><div class=\"readme\">" + fragment + "</div><p class=\"table-note\">" + escape(digest) + "</p></details>"
+            body = body + "<details class=\"document-file\"><summary>" + label + "</summary><div class=\"readme\">" + fragment + "</div><p class=\"table-note\">" + escape(document.digest) + "</p></details>"
     return Ok(body)
 
 
-pub def feature_paths(features: JsonValue) -> Dict[str, str]:
+pub def feature_paths(features: Dict[str, list[str]]) -> Dict[str, str]:
     """How each feature the defaults reach is reached, breadth first over sorted edges; a cycle never enqueues twice."""
     mut paths: Dict[str, str] = {}
     mut pending: list[str] = []
-    if features.contains_key("default"):
+    if has_key(features, "default"):
         paths["default"] = "default"
         pending.append("default")
     mut cursor = 0
     while cursor < len(pending):
         name = pending[cursor].clone()
         cursor += 1
-        mut edges: list[str] = []
-        for edge in items_of(features, name):
-            edges.append(edge.as_str().unwrap_or(""))
-        for edge in sorted(edges):
-            if features.contains_key(edge) and not edge.contains("/") and not edge.startswith("dep:") and not has_key(paths, edge):
+        for edge in sorted(features[name]):
+            if has_key(features, edge) and not edge.contains("/") and not edge.startswith("dep:") and not has_key(paths, edge):
                 paths[edge] = paths[name] + " → " + edge
                 pending.append(edge)
     return paths
 
 
-pub def activated_dependencies(features: JsonValue, paths: Dict[str, str]) -> Dict[str, str]:
+pub def activated_dependencies(features: Dict[str, list[str]], paths: Dict[str, str]) -> Dict[str, str]:
     """The optional dependencies the defaults switch on, by the path that does; `dep?/feature` switches on nothing."""
     mut active: Dict[str, str] = {}
     for name in sorted(keys_of(paths)):
-        for item in items_of(features, name):
-            edge = item.as_str().unwrap_or("")
+        for edge in features[name]:
             mut dependency = ""
             if edge.startswith("dep:"):
                 dependency = edge[4:]
@@ -229,56 +246,55 @@ pub def activated_dependencies(features: JsonValue, paths: Dict[str, str]) -> Di
     return active
 
 
-def features_section(version: JsonValue) -> str:
-    features = member(version, "features")
-    if not features.is_object() or len(features.keys()) == 0:
+def features_section(version: CatalogVersion) -> str:
+    """The version's features, each with what it enables and how the defaults reach it."""
+    features = version.features
+    names = sorted(keys_of(features))
+    if len(names) == 0:
         return "<p>No feature declarations recorded.</p>"
     paths = feature_paths(features)
-    mut names: list[str] = []
-    for name in features.keys():
-        names.append(name)
     mut body = ""
-    for name in sorted(names):
+    for name in names:
         mut state = "No"
         if has_key(paths, name):
             state = "Yes<small>" + escape(paths[name]) + "</small>"
         mut edges = ""
-        for edge in items_of(features, name):
-            edges = edges + "<li><code>" + escape(edge.as_str().unwrap_or("")) + "</code></li>"
+        for edge in features[name]:
+            edges = edges + "<li><code>" + escape(edge) + "</code></li>"
         if len(edges) == 0:
             edges = "<li class=\"muted\">No additional activation edges declared.</li>"
         body = body + "<tr><th scope=\"row\"><code>" + escape(name) + "</code></th><td>" + state + "</td><td><ul class=\"effects\">" + edges + "</ul></td></tr>"
     return "<p class=\"section-intro\">Default activation follows the complete local feature graph. Forwarded edges remain declarations, not a resolved build.</p>" + table(["Feature", "Default", "Activation edges"], body)
 
 
-def dependency_state(dependency: JsonValue, active: Dict[str, str]) -> str:
+def dependency_state(dependency: Dependency, active: Dict[str, str]) -> str:
+    """Whether a dependency is required, optional and off, or enabled by the defaults, and for which target."""
     mut state = "Required"
-    if is_true(dependency, "optional"):
+    if dependency.optional:
         state = "Optional · not enabled by defaults"
-        if has_key(active, string_member(dependency, "name")):
-            state = "Enabled through " + active[string_member(dependency, "name")]
-    target = string_member(dependency, "target")
-    if len(target) > 0:
-        state = state + " · when " + target
+        if has_key(active, dependency.name):
+            state = "Enabled through " + active[dependency.name]
+    match dependency.target:
+        Some(target) => state = state + " · when " + target
+        None => pass
     return state
 
 
-def dependencies_section(site: Site, version: JsonValue, root: str) -> str:
-    features = member(version, "features")
-    active = activated_dependencies(features, feature_paths(features))
+def dependencies_section(site: Site, version: CatalogVersion, root: str) -> str:
+    """The version's dependencies, each linked to its page where the index holds it."""
+    active = activated_dependencies(version.features, feature_paths(version.features))
     mut body = ""
-    for dependency in items_of(version, "dependencies"):
-        loaf = string_member(dependency, "loaf")
-        mut label = "<code>" + escape(loaf) + "</code>"
-        if has_key(site.known, loaf):
-            label = "<a href=\"" + root + "packages/" + escape(loaf) + "/\">" + label + "</a>"
+    for dependency in version.dependencies:
+        mut label = "<code>" + escape(dependency.loaf) + "</code>"
+        if has_key(site.known, dependency.loaf):
+            label = "<a href=\"" + root + "packages/" + escape(dependency.loaf) + "/\">" + label + "</a>"
         mut defaults = "enabled"
-        if not member(dependency, "default-features").as_bool().unwrap_or(true):
+        if not dependency.default_features:
             defaults = "disabled"
         mut requests = ""
-        if len(joined(dependency, "features")) > 0:
-            requests = "<small>Requests: " + escape(joined(dependency, "features")) + "</small>"
-        body = body + "<tr><th scope=\"row\">" + label + "<small>Alias: " + escape(string_member(dependency, "name")) + "</small></th><td><code>" + escape(string_member(dependency, "req")) + "</code><small>Default features: " + defaults + "</small>" + requests + "</td><td>" + escape(dependency_state(dependency, active)) + "</td></tr>"
+        if len(dependency.features) > 0:
+            requests = "<small>Requests: " + escape(", ".join(dependency.features)) + "</small>"
+        body = body + "<tr><th scope=\"row\">" + label + "<small>Alias: " + escape(dependency.name) + "</small></th><td><code>" + escape(dependency.req) + "</code><small>Default features: " + defaults + "</small>" + requests + "</td><td>" + escape(dependency_state(dependency, active)) + "</td></tr>"
     if len(body) == 0:
         return "<p>No dependencies declared.</p>"
     return "<p class=\"section-intro\">Version requirements are declarations, not resolved versions. Target conditions apply to each declaration individually.</p>" + table(["Dependency", "Requirement &amp; features", "Activation"], body)
@@ -307,8 +323,18 @@ def target_title(target: str) -> str:
     return target
 
 
-def unit_line(asset: JsonValue) -> str:
-    return "<li><code>" + escape(string_member(asset, "unit_identity")) + "</code> · " + safe_link(string_member(asset, "attestation"), "Attestation reference") + "<small>Built by " + escape(string_member(asset, "builder")) + " · archive " + escape(string_member(asset, "archive")) + "</small></li>"
+def builder_label(builder: Builder) -> str:
+    """Who built a unit, as a page names it."""
+    match builder:
+        Builder.Publisher(_) => return "publisher"
+        Builder.Registry(_) => return "registry"
+        Builder.Local => return "local"
+
+
+def unit_line(asset: ManifestAsset) -> str:
+    """One compiled unit: its identity, its attestation, who built it and its archive."""
+    record = asset.asset
+    return "<li><code>" + escape(record.unit_identity) + "</code> · " + safe_link(record.attestation, "Attestation reference") + "<small>Built by " + escape(builder_label(record.builder)) + " · archive " + escape(record.archive) + "</small></li>"
 
 
 def plural(count: int, noun: str) -> str:
@@ -317,16 +343,16 @@ def plural(count: int, noun: str) -> str:
     return f"{count} {noun}s"
 
 
-def builds_markup(version: JsonValue) -> str:
+def builds_markup(version: CatalogVersion) -> str:
     """
     The asset matrix: target, then profile and toolchain, then feature set, each collapsed down to its units. The keys
     sort in that order, so one pass over them opens and closes each level as its prefix changes.
     """
     mut units: Dict[str, str] = {}
     mut counts: Dict[str, int] = {}
-    for asset in items_of(version, "assets"):
-        binding = member(asset, "binding")
-        key = string_member(binding, "target") + "\t" + string_member(binding, "profile") + "\t" + string_member(binding, "toolchain") + "\t" + joined(binding, "features")
+    for asset in version.assets:
+        binding = asset.binding
+        key = binding.target + "\t" + binding.profile.value() + "\t" + binding.toolchain + "\t" + ", ".join(binding.features)
         if not has_key(units, key):
             units[key] = ""
             counts[key] = 0
@@ -365,10 +391,11 @@ def builds_markup(version: JsonValue) -> str:
     return out
 
 
-def builds_section(version: JsonValue) -> str:
+def builds_section(version: CatalogVersion) -> str:
+    """The version's compiled units by platform, then the build-fact bindings it records."""
     mut facts = ""
-    for fact in items_of(version, "facts"):
-        facts = facts + "<tr><th scope=\"row\">" + escape(string_member(fact, "target")) + "</th><td>" + escape(string_member(fact, "profile")) + "</td><td>" + escape(string_member(fact, "status")) + "</td><td>" + escape(joined(fact, "features")) + "</td></tr>"
+    for fact in version.facts:
+        facts = facts + "<tr><th scope=\"row\">" + escape(fact.binding.target) + "</th><td>" + escape(fact.binding.profile.value()) + "</td><td>" + escape(fact.status.value()) + "</td><td>" + escape(", ".join(fact.binding.features)) + "</td></tr>"
     if len(facts) > 0:
         facts = "<details class=\"document-file\"><summary>Recorded build-fact bindings</summary>" + table(["Target", "Profile", "Status", "Features"], facts) + "</details>"
     matrix = builds_markup(version)
@@ -377,95 +404,90 @@ def builds_section(version: JsonValue) -> str:
     return "<p class=\"section-intro\">Oven takes a unit only when its identity equals what the build needs, and bakes from source when none does. Select a profile to see its feature sets, compiled units, builders and attestation links.</p>" + matrix + facts
 
 
-def version_label(choice: JsonValue, url: str) -> str:
-    number = string_member(choice, "version")
-    mut label = "<a href=\"" + escape(url) + "\">" + escape(number) + "</a>"
-    revision = member(choice, "revision").as_int().unwrap_or(1)
-    if revision > 1:
-        label = label + "<small>Revision " + str(revision) + "</small>"
-    if is_true(choice, "yanked"):
-        mut reason = string_member(choice, "yank-reason")
+def version_label(choice: CatalogVersion, url: str) -> str:
+    """A version's link with its revision and, when yanked, why."""
+    mut label = "<a href=\"" + escape(url) + "\">" + escape(choice.version) + "</a>"
+    if choice.revision > 1:
+        label = label + "<small>Revision " + str(choice.revision) + "</small>"
+    if choice.yanked:
+        mut reason = choice.yank_reason.clone()
         if len(reason) == 0:
             reason = "No reason recorded"
         label = label + "<small>Yanked · " + escape(reason) + "</small>"
     return label
 
 
-def releases_section(site: Site, package: JsonValue, version: JsonValue, root: str) -> Result[str, str]:
-    name = string_member(package, "name")
-    upstream = member(package, "upstream")
+def releases_section(site: Site, package: CatalogPage, version: CatalogVersion, root: str) -> Result[str, str]:
+    """Every version of the package, each linked to its page and its upstream record, then the changelog."""
     mut rows = ""
-    for choice in items_of(package, "versions"):
-        number = string_member(choice, "version")
-        url = root + "packages/" + name + "/versions/" + number + "/"
-        upstream_url = string_member(upstream, "url") + "/" + number
-        rows = rows + "<tr><th scope=\"row\">" + version_label(choice, url) + "</th><td>" + escape(string_member(choice, "adopted")[0:10]) + "</td><td>" + safe_link(upstream_url, "Upstream record") + "</td></tr>"
-    mut changelog = documents_of(site, version, "changelog")?
+    for choice in package.versions:
+        url = root + "packages/" + package.name + "/versions/" + choice.version + "/"
+        upstream_url = package.upstream.url + "/" + choice.version
+        rows = rows + "<tr><th scope=\"row\">" + version_label(choice, url) + "</th><td>" + escape(choice.adopted[0:10]) + "</td><td>" + safe_link(upstream_url, "Upstream record") + "</td></tr>"
+    mut changelog = documents_of(site, version, DocumentRole.Changelog)?
     if len(changelog) == 0:
         changelog = "<p class=\"muted\">No changelog document is recorded for this version.</p>"
     return Ok("<p class=\"section-intro\">Dates below record adoption into the registry, not upstream publication. Changelogs are shown as packaged; they can cover multiple releases.</p>" + table(["Version", "Adopted", "Upstream"], rows) + changelog)
 
 
-def security_section(version: JsonValue) -> str:
+def security_section(version: CatalogVersion) -> str:
+    """Whether the version is yanked, and the advisories recorded for it."""
     mut state = "This version is not yanked."
-    if is_true(version, "yanked"):
+    if version.yanked:
         state = "This version is yanked. A lockfile that names it still resolves."
-        reason = string_member(version, "yank-reason")
-        if len(reason) > 0:
-            state = state + " Reason: " + escape(reason)
+        if len(version.yank_reason) > 0:
+            state = state + " Reason: " + escape(version.yank_reason)
     mut advisories = "<p>No advisory is recorded for this version.</p>"
-    notes = items_of(version, "advisory-notes")
-    if len(notes) > 0:
+    if len(version.advisory_notes) > 0:
         advisories = ""
-        for note in notes:
-            advisories = advisories + "<p class=\"notice\">" + escape(note.as_str().unwrap_or("")) + "</p>"
+        for note in version.advisory_notes:
+            advisories = advisories + "<p class=\"notice\">" + escape(note) + "</p>"
     return "<p>" + state + "</p>" + advisories + "<p class=\"notice\">An upstream vulnerability feed has not been collected. No advisories here does not establish that a package is free of vulnerabilities.</p>"
 
 
-def provenance_section(site: Site, package: JsonValue, version: JsonValue) -> Result[str, str]:
-    name = string_member(package, "name")
-    number = string_member(version, "version")
-    upstream = member(version, "upstream")
+def provenance_section(site: Site, package: CatalogPage, version: CatalogVersion) -> Result[str, str]:
+    """Where the version comes from and what the index pins it to, then its recorded manifest."""
+    name = package.name
+    upstream = version.upstream
     pin = site.checkpoint
     mut body = "<dl class=\"provenance\"><dt>Index checkpoint</dt><dd>" + safe_link(SOURCE_REPOSITORY + "/tree/" + pin, pin) + "</dd>"
-    body = body + "<dt>Source Loaf</dt><dd><code>" + escape(string_member(version, "archive")) + "</code></dd>"
+    body = body + "<dt>Source Loaf</dt><dd><code>" + escape(version.archive) + "</code></dd>"
     body = body + "<dt>Stored at</dt><dd><code>ghcr.io/encero-systems/loaves.pub/" + escape(name) + "</code></dd>"
-    body = body + "<dt>Adopted from</dt><dd>crates.io, as <code>" + escape(string_member(upstream, "package")) + "</code> " + escape(string_member(upstream, "version")) + "</dd>"
-    body = body + "<dt>Upstream checksum</dt><dd><code>" + escape(string_member(upstream, "checksum")) + "</code></dd>"
-    body = body + "<dt>Adopted by</dt><dd>" + escape(string_member(member(version, "registry"), "adopter")) + "</dd>"
+    body = body + "<dt>Adopted from</dt><dd>crates.io, as <code>" + escape(upstream.package) + "</code> " + escape(upstream.version) + "</dd>"
+    body = body + "<dt>Upstream checksum</dt><dd><code>" + escape(upstream.checksum) + "</code></dd>"
+    body = body + "<dt>Adopted by</dt><dd>" + escape(version.registry.adopter) + "</dd>"
     body = body + "<dt>Scope owner</dt><dd>The project operates the reserved <code>" + escape(name.split("/")[0]) + "</code> scope.</dd>"
     body = body + "<dt>Trusted publishers</dt><dd>None: the registry adopts these versions itself.</dd></dl>"
-    for revision in items_of(version, "revisions"):
-        reason = string_member(revision, "reason")
-        if len(reason) > 0:
-            body = body + "<p class=\"table-note\">Revision " + int_text(revision, "revision") + " corrected the one before it: " + escape(reason) + "</p>"
-    fragment = "manifests/" + name + "/" + number + ".html"
+    for revision in version.revisions:
+        if len(revision.reason) > 0:
+            body = body + "<p class=\"table-note\">Revision " + str(revision.revision) + " corrected the one before it: " + escape(revision.reason) + "</p>"
+    fragment = "manifests/" + name + "/" + version.version + ".html"
     body = body + "<details><summary>Recorded loaf.toml</summary>" + read_text(site.formatted.joinpath(fragment), fragment)? + "</details>"
     return Ok(body)
 
 
-def metadata_section(package: JsonValue, version: JsonValue, root: str) -> str:
-    about = member(version, "about")
-    mut authors = joined(about, "authors")
+def metadata_section(package: CatalogPage, version: CatalogVersion, root: str) -> str:
+    """The version's authors, adoption date, minimum Rust and links, and the platforms it is built for."""
+    about = about_of(version)
+    mut authors = ", ".join(about.authors)
     if len(authors) == 0:
         authors = "Not declared"
-    mut minimum = string_member(about, "rust-version")
+    mut minimum = about.rust_version.clone()
     if len(minimum) == 0:
         minimum = "Not declared"
-    number = string_member(version, "version")
-    mut links = "<li>" + safe_link(string_member(member(package, "upstream"), "url") + "/" + number, "crates.io package") + "</li>"
-    if len(string_member(about, "repository")) > 0:
-        links = links + "<li>" + safe_link(string_member(about, "repository"), "Source repository") + "</li>"
-    if len(string_member(about, "documentation")) > 0:
-        links = links + "<li>" + safe_link(string_member(about, "documentation"), "Documentation") + "</li>"
-    if len(string_member(about, "homepage")) > 0:
-        links = links + "<li>" + safe_link(string_member(about, "homepage"), "Homepage") + "</li>"
-    mut body = "<div class=\"metadata-block\"><h2>Metadata</h2><dl><dt>Authors</dt><dd>" + escape(authors) + "</dd><dt>Adopted</dt><dd>" + escape(string_member(version, "adopted")[0:10]) + "</dd><dt>Minimum Rust</dt><dd>" + escape(minimum) + "</dd></dl><h3 class=\"metadata-label\">Links</h3><ul class=\"source-links\">" + links + "</ul></div>"
+    mut links = "<li>" + safe_link(package.upstream.url + "/" + version.version, "crates.io package") + "</li>"
+    if len(about.repository) > 0:
+        links = links + "<li>" + safe_link(about.repository, "Source repository") + "</li>"
+    if len(about.documentation) > 0:
+        links = links + "<li>" + safe_link(about.documentation, "Documentation") + "</li>"
+    if len(about.homepage) > 0:
+        links = links + "<li>" + safe_link(about.homepage, "Homepage") + "</li>"
+    mut body = "<div class=\"metadata-block\"><h2>Metadata</h2><dl><dt>Authors</dt><dd>" + escape(authors) + "</dd><dt>Adopted</dt><dd>" + escape(version.adopted[0:10]) + "</dd><dt>Minimum Rust</dt><dd>" + escape(minimum) + "</dd></dl><h3 class=\"metadata-label\">Links</h3><ul class=\"source-links\">" + links + "</ul></div>"
     body = body + "<div class=\"metadata-block\"><h2>Indexed platforms</h2>"
     for platform in [("apple", "macOS"), ("linux", "Linux"), ("windows", "Windows")]:
         mut state = "No indexed build"
-        for asset in items_of(version, "assets"):
-            if string_member(member(asset, "binding"), "target").contains(platform[0]):
+        for asset in version.assets:
+            if asset.binding.target.contains(platform[0]):
                 state = "Indexed"
         body = body + "<a class=\"platform\" href=\"#builds\"><img src=\"" + root + "assets/platform-" + platform[0] + ".svg\" alt=\"\"><span>" + platform[1] + "<small>" + state + "</small></span></a>"
     body = body + "</div><button class=\"text-button\" data-open=\"footer-reporting-dialog\">Report abuse</button>"
@@ -494,18 +516,17 @@ def seal(root: str) -> str:
     return "<span class=\"incus-secret\" id=\"kiln-seal\"><button type=\"button\" title=\"Knock on the kiln seal\" aria-label=\"Knock on the kiln seal\" aria-pressed=\"false\"><img class=\"seal\" src=\"" + root + "assets/loaf-seal.svg\" alt=\"\"><img class=\"cameo-pose peek\" src=\"" + root + "arcade/loaf-run/cameos/peek.png\" alt=\"\"><img class=\"cameo-pose doze\" src=\"" + root + "arcade/loaf-run/cameos/doze.png\" alt=\"\"></button></span>"
 
 
-def package_document(site: Site, package: JsonValue, version: JsonValue, root: str) -> Result[str, str]:
+def package_document(site: Site, package: CatalogPage, version: CatalogVersion, root: str) -> Result[str, str]:
     """A version's document, every section in the page's HTML so the browser's Find reaches all of it."""
-    name = string_member(package, "name")
-    mut readme = documents_of(site, version, "readme")?
+    mut readme = documents_of(site, version, DocumentRole.Readme)?
     if len(readme) == 0:
         readme = "<p class=\"muted\">No README is recorded for this version.</p>"
-    licenses = documents_of(site, version, "license")? + documents_of(site, version, "license-notice")?
-    declared = escape(string_member(member(version, "about"), "license"))
+    licenses = documents_of(site, version, DocumentRole.License)? + documents_of(site, version, DocumentRole.LicenseNotice)?
+    declared = escape(about_of(version).license)
     mut main = "<section id=\"readme\"><div class=\"section-heading\"><h2>README</h2>" + seal(root) + "<span class=\"eyebrow\">Recorded documentation</span></div><p class=\"section-intro\">Upstream documentation. Cargo examples describe the Rust crate; Add to project provides the Oven dependency.</p>" + readme + "</section>"
     main = main + section("features", "Features", "Declared activation", features_section(version))
     main = main + section("dependencies", "Dependencies", "Version requirements", dependencies_section(site, version, root))
-    main = main + section("dependents", "Dependents", "Whole index", dependents_section(site, name, root))
+    main = main + section("dependents", "Dependents", "Whole index", dependents_section(site, package.name, root))
     main = main + section("builds", "Indexed builds", "Bound assets", builds_section(version))
     main = main + section("releases", "Versions &amp; release notes", "Indexed versions", releases_section(site, package, version, root)?)
     main = main + section("licenses", "License documents", "Recorded files", "<p>Declared license: <strong>" + declared + "</strong></p>" + licenses)
@@ -513,14 +534,15 @@ def package_document(site: Site, package: JsonValue, version: JsonValue, root: s
     return Ok(main + section("provenance", "Provenance", "Pinned evidence", provenance_section(site, package, version)?))
 
 
-def package_page(site: Site, package: JsonValue, version: JsonValue, latest: str, root: str) -> Result[str, str]:
-    name = string_member(package, "name")
+def package_page(site: Site, package: CatalogPage, version: CatalogVersion, latest: str, root: str) -> Result[str, str]:
+    """A version's page: the package's frame around the sections of `package_document`."""
+    name = package.name
     parts = name.split("/")
-    number = string_member(version, "version")
-    about = member(version, "about")
+    number = version.version
+    about = about_of(version)
     mut versions = ""
-    for choice in items_of(package, "versions"):
-        other = string_member(choice, "version")
+    for choice in package.versions:
+        other = choice.version
         mut selected = ""
         if other == number:
             selected = " selected"
@@ -539,8 +561,8 @@ def package_page(site: Site, package: JsonValue, version: JsonValue, latest: str
         "id": escape(name),
         "version": escape(number),
         "versions": versions,
-        "description": escape(string_member(about, "description")),
-        "license": escape(string_member(about, "license")),
+        "description": escape(about.description),
+        "license": escape(about.license),
         "warning": warning,
         "rail": section_rail(),
         "main": package_document(site, package, version, root)?,
@@ -548,31 +570,31 @@ def package_page(site: Site, package: JsonValue, version: JsonValue, latest: str
     })
 
 
-def catalog_row(summary: JsonValue, root: str) -> str:
+def catalog_row(entry: SearchEntry, root: str) -> str:
     """One row of the catalog: `site/assets/catalog.js` writes the same row when it filters."""
-    name = string_member(summary, "name")
-    return "<li data-kind=\"Loaf\"><a href=\"" + root + "packages/" + escape(name) + "/\"><span><strong>" + escape(name.split("/")[1]) + "</strong><small class=\"kind\">Loaf</small><small>" + escape(name) + "</small></span><span class=\"result-desc\">" + escape(string_member(summary, "description")) + "</span><code>" + escape(string_member(summary, "latest")) + "</code></a></li>"
+    name = entry.entry.name
+    return "<li data-kind=\"Loaf\"><a href=\"" + root + "packages/" + escape(name) + "/\"><span><strong>" + escape(name.split("/")[1]) + "</strong><small class=\"kind\">Loaf</small><small>" + escape(name) + "</small></span><span class=\"result-desc\">" + escape(entry.entry.description) + "</span><code>" + escape(entry.entry.latest) + "</code></a></li>"
 
 
-def category_options(summaries: list[JsonValue]) -> str:
+def category_options(entries: list[SearchEntry]) -> str:
+    """The catalog filter's category choices, from every package's latest version."""
     mut names: list[str] = []
-    for summary in summaries:
-        for category in items_of(summary, "categories"):
-            name = category.as_str().unwrap_or("")
-            if not names.contains(name):
-                names.append(name)
+    for entry in entries:
+        for category in entry.categories:
+            if not names.contains(category):
+                names.append(category)
     mut options = "<option value=\"\">All categories</option>"
     for name in sorted(names):
         options = options + "<option>" + escape(name) + "</option>"
     return options
 
 
-def license_options(summaries: list[JsonValue]) -> str:
+def license_options(entries: list[SearchEntry]) -> str:
+    """The catalog filter's license choices: common identifiers, then every declared expression."""
     mut names: list[str] = []
-    for summary in summaries:
-        name = string_member(summary, "license")
-        if not names.contains(name):
-            names.append(name)
+    for entry in entries:
+        if not names.contains(entry.entry.license):
+            names.append(entry.entry.license)
     mut options = "<option value=\"\">All licenses</option><optgroup label=\"Contains identifier\"><option value=\"id:MIT\">MIT</option><option value=\"id:Apache-2.0\">Apache-2.0</option><option value=\"id:BSD-3-Clause\">BSD-3-Clause</option><option value=\"id:Unlicense\">Unlicense</option></optgroup><optgroup label=\"Exact expression\">"
     for name in sorted(names):
         options = options + "<option value=\"expression:" + escape(name) + "\">" + escape(name) + "</option>"
@@ -592,12 +614,12 @@ def pagination_of(index: int, pages: int, root: str) -> str:
     return out
 
 
-def catalog_pages(site: Site, summaries: list[JsonValue], templates: Path, out: Path) -> Result[None, str]:
+def catalog_pages(site: Site, entries: list[SearchEntry], templates: Path, out: Path) -> Result[None, str]:
     """The catalog as plain numbered pages: everything is reachable with JavaScript off, and search only narrows it."""
-    template = read_text(templates / "catalog.html", "catalog.html")?
-    categories = category_options(summaries)
-    licenses = license_options(summaries)
-    total = len(summaries)
+    template = read_text(templates.joinpath("catalog.html"), "catalog.html")?
+    categories = category_options(entries)
+    licenses = license_options(entries)
+    total = len(entries)
     pages = (total + CATALOG_PAGE_SIZE - 1) // CATALOG_PAGE_SIZE
     for index in range(pages):
         mut root = "../"
@@ -608,8 +630,8 @@ def catalog_pages(site: Site, summaries: list[JsonValue], templates: Path, out: 
         first = index * CATALOG_PAGE_SIZE
         last = min([first + CATALOG_PAGE_SIZE, total])
         mut rows = ""
-        for summary in summaries[first:last]:
-            rows = rows + catalog_row(summary, root)
+        for entry in entries[first:last]:
+            rows = rows + catalog_row(entry, root)
         html = expand(template, {
             "head": site.head.replace("{{root}}", root),
             "header": site.header.replace("{{root}}", root).replace("{{current}}", " aria-current=\"page\""),
@@ -624,92 +646,204 @@ def catalog_pages(site: Site, summaries: list[JsonValue], templates: Path, out: 
             "page": str(index + 1),
             "checkpoint": escape(site.checkpoint),
         })?
-        write_text(out / relative, html, relative)?
+        write_text(out.joinpath(relative), html, relative)?
     return Ok(None)
 
 
-def home_page(site: Site, summaries: list[JsonValue], counts: JsonValue, templates: Path, out: Path) -> Result[None, str]:
+def home_page(site: Site, entries: list[SearchEntry], counts: CatalogCounts, templates: Path, out: Path) -> Result[None, str]:
+    """The home page: the starter packages and the index's counts."""
     root = "./"
     mut rows = ""
     for wanted in starters():
-        for summary in summaries:
-            if string_member(summary, "name") == wanted:
-                rows = rows + catalog_row(summary, root)
-    html = expand(read_text(templates / "home.html", "home.html")?, {
+        for entry in entries:
+            if entry.entry.name == wanted:
+                rows = rows + catalog_row(entry, root)
+    html = expand(read_text(templates.joinpath("home.html"), "home.html")?, {
         "head": site.head.replace("{{root}}", root),
         "header": site.header.replace("{{root}}", root).replace("{{current}}", ""),
         "footer": site.footer.replace("{{root}}", root),
         "root": root,
         "starters": rows,
-        "packages": int_text(counts, "packages"),
-        "versions": int_text(counts, "versions"),
-        "facts": int_text(counts, "facts"),
-        "assets": int_text(counts, "assets"),
+        "packages": str(counts.packages),
+        "versions": str(counts.versions),
+        "facts": str(counts.facts),
+        "assets": str(counts.assets),
     })?
-    return write_text(out / "index.html", html, "index.html")
+    return write_text(out.joinpath("index.html"), html, "index.html")
 
 
 def shell_page(site: Site, template_name: str, root: str, templates: Path, out: Path, relative: str) -> Result[None, str]:
     """A page around the shared header and footer with nothing from the catalog: the game and the not-found page."""
-    html = expand(read_text(templates / template_name, template_name)?, {
+    html = expand(read_text(templates.joinpath(template_name), template_name)?, {
         "head": site.head.replace("{{root}}", root),
         "header": site.header.replace("{{root}}", root).replace("{{current}}", ""),
         "footer": site.footer.replace("{{root}}", root),
         "root": root,
     })?
-    return write_text(out / relative, html, relative)
+    return write_text(out.joinpath(relative), html, relative)
 
 
-def dependent_line(name: str, number: str, dependency: JsonValue) -> str:
+def dependent_line(name: str, number: str, dependency: Dependency) -> str:
     """A reverse edge, with the page's root still to fill: it is rendered once and embedded at every depth."""
-    mut detail = "Requires " + escape(string_member(dependency, "req")) + " · alias " + escape(string_member(dependency, "name"))
-    target = string_member(dependency, "target")
-    if len(target) > 0:
-        detail = detail + " · when " + escape(target)
+    mut detail = "Requires " + escape(dependency.req) + " · alias " + escape(dependency.name)
+    match dependency.target:
+        Some(target) => detail = detail + " · when " + escape(target)
+        None => pass
     return "<li><a href=\"{{root}}packages/" + escape(name) + "/versions/" + escape(number) + "/\">" + escape(name) + " " + escape(number) + "</a><span>" + detail + "</span></li>"
 
 
-def read_json(path: Path, label: str) -> Result[JsonValue, str]:
-    match JsonValue.parse(read_text(path, label)?):
-        Ok(value) => return Ok(value)
-        Err(error) => return Err(f"{label}: {error.message()}")
+def one_record[T with Clone](read: Result[list[T], str], label: str) -> Result[T, str]:
+    """The one record a catalog file holds."""
+    match read:
+        Ok(records) =>
+            if len(records) != 1:
+                return Err(f"{label}: holds {len(records)} records, not one")
+            return Ok(records[0].clone())
+        Err(error) => return Err(f"{label}: {error}")
 
 
-def searchable(summary: JsonValue, latest: JsonValue) -> JsonValue:
-    """A catalog line with the taxonomy of its latest version, which is all that filtering the catalog downloads."""
-    return JsonValue.object({
-        "name": member(summary, "name"),
-        "latest": member(summary, "latest"),
-        "versions": member(summary, "versions"),
-        "description": member(summary, "description"),
-        "license": member(summary, "license"),
-        "build-targets": member(summary, "build-targets"),
-        "categories": member(latest, "categories"),
-        "keywords": member(latest, "keywords"),
-    })
+def read_catalog(root: Path) -> Result[Catalog, str]:
+    """The catalog the checkout at `root` holds, `catalog/index.comic`."""
+    label = "catalog/index.comic"
+    return one_record(RecordCodec.read[Catalog](read_bytes(root.joinpath("catalog").joinpath("index.comic"), label)?), label)
+
+
+def read_page(root: Path, entry: CatalogEntry) -> Result[CatalogPage, str]:
+    """The catalog page a catalog entry names."""
+    return one_record(RecordCodec.read[CatalogPage](read_bytes(root.joinpath(entry.page), entry.page)?), entry.page)
+
+
+pub model SearchEntry:
+    """One package as the catalog's search filters it: its catalog entry and the taxonomy of its latest version."""
+
+    pub entry: CatalogEntry
+    pub categories: list[str]
+    pub keywords: list[str]
+
+
+def searchable(entry: CatalogEntry, latest: CatalogVersion) -> SearchEntry:
+    """A catalog entry as the search filters it, with the taxonomy of its latest version."""
+    return SearchEntry(entry=entry, categories=latest.categories, keywords=latest.keywords)
+
+
+# The browser's tables share one rule, which `parseTable` in `site/assets/catalog-model.js` reverses: a header line
+# naming the columns, then one line per row. Tabs separate fields and `;` the items of a list field; inside an item a
+# backslash escapes itself, a tab, a line break, a carriage return and `;`.
+
+
+def tsv_item(text: str) -> str:
+    """One item, with the escape character and the three separators behind a backslash."""
+    if not text.contains("\\") and not text.contains("\t") and not text.contains("\n") and not text.contains("\r") and not text.contains(";"):
+        return text
+    mut parts: list[str] = []
+    for character in text:
+        if character == "\\":
+            parts.append("\\\\")
+        elif character == "\t":
+            parts.append("\\t")
+        elif character == "\n":
+            parts.append("\\n")
+        elif character == "\r":
+            parts.append("\\r")
+        elif character == ";":
+            parts.append("\\;")
+        else:
+            parts.append(character)
+    return "".join(parts)
+
+
+def tsv_list(items: list[str]) -> str:
+    """A list field: each item escaped, `;` between them."""
+    return ";".join([tsv_item(item) for item in items])
+
+
+def tsv_table(columns: str, rows: list[list[str]]) -> str:
+    """The table: `columns`, then each row of cells `tsv_item` or `tsv_list` escaped."""
+    mut lines: list[str] = [columns]
+    for row in rows:
+        lines.append("\t".join(row))
+    return "\n".join(lines) + "\n"
+
+
+# `assets/search.tsv`'s columns: `name`, `latest`, `versions`, `description` and `license` as the catalog entry has
+# them, its lists `build-targets`, `categories` and `keywords`.
+const SEARCH_COLUMNS: str = "name\tlatest\tversions\tdescription\tlicense\tbuild-targets\tcategories\tkeywords"
+
+
+pub def search_text(entries: list[SearchEntry]) -> str:
+    """
+    `assets/search.tsv`, the data the catalog's search filters. It is a rendering of the catalog for the browser, like
+    the HTML pages, not a record: unsigned, never read back by anything of ours, and written again on every build.
+    Its one reader is `parseSearch` in `site/assets/catalog-model.js`.
+    """
+    mut rows: list[list[str]] = []
+    for search in entries:
+        entry = search.entry
+        rows.append([
+            tsv_item(entry.name), tsv_item(entry.latest), str(entry.versions), tsv_item(entry.description),
+            tsv_item(entry.license), tsv_list(entry.build_targets), tsv_list(search.categories),
+            tsv_list(search.keywords),
+        ])
+    return tsv_table(SEARCH_COLUMNS, rows)
+
+
+# The formatter's work list, `documents.tsv` in the formatted directory. Columns: `kind`, `document` or `manifest`; for
+# a manifest, its package `name` and `version` and its `path` in the checkout; for a document, its `path` in its
+# archive, its `digest`, `format` and `bytes`, and `content`, the checkout path of its bytes.
+const FORMAT_COLUMNS: str = "kind\tname\tversion\tpath\tdigest\tformat\tbytes\tcontent"
+const FORMAT_LIST: str = "documents.tsv"
+
+
+pub def write_format_list(root: Path, formatted: Path) -> Result[int, str]:
+    """
+    Write what `site/format-documents.mjs` formats before the pages are rendered, `<formatted>/documents.tsv`: every
+    document of a catalogued version once, and every version's recorded `loaf.toml`. Return how many rows it wrote.
+    The list is a scratch file of the site's build, never a file of the index.
+    """
+    catalog = read_catalog(root)?
+    mut rows: list[list[str]] = []
+    mut listed: Dict[str, bool] = {}
+    for entry in catalog.packages:
+        page = read_page(root, entry)?
+        name = checked_identity(page.name)?
+        for version in page.versions:
+            number = checked_component(version.version)?
+            for item in version.documents:
+                fragment = formatted_name(item)
+                if not has_key(listed, fragment):
+                    listed[fragment] = true
+                    document = item.document
+                    rows.append([
+                        "document", "", "", tsv_item(document.path), tsv_item(document.digest),
+                        tsv_item(document.format.value()), str(document.bytes), tsv_item(item.content),
+                    ])
+            rows.append(["manifest", tsv_item(name), tsv_item(number), tsv_item(version.manifest), "", "", "", ""])
+    write_text(formatted.joinpath(FORMAT_LIST), tsv_table(FORMAT_COLUMNS, rows), FORMAT_LIST)?
+    return Ok(len(rows))
 
 
 pub def render_site(root: Path, formatted: Path, templates: Path, out: Path, checkpoint: str) -> Result[int, str]:
     """Write every page under `out` from the catalog at `root`, and return how many version pages it wrote."""
-    catalog = read_json(root.joinpath("catalog").joinpath("index.json"), "catalog/index.json")?
-    mut packages: list[JsonValue] = []
-    mut summaries: list[JsonValue] = []
+    catalog = read_catalog(root)?
+    mut pages: list[CatalogPage] = []
+    mut entries: list[SearchEntry] = []
     mut known: Dict[str, bool] = {}
     mut dependents: Dict[str, str] = {}
-    for summary in items_of(catalog, "packages"):
-        name = checked_identity(string_member(summary, "name"))?
+    for entry in catalog.packages:
+        name = checked_identity(entry.name)?
         known[name] = true
-        package = read_json(root.joinpath(string_member(summary, "page")), string_member(summary, "page"))?
-        packages.append(package)
-        for version in items_of(package, "versions"):
-            number = checked_component(string_member(version, "version"))?
-            if number == string_member(summary, "latest"):
-                summaries.append(searchable(summary, version))
-            for dependency in items_of(version, "dependencies"):
-                loaf = string_member(dependency, "loaf")
-                if not has_key(dependents, loaf):
-                    dependents[loaf] = ""
-                dependents[loaf] = dependents[loaf] + dependent_line(name, number, dependency)
+        page = read_page(root, entry)?
+        # The page's own name places its files, so it is held to the same rule.
+        checked_identity(page.name)?
+        for version in page.versions:
+            number = checked_component(version.version)?
+            if number == entry.latest:
+                entries.append(searchable(entry, version))
+            for dependency in version.dependencies:
+                if not has_key(dependents, dependency.loaf):
+                    dependents[dependency.loaf] = ""
+                dependents[dependency.loaf] = dependents[dependency.loaf] + dependent_line(name, number, dependency)
+        pages.append(page)
     site = Site(
         root=root,
         formatted=formatted,
@@ -721,22 +855,20 @@ pub def render_site(root: Path, formatted: Path, templates: Path, out: Path, che
         known=known,
         dependents=dependents,
     )
-    write_text(out.joinpath("assets").joinpath("search.json"), JsonValue.array(summaries).to_json().unwrap() + "\n", "assets/search.json")?
+    write_text(out.joinpath("assets").joinpath("search.tsv"), search_text(entries), "assets/search.tsv")?
     mut written = 0
-    for index in range(len(packages)):
-        package = packages[index]
-        name = string_member(package, "name")
-        latest = string_member(summaries[index], "latest")
-        for version in items_of(package, "versions"):
-            number = string_member(version, "version")
-            relative = "packages/" + name + "/versions/" + number + "/index.html"
+    for index in range(len(pages)):
+        package = pages[index]
+        latest = catalog.packages[index].latest
+        for version in package.versions:
+            relative = "packages/" + package.name + "/versions/" + version.version + "/index.html"
             write_text(out.joinpath(relative), package_page(site, package, version, latest, "../../../../../")?, relative)?
             written += 1
-            if number == latest:
-                landing = "packages/" + name + "/index.html"
+            if version.version == latest:
+                landing = "packages/" + package.name + "/index.html"
                 write_text(out.joinpath(landing), package_page(site, package, version, latest, "../../../")?, landing)?
-    catalog_pages(site, summaries, templates, out)?
-    home_page(site, summaries, member(catalog, "counts"), templates, out)?
+    catalog_pages(site, entries, templates, out)?
+    home_page(site, entries, catalog.counts, templates, out)?
     shell_page(site, "loaf-run.html", "../../", templates, out, "arcade/loaf-run/index.html")?
     shell_page(site, "404.html", "/", templates, out, "404.html")?
     return Ok(written)

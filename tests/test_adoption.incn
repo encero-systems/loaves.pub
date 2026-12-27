@@ -8,22 +8,38 @@ dependencies, an implicit optional feature, a weak member and a member that must
 
 from std.compression import gzip
 from std.fs import Path
-from std.json import JsonValue, parse
 from std.tempfile import TemporaryDirectory
 from std.testing import assert_eq, assert_is_err, assert_true
+
+from pub::incan_registry_contract import RecordCodec
+from pub::incan_registry_contract.catalog import Catalog, CatalogPage
+from pub::incan_registry_contract.common import Binding, Profile
+from pub::incan_registry_contract.event_adopt import (
+    AdoptEvent,
+    Correction,
+    Dependency,
+    Document,
+    DocumentFormat,
+    DocumentRole,
+    FileOrigin,
+    FileOrigins,
+    RustKind,
+)
+from pub::incan_registry_contract.event_fact import Evidence, Fact, FactEvent, OutFile
+from pub::incan_registry_contract.events import Event
+from pub::incan_registry_contract.policy import Policy
+from pub::incan_registry_contract.registry_models import IndexVersion
 
 from admission import check_recorded_adoption, replay
 from adoption import (
     ADOPTION_VERSION,
     Adoption,
-    Dependency,
-    about_from_json,
     about_of_files,
     activations,
-    adoption_from_payload,
-    adoption_payload,
+    adopt_event,
+    adoption_from_event,
     build_activations,
-    description_json,
+    loaf_documents,
     loaf_files,
     loaf_name,
     render_adopted_manifest,
@@ -31,12 +47,15 @@ from adoption import (
     required_dependencies,
     shown,
     source_archive,
+    taxonomy_of,
     translate,
     unpack_crate,
+    vcs_of,
 )
-from canonical import canonical, digest_bytes, digest_text
+from canonical import digest_bytes, digest_text
 from closure import additions
-from events import Event, append_event, load_events, string_member
+from cratesio import CARGO_VCS_INFO, CratesLine, read_index_line
+from events import append_event, load_events, new_header
 from policy import adoption_scopes, is_reserved_scope, supported_toolchains
 from projection import render_projections
 from registry import first_recorded_form, is_toolchain_identity
@@ -156,8 +175,8 @@ def test_targets_normalize_to_the_canonical_predicate() -> None:
     assert_is_err(normalize_target("cfg(unix) extra"))
 
 
-def demo_line() -> JsonValue:
-    return parse("""{"name":"demo","vers":"1.0.0","cksum":"1111111111111111111111111111111111111111111111111111111111111111","deps":[
+def demo_line() -> CratesLine:
+    return read_index_line("""{"name":"demo","vers":"1.0.0","cksum":"1111111111111111111111111111111111111111111111111111111111111111","deps":[
 {"name":"serde","req":"^1.0","features":["derive"],"optional":true,"default_features":true,"target":null,"kind":"normal"},
 {"name":"log","req":"0.4","features":[],"optional":false,"default_features":false,"target":null,"kind":"normal"},
 {"name":"futures","package":"futures-util","req":"^0.3","features":[],"optional":true,"default_features":true,"target":null,"kind":"normal"},
@@ -168,7 +187,12 @@ def demo_line() -> JsonValue:
 {"name":"proptest","req":"^1","features":[],"optional":false,"default_features":true,"target":null,"kind":"dev"}
 ],
 "features":{"default":["std"],"std":["log/std","serde?/std"],"derive":["serde/derive"],"parallel":["cc/parallel"]},
-"features2":{"async":["dep:futures"]},"yanked":false,"v":2}""").unwrap()
+"features2":{"async":["dep:futures"]},"yanked":false,"v":2}""", "demo 1.0.0").unwrap()
+
+
+def index_line(text: str) -> CratesLine:
+    """A crates.io sparse-index line, as the registry reads one."""
+    return read_index_line(text, "index line").unwrap()
 
 
 def demo_files(manifest: str) -> list[TarEntry]:
@@ -186,21 +210,21 @@ def test_translation_keeps_normal_dependencies_one_per_declaration() -> None:
     adoption = translate(demo_line(), demo_files(demo_manifest())).unwrap()
     mut keys: list[str] = []
     for dependency in adoption.dependencies:
-        keys.append(dependency.key)
-        if dependency.key == "futures":
-            assert_eq(dependency.package, "futures-util")
-        if dependency.key == "winapi":
+        keys.append(dependency.name)
+        if dependency.name == "futures":
+            assert_eq(dependency.loaf, "crates-io/futures-util")
+        if dependency.name == "winapi":
             assert_eq(dependency.target, Some("x86_64-pc-windows-gnu"))
     assert_eq(keys, ["futures", "libc", "libc", "log", "serde", "winapi"])
     mut targets: list[str] = []
     for dependency in adoption.dependencies:
-        if dependency.key == "libc":
+        if dependency.name == "libc":
             targets.append(dependency.target.unwrap())
     assert_true(targets.contains("cfg(unix)"))
     assert_true(targets.contains("cfg(any(target_os = \"linux\", target_os = \"android\"))"))
     assert_eq(adoption.checksum, "sha256:1111111111111111111111111111111111111111111111111111111111111111")
     assert_eq(adoption.edition, "2021")
-    assert_eq(adoption.rust_type, "lib")
+    assert_eq(adoption.rust_type.value(), "lib")
 
 
 def test_translation_rewrites_features_for_the_loaf_grammar() -> None:
@@ -218,21 +242,21 @@ def test_translation_rewrites_features_for_the_loaf_grammar() -> None:
 def test_dep_on_a_required_dependency_that_is_also_an_optional_build_dependency_is_dropped() -> None:
     # wasmtime 36: `macros` is a required normal dependency and an optional build dependency; `dep:macros` can only
     # switch on the build dependency, which the Loaf leaves out.
-    line = parse("""{"name":"d","vers":"1.0.0","cksum":"3333333333333333333333333333333333333333333333333333333333333333","deps":[
+    line = index_line("""{"name":"d","vers":"1.0.0","cksum":"3333333333333333333333333333333333333333333333333333333333333333","deps":[
 {"name":"macros","req":"=1.0.0","features":[],"optional":false,"default_features":true,"target":null,"kind":"normal"},
 {"name":"macros","req":"=1.0.0","features":[],"optional":true,"default_features":true,"target":null,"kind":"build"},
 {"name":"slab","req":"1","features":[],"optional":true,"default_features":true,"target":null,"kind":"normal"}],
-"features":{"runtime":["dep:slab","dep:macros"]}}""").unwrap()
+"features":{"runtime":["dep:slab","dep:macros"]}}""")
     adoption = translate(line, demo_files("[package]\nname = \"d\"\nversion = \"1.0.0\"\n")).unwrap()
     assert_eq(adoption.features["runtime"], ["dep:slab"])
 
 
 def test_a_proc_macro_and_its_default_name_come_from_the_manifest() -> None:
-    line = parse("""{"name":"demo-macros","vers":"0.1.0","cksum":"2222222222222222222222222222222222222222222222222222222222222222","deps":[],"features":{}}""").unwrap()
+    line = index_line("""{"name":"demo-macros","vers":"0.1.0","cksum":"2222222222222222222222222222222222222222222222222222222222222222","deps":[],"features":{}}""")
     manifest = "[package]\nname = \"demo-macros\"\nversion = \"0.1.0\"\n\n[lib]\nproc-macro = true\n"
     adoption = translate(line, demo_files(manifest)).unwrap()
     assert_eq(adoption.rust_name, "demo_macros")
-    assert_eq(adoption.rust_type, "proc-macro")
+    assert_eq(adoption.rust_type.value(), "proc-macro")
     assert_eq(adoption.edition, "2015")
     no_library = [TarEntry(path="Cargo.toml", executable=false, data=b"[package]\nname = \"demo-macros\"\n")]
     assert_eq(error_of(translate(line, no_library)), "demo-macros 0.1.0: the package declares no library target")
@@ -257,56 +281,56 @@ def test_a_pin_must_hold_what_the_default_features_activate_and_nothing_beyond()
     adoption = translate(demo_line(), demo_files(demo_manifest())).unwrap()
     mut keys: list[str] = []
     for dependency in required_dependencies(adoption):
-        keys.append(dependency.key)
+        keys.append(dependency.name)
     # `default` reaches `std`, whose `log/std` names a required dependency and whose `serde?/std` is weak, so
     # neither optional dependency is active under the defaults.
     assert_eq(keys, ["libc", "libc", "log", "winapi"])
-    line = parse("""{"name":"d","vers":"1.0.0","cksum":"3333333333333333333333333333333333333333333333333333333333333333","deps":[
+    line = index_line("""{"name":"d","vers":"1.0.0","cksum":"3333333333333333333333333333333333333333333333333333333333333333","deps":[
 {"name":"a","req":"1","features":[],"optional":true,"default_features":true,"target":null,"kind":"normal"},
 {"name":"b","req":"1","features":[],"optional":true,"default_features":true,"target":null,"kind":"normal"},
 {"name":"c","req":"1","features":[],"optional":true,"default_features":true,"target":null,"kind":"normal"}],
-"features":{"default":["extra"],"extra":["dep:a","b/x"],"later":["c"]}}""").unwrap()
+"features":{"default":["extra"],"extra":["dep:a","b/x"],"later":["c"]}}""")
     manifest = "[package]\nname = \"d\"\nversion = \"1.0.0\"\n"
     mut active: list[str] = []
     for dependency in required_dependencies(translate(line, demo_files(manifest)).unwrap()):
-        active.append(dependency.key)
+        active.append(dependency.name)
     assert_eq(active, ["a", "b"])
 
 
 def test_a_dependent_s_features_reach_the_dependencies_they_enable() -> None:
     # `extra` activates `a` and asks `x` of `b`, which activates it; `c` is always active and opts out of its
     # defaults; `weak` asks `y` of `a` and `z` of `b` without activating either.
-    line = parse("""{"name":"d","vers":"1.0.0","cksum":"3333333333333333333333333333333333333333333333333333333333333333","deps":[
+    line = index_line("""{"name":"d","vers":"1.0.0","cksum":"3333333333333333333333333333333333333333333333333333333333333333","deps":[
 {"name":"a","req":"1","features":[],"optional":true,"default_features":true,"target":null,"kind":"normal"},
 {"name":"b","req":"1","features":[],"optional":true,"default_features":true,"target":null,"kind":"normal"},
 {"name":"c","req":"1","features":["k"],"optional":false,"default_features":false,"target":null,"kind":"normal"}],
-"features":{"default":["extra"],"extra":["dep:a","b/x","c/m"],"weak":["a?/y","b?/z"]}}""").unwrap()
+"features":{"default":["extra"],"extra":["dep:a","b/x","c/m"],"weak":["a?/y","b?/z"]}}""")
     adoption = translate(line, demo_files("[package]\nname = \"d\"\nversion = \"1.0.0\"\n")).unwrap()
     mut both: list[str] = []
     for activation in activations(adoption, ["default", "weak"]):
-        both.append(activation.dependency.key + ":" + ",".join(activation.features))
+        both.append(activation.dependency.name + ":" + ",".join(activation.features))
     assert_eq(both, ["a:default,y", "b:default,x,z", "c:k,m"])
     mut weak_only: list[str] = []
     for activation in activations(adoption, ["weak"]):
-        weak_only.append(activation.dependency.key + ":" + ",".join(activation.features))
+        weak_only.append(activation.dependency.name + ":" + ",".join(activation.features))
     assert_eq(weak_only, ["c:k"])
 
 
 def test_a_build_script_s_dependencies_follow_the_same_features() -> None:
     # `cc` always builds the script; `built` only when `stamp` is on, through its implicit feature; `pkg` never here.
-    line = parse("""{"name":"d","vers":"1.0.0","cksum":"3333333333333333333333333333333333333333333333333333333333333333","deps":[
+    line = index_line("""{"name":"d","vers":"1.0.0","cksum":"3333333333333333333333333333333333333333333333333333333333333333","deps":[
 {"name":"cc","req":"1","features":["parallel"],"optional":false,"default_features":false,"target":null,"kind":"build"},
 {"name":"built","req":"0.8","features":[],"optional":true,"default_features":true,"target":null,"kind":"build"},
 {"name":"pkg","req":"0.3","features":[],"optional":true,"default_features":true,"target":null,"kind":"build"},
 {"name":"log","req":"0.4","features":[],"optional":false,"default_features":true,"target":null,"kind":"normal"}],
-"features":{"default":["stamp"],"stamp":["built"]}}""").unwrap()
+"features":{"default":["stamp"],"stamp":["built"]}}""")
     mut reached: list[str] = []
     for activation in build_activations(line, ["default"], "d 1.0.0").unwrap():
-        reached.append(activation.dependency.key + ":" + ",".join(activation.features))
+        reached.append(activation.dependency.name + ":" + ",".join(activation.features))
     assert_eq(reached, ["built:default", "cc:parallel"])
     mut bare: list[str] = []
     for activation in build_activations(line, [], "d 1.0.0").unwrap():
-        bare.append(activation.dependency.key)
+        bare.append(activation.dependency.name)
     assert_eq(bare, ["cc"])
 
 
@@ -316,7 +340,7 @@ def leaf(version: str) -> Adoption:
         version=version,
         checksum=digest_text("leaf " + version),
         rust_name="leaf",
-        rust_type="lib",
+        rust_type=RustKind.Lib,
         edition="2021",
         build_script=Some(false),
         about=None,
@@ -333,20 +357,35 @@ def top() -> Adoption:
         version="1.0.0",
         checksum=digest_text("top"),
         rust_name="top",
-        rust_type="lib",
+        rust_type=RustKind.Lib,
         edition="2021",
         build_script=Some(false),
         about=None,
         files=None,
         root="src/lib.rs",
         features={},
-        dependencies=[Dependency(key="leaf", package="leaf", req="^1.2", features=[], default_features=true, optional=false, target=None)],
+        dependencies=[
+            Dependency(name="leaf", loaf="crates-io/leaf", req="^1.2", features=[], default_features=true, optional=false, target=None),
+        ],
     )
 
 
-def adopt(root: Path, adoption: Adoption) -> None:
-    payload = adoption_payload(adoption, digest_text(render_adopted_manifest(adoption)), digest_text("archive " + adoption.package))
-    append_event(root, "adopt", adoption.package, adoption.version, "tests", payload).unwrap()
+def event_of(adoption: Adoption, manifest: str, archive: str) -> AdoptEvent:
+    """The first revision's `adopt` event for `adoption`, recorded now by `tests` under the package's lowercase name."""
+    header = new_header("crates-io", adoption.package.lower(), adoption.version, "tests").unwrap()
+    return adopt_event(adoption, header, manifest, archive)
+
+
+def adopted(adoption: Adoption) -> AdoptEvent:
+    return event_of(adoption, digest_text(render_adopted_manifest(adoption)), digest_text("archive " + adoption.package))
+
+
+def append(root: Path, adopt: AdoptEvent) -> None:
+    append_event(root, Event.Adopt(adopt)).unwrap()
+
+
+def adopt_into(root: Path, adoption: Adoption) -> None:
+    append(root, adopted(adoption))
 
 
 def refusal(root: Path) -> str:
@@ -355,173 +394,201 @@ def refusal(root: Path) -> str:
         Err(message) => return message
 
 
+def projections(root: Path) -> Dict[str, bytes]:
+    events = load_events(root).unwrap()
+    return render_projections(replay(events, root).unwrap(), events).unwrap()
+
+
+def index_of(files: Dict[str, bytes], path: str) -> list[IndexVersion]:
+    """The records of one package's index file, oldest first."""
+    return RecordCodec.read[IndexVersion](files[path]).unwrap()
+
+
+def text_at(files: Dict[str, bytes], path: str) -> str:
+    return files[path].decode().unwrap()
+
+
 def test_an_adoption_needs_its_dependencies_adopted_first() -> None:
     directory = TemporaryDirectory.try_new().unwrap()
     root = directory.path()
-    adopt(root, leaf("1.1.0"))
-    adopt(root, top())
+    adopt_into(root, leaf("1.1.0"))
+    adopt_into(root, top())
     assert_eq(
         refusal(root),
-        "events/000002-adopt-crates-io-top-1.0.0.json: dependency `leaf` (crates-io/leaf ^1.2) has no adopted version; adoption is closed under dependencies",
+        "events/000002-adopt-crates-io-top-1.0.0.comic: dependency `leaf` (crates-io/leaf ^1.2) has no adopted version; adoption is closed under dependencies",
     )
 
 
 def test_an_adopted_version_projects_its_resolution_facts_onto_the_index_line() -> None:
     directory = TemporaryDirectory.try_new().unwrap()
     root = directory.path()
-    adopt(root, leaf("1.2.0"))
-    adopt(root, top())
-    adopt(root, top())
+    adopt_into(root, leaf("1.2.0"))
+    adopt_into(root, top())
+    adopt_into(root, top())
     events = load_events(root).unwrap()
-    state = replay(events, root).unwrap()
-    files = render_projections(state, events).unwrap()
-    line = parse(files["index/crates-io/top"].strip()).unwrap()
-    assert_eq(canonical(line.get("rust").unwrap()).unwrap(), "{\"build-script\":false,\"edition\":\"2021\",\"name\":\"top\",\"type\":\"lib\"}")
-    assert_eq(canonical(line.get("deps").unwrap()).unwrap(), "[{\"default-features\":true,\"features\":[],\"loaf\":\"crates-io/leaf\",\"name\":\"leaf\",\"optional\":false,\"req\":\"^1.2\"}]")
-    assert_eq(line.get("cksum").unwrap().as_str().unwrap(), digest_text("archive top"))
-    assert_eq(line.get("name").unwrap().as_str().unwrap(), "crates-io/top")
-    assert_true(files["crates-io/top/1.0.0/loaf.toml"].contains("\n[rust]\nname = \"top\"\n"))
+    files = render_projections(replay(events, root).unwrap(), events).unwrap()
+    lines = index_of(files, "index/crates-io/top")
+    assert_eq(len(lines), 1)
+    line = lines[0]
+    facet = line.rust_facet.unwrap()
+    assert_eq(facet.name, "top")
+    assert_eq(facet.kind, "lib")
+    assert_eq(facet.edition, "2021")
+    assert_eq(facet.build_script, Some(false))
+    assert_eq(len(line.deps), 1)
+    declared = line.deps[0]
+    assert_eq(declared.name, "leaf")
+    assert_eq(declared.loaf, "crates-io/leaf")
+    assert_eq(declared.req, "^1.2")
+    assert_eq(declared.features, [])
+    assert_true(declared.default_features and not declared.optional)
+    assert_eq(declared.target, None)
+    assert_eq(line.cksum, digest_text("archive top"))
+    assert_eq(line.name, "crates-io/top")
+    assert_true(text_at(files, "crates-io/top/1.0.0/loaf.toml").contains("\n[rust]\nname = \"top\"\n"))
     # The catalog lists both packages and gives each a page of its adopted versions under its scoped name.
-    catalog = parse(files["catalog/index.json"]).unwrap()
-    assert_eq(catalog.get("schema").unwrap().as_str().unwrap(), "loaves.pub/catalog/1")
-    assert_eq(len(catalog.get("packages").unwrap().as_array().unwrap()), 2)
+    catalog = RecordCodec.read[Catalog](files["catalog/index.comic"]).unwrap()[0]
+    assert_eq(len(catalog.packages), 2)
     # It names the last event it reflects, since it cannot name the commit that holds it.
-    log = catalog.get("log").unwrap()
-    assert_eq(log.get("events").unwrap().as_int().unwrap(), len(events))
+    assert_eq(catalog.log.events, len(events))
     last = events[len(events) - 1]
-    assert_eq(log.get("last").unwrap().get("id").unwrap().as_str().unwrap(), last.body.get("id").unwrap().as_str().unwrap())
-    assert_eq(log.get("last").unwrap().get("at").unwrap().as_str().unwrap(), last.at)
-    page = parse(files["catalog/crates-io/top.json"]).unwrap()
-    assert_eq(page.get("name").unwrap().as_str().unwrap(), "crates-io/top")
-    first = page.get("versions").unwrap().as_array().unwrap()[0]
-    assert_eq(first.get("version").unwrap().as_str().unwrap(), "1.0.0")
-    assert_eq(canonical(first.get("rust").unwrap()).unwrap(), "{\"build-script\":false,\"edition\":\"2021\",\"name\":\"top\",\"type\":\"lib\"}")
+    match catalog.log.last:
+        Some(position) =>
+            assert_eq(position.id, last.id)
+            assert_eq(position.at, last.at)
+        None => assert_true(false, "a catalog of a log with events names its last one")
+    page = RecordCodec.read[CatalogPage](files["catalog/crates-io/top.comic"]).unwrap()[0]
+    assert_eq(page.name, "crates-io/top")
+    first = page.versions[0]
+    assert_eq(first.version, "1.0.0")
+    assert_eq(first.rust_facet.name, "top")
+    assert_eq(first.rust_facet.kind.value(), "lib")
+    assert_eq(first.rust_facet.edition, "2021")
+    assert_eq(first.rust_facet.build_script, Some(false))
     # A version page carries the index line's declarations and where the version came from.
-    assert_eq(canonical(first.get("dependencies").unwrap()).unwrap(), canonical(line.get("deps").unwrap()).unwrap())
-    assert_eq(canonical(first.get("features").unwrap()).unwrap(), canonical(line.get("features").unwrap()).unwrap())
-    assert_eq(string_member(first.get("upstream").unwrap(), "checksum"), string_member(line.get("adopted").unwrap(), "checksum"))
-    assert_eq(first.get("archive").unwrap().as_str().unwrap(), line.get("cksum").unwrap().as_str().unwrap())
+    assert_eq(len(first.dependencies), 1)
+    assert_eq(first.dependencies[0].name, declared.name)
+    assert_eq(first.dependencies[0].loaf, declared.loaf)
+    assert_eq(first.dependencies[0].req, declared.req)
+    assert_eq(first.features, line.features)
+    assert_eq(first.upstream.checksum, line.adopted.unwrap().checksum)
+    assert_eq(first.archive, line.cksum)
 
 
 def test_an_adoption_is_immutable_and_its_manifest_digest_is_checked() -> None:
     directory = TemporaryDirectory.try_new().unwrap()
     root = directory.path()
-    adopt(root, leaf("1.2.0"))
-    original = leaf("1.2.0")
-    changed = Adoption(
-        package=original.package,
-        version=original.version,
-        checksum=original.checksum,
-        rust_name=original.rust_name,
-        rust_type=original.rust_type,
-        edition="2018",
-        build_script=Some(false),
-        about=None,
-        files=None,
-        root=original.root,
-        features=original.features,
-        dependencies=original.dependencies,
-    )
-    adopt(root, changed)
-    assert_eq(refusal(root), "events/000002-adopt-crates-io-leaf-1.2.0.json: revision 1 of leaf 1.2.0 is already adopted differently; a revision is immutable, and a correction is a new revision")
+    adopt_into(root, leaf("1.2.0"))
+    mut changed = leaf("1.2.0")
+    changed.edition = "2018"
+    adopt_into(root, changed)
+    assert_eq(refusal(root), "events/000002-adopt-crates-io-leaf-1.2.0.comic: revision 1 of leaf 1.2.0 is already adopted differently; a revision is immutable, and a correction is a new revision")
     other = TemporaryDirectory.try_new().unwrap()
     other_root = other.path()
-    payload = adoption_payload(leaf("1.0.0"), digest_text("not the manifest"), digest_text("archive"))
-    append_event(other_root, "adopt", "leaf", "1.0.0", "tests", payload).unwrap()
-    assert_eq(refusal(other_root), "events/000001-adopt-crates-io-leaf-1.0.0.json: `manifest` is not the digest of the manifest this payload renders")
+    append(other_root, event_of(leaf("1.0.0"), digest_text("not the manifest"), digest_text("archive")))
+    assert_eq(refusal(other_root), "events/000001-adopt-crates-io-leaf-1.0.0.comic: `manifest` is not the digest of the manifest this payload renders")
 
 
-def correction(revision: int, edition: str) -> Dict[str, JsonValue]:
+def correction(revision: int, edition: str) -> AdoptEvent:
     """The next revision of `leaf 1.2.0`, whose translation came out with another edition."""
     mut corrected = leaf("1.2.0")
     corrected.edition = edition
-    mut payload = adoption_payload(
-        corrected, digest_text(render_adopted_manifest(corrected)), digest_text(f"archive leaf {edition}")
-    )
-    payload["revision"] = JsonValue.int(revision)
-    payload["supersedes"] = JsonValue.int(revision - 1)
-    payload["reason"] = JsonValue.string("the edition was read wrong")
-    return payload
-
-
-def without(payload: Dict[str, JsonValue], key: str) -> Dict[str, JsonValue]:
-    mut out: Dict[str, JsonValue] = {}
-    for name in payload.keys():
-        if name != key:
-            out[name] = payload[name]
-    return out
+    mut adopt = event_of(corrected, digest_text(render_adopted_manifest(corrected)), digest_text(f"archive leaf {edition}"))
+    adopt.revision = revision
+    adopt.correction = Some(Correction(supersedes=revision - 1, reason="the edition was read wrong"))
+    return adopt
 
 
 def test_a_superseded_revision_finds_the_generated_inputs_of_its_version() -> None:
     """Facts belong to the version: a revision never changes the package's sources, so they hold across its revisions."""
     directory = TemporaryDirectory.try_new().unwrap()
     root = directory.path()
-    adopt(root, leaf("1.2.0"))
+    adopt_into(root, leaf("1.2.0"))
     generated = b"pub const X: u8 = 1;\n"
-    (root / "crates-io" / "leaf" / "1.2.0" / "out").mkdir(parents=true, exist_ok=true).unwrap()
-    (root / "crates-io" / "leaf" / "1.2.0" / "out" / "gen.rs").write_bytes(generated).unwrap()
-    mut fact: Dict[str, JsonValue] = {}
-    fact["fact"] = parse(
-        "{\"toolchain\":\"rustc 1.98.0 (88d9e12ae 2026-08-18)\",\"target\":\"aarch64-apple-darwin\",\"profile\":\"debug\","
-        + "\"features\":[],\"cfg\":[],\"out\":[{\"name\":\"gen.rs\",\"path\":\"out/gen.rs\",\"digest\":\""
-        + digest_bytes(generated)
-        + "\"}]}"
-    ).unwrap()
-    fact["evidence"] = JsonValue.object({"method": JsonValue.string("test")})
-    append_event(root, "fact", "leaf", "1.2.0", "tests", fact).unwrap()
-    append_event(root, "adopt", "leaf", "1.2.0", "tests", correction(2, "2018")).unwrap()
-    events = load_events(root).unwrap()
-    files = render_projections(replay(events, root).unwrap(), events).unwrap()
-    assert_true(files["crates-io/leaf/1.2.0/loaf.toml"].contains("path = \"out/gen.rs\""))
-    assert_true(files["crates-io/leaf/1.2.0/r1/loaf.toml"].contains("path = \"../out/gen.rs\""))
+    out = root.joinpath("crates-io").joinpath("leaf").joinpath("1.2.0").joinpath("out")
+    out.mkdir(parents=true, exist_ok=true).unwrap()
+    out.joinpath("gen.rs").write_bytes(generated).unwrap()
+    fact = FactEvent(
+        header=new_header("crates-io", "leaf", "1.2.0", "tests").unwrap(),
+        fact=Fact(
+            binding=Binding(
+                toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)", target="aarch64-apple-darwin", profile=Profile.Debug, features=[]
+            ),
+            cfg=[],
+            out=[OutFile(name="gen.rs", path="out/gen.rs", digest=digest_bytes(generated))],
+            environment=[],
+            link=[],
+            tool=[],
+            harvested_from=None,
+        ),
+        evidence=Evidence(
+            method=Some("test"),
+            receipt=None,
+            host=None,
+            domain=None,
+            graph=None,
+            hazards=[],
+            rustc_identity=None,
+            cargo_version=None,
+            cargo_lock_digest=None,
+            cargo_manifest_digest=None,
+            sandbox=None,
+            compiler_probes=[],
+        ),
+    )
+    append_event(root, Event.Fact(fact)).unwrap()
+    append(root, correction(2, "2018"))
+    files = projections(root)
+    assert_true(text_at(files, "crates-io/leaf/1.2.0/loaf.toml").contains("path = \"out/gen.rs\""))
+    assert_true(text_at(files, "crates-io/leaf/1.2.0/r1/loaf.toml").contains("path = \"../out/gen.rs\""))
 
 
-def corrected_refusal(payload: Dict[str, JsonValue]) -> str:
-    """What admission says of `payload` as the event after `leaf 1.2.0`'s first adoption."""
+def corrected_refusal(adopt: AdoptEvent) -> str:
+    """What admission says of `adopt` as the event after `leaf 1.2.0`'s first adoption."""
     directory = TemporaryDirectory.try_new().unwrap()
     root = directory.path()
-    adopt(root, leaf("1.2.0"))
-    append_event(root, "adopt", "leaf", "1.2.0", "tests", payload).unwrap()
+    adopt_into(root, leaf("1.2.0"))
+    append(root, adopt)
     return refusal(root)
 
 
 def test_a_correction_is_the_next_revision_and_every_revision_stays_addressable() -> None:
     directory = TemporaryDirectory.try_new().unwrap()
     root = directory.path()
-    adopt(root, leaf("1.2.0"))
+    adopt_into(root, leaf("1.2.0"))
     first = load_events(root).unwrap()[0]
-    append_event(root, "adopt", "leaf", "1.2.0", "tests", correction(2, "2018")).unwrap()
+    append(root, correction(2, "2018"))
     events = load_events(root).unwrap()
-    assert_eq(canonical(events[0].body).unwrap(), canonical(first.body).unwrap())
+    assert_eq(events[0].id, first.id)
     state = replay(events, root).unwrap()
     assert_eq(state["leaf\t1.2.0"].revision, 2)
     files = render_projections(state, events).unwrap()
     # The highest revision keeps the version's directory, and the one it superseded says why it is one below.
-    assert_true(files["crates-io/leaf/1.2.0/loaf.toml"].contains("edition = \"2018\""))
-    assert_true(files["crates-io/leaf/1.2.0/r1/loaf.toml"].contains("edition = \"2021\""))
-    assert_true(files["crates-io/leaf/1.2.0/r1/loaf.toml"].contains("# Superseded by revision 2: the edition was read wrong"))
-    lines = files["index/crates-io/leaf"].strip().split("\n")
+    assert_true(text_at(files, "crates-io/leaf/1.2.0/loaf.toml").contains("edition = \"2018\""))
+    assert_true(text_at(files, "crates-io/leaf/1.2.0/r1/loaf.toml").contains("edition = \"2021\""))
+    assert_true(text_at(files, "crates-io/leaf/1.2.0/r1/loaf.toml").contains("# Superseded by revision 2: the edition was read wrong"))
+    lines = index_of(files, "index/crates-io/leaf")
     assert_eq(len(lines), 2)
-    older = parse(lines[0]).unwrap()
-    newer = parse(lines[1]).unwrap()
-    assert_eq(string_member(older, "manifest"), "crates-io/leaf/1.2.0/r1/loaf.toml")
-    assert_eq(string_member(newer, "manifest"), "crates-io/leaf/1.2.0/loaf.toml")
-    assert_eq(canonical(older.get("adopted").unwrap().get("revision").unwrap()).unwrap(), "1")
-    assert_eq(canonical(newer.get("adopted").unwrap().get("revision").unwrap()).unwrap(), "2")
-    assert_eq(string_member(older, "cksum"), digest_text("archive leaf"))
-    assert_eq(string_member(newer, "cksum"), digest_text("archive leaf 2018"))
+    older = lines[0]
+    newer = lines[1]
+    assert_eq(older.manifest, "crates-io/leaf/1.2.0/r1/loaf.toml")
+    assert_eq(newer.manifest, "crates-io/leaf/1.2.0/loaf.toml")
+    assert_eq(older.revision(), 1)
+    assert_eq(newer.revision(), 2)
+    assert_eq(older.cksum, digest_text("archive leaf"))
+    assert_eq(newer.cksum, digest_text("archive leaf 2018"))
 
 
 def test_a_single_revision_changes_no_path_and_says_it_is_revision_one() -> None:
     directory = TemporaryDirectory.try_new().unwrap()
     root = directory.path()
-    adopt(root, leaf("1.2.0"))
-    events = load_events(root).unwrap()
-    files = render_projections(replay(events, root).unwrap(), events).unwrap()
+    adopt_into(root, leaf("1.2.0"))
+    files = projections(root)
     assert_true("crates-io/leaf/1.2.0/r1/loaf.toml" not in files)
-    line = parse(files["index/crates-io/leaf"].strip()).unwrap()
-    assert_eq(string_member(line, "manifest"), "crates-io/leaf/1.2.0/loaf.toml")
-    assert_eq(canonical(line.get("adopted").unwrap().get("revision").unwrap()).unwrap(), "1")
+    lines = index_of(files, "index/crates-io/leaf")
+    assert_eq(len(lines), 1)
+    assert_eq(lines[0].manifest, "crates-io/leaf/1.2.0/loaf.toml")
+    assert_eq(lines[0].revision(), 1)
 
 
 def test_a_revision_is_immutable_and_revisions_are_contiguous() -> None:
@@ -531,89 +598,73 @@ def test_a_revision_is_immutable_and_revisions_are_contiguous() -> None:
     # The same revision again is a no-op; another one under its number is refused.
     directory = TemporaryDirectory.try_new().unwrap()
     root = directory.path()
-    adopt(root, leaf("1.2.0"))
-    append_event(root, "adopt", "leaf", "1.2.0", "tests", correction(2, "2018")).unwrap()
-    append_event(root, "adopt", "leaf", "1.2.0", "tests", correction(2, "2018")).unwrap()
+    adopt_into(root, leaf("1.2.0"))
+    append(root, correction(2, "2018"))
+    append(root, correction(2, "2018"))
     assert_eq(refusal(root), "")
-    append_event(root, "adopt", "leaf", "1.2.0", "tests", correction(2, "2015")).unwrap()
+    append(root, correction(2, "2015"))
     assert_true(refusal(root).contains("a revision is immutable, and a correction is a new revision"))
 
 
 def test_a_correction_names_what_it_supersedes_and_why_and_changes_the_archive() -> None:
-    unnamed = without(correction(2, "2018"), "supersedes")
+    mut unnamed = correction(2, "2018")
+    unnamed.correction = None
     assert_true(corrected_refusal(unnamed).contains("names the revision it supersedes"))
     mut unexplained = correction(2, "2018")
-    unexplained["reason"] = JsonValue.string("  ")
+    unexplained.correction = Some(Correction(supersedes=1, reason="  "))
     assert_true(corrected_refusal(unexplained).contains("says why in `reason`"))
     mut same_archive = correction(2, "2018")
-    same_archive["archive"] = JsonValue.string(digest_text("archive leaf"))
+    same_archive.archive = digest_text("archive leaf")
     assert_true(corrected_refusal(same_archive).contains("a correction changes the archive"))
-    no_first_revision = correction(2, "2018")
     directory = TemporaryDirectory.try_new().unwrap()
-    append_event(directory.path(), "adopt", "leaf", "1.2.0", "tests", no_first_revision).unwrap()
+    append(directory.path(), correction(2, "2018"))
     assert_true(refusal(directory.path()).contains("revision 2 of a version with no revision 1"))
 
 
 def test_a_revision_keeps_the_packages_sources() -> None:
-    payload = JsonValue.object({"files": JsonValue.object({"license": JsonValue.string("registry"), "readme": JsonValue.string("package")})})
+    mut recorded = leaf("1.2.0")
+    recorded.files = Some(FileOrigins(license=FileOrigin.Registry, readme=FileOrigin.Package))
+    adopt = adopted(recorded)
     source = TarEntry(path="src/lib.rs", executable=false, data=b"pub fn x() {}\n")
     manifest = TarEntry(path="loaf.toml", executable=false, data=b"a")
     license = TarEntry(path="LICENSE", executable=false, data=b"a")
     changed_manifest = TarEntry(path="loaf.toml", executable=false, data=b"b")
     changed_license = TarEntry(path="LICENSE", executable=false, data=b"b")
     assert_eq(
-        error_of(revision_keeps_sources([source, manifest, license], [source, changed_manifest, changed_license], payload, payload, "leaf")),
+        error_of(revision_keeps_sources([source, manifest, license], [source, changed_manifest, changed_license], adopt, adopt, "leaf")),
         "",
     )
     changed = TarEntry(path="src/lib.rs", executable=false, data=b"pub fn y() {}\n")
     assert_eq(
-        error_of(revision_keeps_sources([source, manifest], [changed, manifest], payload, payload, "leaf")),
+        error_of(revision_keeps_sources([source, manifest], [changed, manifest], adopt, adopt, "leaf")),
         "leaf: a revision may not change the package's `src/lib.rs`",
     )
     added = TarEntry(path="src/more.rs", executable=false, data=b"")
     assert_eq(
-        error_of(revision_keeps_sources([source], [source, added], payload, payload, "leaf")),
+        error_of(revision_keeps_sources([source], [source, added], adopt, adopt, "leaf")),
         "leaf: a revision may not add `src/more.rs` to the package's sources",
     )
     assert_eq(
-        error_of(revision_keeps_sources([source, manifest], [manifest], payload, payload, "leaf")),
+        error_of(revision_keeps_sources([source, manifest], [manifest], adopt, adopt, "leaf")),
         "leaf: a revision may not change the package's `src/lib.rs`",
     )
 
 
-def recorded_adoption_refusal(sequence: int, adoption: Adoption, body: JsonValue) -> str:
-    event = Event(
-        label="events/new",
-        sequence=sequence,
-        schema="loaves.pub/event/1",
-        kind="adopt",
-        at="now",
-        actor="tests",
-        scope="crates-io",
-        name="leaf",
-        version="1.2.0",
-        body=body,
-    )
-    return error_of(check_recorded_adoption(event, adoption))
-
-
-def test_a_new_adoption_states_its_revision_tool_and_build_script() -> None:
-    stated = leaf("1.2.0")
-    payload = adoption_payload(stated, "sha256:m", "sha256:a")
-    assert_eq(recorded_adoption_refusal(first_recorded_form(), stated, JsonValue.object(payload)), "")
+def test_a_new_adoption_states_its_tool_and_build_script() -> None:
+    stated = adopted(leaf("1.2.0"))
+    assert_eq(error_of(check_recorded_adoption(stated, first_recorded_form(), "events/new")), "")
     # An event from before the rule stands as it was recorded; after it, the same event is refused.
-    empty = JsonValue.object({})
-    assert_eq(recorded_adoption_refusal(first_recorded_form() - 1, stated, empty), "")
-    assert_eq(recorded_adoption_refusal(first_recorded_form(), stated, empty), "events/new: a new adoption states its `revision`")
-    no_tool = without(adoption_payload(stated, "sha256:m", "sha256:a"), "tool")
+    mut untooled = stated.clone()
+    untooled.tool = None
+    assert_eq(error_of(check_recorded_adoption(untooled, first_recorded_form() - 1, "events/new")), "")
     assert_eq(
-        recorded_adoption_refusal(first_recorded_form(), stated, JsonValue.object(no_tool)),
+        error_of(check_recorded_adoption(untooled, first_recorded_form(), "events/new")),
         "events/new: a new adoption states the adoption tool version in `tool`",
     )
     mut unstated = leaf("1.2.0")
     unstated.build_script = None
     assert_eq(
-        recorded_adoption_refusal(first_recorded_form(), unstated, JsonValue.object(payload)),
+        error_of(check_recorded_adoption(adopted(unstated), first_recorded_form(), "events/new")),
         "events/new: a new adoption states `[rust] build-script`",
     )
 
@@ -627,36 +678,35 @@ def test_an_adopted_name_is_lowercase_and_its_provenance_keeps_the_upstream_spel
     upstream.checksum = digest_text("Inflector")
     manifest = render_adopted_manifest(upstream)
     assert_true(manifest.contains("name = \"crates-io/inflector\""))
-    payload = adoption_payload(upstream, digest_text(manifest), digest_text("archive"))
-    append_event(root, "adopt", "inflector", "0.11.4", "tests", payload).unwrap()
+    adopt = event_of(upstream, digest_text(manifest), digest_text("archive"))
+    assert_eq(adopt.header.subject.name, "inflector")
+    append(root, adopt)
     assert_eq(refusal(root), "")
-    events = load_events(root).unwrap()
-    files = render_projections(replay(events, root).unwrap(), events).unwrap()
-    line = parse(files["index/crates-io/inflector"].strip()).unwrap()
-    assert_eq(string_member(line, "name"), "crates-io/inflector")
-    assert_eq(string_member(line.get("adopted").unwrap(), "package"), "Inflector")
-    page = parse(files["catalog/crates-io/inflector.json"]).unwrap()
-    assert_eq(string_member(page.get("upstream").unwrap(), "package"), "Inflector")
+    files = projections(root)
+    line = index_of(files, "index/crates-io/inflector")[0]
+    assert_eq(line.name, "crates-io/inflector")
+    assert_eq(line.adopted.unwrap().package, "Inflector")
+    page = RecordCodec.read[CatalogPage](files["catalog/crates-io/inflector.comic"]).unwrap()[0]
+    assert_eq(page.upstream.package, "Inflector")
     # A subject with a capital letter is refused, not folded.
     other = TemporaryDirectory.try_new().unwrap()
-    append_event(other.path(), "adopt", "Inflector", "0.11.4", "tests", payload).unwrap()
-    assert_true(error_of(load_events(other.path())).contains("a package name has no capital letter"))
+    mut capital = adopt.clone()
+    capital.header.subject.name = "Inflector"
+    assert_true(error_of(append_event(other.path(), Event.Adopt(capital))).contains("a package name has no capital letter"))
 
 
 def test_the_policy_is_published_with_the_catalog() -> None:
     directory = TemporaryDirectory.try_new().unwrap()
     root = directory.path()
-    adopt(root, leaf("1.2.0"))
-    events = load_events(root).unwrap()
-    files = render_projections(replay(events, root).unwrap(), events).unwrap()
-    policy = parse(files["catalog/policy.json"]).unwrap()
-    assert_eq(string_member(policy, "schema"), "loaves.pub/policy/1")
+    adopt_into(root, leaf("1.2.0"))
+    files = projections(root)
+    policy = RecordCodec.read[Policy](files["catalog/policy.comic"]).unwrap()[0]
     assert_true(is_reserved_scope("crates-io"))
     assert_true(is_reserved_scope("std"))
     assert_true(not is_reserved_scope("acme"))
-    assert_true(canonical(policy.get("reserved-scopes").unwrap()).unwrap().contains("\"incan\""))
-    assert_eq(canonical(policy.get("adoption-scopes").unwrap()).unwrap(), "[\"c\",\"crates-io\"]")
-    assert_eq(canonical(policy.get("release-age-floor-hours").unwrap()).unwrap(), "72")
+    assert_true(policy.reserved_scopes.contains("incan"))
+    assert_eq(policy.adoption_scopes, ["c", "crates-io"])
+    assert_eq(policy.release_age_floor_hours, 72)
     for scope in adoption_scopes():
         assert_true(is_reserved_scope(scope))
     assert_true(is_toolchain_identity(supported_toolchains()[0]))
@@ -692,19 +742,49 @@ def test_adoption_states_whether_the_package_declares_a_build_script() -> None:
     assert_eq(translate(demo_line(), elsewhere).unwrap().build_script, Some(true))
 
 
+def through_file(adopt: AdoptEvent) -> AdoptEvent:
+    """An `adopt` event as its file reads back."""
+    return RecordCodec.read[AdoptEvent](RecordCodec.comic[AdoptEvent]([adopt]).unwrap()).unwrap()[0]
+
+
 def test_an_adoption_made_before_build_script_was_stated_reads_back_unstated() -> None:
-    """An older payload has no `build-script`; it reads back as unstated and renders exactly as it did."""
+    """An older event has no `build-script`; it reads back as unstated and renders exactly as it did."""
     mut older = translate(demo_line(), demo_files(demo_manifest())).unwrap()
     older.build_script = None
     manifest = render_adopted_manifest(older)
     assert_true(not manifest.contains("build-script"))
-    payload = adoption_payload(older, digest_text(manifest), digest_text("archive"))
-    mut body = JsonValue.object(payload)
-    body.set("subject", JsonValue.object({"name": JsonValue.string("demo"), "version": JsonValue.string("1.0.0")})).unwrap()
-    assert_eq(adoption_from_payload(body, "demo 1.0.0").unwrap().build_script, None)
+    read = adoption_from_event(through_file(event_of(older, digest_text(manifest), digest_text("archive"))), "demo 1.0.0").unwrap()
+    assert_eq(read.build_script, None)
+    assert_eq(render_adopted_manifest(read), manifest)
     stated = translate(demo_line(), demo_files(demo_manifest())).unwrap()
-    stated_body = JsonValue.object(adoption_payload(stated, digest_text(render_adopted_manifest(stated)), digest_text("archive")))
-    assert_eq(adoption_from_payload(stated_body, "demo 1.0.0").unwrap().build_script, Some(false))
+    stated_event = event_of(stated, digest_text(render_adopted_manifest(stated)), digest_text("archive"))
+    assert_eq(adoption_from_event(through_file(stated_event), "demo 1.0.0").unwrap().build_script, Some(false))
+
+
+def test_an_adopt_event_reads_back_as_the_adoption_it_records() -> None:
+    """Every part an adoption decided survives its event's file, so the manifest it renders is the one recorded."""
+    adoption = translate(demo_line(), demo_files(demo_manifest())).unwrap()
+    manifest = render_adopted_manifest(adoption)
+    adopt = through_file(event_of(adoption, digest_text(manifest), digest_text("archive")))
+    assert_eq(adopt.revision, 1)
+    assert_eq(adopt.tool, Some(ADOPTION_VERSION))
+    assert_eq(adopt.upstream.registry, "crates-io")
+    assert_eq(adopt.upstream.package, "demo")
+    read = adoption_from_event(adopt, "demo 1.0.0").unwrap()
+    assert_eq(render_adopted_manifest(read), manifest)
+    assert_eq(len(read.dependencies), len(adoption.dependencies))
+    mut foreign = adopt.clone()
+    foreign.upstream.registry = "pypi"
+    assert_eq(error_of(adoption_from_event(foreign, "demo 1.0.0")), "demo 1.0.0: adopted.registry must be crates-io")
+    mut stray = adopt.clone()
+    stray.deps[0].loaf = "acme/futures-util"
+    assert_eq(
+        error_of(adoption_from_event(stray, "demo 1.0.0")),
+        "demo 1.0.0: a dependency names its key, a crates-io Loaf and a requirement",
+    )
+    mut nameless = adopt.clone()
+    nameless.rust_facet.edition = ""
+    assert_eq(error_of(adoption_from_event(nameless, "demo 1.0.0")), "demo 1.0.0: rust.edition is required")
 
 
 def text_of(file: TarEntry) -> str:
@@ -754,12 +834,11 @@ def test_about_records_authors_and_rust_version_for_the_package_environment() ->
         Some(about) =>
             assert_eq(about.authors, ["Ada <ada@example.org>", "Grace"])
             assert_eq(about.rust_version, "1.70")
-            payload = JsonValue.object(adoption_payload(adoption, "sha256:m", "sha256:a"))
-            match about_from_json(payload):
+            match through_file(event_of(adoption, "sha256:m", "sha256:a")).about:
                 Some(read_back) =>
                     assert_eq(read_back.authors, about.authors)
                     assert_eq(read_back.rust_version, "1.70")
-                None => assert_true(false, "the payload carries about")
+                None => assert_true(false, "the event carries about")
         None => assert_true(false, "a new adoption records what its manifest says about the package")
     # A multi-line description is recorded as Cargo hands it over, last newline included; shown trims it.
     multi = demo_manifest().replace("name = \"demo\"\nversion", "description = \"\"\"\nTwo\nlines\n\"\"\"\nname = \"demo\"\nversion")
@@ -768,7 +847,7 @@ def test_about_records_authors_and_rust_version_for_the_package_environment() ->
             assert_eq(about.description, "Two\nlines\n")
             assert_eq(shown(about).description, "Two\nlines")
         None => assert_true(false, "a new adoption records about")
-    # A plain manifest says neither, and an `about` recorded before either was read reads back empty.
+    # A plain manifest says neither.
     plain = translate(demo_line(), demo_files(demo_manifest())).unwrap()
     match plain.about:
         Some(about) =>
@@ -783,10 +862,10 @@ def test_an_adoption_without_about_keeps_its_files_exactly() -> None:
     assert_eq(len(loaf_files(older, demo_files(demo_manifest()), "loaves.pub")), len(demo_files(demo_manifest())))
 
 
-def roles_and_paths(documents: JsonValue) -> str:
+def roles_and_paths(documents: list[Document]) -> str:
     mut out: list[str] = []
-    for document in documents.as_array().unwrap():
-        out.append(string_member(document, "role") + ":" + string_member(document, "path"))
+    for document in documents:
+        out.append(document.role.value() + ":" + document.path)
     return ",".join(out)
 
 
@@ -802,25 +881,35 @@ def described_files() -> list[TarEntry]:
         TarEntry(path="CHANGELOG.md", executable=false, data=b"# 1.0.0\n"),
         TarEntry(path="release.toml", executable=false, data=b"sign-commit = true\n"),
         TarEntry(path="src/lib.rs", executable=false, data=b"pub fn x() {}\n"),
-        TarEntry(path=".cargo_vcs_info.json", executable=false, data=b"{\"git\":{\"sha1\":\"abc123\"},\"path_in_vcs\":\"crates/x\"}"),
+        # Cargo's own record of where it packaged from, in Cargo's format.
+        TarEntry(path=CARGO_VCS_INFO, executable=false, data=b"{\"git\":{\"sha1\":\"abc123\"},\"path_in_vcs\":\"crates/x\"}"),
     ]
 
 
 def test_a_description_names_the_declared_readme_every_license_and_the_changelog() -> None:
     files = described_files()
     about = about_of_files(files, "x 1.0.0").unwrap()
-    description = description_json(files, about, {"readme": "package", "license": "package"}, "x 1.0.0").unwrap()
+    documents = loaf_documents(files, about, FileOrigins(license=FileOrigin.Package, readme=FileOrigin.Package))
     # The declared README wins over README.md; release.toml is not a changelog.
     assert_eq(
-        roles_and_paths(description["documents"]),
+        roles_and_paths(documents),
         "readme:crates-io.md,license:COPYING,license:LICENSE-MIT,license:UNLICENSE,changelog:CHANGELOG.md",
     )
-    first = description["documents"].as_array().unwrap()[0]
-    assert_eq(string_member(first, "format"), "markdown")
-    assert_eq(string_member(first, "origin"), "package")
-    assert_eq(first.get("bytes").unwrap().as_int().unwrap(), 18)
-    assert_eq(canonical(description["vcs"]).unwrap(), "{\"commit\":\"abc123\",\"path\":\"crates/x\",\"system\":\"git\"}")
-    assert_eq(canonical(description["taxonomy"]).unwrap(), "{\"categories\":[\"encoding\"],\"keywords\":[\"parser\",\"json\"]}")
+    first = documents[0]
+    assert_eq(first.format.value(), "markdown")
+    assert_eq(first.origin.value(), "package")
+    assert_eq(first.bytes, 18)
+    assert_eq(first.digest, digest_bytes(b"# declared readme\n"))
+    match vcs_of(files):
+        Some(vcs) =>
+            assert_eq(vcs.system, "git")
+            assert_eq(vcs.commit, "abc123")
+            assert_eq(vcs.path, "crates/x")
+            assert_eq(vcs.dirty, None)
+        None => assert_true(false, "the package records where it was packaged from")
+    taxonomy = taxonomy_of(files, "x 1.0.0").unwrap()
+    assert_eq(taxonomy.keywords, ["parser", "json"])
+    assert_eq(taxonomy.categories, ["encoding"])
 
 
 def test_a_registry_written_license_is_a_notice_and_a_package_without_vcs_info_has_none() -> None:
@@ -830,12 +919,14 @@ def test_a_registry_written_license_is_a_notice_and_a_package_without_vcs_info_h
         TarEntry(path="README.md", executable=false, data=b"# y 1.0.0\n"),
     ]
     about = about_of_files(files, "y 1.0.0").unwrap()
-    description = description_json(files, about, {"readme": "registry", "license": "registry"}, "y 1.0.0").unwrap()
-    assert_eq(roles_and_paths(description["documents"]), "readme:README.md,license-notice:LICENSE")
-    for document in description["documents"].as_array().unwrap():
-        assert_eq(string_member(document, "origin"), "registry")
-    assert_true(description["vcs"].is_null())
-    assert_eq(canonical(description["taxonomy"]).unwrap(), "{\"categories\":[],\"keywords\":[]}")
+    documents = loaf_documents(files, about, FileOrigins(license=FileOrigin.Registry, readme=FileOrigin.Registry))
+    assert_eq(roles_and_paths(documents), "readme:README.md,license-notice:LICENSE")
+    for document in documents:
+        assert_eq(document.origin.value(), "registry")
+    assert_true(vcs_of(files).is_none())
+    taxonomy = taxonomy_of(files, "y 1.0.0").unwrap()
+    assert_eq(taxonomy.keywords, [])
+    assert_eq(taxonomy.categories, [])
 
 
 def test_an_adoption_document_is_held_to_its_committed_bytes() -> None:
@@ -843,23 +934,23 @@ def test_an_adoption_document_is_held_to_its_committed_bytes() -> None:
     root = directory.path()
     readme = b"# leaf\n"
     digest = digest_bytes(readme)
-    adoption = leaf("1.2.0")
-    mut payload = adoption_payload(adoption, digest_text(render_adopted_manifest(adoption)), digest_text("archive leaf"))
-    payload["documents"] = JsonValue.array([JsonValue.object({
-        "role": JsonValue.string("readme"),
-        "path": JsonValue.string("README.md"),
-        "digest": JsonValue.string(digest),
-        "bytes": JsonValue.int(len(readme)),
-        "format": JsonValue.string("markdown"),
-        "origin": JsonValue.string("package"),
-    })])
-    append_event(root, "adopt", "leaf", "1.2.0", "tests", payload).unwrap()
+    mut adopt = adopted(leaf("1.2.0"))
+    adopt.documents = [Document(
+        role=DocumentRole.Readme,
+        path="README.md",
+        digest=digest,
+        bytes=len(readme),
+        format=DocumentFormat.Markdown,
+        origin=FileOrigin.Package,
+    )]
+    append(root, adopt)
     # Its bytes are not in the checkout yet, then are, then are not what the digest says.
     assert_true(refusal(root).contains("which the checkout lacks"))
-    (root / "content" / "sha256").mkdir(parents=true, exist_ok=true).unwrap()
-    (root / "content" / "sha256" / digest[7:]).write_bytes(readme).unwrap()
+    content = root.joinpath("content").joinpath("sha256")
+    content.mkdir(parents=true, exist_ok=true).unwrap()
+    content.joinpath(digest[7:]).write_bytes(readme).unwrap()
     assert_eq(refusal(root), "")
-    (root / "content" / "sha256" / digest[7:]).write_bytes(b"# other\n").unwrap()
+    content.joinpath(digest[7:]).write_bytes(b"# other\n").unwrap()
     assert_true(refusal(root).contains("does not hold its bytes"))
 
 

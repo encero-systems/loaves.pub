@@ -17,15 +17,32 @@ are read; everything else comes from the index line under fixed rules:
   `#[path]`, are declared as `[rust.source] inputs` (`source_inputs`), because Oven's governed compile reads no other.
 
 The result renders as the `loaf.toml` in RFC 119's Rust facet grammar and travels, with the package's files
-unchanged, in a deterministic source Loaf archive whose digest is the Loaf's identity.
+unchanged, in a deterministic source Loaf archive whose digest is the Loaf's identity. It is recorded as an `adopt`
+event (`AdoptEvent`), whose parts are the ones an `Adoption` holds.
 """
 
 from host import gunzip_bounded
-from std.json import JsonValue, parse
 from std.toml import TomlValue
 
-from canonical import canonical, digest_bytes, json_string
-from events import member, string_list_member, string_member
+from pub::incan_registry_contract.common import EventHeader
+from pub::incan_registry_contract.event_adopt import (
+    About,
+    AdoptEvent,
+    Dependency,
+    Document,
+    DocumentFormat,
+    DocumentRole,
+    FileOrigin,
+    FileOrigins,
+    RustFacet,
+    RustKind,
+    Taxonomy,
+    UpstreamPackage,
+    Vcs,
+)
+
+from canonical import digest_bytes
+from cratesio import CARGO_VCS_INFO, CratesLine, DependencyKind, read_cargo_vcs_info
 from source_inputs import normalized, source_inputs
 from tar import TarEntry, read_archive, write_archive
 from target import normalize_target
@@ -43,33 +60,24 @@ pub def conventional_root() -> str:
 
 
 @derive(Clone)
-pub model Dependency:
-    """One declaration of a dependency: its key is the extern name the package's code uses."""
-
-    pub key: str
-    pub package: str
-    pub req: str
-    pub features: list[str]
-    pub default_features: bool
-    pub optional: bool
-    pub target: Option[str]
-
-
-@derive(Clone)
 pub model Adoption:
-    """What adoption decided about one package version; the manifest and the index line are renderings of it."""
+    """
+    What adoption decided about one package version; the manifest and the index line are renderings of it, and its
+    `adopt` event records it. `package` keeps the upstream spelling; each dependency is one declaration under its
+    extern name.
+    """
 
     pub package: str
     pub version: str
     pub checksum: str
     pub rust_name: str
-    pub rust_type: str
+    pub rust_type: RustKind
     pub edition: str
     pub build_script: Option[bool]
     pub about: Option[About]
-    # Where the Loaf's `readme` and `license` come from: `package` (the package's own) or `registry` (written by the
-    # registry, a generated README or a LICENSE that states the declared license). None before it was recorded.
-    pub files: Option[Dict[str, str]]
+    # Where the Loaf's `readme` and `license` come from: the package's own, or written by the registry (a generated
+    # README, or a LICENSE that states the declared license). None before it was recorded.
+    pub files: Option[FileOrigins]
     pub root: str
     pub features: Dict[str, list[str]]
     pub dependencies: list[Dependency]
@@ -111,7 +119,7 @@ pub def activations(adoption: Adoption, enabled: list[str]) -> list[Activation]:
     return active_declarations(adoption.features, adoption.dependencies, enabled)
 
 
-pub def build_activations(line: JsonValue, enabled: list[str], label: str) -> Result[list[Activation], str]:
+pub def build_activations(line: CratesLine, enabled: list[str], label: str) -> Result[list[Activation], str]:
     """
     The build dependencies of a crates.io index line active when `enabled` features are on, on any target, each with
     the features enabled on it, as `activations` decides them for normal dependencies.
@@ -119,8 +127,8 @@ pub def build_activations(line: JsonValue, enabled: list[str], label: str) -> Re
     Adoption keeps build dependencies out of the Loaf, because a fact stands in for the build script; the registry
     adopts them all the same, since recording that fact compiles the script against them.
     """
-    declarations = declarations_of(line, "build", label)?
-    raw = raw_features(line, label)?
+    declarations = declarations_of(line, DependencyKind.Build, label)?
+    raw = line.feature_table()
     mut named_with_dep: list[str] = []
     for name in raw.keys():
         for item in raw[name]:
@@ -131,8 +139,8 @@ pub def build_activations(line: JsonValue, enabled: list[str], label: str) -> Re
         table[name] = raw[name]
     # Implicit features: an optional dependency no member names with `dep:` gets a feature of its own name.
     for declaration in declarations:
-        if declaration.optional and not named_with_dep.contains(declaration.key) and declaration.key not in table:
-            table[declaration.key] = ["dep:" + declaration.key]
+        if declaration.optional and not named_with_dep.contains(declaration.name) and declaration.name not in table:
+            table[declaration.name] = ["dep:" + declaration.name]
     return Ok(active_declarations(table, declarations, enabled))
 
 
@@ -167,7 +175,7 @@ def active_declarations(
                 pending.append(item)
     mut out: list[Activation] = []
     for dependency in declarations:
-        if dependency.optional and not active.contains(dependency.key):
+        if dependency.optional and not active.contains(dependency.name):
             continue
         mut features: list[str] = []
         for feature in dependency.features:
@@ -176,7 +184,7 @@ def active_declarations(
         if dependency.default_features and not features.contains("default"):
             features.append("default")
         for ask in asked:
-            if ask[0] == dependency.key and not features.contains(ask[1]):
+            if ask[0] == dependency.name and not features.contains(ask[1]):
                 features.append(ask[1])
         out.append(Activation(dependency=dependency, features=sorted(features)))
     return out
@@ -186,7 +194,7 @@ pub def loaf_name(package: str) -> str:
     """
     The Loaf a crates.io package is adopted as: the registry-owned `crates-io` scope, its upstream spelling in
     lowercase. No Loaf name has a capital letter, and crates.io treats names as equal regardless of case, so
-    lowercasing cannot make two packages collide. `adopted.package` keeps the upstream spelling.
+    lowercasing cannot make two packages collide. `upstream.package` keeps the upstream spelling.
     """
     return "crates-io/" + package.lower()
 
@@ -209,12 +217,12 @@ pub def unpack_crate(package: str, version: str, archive: bytes) -> Result[list[
     return Ok(files)
 
 
-pub def translate(line: JsonValue, files: list[TarEntry]) -> Result[Adoption, str]:
+pub def translate(line: CratesLine, files: list[TarEntry]) -> Result[Adoption, str]:
     """Adopt one package version from its index line and its unpacked files."""
-    package = string_member(line, "name")
-    version = string_member(line, "vers")
+    package = line.name.clone()
+    version = line.vers.clone()
     label = f"{package} {version}"
-    checksum = string_member(line, "cksum")
+    checksum = line.cksum.clone()
     if len(package) == 0 or len(version) == 0 or len(checksum) != 64:
         return Err(f"{label}: the index line lacks a name, version or checksum")
     mut manifest_text = ""
@@ -258,7 +266,7 @@ def library_target(package: str, version: str, manifest_text: str, paths: list[s
         Err(error) => return Err(f"{label}: package.edition: {error.message()}")
     mut name = package.replace("-", "_")
     mut root = conventional_root()
-    mut kind = "lib"
+    mut kind = RustKind.Lib
     mut declared = false
     match document.get_value_key("lib"):
         Ok(lib) =>
@@ -281,7 +289,7 @@ def library_target(package: str, version: str, manifest_text: str, paths: list[s
                         match flag.as_bool():
                             Ok(value) =>
                                 if value:
-                                    kind = "proc-macro"
+                                    kind = RustKind.ProcMacro
                             Err(error) => return Err(f"{label}: lib.{key}: {error.message()}")
                     Err(_) => pass
         Err(_) => pass
@@ -340,54 +348,31 @@ pub def declared_build_script(manifest: TomlValue, paths: list[str], label: str)
     return Ok(None)
 
 
-def dependencies(line: JsonValue, label: str) -> Result[list[Dependency], str]:
-    """Normal dependencies only, one per declaration, ordered by key and then by their canonical spelling."""
-    return declarations_of(line, "normal", label)
+def dependencies(line: CratesLine, label: str) -> Result[list[Dependency], str]:
+    """Normal dependencies only, one per declaration, ordered by key and then by `declaration_order`."""
+    return declarations_of(line, DependencyKind.Normal, label)
 
 
-def declarations_of(line: JsonValue, wanted: str, label: str) -> Result[list[Dependency], str]:
-    """The declarations of one kind (`normal` or `build`), one per declaration, ordered by key, then spelling."""
+def declarations_of(line: CratesLine, wanted: DependencyKind, label: str) -> Result[list[Dependency], str]:
+    """The declarations of one kind (normal or build), one per declaration, ordered by key, then `declaration_order`."""
     mut by_order: Dict[str, Dependency] = {}
-    mut declarations: list[JsonValue] = []
-    match line.get("deps"):
-        Some(value) =>
-            match value.as_array():
-                Some(items) => declarations = items
-                None => return Err(f"{label}: `deps` is not a list")
-        None => pass
-    for declaration in declarations:
-        mut kind = string_member(declaration, "kind")
-        if len(kind) == 0:
-            kind = "normal"
-        if kind != "normal" and kind != "dev" and kind != "build":
-            return Err(f"{label}: dependency kind `{kind}` is not normal, dev or build")
-        if kind != wanted:
+    for declaration in line.deps:
+        if declaration.kind != wanted:
             continue
-        key = string_member(declaration, "name")
-        mut package = string_member(declaration, "package")
-        if len(package) == 0:
-            package = key
         mut target: Option[str] = None
-        match declaration.get("target"):
-            Some(value) =>
-                match value.as_str():
-                    Some(text) => target = Some(normalize_target(text)?)
-                    None => pass
-            None => pass
-        mut requested: list[str] = []
-        match string_list_member(declaration, "features"):
-            Some(names) => requested = sorted_unique(names)
+        match declaration.target:
+            Some(text) => target = Some(normalize_target(text)?)
             None => pass
         dependency = Dependency(
-            key=key,
-            package=package.lower(),
-            req=string_member(declaration, "req"),
-            features=requested,
-            default_features=flag(declaration, "default_features", true),
-            optional=flag(declaration, "optional", false),
+            name=declaration.name,
+            loaf=loaf_name(declaration.crate_name()),
+            req=declaration.req,
+            features=sorted_unique(declaration.features),
+            default_features=declaration.default_features,
+            optional=declaration.optional,
             target=target,
         )
-        order = key + "\t" + canonical(dependency_json(dependency))?
+        order = dependency.name + "\t" + declaration_order(dependency)
         if order in by_order:
             continue
         by_order[order] = dependency
@@ -397,24 +382,49 @@ def declarations_of(line: JsonValue, wanted: str, label: str) -> Result[list[Dep
     return Ok(out)
 
 
-def features(line: JsonValue, kept: list[Dependency], label: str) -> Result[Dict[str, list[str]], str]:
+def declaration_order(dependency: Dependency) -> str:
+    """
+    The sort key adoption version 2 orders one key's declarations by, and by which it drops a repeated one: the
+    declaration spelled with its members in name order, compactly, strings quoted as `toml_string` quotes them.
+    It is a sort key, never written or read as a record; it stays exactly this spelling so a version translated again
+    lists its declarations as its recorded adoption does (`ADOPTION_VERSION`).
+    """
+    mut features: list[str] = []
+    for feature in dependency.features:
+        features.append(toml_string(feature))
+    mut key = "{\"default-features\":" + bool_word(dependency.default_features)
+    key = key + ",\"features\":[" + ",".join(features) + "]"
+    key = key + ",\"loaf\":" + toml_string(dependency.loaf)
+    key = key + ",\"name\":" + toml_string(dependency.name)
+    key = key + ",\"optional\":" + bool_word(dependency.optional)
+    key = key + ",\"req\":" + toml_string(dependency.req)
+    match dependency.target:
+        Some(text) => key = key + ",\"target\":" + toml_string(text)
+        None => pass
+    return key + "}"
+
+
+def bool_word(value: bool) -> str:
+    if value:
+        return "true"
+    return "false"
+
+
+def features(line: CratesLine, kept: list[Dependency], label: str) -> Result[Dict[str, list[str]], str]:
     """The feature table with implicit features explicit and members rewritten for the kept dependencies."""
-    raw = raw_features(line, label)?
+    raw = line.feature_table()
     mut normal_keys: list[str] = []
     mut optional_keys: list[str] = []
     for dependency in kept:
-        if not normal_keys.contains(dependency.key):
-            normal_keys.append(dependency.key)
-        if dependency.optional and not optional_keys.contains(dependency.key):
-            optional_keys.append(dependency.key)
+        if not normal_keys.contains(dependency.name):
+            normal_keys.append(dependency.name)
+        if dependency.optional and not optional_keys.contains(dependency.name):
+            optional_keys.append(dependency.name)
     mut dropped_optional: list[str] = []
-    match line.get("deps"):
-        Some(value) =>
-            for declaration in value.as_array().unwrap_or([]):
-                key = string_member(declaration, "name")
-                if flag(declaration, "optional", false) and not normal_keys.contains(key) and not dropped_optional.contains(key):
-                    dropped_optional.append(key)
-        None => pass
+    for declaration in line.deps:
+        key = declaration.name
+        if declaration.optional and not normal_keys.contains(key) and not dropped_optional.contains(key):
+            dropped_optional.append(key)
     mut named_with_dep: list[str] = []
     for name in raw.keys():
         for item in raw[name]:
@@ -436,23 +446,6 @@ def features(line: JsonValue, kept: list[Dependency], label: str) -> Result[Dict
                     members.append(rewritten)
         out[name] = members
     return Ok(out)
-
-
-def raw_features(line: JsonValue, label: str) -> Result[Dict[str, list[str]], str]:
-    """The feature table as crates.io publishes it, `features` and `features2` together."""
-    mut raw: Dict[str, list[str]] = {}
-    for table in ["features", "features2"]:
-        match line.get(table):
-            Some(value) =>
-                match value.as_object():
-                    Some(entries) =>
-                        for name in entries.keys():
-                            match string_list_member(value, name):
-                                Some(members) => raw[name] = members
-                                None => return Err(f"{label}: feature `{name}` is not a list of members")
-                    None => return Err(f"{label}: `{table}` is not a table")
-            None => pass
-    return Ok(raw)
 
 
 def rewrite_member(
@@ -486,15 +479,6 @@ def rewrite_member(
     return Ok([item])
 
 
-def flag(value: JsonValue, key: str, absent: bool) -> bool:
-    match value.get(key):
-        Some(found) =>
-            match found.as_bool():
-                Some(flag_value) => return flag_value
-                None => return absent
-        None => return absent
-
-
 def sorted_unique(values: list[str]) -> list[str]:
     mut out: list[str] = []
     for value in sorted(values):
@@ -503,195 +487,97 @@ def sorted_unique(values: list[str]) -> list[str]:
     return out
 
 
-pub def dependency_json(dependency: Dependency) -> JsonValue:
-    """One `deps[]` element as RFC 125 spells it; `target` is absent when the declaration is unconditional."""
-    mut entry: Dict[str, JsonValue] = {
-        "name": JsonValue.string(dependency.key),
-        "loaf": JsonValue.string(loaf_name(dependency.package)),
-        "req": JsonValue.string(dependency.req),
-        "features": strings_json(dependency.features),
-        "default-features": JsonValue.bool(dependency.default_features),
-        "optional": JsonValue.bool(dependency.optional),
-    }
-    match dependency.target:
-        Some(text) => entry["target"] = JsonValue.string(text)
-        None => pass
-    return JsonValue.object(entry)
+pub def adopt_event(adoption: Adoption, header: EventHeader, manifest: str, archive: str) -> AdoptEvent:
+    """
+    The first revision's `adopt` event for an adoption: everything the projections need, plus the digests of the
+    manifest and source Loaf archive it produced. What a reader is told beyond `about` comes from the archive
+    (`describe`).
+    """
+    return AdoptEvent(
+        header=header,
+        revision=1,
+        tool=Some(ADOPTION_VERSION),
+        correction=None,
+        upstream=UpstreamPackage(
+            registry="crates-io",
+            package=adoption.package,
+            version=adoption.version,
+            checksum=adoption.checksum,
+        ),
+        rust_facet=RustFacet(
+            name=adoption.rust_name,
+            kind=adoption.rust_type,
+            edition=adoption.edition,
+            root=adoption.root,
+            build_script=adoption.build_script,
+            inputs=adoption.inputs,
+        ),
+        features=adoption.features,
+        deps=adoption.dependencies,
+        manifest=manifest,
+        archive=archive,
+        about=adoption.about,
+        files=adoption.files,
+        documents=[],
+        vcs=None,
+        taxonomy=None,
+    )
 
 
-pub def features_json(table: Dict[str, list[str]]) -> JsonValue:
-    mut entries: Dict[str, JsonValue] = {}
-    for name in table.keys():
-        entries[name] = strings_json(table[name])
-    return JsonValue.object(entries)
-
-
-pub def rust_json(adoption: Adoption) -> JsonValue:
-    """The `[rust]` table verbatim, as the index line carries it; `build-script` only where the adoption states it."""
-    mut facet = JsonValue.object({
-        "name": JsonValue.string(adoption.rust_name),
-        "type": JsonValue.string(adoption.rust_type),
-        "edition": JsonValue.string(adoption.edition),
-    })
-    match adoption.build_script:
-        Some(flag) => facet.set("build-script", JsonValue.bool(flag)).unwrap()
-        None => pass
-    return facet
-
-
-pub def provenance_json(adoption: Adoption) -> JsonValue:
-    return JsonValue.object({
-        "registry": JsonValue.string("crates-io"),
-        "package": JsonValue.string(adoption.package),
-        "version": JsonValue.string(adoption.version),
-        "checksum": JsonValue.string(adoption.checksum),
-    })
-
-
-pub def adoption_payload(adoption: Adoption, manifest: str, archive: str) -> Dict[str, JsonValue]:
-    """The `adopt` event's payload: everything the projections need, plus the digests of what was produced."""
-    mut deps: list[JsonValue] = []
-    for dependency in adoption.dependencies:
-        deps.append(dependency_json(dependency))
-    mut facet = rust_json(adoption)
-    facet.set("root", JsonValue.string(adoption.root)).unwrap()
-    if len(adoption.inputs) > 0:
-        facet.set("inputs", strings_json(adoption.inputs)).unwrap()
-    mut payload: Dict[str, JsonValue] = {
-        "revision": JsonValue.int(1),
-        "tool": JsonValue.string(ADOPTION_VERSION),
-        "adopted": provenance_json(adoption),
-        "rust": facet,
-        "features": features_json(adoption.features),
-        "deps": JsonValue.array(deps),
-        "manifest": JsonValue.string(manifest),
-        "archive": JsonValue.string(archive),
-    }
-    match adoption.about:
-        Some(about) => payload["about"] = about_json(about)
-        None => pass
-    match adoption.files:
-        Some(sources) => payload["files"] = file_sources_json(sources)
-        None => pass
-    return payload
-
-
-pub def adoption_from_payload(body: JsonValue, label: str) -> Result[Adoption, str]:
-    """Read an `adopt` event back into what it decided, refusing a payload that is not in shape."""
-    adopted = member(body, "adopted")
-    facet = member(body, "rust")
-    if string_member(adopted, "registry") != "crates-io":
+pub def adoption_from_event(adopt: AdoptEvent, label: str) -> Result[Adoption, str]:
+    """Read an `adopt` event back into what it decided, refusing one whose parts say what no adoption says."""
+    if adopt.upstream.registry != "crates-io":
         return Err(f"{label}: adopted.registry must be crates-io")
-    mut deps: list[Dependency] = []
-    match body.get("deps"):
-        Some(value) =>
-            match value.as_array():
-                Some(items) =>
-                    for item in items:
-                        deps.append(dependency_from_json(item, label)?)
-                None => return Err(f"{label}: `deps` must be a list")
-        None => return Err(f"{label}: `deps` is required")
-    mut table: Dict[str, list[str]] = {}
-    match body.get("features"):
-        Some(value) =>
-            match value.as_object():
-                Some(entries) =>
-                    for name in entries.keys():
-                        match string_list_member(value, name):
-                            Some(members) => table[name] = members
-                            None => return Err(f"{label}: feature `{name}` must be a list of strings")
-                None => return Err(f"{label}: `features` must be a table")
-        None => return Err(f"{label}: `features` is required")
-    kind = string_member(facet, "type")
-    if kind != "lib" and kind != "proc-macro":
-        return Err(f"{label}: rust.type must be lib or proc-macro")
-    for field in ["name", "edition", "root"]:
-        if len(string_member(facet, field)) == 0:
-            return Err(f"{label}: rust.{field} is required")
-    # Adoptions made before RFC 119 stated `build-script` lack it; they read back as unstated, not as false.
-    mut build_script: Option[bool] = None
-    match facet.get("build-script"):
-        Some(value) =>
-            match value.as_bool():
-                Some(flag) => build_script = Some(flag)
-                None => return Err(f"{label}: rust.build-script must be true or false")
-        None => pass
-    inputs = inputs_from_json(facet, label)?
+    for dependency in adopt.deps:
+        if not dependency.loaf.startswith("crates-io/") or len(dependency.name) == 0 or len(dependency.req) == 0:
+            return Err(f"{label}: a dependency names its key, a crates-io Loaf and a requirement")
+    facet = adopt.rust_facet
+    for field in [["name", facet.name], ["edition", facet.edition], ["root", facet.root]]:
+        if len(field[1]) == 0:
+            return Err(f"{label}: rust.{field[0]} is required")
+    check_inputs(facet.inputs, label)?
     return Ok(Adoption(
-        package=string_member(adopted, "package"),
-        version=string_member(adopted, "version"),
-        checksum=string_member(adopted, "checksum"),
-        rust_name=string_member(facet, "name"),
-        rust_type=kind,
-        edition=string_member(facet, "edition"),
-        build_script=build_script,
-        about=about_from_json(body),
-        files=file_sources_from_json(body),
-        root=string_member(facet, "root"),
-        features=table,
-        dependencies=deps,
-        inputs=inputs,
+        package=adopt.upstream.package,
+        version=adopt.upstream.version,
+        checksum=adopt.upstream.checksum,
+        rust_name=facet.name,
+        rust_type=facet.kind,
+        edition=facet.edition,
+        # Adoptions made before RFC 119 stated `build-script` lack it; they read back as unstated, not as false.
+        build_script=facet.build_script,
+        about=adopt.about,
+        files=adopt.files,
+        root=facet.root,
+        features=adopt.features,
+        dependencies=adopt.deps,
+        inputs=facet.inputs,
     ))
 
 
-def inputs_from_json(facet: JsonValue, label: str) -> Result[list[str], str]:
+def check_inputs(names: list[str], label: str) -> Result[None, str]:
     """
-    `rust.inputs`, absent for an adoption that declares none (every one recorded before adoption declared them). It is
-    stated once, in one spelling: sorted, unique, relative to the package root, with plain `/`-separated components.
+    `rust.inputs`, empty for an adoption that declares none (every one recorded before adoption declared them), is
+    stated in one spelling: sorted, unique, relative to the package root, with plain `/`-separated components.
     """
-    match facet.get("inputs"):
-        Some(_) =>
-            match string_list_member(facet, "inputs"):
-                Some(names) =>
-                    if len(names) == 0:
-                        return Err(f"{label}: rust.inputs is absent rather than empty")
-                    mut previous = ""
-                    for name in names:
-                        match normalized("", name):
-                            Some(spelled) =>
-                                if spelled != name:
-                                    return Err(f"{label}: rust.inputs `{name}` is not a plain package-relative path")
-                            None => return Err(f"{label}: rust.inputs `{name}` leaves the package")
-                        if name <= previous:
-                            return Err(f"{label}: rust.inputs must be sorted and unique")
-                        previous = name
-                    return Ok(names)
-                None => return Err(f"{label}: rust.inputs must be a list of strings")
-        None => return Ok([])
-
-
-def dependency_from_json(item: JsonValue, label: str) -> Result[Dependency, str]:
-    loaf = string_member(item, "loaf")
-    if not loaf.startswith("crates-io/") or len(string_member(item, "name")) == 0 or len(string_member(item, "req")) == 0:
-        return Err(f"{label}: a dependency names its key, a crates-io Loaf and a requirement")
-    mut target: Option[str] = None
-    match item.get("target"):
-        Some(value) =>
-            match value.as_str():
-                Some(text) => target = Some(text)
-                None => return Err(f"{label}: a dependency target is a string")
-        None => pass
-    mut requested: list[str] = []
-    match string_list_member(item, "features"):
-        Some(names) => requested = names
-        None => return Err(f"{label}: dependency features must be a list of strings")
-    return Ok(Dependency(
-        key=string_member(item, "name"),
-        package=loaf[10:],
-        req=string_member(item, "req"),
-        features=requested,
-        default_features=flag(item, "default-features", true),
-        optional=flag(item, "optional", false),
-        target=target,
-    ))
+    mut previous = ""
+    for name in names:
+        match normalized("", name):
+            Some(spelled) =>
+                if spelled != name:
+                    return Err(f"{label}: rust.inputs `{name}` is not a plain package-relative path")
+            None => return Err(f"{label}: rust.inputs `{name}` leaves the package")
+        if name <= previous:
+            return Err(f"{label}: rust.inputs must be sorted and unique")
+        previous = name
+    return Ok(None)
 
 
 pub def render_adopted_manifest(adoption: Adoption) -> str:
     """The `loaf.toml` an adopted Loaf carries: the whole contract between the registry and Oven's resolver."""
     mut lines: list[str] = []
     lines.append("[project]")
-    lines.append("name = " + json_string(adoption.loaf_name()))
-    lines.append("version = " + json_string(adoption.version))
+    lines.append("name = " + toml_string(adoption.loaf_name()))
+    lines.append("version = " + toml_string(adoption.version))
     if len(adoption.features) > 0:
         lines.append("")
         lines.append("[project.features]")
@@ -699,9 +585,9 @@ pub def render_adopted_manifest(adoption: Adoption) -> str:
             lines.append(toml_key(name) + " = " + toml_strings(adoption.features[name]))
     lines.append("")
     lines.append("[rust]")
-    lines.append("name = " + json_string(adoption.rust_name))
-    lines.append("type = " + json_string(adoption.rust_type))
-    lines.append("edition = " + json_string(adoption.edition))
+    lines.append("name = " + toml_string(adoption.rust_name))
+    lines.append("type = " + toml_string(adoption.rust_type.value()))
+    lines.append("edition = " + toml_string(adoption.edition))
     match adoption.build_script:
         Some(flag) =>
             if flag:
@@ -713,7 +599,7 @@ pub def render_adopted_manifest(adoption: Adoption) -> str:
         lines.append("")
         lines.append("[rust.source]")
         if adoption.root != conventional_root():
-            lines.append("root = " + json_string(adoption.root))
+            lines.append("root = " + toml_string(adoption.root))
         if len(adoption.inputs) > 0:
             lines.append("inputs = " + toml_strings(adoption.inputs))
     if len(adoption.dependencies) > 0:
@@ -721,12 +607,12 @@ pub def render_adopted_manifest(adoption: Adoption) -> str:
         lines.append("[dependencies]")
         mut keys: list[str] = []
         for dependency in adoption.dependencies:
-            if not keys.contains(dependency.key):
-                keys.append(dependency.key)
+            if not keys.contains(dependency.name):
+                keys.append(dependency.name)
         for key in keys:
             mut entries: list[str] = []
             for dependency in adoption.dependencies:
-                if dependency.key == key:
+                if dependency.name == key:
                     entries.append(inline_dependency(dependency))
             if len(entries) == 1:
                 lines.append(toml_key(key) + " = " + entries[0])
@@ -736,7 +622,7 @@ pub def render_adopted_manifest(adoption: Adoption) -> str:
 
 
 def inline_dependency(dependency: Dependency) -> str:
-    mut fields = ["loaf = " + json_string(loaf_name(dependency.package)), "version = " + json_string(dependency.req)]
+    mut fields = ["loaf = " + toml_string(dependency.loaf), "version = " + toml_string(dependency.req)]
     if len(dependency.features) > 0:
         fields.append("features = " + toml_strings(dependency.features))
     if not dependency.default_features:
@@ -744,7 +630,7 @@ def inline_dependency(dependency: Dependency) -> str:
     if dependency.optional:
         fields.append("optional = true")
     match dependency.target:
-        Some(text) => fields.append("target = " + json_string(text))
+        Some(text) => fields.append("target = " + toml_string(text))
         None => pass
     return "{ " + ", ".join(fields) + " }"
 
@@ -755,34 +641,51 @@ def toml_key(name: str) -> str:
         return "\"\""
     for character in name:
         if not "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-".contains(character):
-            return json_string(name)
+            return toml_string(name)
     return name
 
 
 def toml_strings(values: list[str]) -> str:
     mut items: list[str] = []
     for value in values:
-        items.append(json_string(value))
+        items.append(toml_string(value))
     return "[" + ", ".join(items) + "]"
 
 
-@derive(Clone)
-pub model About:
+pub def toml_string(text: str) -> str:
     """
-    What the published manifest says about the package rather than how to build it. Adoption records it so the
-    registry can name each version's license and link the package's pages, and Oven hands it to a compiling crate as
-    Cargo's `CARGO_PKG_*` package environment.
+    `text` as a TOML basic string: `"`, `\\` and control characters escaped (`\\b`, `\\t`, `\\n`, `\\f`, `\\r`, else
+    `\\u00XX`), the rest of UTF-8 as it is. Every adopted manifest was written with exactly this spelling, so it never
+    changes without `ADOPTION_VERSION`.
     """
+    mut out = "\""
+    for character in text:
+        if character == "\"":
+            out = out + "\\\""
+        elif character == "\\":
+            out = out + "\\\\"
+        elif character == "\n":
+            out = out + "\\n"
+        elif character == "\r":
+            out = out + "\\r"
+        elif character == "\t":
+            out = out + "\\t"
+        else:
+            encoded = character.encode()
+            code = int(encoded[0])
+            if len(encoded) == 1 and code < 32:
+                if code == 8:
+                    out = out + "\\b"
+                elif code == 12:
+                    out = out + "\\f"
+                else:
+                    out = out + "\\u00" + HEX_DIGITS[code // 16:code // 16 + 1] + HEX_DIGITS[code % 16:code % 16 + 1]
+            else:
+                out = out + character
+    return out + "\""
 
-    pub license: str
-    pub license_file: str
-    pub readme: str
-    pub description: str
-    pub repository: str
-    pub homepage: str
-    pub documentation: str
-    pub rust_version: str
-    pub authors: list[str]
+
+const HEX_DIGITS: str = "0123456789abcdef"
 
 
 const ABOUT_KEYS: FrozenList[str] = [
@@ -792,9 +695,11 @@ const ABOUT_KEYS: FrozenList[str] = [
 
 pub def about_of(manifest: TomlValue, label: str) -> Result[About, str]:
     """
-    The `package` table's descriptive strings and `authors`, exactly as written, since Cargo hands them to a compiling
-    crate as written (a multi-line description keeps its last newline); a key that is absent, or not of its type, is
-    empty. `shown` trims them for display.
+    What the published manifest says about the package rather than how to build it: the `package` table's
+    descriptive strings and `authors`, exactly as written, since Cargo hands them to a compiling crate as written (a
+    multi-line description keeps its last newline); a key that is absent, or not of its type, is empty. Adoption
+    records it so the registry can name each version's license and link the package's pages, and Oven hands it to a
+    compiling crate as Cargo's `CARGO_PKG_*` package environment. `shown` trims it for display.
     """
     mut values: Dict[str, str] = {}
     for key in ABOUT_KEYS:
@@ -810,30 +715,30 @@ pub def about_of(manifest: TomlValue, label: str) -> Result[About, str]:
         Ok(found) => authors = found.unwrap_or([])
         Err(_) => pass
     return Ok(About(
+        authors=authors,
+        description=values["description"],
+        documentation=values["documentation"],
+        homepage=values["homepage"],
         license=values["license"],
         license_file=values["license-file"],
         readme=values["readme"],
-        description=values["description"],
         repository=values["repository"],
-        homepage=values["homepage"],
-        documentation=values["documentation"],
         rust_version=values["rust-version"],
-        authors=authors,
     ))
 
 
 pub def shown(about: About) -> About:
     """`about` as the registry shows and compares it: each string trimmed of surrounding whitespace."""
     return About(
+        authors=about.authors,
+        description=about.description.strip(),
+        documentation=about.documentation.strip(),
+        homepage=about.homepage.strip(),
         license=about.license.strip(),
         license_file=about.license_file.strip(),
         readme=about.readme.strip(),
-        description=about.description.strip(),
         repository=about.repository.strip(),
-        homepage=about.homepage.strip(),
-        documentation=about.documentation.strip(),
         rust_version=about.rust_version.strip(),
-        authors=about.authors,
     )
 
 
@@ -845,38 +750,6 @@ pub def about_of_files(files: list[TarEntry], label: str) -> Result[About, str]:
                 Ok(text) => return about_of(parse_manifest(text, label)?, label)
                 Err(error) => return Err(f"{label}: Cargo.toml is not UTF-8: {error}")
     return Err(f"{label}: the archive has no Cargo.toml")
-
-
-pub def about_json(about: About) -> JsonValue:
-    return JsonValue.object({
-        "license": JsonValue.string(about.license),
-        "license-file": JsonValue.string(about.license_file),
-        "readme": JsonValue.string(about.readme),
-        "description": JsonValue.string(about.description),
-        "repository": JsonValue.string(about.repository),
-        "homepage": JsonValue.string(about.homepage),
-        "documentation": JsonValue.string(about.documentation),
-        "rust-version": JsonValue.string(about.rust_version),
-        "authors": JsonValue.array([JsonValue.string(author) for author in about.authors]),
-    })
-
-
-pub def about_from_json(body: JsonValue) -> Option[About]:
-    """The `about` an adoption recorded; adoptions made before it was recorded have none."""
-    match body.get("about"):
-        Some(value) =>
-            return Some(About(
-                license=string_member(value, "license"),
-                license_file=string_member(value, "license-file"),
-                readme=string_member(value, "readme"),
-                description=string_member(value, "description"),
-                repository=string_member(value, "repository"),
-                homepage=string_member(value, "homepage"),
-                documentation=string_member(value, "documentation"),
-                rust_version=string_member(value, "rust-version"),
-                authors=string_list_member(value, "authors").unwrap_or([]),
-            ))
-        None => return None
 
 
 pub def loaf_files(adoption: Adoption, files: list[TarEntry], registry: str) -> list[TarEntry]:
@@ -903,27 +776,38 @@ pub def loaf_files(adoption: Adoption, files: list[TarEntry], registry: str) -> 
     return out
 
 
-def adoption_authored(payload: JsonValue) -> list[str]:
+def by_registry(origin: FileOrigin) -> bool:
+    """Whether the registry wrote a file rather than took it from the package."""
+    match origin:
+        FileOrigin.Registry => return true
+        FileOrigin.Package => return false
+
+
+def adoption_authored(adopt: AdoptEvent) -> list[str]:
     """The files of an adoption's archive it wrote itself, rather than took from the package."""
     mut authored = ["loaf.toml"]
-    match file_sources_from_json(payload):
-        Some(sources) =>
-            if sources["license"] == "registry":
+    match adopt.files:
+        Some(origins) =>
+            if by_registry(origins.license):
                 authored.append("LICENSE")
-            if sources["readme"] == "registry":
+            if by_registry(origins.readme):
                 authored.append("README.md")
         None => pass
     return authored
 
 
 pub def revision_keeps_sources(
-    earlier: list[TarEntry], corrected: list[TarEntry], earlier_payload: JsonValue, corrected_payload: JsonValue, label: str
+    earlier: list[TarEntry],
+    corrected: list[TarEntry],
+    earlier_adopt: AdoptEvent,
+    corrected_adopt: AdoptEvent,
+    label: str,
 ) -> Result[None, str]:
     """
     A revision may change only `loaf.toml` and the files adoption adds, never the package's sources (RFC 125), which is
     why build facts carry across a version's revisions. Every other file must be in both archives with the same bytes.
     """
-    authored = adoption_authored(earlier_payload) + adoption_authored(corrected_payload)
+    authored = adoption_authored(earlier_adopt) + adoption_authored(corrected_adopt)
     mut before: Dict[str, bytes] = {}
     for entry in earlier:
         before[entry.path] = entry.data
@@ -953,48 +837,19 @@ def root_file_named(paths: list[str], prefixes: list[str]) -> bool:
     return false
 
 
-pub def loaf_file_sources(about: About, paths: list[str]) -> Dict[str, str]:
+pub def loaf_file_sources(about: About, paths: list[str]) -> FileOrigins:
     """
-    Whether the Loaf's README and LICENSE are the package's own (`package`) or written by the registry (`registry`), by
-    the rule `loaf_files` adds them: a reader is told which one it is reading.
+    Whether the Loaf's README and LICENSE are the package's own or written by the registry, by the rule `loaf_files`
+    adds them: a reader is told which one it is reading.
     """
     shown_about = shown(about)
-    mut sources: Dict[str, str] = {"readme": "registry", "license": "registry"}
+    mut readme = FileOrigin.Registry
+    mut license = FileOrigin.Registry
     if has_readme(paths, shown_about):
-        sources["readme"] = "package"
+        readme = FileOrigin.Package
     if has_license_file(paths, shown_about):
-        sources["license"] = "package"
-    return sources
-
-
-pub def file_sources_json(sources: Dict[str, str]) -> JsonValue:
-    return JsonValue.object({
-        "license": JsonValue.string(sources["license"]),
-        "readme": JsonValue.string(sources["readme"]),
-    })
-
-
-pub def file_sources_from_json(body: JsonValue) -> Option[Dict[str, str]]:
-    """The `files` an adoption recorded; adoptions made before it was recorded have none."""
-    match body.get("files"):
-        Some(value) => return Some({"license": string_member(value, "license"), "readme": string_member(value, "readme")})
-        None => return None
-
-
-@derive(Clone)
-pub model Document:
-    """
-    A document a source Loaf carries that a reader is shown. `path` is where it sits in the archive, `digest` and
-    `bytes` identify its bytes (the index keeps them at `content/sha256/<hex>`), `format` is read from its extension
-    and `origin` says whether the package shipped it (`package`) or the registry wrote it (`registry`).
-    """
-
-    pub role: str
-    pub path: str
-    pub digest: str
-    pub bytes: int
-    pub format: str
-    pub origin: str
+        license = FileOrigin.Package
+    return FileOrigins(license=license, readme=readme)
 
 
 # The README files Cargo itself looks for, in its order, when the manifest declares none.
@@ -1011,7 +866,7 @@ pub def among(values: FrozenList[str], value: str) -> bool:
     return false
 
 
-pub def loaf_documents(entries: list[TarEntry], about: About, sources: Dict[str, str]) -> list[Document]:
+pub def loaf_documents(entries: list[TarEntry], about: About, sources: FileOrigins) -> list[Document]:
     """
     The documents among a source Loaf's files (`loaf_files`, without `loaf.toml`), chosen by rules a reader can
     repeat. The README is the one the manifest declares, else the first Cargo looks for, else the first other root
@@ -1019,6 +874,10 @@ pub def loaf_documents(entries: list[TarEntry], about: About, sources: Dict[str,
     declared `license-file`; where the registry wrote the LICENSE it is a `license-notice`, a statement of the declared
     license rather than its text. The changelogs are the root `CHANGELOG*`, `CHANGES*`, `HISTORY*`, `NEWS*` and
     `RELEASES*` files in a text format.
+
+    A document's `path` is where it sits in the archive, `digest` and `bytes` identify its bytes (the index keeps them
+    at `content/sha256/<hex>`), `format` is read from its extension and `origin` says whether the package shipped it or
+    the registry wrote it.
     """
     about_shown = shown(about)
     mut by_path: Dict[str, TarEntry] = {}
@@ -1031,7 +890,7 @@ pub def loaf_documents(entries: list[TarEntry], about: About, sources: Dict[str,
     mut out: list[Document] = []
     # README
     mut readme = ""
-    if sources["readme"] == "registry":
+    if by_registry(sources.readme):
         readme = "README.md"
     elif len(about_shown.readme) > 0 and about_shown.readme in by_path:
         readme = about_shown.readme
@@ -1043,11 +902,11 @@ pub def loaf_documents(entries: list[TarEntry], about: About, sources: Dict[str,
             if len(readme) == 0 and name.lower().startswith("readme"):
                 readme = name
     if len(readme) > 0 and readme in by_path:
-        out.append(document_of(by_path[readme], "readme", sources["readme"]))
+        out.append(document_of(by_path[readme], DocumentRole.Readme, sources.readme))
     # Licenses
-    if sources["license"] == "registry":
+    if by_registry(sources.license):
         if "LICENSE" in by_path:
-            out.append(document_of(by_path["LICENSE"], "license-notice", "registry"))
+            out.append(document_of(by_path["LICENSE"], DocumentRole.LicenseNotice, FileOrigin.Registry))
     else:
         mut licenses: list[str] = []
         for name in roots:
@@ -1058,7 +917,7 @@ pub def loaf_documents(entries: list[TarEntry], about: About, sources: Dict[str,
         if len(about_shown.license_file) > 0 and about_shown.license_file in by_path and not licenses.contains(about_shown.license_file):
             licenses.append(about_shown.license_file)
         for name in licenses:
-            out.append(document_of(by_path[name], "license", "package"))
+            out.append(document_of(by_path[name], DocumentRole.License, FileOrigin.Package))
     # Changelogs
     for name in roots:
         stem_and_extension = split_extension(name)
@@ -1066,20 +925,20 @@ pub def loaf_documents(entries: list[TarEntry], about: About, sources: Dict[str,
             continue
         for prefix in CHANGELOG_PREFIXES:
             if stem_and_extension[0].lower().startswith(prefix):
-                out.append(document_of(by_path[name], "changelog", "package"))
+                out.append(document_of(by_path[name], DocumentRole.Changelog, FileOrigin.Package))
                 break
     return out
 
 
-def document_of(entry: TarEntry, role: str, origin: str) -> Document:
+def document_of(entry: TarEntry, role: DocumentRole, origin: FileOrigin) -> Document:
     extension = split_extension(entry.path)[1]
-    mut format = "text"
+    mut format = DocumentFormat.Text
     if extension == ".md" or extension == ".markdown":
-        format = "markdown"
+        format = DocumentFormat.Markdown
     elif extension == ".rst":
-        format = "restructuredtext"
+        format = DocumentFormat.Restructuredtext
     elif extension == ".adoc" or extension == ".asciidoc":
-        format = "asciidoc"
+        format = DocumentFormat.Asciidoc
     return Document(
         role=role, path=entry.path, digest=digest_bytes(entry.data), bytes=len(entry.data), format=format, origin=origin
     )
@@ -1100,48 +959,39 @@ pub def content_path(digest: str) -> str:
     return "content/sha256/" + digest[7:]
 
 
-pub def document_json(document: Document) -> JsonValue:
-    return JsonValue.object({
-        "role": JsonValue.string(document.role),
-        "path": JsonValue.string(document.path),
-        "digest": JsonValue.string(document.digest),
-        "bytes": JsonValue.int(document.bytes),
-        "format": JsonValue.string(document.format),
-        "origin": JsonValue.string(document.origin),
-    })
-
-
-pub def vcs_of(entries: list[TarEntry]) -> JsonValue:
+pub def describe(adopt: AdoptEvent, entries: list[TarEntry], label: str) -> Result[AdoptEvent, str]:
     """
-    Where the package was packaged from, as `cargo package` recorded it in `.cargo_vcs_info.json`: the git `commit`,
-    the package's `path` in the repository (empty at its root) and, when recorded, whether the tree was `dirty`. `null`
-    when the package carries no readable record, since a repository URL alone does not say which commit or directory.
+    `adopt` with what a reader is told about the version beyond `about`, from its source Loaf's files (`entries`,
+    without `loaf.toml`): its `documents`, where it was packaged from (`vcs`) and how it classifies itself
+    (`taxonomy`). The catalog projects them. An adoption that recorded no `about` or `files` gains no description.
+    """
+    match adopt.about:
+        Some(about) =>
+            match adopt.files:
+                Some(sources) =>
+                    mut described = adopt.clone()
+                    described.documents = loaf_documents(entries, about, sources)
+                    described.vcs = vcs_of(entries)
+                    described.taxonomy = Some(taxonomy_of(entries, label)?)
+                    return Ok(described)
+                None => return Ok(adopt)
+        None => return Ok(adopt)
+
+
+pub def vcs_of(entries: list[TarEntry]) -> Option[Vcs]:
+    """
+    Where the package was packaged from, as `cargo package` recorded it in its VCS info file (`CARGO_VCS_INFO`): the
+    git `commit`, the package's `path` in the repository (empty at its root) and, when recorded, whether the tree was
+    `dirty`. None when the package carries no readable record, since a repository URL alone does not say which commit
+    or directory.
     """
     for entry in entries:
-        if entry.path == ".cargo_vcs_info.json":
-            match entry.data.decode():
-                Ok(text) =>
-                    match parse(text):
-                        Ok(record) =>
-                            git = member(record, "git")
-                            commit = string_member(git, "sha1")
-                            if len(commit) == 0:
-                                return JsonValue.null()
-                            mut out: Dict[str, JsonValue] = {
-                                "system": JsonValue.string("git"),
-                                "commit": JsonValue.string(commit),
-                                "path": JsonValue.string(string_member(record, "path_in_vcs")),
-                            }
-                            match git.get("dirty"):
-                                Some(flag) => out["dirty"] = flag
-                                None => pass
-                            return JsonValue.object(out)
-                        Err(_) => return JsonValue.null()
-                Err(_) => return JsonValue.null()
-    return JsonValue.null()
+        if entry.path == CARGO_VCS_INFO:
+            return read_cargo_vcs_info(entry.data)
+    return None
 
 
-pub def taxonomy_of(entries: list[TarEntry], label: str) -> Result[JsonValue, str]:
+pub def taxonomy_of(entries: list[TarEntry], label: str) -> Result[Taxonomy, str]:
     """The manifest's `keywords` and `categories`, exactly as declared; a package that declares none has empty lists."""
     for entry in entries:
         if entry.path == "Cargo.toml":
@@ -1156,27 +1006,9 @@ pub def taxonomy_of(entries: list[TarEntry], label: str) -> Result[JsonValue, st
                     match document.get_optional[list[str]]("package.categories"):
                         Ok(found) => categories = found.unwrap_or([])
                         Err(_) => pass
-                    return Ok(JsonValue.object({"keywords": strings_json(keywords), "categories": strings_json(categories)}))
+                    return Ok(Taxonomy(keywords=keywords, categories=categories))
                 Err(error) => return Err(f"{label}: Cargo.toml is not UTF-8: {error}")
     return Err(f"{label}: the archive has no Cargo.toml")
-
-
-pub def description_json(
-    entries: list[TarEntry], about: About, sources: Dict[str, str], label: str
-) -> Result[Dict[str, JsonValue], str]:
-    """
-    What a reader is told about a version beyond `about`, from its source Loaf's files: its `documents`, where it was
-    packaged from (`vcs`) and how it classifies itself (`taxonomy`). Recorded on the `adopt` event; the catalog
-    projects it.
-    """
-    mut documents: list[JsonValue] = []
-    for document in loaf_documents(entries, about, sources):
-        documents.append(document_json(document))
-    return Ok({
-        "documents": JsonValue.array(documents),
-        "vcs": vcs_of(entries),
-        "taxonomy": taxonomy_of(entries, label)?,
-    })
 
 
 def has_license_file(paths: list[str], about: About) -> bool:
@@ -1233,10 +1065,3 @@ pub def source_archive(manifest: str, files: list[TarEntry]) -> Result[bytes, st
     mut entries = files.clone()
     entries.append(TarEntry(path="loaf.toml", executable=false, data=manifest.encode()))
     return write_archive(entries)
-
-
-def strings_json(values: list[str]) -> JsonValue:
-    mut items: list[JsonValue] = []
-    for value in values:
-        items.append(JsonValue.string(value))
-    return JsonValue.array(items)

@@ -3,22 +3,33 @@ Compiled units as assets: packing a store entry, tagging a binding, and admittin
 """
 
 from std.fs import Path
-from std.json import JsonValue, parse
 from std.tempfile import TemporaryDirectory
 from std.testing import assert_eq, assert_true
 
+from pub::incan_registry_contract import RecordCodec
+from pub::incan_registry_contract.asset_manifest import AssetManifest
+from pub::incan_registry_contract.common import Binding, EventHeader, Location, Profile
+from pub::incan_registry_contract.event_adopt import Correction, RustKind
+from pub::incan_registry_contract.event_asset import AssetEvent, AssetRecord, Builder
+from pub::incan_registry_contract.event_fact import Evidence, Fact, FactEvent
+from pub::incan_registry_contract.event_publish import CratesSource, PublishEvent
+from pub::incan_registry_contract.events import Event
+from pub::incan_registry_contract.handoffs import PackedUnit
+from pub::incan_registry_contract.registry_models import IndexVersion
+
 from admission import admit_asset, replay, require_toolchain
-from adoption import Adoption, adoption_payload, render_adopted_manifest
-from canonical import canonical, digest_bytes, digest_text
+from adoption import Adoption, adopt_event, render_adopted_manifest
+from canonical import digest_bytes, digest_text
 from closure import locked_archives
-from events import append_event, load_events, write_text
+from events import append_event, load_events, new_header, write_text
 from projection import render_projections
 from host import environment_value
-from oci import source_tag
-from registry import Binding, Record, record_key
+from oci import binding_tag_preimage, source_tag
+from oven_records import CLOSURE_RESULT, STORE_ARTIFACT
+from registry import Record, binding_key, record_key
 from tar import read_archive
 from host_folders import HostFolders
-from units import Packed, closure_units, pack_closure, reproduction_differences, unit_tag
+from units import Packed, closure_units, pack_closure, read_units, reproduction_differences, unit_tag, write_units
 
 
 def error_of[T](result: Result[T, str]) -> str:
@@ -52,7 +63,7 @@ def leaf() -> Adoption:
         version="1.2.0",
         checksum=digest_text("leaf"),
         rust_name="leaf",
-        rust_type="lib",
+        rust_type=RustKind.Lib,
         edition="2021",
         build_script=Some(false),
         about=None,
@@ -63,67 +74,71 @@ def leaf() -> Adoption:
     )
 
 
+def header() -> EventHeader:
+    return new_header("crates-io", "leaf", "1.2.0", "tests").unwrap()
+
+
 def adopt_leaf(root: Path) -> None:
-    payload = adoption_payload(leaf(), digest_text(render_adopted_manifest(leaf())), digest_text("archive leaf"))
-    append_event(root, "adopt", "leaf", "1.2.0", "tests", payload).unwrap()
+    adopt = adopt_event(leaf(), header(), digest_text(render_adopted_manifest(leaf())), digest_text("archive leaf"))
+    append_event(root, Event.Adopt(adopt)).unwrap()
 
 
-def binding_json(profile: str) -> JsonValue:
-    return JsonValue.object({
-        "toolchain": JsonValue.string("rustc 1.98.0 (88d9e12ae 2026-08-18)"),
-        "target": JsonValue.string("aarch64-apple-darwin"),
-        "profile": JsonValue.string(profile),
-        "features": JsonValue.array([JsonValue.string("default")]),
-    })
+def binding_of(profile: Profile) -> Binding:
+    return Binding(
+        toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)", target="aarch64-apple-darwin", profile=profile, features=["default"]
+    )
 
 
-def add_asset(root: Path, profile: str, unit: str, archive: str) -> None:
-    mut payload: Dict[str, JsonValue] = {}
-    payload["binding"] = binding_json(profile)
-    payload["asset"] = JsonValue.object({
-        "archive": JsonValue.string(digest_text(archive)),
-        "unit_identity": JsonValue.string(digest_text(unit)),
-        "entry": JsonValue.string(digest_text("entry " + unit)),
-        "payload": JsonValue.string(digest_text("payload " + unit)),
-        "builder": JsonValue.string("registry"),
-        "attestation": JsonValue.string("https://github.com/encero-systems/loaves.pub/attestations/1"),
-        "location": JsonValue.object({
-            "registry": JsonValue.string("ghcr.io"),
-            "repository": JsonValue.string("encero-systems/loaves.pub/crates-io/leaf"),
-            "tag": JsonValue.string("1.2.0-000000000000"),
-        }),
-    })
-    append_event(root, "asset", "leaf", "1.2.0", "tests", payload).unwrap()
+def asset_of(unit: str, archive: str) -> AssetRecord:
+    return AssetRecord(
+        archive=digest_text(archive),
+        unit_identity=digest_text(unit),
+        entry=digest_text("entry " + unit),
+        payload=digest_text("payload " + unit),
+        builder=Builder.Registry(None),
+        attestation="https://github.com/encero-systems/loaves.pub/attestations/1",
+        location=Location(
+            registry="ghcr.io", repository="encero-systems/loaves.pub/crates-io/leaf", tag="1.2.0-000000000000"
+        ),
+        toolchain=None,
+        revision=None,
+    )
+
+
+def append_asset(root: Path, binding: Binding, asset: AssetRecord) -> None:
+    append_event(root, Event.Asset(AssetEvent(header=header(), binding=binding, asset=asset))).unwrap()
+
+
+def add_asset(root: Path, profile: Profile, unit: str, archive: str) -> None:
+    append_asset(root, binding_of(profile), asset_of(unit, archive))
 
 
 def adopt_second_revision(root: Path) -> None:
     mut corrected = leaf()
     corrected.edition = "2018"
-    mut payload = adoption_payload(corrected, digest_text(render_adopted_manifest(corrected)), digest_text("archive r2"))
-    payload["revision"] = JsonValue.int(2)
-    payload["supersedes"] = JsonValue.int(1)
-    payload["reason"] = JsonValue.string("the edition was read wrong")
-    append_event(root, "adopt", "leaf", "1.2.0", "tests", payload).unwrap()
+    mut adopt = adopt_event(corrected, header(), digest_text(render_adopted_manifest(corrected)), digest_text("archive r2"))
+    adopt.revision = 2
+    adopt.correction = Some(Correction(supersedes=1, reason="the edition was read wrong"))
+    append_event(root, Event.Adopt(adopt)).unwrap()
 
 
-def recorded_asset(unit: str, revision: int, toolchain: str) -> JsonValue:
-    mut fields: Dict[str, JsonValue] = {
-        "archive": JsonValue.string(digest_text("archive " + unit)),
-        "unit_identity": JsonValue.string(digest_text(unit)),
-        "entry": JsonValue.string(digest_text("entry " + unit)),
-        "payload": JsonValue.string(digest_text("payload " + unit)),
-        "builder": JsonValue.string("registry"),
-        "attestation": JsonValue.string("https://github.com/encero-systems/loaves.pub/attestations/1"),
-        "location": JsonValue.object({
-            "registry": JsonValue.string("ghcr.io"),
-            "repository": JsonValue.string("encero-systems/loaves.pub/crates-io/leaf"),
-            "tag": JsonValue.string("1.2.0-000000000000"),
-        }),
-        "revision": JsonValue.int(revision),
-    }
+def recorded_asset(unit: str, revision: int, toolchain: str) -> AssetRecord:
+    mut asset = asset_of(unit, "archive " + unit)
+    asset.revision = Some(revision)
     if len(toolchain) > 0:
-        fields["toolchain"] = JsonValue.string(toolchain)
-    return JsonValue.object(fields)
+        asset.toolchain = Some(toolchain)
+    return asset
+
+
+def manifest_at(files: Dict[str, bytes], path: str) -> AssetManifest:
+    return RecordCodec.read[AssetManifest](files[path]).unwrap()[0]
+
+
+def units_in(manifest: AssetManifest) -> list[str]:
+    mut out: list[str] = []
+    for listed in manifest.assets:
+        out.append(listed.asset.unit_identity)
+    return out
 
 
 def test_an_asset_serves_the_revisions_it_names() -> None:
@@ -131,31 +146,23 @@ def test_an_asset_serves_the_revisions_it_names() -> None:
     root = directory.path()
     adopt_leaf(root)
     adopt_second_revision(root)
-    add_asset(root, "debug", "first", "archive first")
-    mut payload: Dict[str, JsonValue] = {}
-    payload["binding"] = binding_json("release")
-    payload["asset"] = recorded_asset("second", 2, TOOLCHAIN)
-    append_event(root, "asset", "leaf", "1.2.0", "tests", payload).unwrap()
+    add_asset(root, Profile.Debug, "first", "archive first")
+    append_asset(root, binding_of(Profile.Release), recorded_asset("second", 2, TOOLCHAIN))
     assert_eq(refusal(root), "")
     events = load_events(root).unwrap()
     state = replay(events, root).unwrap()
     files = render_projections(state, events).unwrap()
     # An asset that names no revision was recorded against revision 1.
-    assert_true(files["crates-io/leaf/1.2.0/r1/assets.json"].contains(digest_text("first")))
-    assert_true(not files["crates-io/leaf/1.2.0/r1/assets.json"].contains(digest_text("second")))
-    assert_true(files["crates-io/leaf/1.2.0/assets.json"].contains(digest_text("second")))
-    assert_true(files["crates-io/leaf/1.2.0/assets.json"].contains(f"\"toolchain\": \"{TOOLCHAIN}\""))
-    assert_true(not files["crates-io/leaf/1.2.0/assets.json"].contains(digest_text("first")))
+    earlier = units_in(manifest_at(files, "crates-io/leaf/1.2.0/r1/assets.comic"))
+    assert_true(earlier.contains(digest_text("first")))
+    assert_true(not earlier.contains(digest_text("second")))
+    current = manifest_at(files, "crates-io/leaf/1.2.0/assets.comic")
+    assert_eq(units_in(current), [digest_text("second")])
+    assert_eq(current.assets[0].asset.toolchain, Some(TOOLCHAIN))
     # The unit a revision's new bake did not change serves it too, under the same archive.
-    record = admit_asset(state[record_key("leaf", "1.2.0")], binding_json("debug"), recorded_asset_of_first(), "again").unwrap()
+    record = admit_asset(state[record_key("leaf", "1.2.0")], binding_of(Profile.Debug), recorded_asset("first", 2, ""), "again").unwrap()
     assert_eq(len(record.assets), 2)
     assert_eq(record.assets[0].revisions, [1, 2])
-
-
-def recorded_asset_of_first() -> JsonValue:
-    mut asset = recorded_asset("first", 2, "")
-    asset.set("archive", JsonValue.string(digest_text("archive first"))).unwrap()
-    return asset
 
 
 def test_an_asset_names_an_existing_revision_and_a_well_formed_toolchain() -> None:
@@ -165,11 +172,11 @@ def test_an_asset_names_an_existing_revision_and_a_well_formed_toolchain() -> No
     state = replay(load_events(root).unwrap(), root).unwrap()
     record = state[record_key("leaf", "1.2.0")]
     assert_true(
-        error_of_record(admit_asset(record, binding_json("debug"), recorded_asset("unit", 2, TOOLCHAIN), "new"))
+        error_of_record(admit_asset(record, binding_of(Profile.Debug), recorded_asset("unit", 2, TOOLCHAIN), "new"))
         .contains("the asset names revision 2")
     )
     assert_true(
-        error_of_record(admit_asset(record, binding_json("debug"), recorded_asset("unit", 1, "rustc 1.98.0"), "new"))
+        error_of_record(admit_asset(record, binding_of(Profile.Debug), recorded_asset("unit", 1, "rustc 1.98.0"), "new"))
         .contains("an asset's toolchain is `incan@`")
     )
     assert_eq(error_of_none(require_toolchain(recorded_asset("unit", 1, TOOLCHAIN), "new")), "")
@@ -198,29 +205,28 @@ def test_an_asset_is_compiled_from_an_adopted_version_and_one_unit_has_one_archi
     directory = TemporaryDirectory.try_new().unwrap()
     root = directory.path()
     adopt_leaf(root)
-    add_asset(root, "debug", "unit", "archive")
-    add_asset(root, "debug", "unit", "archive")
+    add_asset(root, Profile.Debug, "unit", "archive")
+    add_asset(root, Profile.Debug, "unit", "archive")
     assert_eq(refusal(root), "")
     state = replay(load_events(root).unwrap(), root).unwrap()
     assert_eq(len(state[record_key("leaf", "1.2.0")].assets), 1)
-    add_asset(root, "debug", "unit", "other archive")
+    add_asset(root, Profile.Debug, "unit", "other archive")
     assert_eq(
         refusal(root),
-        "events/000004-asset-crates-io-leaf-1.2.0.json: unit " + digest_text("unit") + " already has asset " + digest_text("archive") + "; a second archive for one unit is a determinism conflict",
+        "events/000004-asset-crates-io-leaf-1.2.0.comic: unit " + digest_text("unit") + " already has asset " + digest_text("archive") + "; a second archive for one unit is a determinism conflict",
     )
     published = TemporaryDirectory.try_new().unwrap()
     published_root = published.path()
-    mut publication: Dict[str, JsonValue] = {}
-    publication["source"] = JsonValue.object({
-        "registry": JsonValue.string("https://github.com/rust-lang/crates.io-index"),
-        "checksum": JsonValue.string(digest_text("leaf")),
-    })
-    publication["notes"] = JsonValue.string("")
-    append_event(published_root, "publish", "leaf", "1.2.0", "tests", publication).unwrap()
-    add_asset(published_root, "debug", "unit", "archive")
+    publication = PublishEvent(
+        header=header(),
+        source=CratesSource(registry="https://github.com/rust-lang/crates.io-index", checksum=digest_text("leaf")),
+        notes="",
+    )
+    append_event(published_root, Event.Publish(publication)).unwrap()
+    add_asset(published_root, Profile.Debug, "unit", "archive")
     assert_eq(
         refusal(published_root),
-        "events/000002-asset-crates-io-leaf-1.2.0.json: an asset is compiled from an adopted source Loaf; leaf 1.2.0 is not adopted",
+        "events/000002-asset-crates-io-leaf-1.2.0.comic: an asset is compiled from an adopted source Loaf; leaf 1.2.0 is not adopted",
     )
 
 
@@ -229,15 +235,28 @@ def test_an_asset_needs_no_fact_for_its_binding() -> None:
     directory = TemporaryDirectory.try_new().unwrap()
     root = directory.path()
     adopt_leaf(root)
-    mut fact = binding_json("release")
-    fact.set("cfg", JsonValue.array([])).unwrap()
-    mut payload: Dict[str, JsonValue] = {}
-    payload["fact"] = fact
-    payload["evidence"] = JsonValue.object({"method": JsonValue.string("test")})
-    append_event(root, "fact", "leaf", "1.2.0", "tests", payload).unwrap()
-    add_asset(root, "release", "release unit", "release archive")
+    fact = FactEvent(
+        header=header(),
+        fact=Fact(binding=binding_of(Profile.Release), cfg=[], out=[], environment=[], link=[], tool=[], harvested_from=None),
+        evidence=Evidence(
+            method=Some("test"),
+            receipt=None,
+            host=None,
+            domain=None,
+            graph=None,
+            hazards=[],
+            rustc_identity=None,
+            cargo_version=None,
+            cargo_lock_digest=None,
+            cargo_manifest_digest=None,
+            sandbox=None,
+            compiler_probes=[],
+        ),
+    )
+    append_event(root, Event.Fact(fact)).unwrap()
+    add_asset(root, Profile.Release, "release unit", "release archive")
     assert_eq(refusal(root), "")
-    add_asset(root, "debug", "debug unit", "debug archive")
+    add_asset(root, Profile.Debug, "debug unit", "debug archive")
     assert_eq(refusal(root), "")
 
 
@@ -245,67 +264,56 @@ def test_the_asset_manifest_lists_every_asset_beside_the_manifest() -> None:
     directory = TemporaryDirectory.try_new().unwrap()
     root = directory.path()
     adopt_leaf(root)
-    add_asset(root, "release", "b", "archive b")
-    add_asset(root, "debug", "a", "archive a")
+    add_asset(root, Profile.Release, "b", "archive b")
+    add_asset(root, Profile.Debug, "a", "archive a")
     events = load_events(root).unwrap()
     files = render_projections(replay(events, root).unwrap(), events).unwrap()
-    manifest = parse(files["crates-io/leaf/1.2.0/assets.json"]).unwrap()
-    assets = manifest.get("assets").unwrap().as_array().unwrap()
-    assert_eq(len(assets), 2)
-    assert_eq(canonical(assets[0].get("binding").unwrap()).unwrap(), canonical(binding_json("debug")).unwrap())
-    assert_eq(assets[1].get("unit_identity").unwrap().as_str().unwrap(), digest_text("b"))
-    assert_eq(manifest.get("name").unwrap().as_str().unwrap(), "crates-io/leaf")
-    assert_true(files["index/crates-io/leaf"].contains("\"assets\":2"))
+    manifest = manifest_at(files, "crates-io/leaf/1.2.0/assets.comic")
+    assert_eq(len(manifest.assets), 2)
+    assert_eq(binding_key(manifest.assets[0].binding), binding_key(binding_of(Profile.Debug)))
+    assert_eq(manifest.assets[1].asset.unit_identity, digest_text("b"))
+    assert_eq(manifest.name, "crates-io/leaf")
+    assert_eq(RecordCodec.read[IndexVersion](files["index/crates-io/leaf"]).unwrap()[0].assets, 2)
 
 
 def test_a_binding_tag_is_the_version_tag_and_twelve_hex_digits_of_the_binding() -> None:
-    binding = Binding(toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)", target="aarch64-apple-darwin", profile="debug", features=["default"])
-    digest = digest_text(canonical(binding.to_json()).unwrap())
+    binding = Binding(toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)", target="aarch64-apple-darwin", profile=Profile.Debug, features=["default"])
+    digest = digest_text(binding_tag_preimage(binding))
     assert_eq(unit_tag("2.1.0+zstd.1.5.7", binding).unwrap(), "2.1.0_zstd.1.5.7-" + digest[7:19])
+    # Every unit tag so far was named from this preimage; the tag stays the one already pushed.
+    assert_eq(unit_tag("2.1.0+zstd.1.5.7", binding).unwrap(), "2.1.0_zstd.1.5.7-b7ec5f648463")
 
 
-def result_unit(library: str) -> JsonValue:
-    """One unit as `oven compile-closure` lists it in `incan.oven.closure/1`."""
+def result_unit(library: str) -> str:
+    """One unit as `oven compile-closure` lists it in `incan.oven.closure/1`, in Oven's own format."""
     unit = digest_text("unit")
-    return JsonValue.object({
-        "entry": JsonValue.string(unit),
-        "unit": JsonValue.string(unit),
-        "payload_digest": JsonValue.string(digest_bytes(b"rlib")[7:]),
-        "loaf": JsonValue.string("crates-io/leaf"),
-        "version": JsonValue.string("1.2.0"),
-        "registry": JsonValue.string("loaves.pub"),
-        "revision": JsonValue.int(1),
-        "features": JsonValue.array([JsonValue.string("default")]),
-        "domain": JsonValue.string("target"),
-        "kind": JsonValue.string("lib"),
-        "profile": JsonValue.string("release"),
-        "target": JsonValue.string("aarch64-apple-darwin"),
-        "name": JsonValue.string("leaf-0123456789abcdef"),
-        "artifact": JsonValue.string(library),
-        "dependencies": JsonValue.array([]),
-        "refusal": JsonValue.string(""),
-    })
+    return (
+        "{\"entry\":\"" + unit + "\",\"unit\":\"" + unit + "\",\"payload_digest\":\"" + digest_bytes(b"rlib")[7:] + "\","
+        + "\"loaf\":\"crates-io/leaf\",\"version\":\"1.2.0\",\"registry\":\"loaves.pub\",\"revision\":1,"
+        + "\"features\":[\"default\"],\"domain\":\"target\",\"kind\":\"lib\",\"profile\":\"release\","
+        + "\"target\":\"aarch64-apple-darwin\",\"name\":\"leaf-0123456789abcdef\",\"artifact\":\"" + library + "\","
+        + "\"dependencies\":[],\"refusal\":\"\"}"
+    )
+
+
+def closure_text(units: str, refused: str) -> str:
+    """A compile-closure result's `incan.oven.closure/1` document, in Oven's own format."""
+    return (
+        "{\"schema\":\"incan.oven.closure/1\",\"profile\":\"release\","
+        + "\"toolchain\":{\"rustc\":\"rustc 1.98.0 (88d9e12ae 2026-08-18)\",\"target\":\"aarch64-apple-darwin\"},"
+        + "\"units\":[" + units + "],\"refused\":" + refused + "}"
+    )
 
 
 def result_with(directory: str, rlib: bytes, refused: str) -> str:
-    """A compile-closure result directory holding one unit: its closure.json and its store entry."""
+    """A compile-closure result directory holding one unit: its closure result and its store entry."""
     unit = digest_text("unit")
     entry = "entries/sha256-" + unit[7:]
     library = entry + "/artifacts/libleaf-0123456789abcdef.rlib"
     record = result_unit(library)
-    closure = JsonValue.object({
-        "schema": JsonValue.string("incan.oven.closure/1"),
-        "profile": JsonValue.string("release"),
-        "toolchain": JsonValue.object({
-            "rustc": JsonValue.string("rustc 1.98.0 (88d9e12ae 2026-08-18)"),
-            "target": JsonValue.string("aarch64-apple-darwin"),
-        }),
-        "units": JsonValue.array([record]),
-        "refused": parse(refused).unwrap(),
-    })
-    write_text(Path(directory + "/closure.json"), canonical(closure).unwrap(), "closure.json").unwrap()
+    write_text(Path(directory + "/" + CLOSURE_RESULT), closure_text(record, refused), CLOSURE_RESULT).unwrap()
     Path(directory + "/" + entry + "/artifacts").mkdir(parents=true, exist_ok=true).unwrap()
-    write_text(Path(directory + "/" + entry + "/artifact.json"), canonical(record).unwrap(), "artifact.json").unwrap()
+    write_text(Path(directory + "/" + entry + "/" + STORE_ARTIFACT), record, STORE_ARTIFACT).unwrap()
     Path(directory + "/" + library).write_bytes(rlib).unwrap()
     Path(directory + "/" + entry + "/artifacts/leaf.incngraph").write_bytes(b"graph").unwrap()
     Path(directory + "/" + entry + "/artifacts/library.portable-inputs").write_bytes(b"inputs").unwrap()
@@ -318,12 +326,13 @@ def test_a_store_entry_packs_into_one_deterministic_archive() -> None:
     first = pack_closure(result, [], result, host).unwrap()
     second = pack_closure(result, [], result, host).unwrap()
     assert_eq(len(first), 1)
-    assert_eq(first[0].archive, second[0].archive)
-    assert_eq(first[0].scope, "crates-io")
-    assert_eq(first[0].name, "leaf")
-    assert_eq(first[0].entry, digest_text("unit"))
+    packed = first[0].unit
+    assert_eq(packed.archive, second[0].unit.archive)
+    assert_eq(packed.scope, "crates-io")
+    assert_eq(packed.name, "leaf")
+    assert_eq(packed.entry, digest_text("unit"))
     # The binding is the closure's Rust compiler and the unit's own target, profile and features.
-    assert_eq(canonical(first[0].binding.to_json()).unwrap(), canonical(binding_json("release")).unwrap())
+    assert_eq(binding_key(packed.binding), binding_key(binding_of(Profile.Release)))
     mut paths: list[str] = []
     for entry in read_archive(Path(first[0].path).read_bytes().unwrap()).unwrap():
         paths.append(entry.path)
@@ -331,14 +340,27 @@ def test_a_store_entry_packs_into_one_deterministic_archive() -> None:
             assert_eq(digest_bytes(entry.data), digest_bytes(b"rlib"))
     assert_eq(
         ", ".join(paths),
-        "artifact.json, artifacts/leaf.incngraph, artifacts/library.portable-inputs, payload",
+        STORE_ARTIFACT + ", artifacts/leaf.incngraph, artifacts/library.portable-inputs, payload",
     )
     # `--only` takes the Loaf's full name, and a bare name for a crates.io Loaf.
     for selector in ["crates-io/leaf@1.2.0", "leaf@1.2.0"]:
-        assert_eq(pack_closure(result, [selector], result, host).unwrap()[0].archive, first[0].archive)
+        assert_eq(pack_closure(result, [selector], result, host).unwrap()[0].unit.archive, packed.archive)
     assert_eq(error_of(pack_closure(result, ["incan/leaf@1.2.0"], result, host)), "--only names incan/leaf@1.2.0, which " + result + " did not compile")
     corrupt = result_with(scratch("corrupt"), b"not the rlib", "[]")
     assert_eq(error_of(pack_closure(corrupt, [], corrupt, host)), "crates-io/leaf 1.2.0: its library is not " + digest_bytes(b"rlib"))
+
+
+def test_packed_units_read_back_as_written() -> None:
+    host = HostFolders(spellings=["/runner/home"])
+    result = result_with(scratch("listed"), b"rlib", "[]")
+    packed = pack_closure(result, [], result, host).unwrap()
+    write_units(result, packed).unwrap()
+    listed = read_units(result).unwrap()
+    assert_eq(len(listed), 1)
+    assert_eq(listed[0].unit.archive, packed[0].unit.archive)
+    assert_eq(listed[0].unit.unit, packed[0].unit.unit)
+    assert_eq(binding_key(listed[0].unit.binding), binding_key(packed[0].unit.binding))
+    assert_eq(listed[0].path, packed[0].path)
 
 
 def test_a_unit_that_names_a_folder_of_its_host_is_not_packed() -> None:
@@ -357,19 +379,19 @@ def test_a_unit_that_names_a_folder_of_its_host_is_not_packed() -> None:
 
 
 def test_a_result_publishes_only_what_compile_closure_wrote_whole() -> None:
-    refused = result_with(scratch("refused"), b"rlib", "[{\"loaf\":\"crates-io/zstd-sys\",\"reason\":\"link work\"}]")
+    refused = result_with(scratch("refused"), b"rlib", "[{\"loaf\":\"crates-io/zstd-sys\",\"version\":\"2.0.15\",\"reason\":\"link work\"}]")
     assert_true(error_of(closure_units(refused)).contains("the closure refused"))
     other = scratch("schema")
-    write_text(Path(other + "/closure.json"), "{\"externs\":{},\"refused\":[]}", "closure.json").unwrap()
+    resolution = "{\"schema\":\"incan.oven.loaf-resolution/1\",\"toolchain\":{\"rustc\":\"rustc 1.98.0\"},\"units\":[],\"refused\":[]}"
+    write_text(Path(other + "/" + CLOSURE_RESULT), resolution, CLOSURE_RESULT).unwrap()
     assert_eq(
         error_of(closure_units(other)),
-        other + "/closure.json: schema must be incan.oven.closure/1, the result `oven compile-closure` writes",
+        other + "/" + CLOSURE_RESULT + ": schema must be incan.oven.closure/1, the result `oven compile-closure` writes",
     )
     # A library outside the unit's own entry is refused before anything is read.
     outside = scratch("outside")
     record = result_unit("entries/sha256-" + digest_text("another")[7:] + "/artifacts/libleaf.rlib")
-    closure = "{\"schema\":\"incan.oven.closure/1\",\"toolchain\":{\"rustc\":\"rustc 1.98.0\"},\"refused\":[],\"units\":[" + canonical(record).unwrap() + "]}"
-    write_text(Path(outside + "/closure.json"), closure, "closure.json").unwrap()
+    write_text(Path(outside + "/" + CLOSURE_RESULT), closure_text(record, "[]"), CLOSURE_RESULT).unwrap()
     assert_true(error_of(closure_units(outside)).contains("`artifact` must name a file directly in entries/sha256-"))
 
 
@@ -377,7 +399,7 @@ def test_a_lock_names_the_archives_to_fetch() -> None:
     lock = (
         "format = 1\nmode = \"lowest\"\n\n[[loaf]]\nname = \"crates-io/leaf\"\nversion = \"1.2.0\"\norigin = \"registry\"\n"
         + "registry = \"loaves.pub\"\nrevision = 1\nchecksum = \"" + digest_text("leaf") + "\"\ndependencies = []\n\n"
-        + "[[loaf]]\nname = \"std.json\"\nversion = \"0.6.0\"\norigin = \"toolchain\"\ndependencies = []\n"
+        + "[[loaf]]\nname = \"std.toml\"\nversion = \"0.6.0\"\norigin = \"toolchain\"\ndependencies = []\n"
     )
     archives = locked_archives(lock, "oven.lock").unwrap()
     assert_eq(len(archives), 1)
@@ -386,19 +408,21 @@ def test_a_lock_names_the_archives_to_fetch() -> None:
     assert_true(error_of(locked_archives(lock.replace("checksum", "unchecked"), "oven.lock")).contains("names no `sha256:` checksum"))
     assert_true(error_of(locked_archives("format = 2\n", "oven.lock")).contains("format 1"))
     resolution = "{\"schema\":\"incan.oven.loaf-resolution/1\",\"units\":[{\"loaf\":\"crates-io/leaf\",\"version\":\"1.2.0\",\"archive_digest\":\"" + digest_text("leaf") + "\"}]}"
-    assert_eq(locked_archives(resolution, "lock.json").unwrap()[0].digest, digest_text("leaf"))
+    assert_eq(locked_archives(resolution, "loaf resolution").unwrap()[0].digest, digest_text("leaf"))
 
 
 def packed_as(unit: str, archive: str) -> Packed:
     return Packed(
-        scope="crates-io",
-        name="leaf",
-        version="1.2.0",
-        unit=digest_text(unit),
-        entry=digest_text("entry " + unit),
-        payload=digest_text("payload"),
-        binding=Binding(toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)", target="aarch64-apple-darwin", profile="debug", features=["default"]),
-        archive=digest_text(archive),
+        unit=PackedUnit(
+            scope="crates-io",
+            name="leaf",
+            version="1.2.0",
+            unit=digest_text(unit),
+            entry=digest_text("entry " + unit),
+            payload=digest_text("payload"),
+            binding=binding_of(Profile.Debug),
+            archive=digest_text(archive),
+        ),
         path="",
     )
 
