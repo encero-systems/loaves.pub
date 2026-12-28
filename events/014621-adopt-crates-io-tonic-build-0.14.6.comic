@@ -1,0 +1,168 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:ae24b3753c3928c34ab4c5c810d6562c0ed00c97339dd635dcf5ab6862748e10",
+    archive="sha256:61cf172b2278eed059769c33238405251f00d6e80ac81d62ada0a7410e6ac099",
+    upstream=(
+        version="0.14.6",
+        registry="crates-io",
+        checksum="sha256:c68f61875ac5293cf72e6c8cf0158086428c82c37229e98c840878f1706b0322",
+        package="tonic-build",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.14.6", scope="crates-io", name="tonic-build"),
+        at="2026-12-28T06:39:08Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["rpc", "grpc", "async", "codegen", "protobuf"], categories=["network-programming", "asynchronous"]),
+    features={"default": ["transport"], "transport": []},
+    tool="2",
+    documents=[
+        (
+            "sha256:ec70458b9fd6c520f79bd8c16da89ca2f603193d11dbc97cfa289a94b7213010",
+            Package,
+            3752,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:e24a56698aa6feaf3a02272b3624f9dc255d982970c5ed97ac4525a95056a5b3",
+            Package,
+            1056,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:f540a7a1784994b858d5bba9d67dbd52f94583d45f98acf8986e1d896451e17b",
+            Package,
+            512,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.88",
+        readme="README.md",
+        authors=["Lucio Franco <luciofranco14@gmail.com>"],
+        homepage="https://github.com/hyperium/tonic",
+        description="Codegen module of `tonic` gRPC implementation.\n",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/hyperium/tonic",
+    ),
+    vcs=(commit="6cb6056b5a748bc5a29bd48f4602dbc4e552bb7d", path="tonic-build", system="git"),
+    rust_facet=(kind=Lib, inputs=["README.md"], build_script=false, root="src/lib.rs", edition="2024", name="tonic_build"),
+    deps=[
+        (
+            features=[],
+            name="prettyplease",
+            default_features=true,
+            req="^0.2",
+            loaf="crates-io/prettyplease",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="proc-macro2",
+            default_features=true,
+            req="^1.0",
+            loaf="crates-io/proc-macro2",
+            optional=false,
+        ),
+        (features=[], name="quote", default_features=true, req="^1.0", loaf="crates-io/quote", optional=false),
+        (features=[], name="syn", default_features=true, req="^2.0", loaf="crates-io/syn", optional=false),
+    ],
+)

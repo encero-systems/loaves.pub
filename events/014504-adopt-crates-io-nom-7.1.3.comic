@@ -1,0 +1,159 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:a8cd2bdaa47b6722e76ebdaf32d99ddeef104032cdedb311f00ad629c96d604e",
+    archive="sha256:263ae9855b17403d66d04a232b2df75141be7d9357ba695e1595fe791ae0f987",
+    upstream=(
+        version="7.1.3",
+        registry="crates-io",
+        checksum="sha256:d273983c5a657a70a3e8f2a01329822f3b8c8172b73826411a55751e404a0a4a",
+        package="nom",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="7.1.3", scope="crates-io", name="nom"),
+        at="2026-12-28T06:38:47Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["parser", "parser-combinators", "parsing", "streaming", "bit"], categories=["parsing"]),
+    features={"alloc": [], "default": ["std"], "docsrs": [], "std": ["alloc", "memchr/std", "minimal-lexical/std"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:3cbdcb07f9ef189ad617f40423a17f1e48ee5aba3f118f261886c139d64d26ae",
+            Package,
+            14405,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:4dbda04344456f09a7a588140455413a9ac59b6b26a1ef7cdf9c800c012d87f0",
+            Package,
+            1065,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:fd79f8ab367d50fd57136744fa2e0a198c279c9707c2a45f00ad1b62d0a637ab",
+            Package,
+            60291,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.48",
+        readme="README.md",
+        authors=["contact@geoffroycouprie.com"],
+        homepage="",
+        description="A byte-oriented, zero-copy, parser combinators library",
+        documentation="https://docs.rs/nom",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/Geal/nom",
+    ),
+    vcs=(commit="869f8972a4383b13cf89574fda28cb7dbfd56517", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=["doc/nom_recipes.md"], build_script=false, root="src/lib.rs", edition="2018", name="nom"),
+    deps=[
+        (features=[], name="memchr", default_features=false, req="^2.3", loaf="crates-io/memchr", optional=false),
+        (
+            features=[],
+            name="minimal-lexical",
+            default_features=false,
+            req="^0.2.0",
+            loaf="crates-io/minimal-lexical",
+            optional=false,
+        ),
+    ],
+)

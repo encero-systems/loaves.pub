@@ -1,0 +1,165 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:6504b030c32599623a75b38a377ed454fcde0ae31d14d884d475cf8b204a670a",
+    archive="sha256:244e59950e92fc2763314d095815ad19b2171c722c1c93511069294cd10f9203",
+    upstream=(
+        version="0.11.1",
+        registry="crates-io",
+        checksum="sha256:7f2b8006a0c83f52b62ba44a97b58bf76fe2f70a329e588f67f89691d93d498f",
+        package="aes-gcm",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.11.1", scope="crates-io", name="aes-gcm"),
+        at="2026-12-28T06:38:17Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["aead", "aes", "encryption", "gcm", "ghash"], categories=["cryptography", "no-std"]),
+    features={"aes": ["dep:aes"], "alloc": ["aead/alloc"], "arrayvec": ["aead/arrayvec"], "bytes": ["aead/bytes"], "default": ["aes", "alloc", "getrandom"], "getrandom": ["aead/getrandom"], "hazmat": [], "rand_core": ["aead/rand_core"], "zeroize": ["dep:zeroize", "aes?/zeroize", "ghash/zeroize"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:b454390e8aca93093ca68dae72c3c2b7154f6bc9c8ee1106055e916654573497",
+            Package,
+            2482,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+            Package,
+            10849,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:b8c6939380a400f53e11923d50fcc4dd2fa1ba8339fd9d04cda38a0251b6c9b0",
+            Package,
+            1082,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:52240d10ea22c75279dc00f07214487db4dc2091efb40dad2a09e9d66e66e987",
+            Package,
+            6020,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="README.md",
+        authors=["RustCrypto Developers"],
+        homepage="",
+        description="Pure Rust implementation of the AES-GCM (Galois/Counter Mode)\nAuthenticated Encryption with Associated Data (AEAD) Cipher\nwith optional architecture-specific hardware acceleration\n",
+        documentation="https://docs.rs/aes-gcm",
+        license="Apache-2.0 OR MIT",
+        license_file="",
+        repository="https://github.com/RustCrypto/AEADs",
+    ),
+    vcs=(commit="2eff6ccb137850202ad581afb6e947f302ccbbcf", path="aes-gcm", system="git"),
+    rust_facet=(kind=Lib, inputs=["README.md"], build_script=false, root="src/lib.rs", edition="2024", name="aes_gcm"),
+    deps=[
+        (features=[], name="aead", default_features=false, req="^0.6", loaf="crates-io/aead", optional=false),
+        (features=[], name="aes", default_features=true, req="^0.9", loaf="crates-io/aes", optional=true),
+        (features=[], name="cipher", default_features=true, req="^0.5", loaf="crates-io/cipher", optional=false),
+        (features=[], name="ctr", default_features=true, req="^0.10", loaf="crates-io/ctr", optional=false),
+        (features=[], name="ctutils", default_features=true, req="^0.4", loaf="crates-io/ctutils", optional=false),
+        (features=[], name="ghash", default_features=false, req="^0.6", loaf="crates-io/ghash", optional=false),
+        (features=[], name="zeroize", default_features=false, req="^1", loaf="crates-io/zeroize", optional=true),
+    ],
+)

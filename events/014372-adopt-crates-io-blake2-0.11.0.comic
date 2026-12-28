@@ -1,0 +1,157 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:30d3f7695f173036e4445b106e3c49c3187dda95d23ab30f33726a6efeb6c16c",
+    archive="sha256:f7b1fec81f5eff2d9deb5e55b02734f2192b29a463e61307b4a5e9196478ac5a",
+    upstream=(
+        version="0.11.0",
+        registry="crates-io",
+        checksum="sha256:5b5d4d889834ee8ecfc0f8426ad30faf7cdcb10f741a8e6d7224d95325479f6f",
+        package="blake2",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.11.0", scope="crates-io", name="blake2"),
+        at="2026-12-28T06:38:23Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["blake2", "hash", "digest"], categories=["cryptography", "no-std"]),
+    features={"alloc": ["digest/alloc"], "default": ["alloc"], "reset": [], "size_opt": [], "zeroize": ["digest/zeroize"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:1d69f2703bc40269549abf1363b2fc77b0f7735be61e81766522394e2958e089",
+            Package,
+            2651,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+            Package,
+            10849,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:3721e5764ca384059a3521d84c0fb40373894a099d8246fe76bf0d7418041846",
+            Package,
+            1179,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:60a32facded37f95db2c89e295f7280b4bd17b1b4847d2bb17126c7cb01aea09",
+            Package,
+            4720,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="README.md",
+        authors=["RustCrypto Developers"],
+        homepage="",
+        description="BLAKE2 hash functions",
+        documentation="https://docs.rs/blake2",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/RustCrypto/hashes",
+    ),
+    vcs=(commit="fa3084083d946ac12436567d5a59c0935d5db1fa", path="blake2", system="git"),
+    rust_facet=(kind=Lib, inputs=["README.md"], build_script=false, root="src/lib.rs", edition="2024", name="blake2"),
+    deps=[(features=["mac"], name="digest", default_features=true, req="^0.11", loaf="crates-io/digest", optional=false)],
+)

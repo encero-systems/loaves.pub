@@ -1,0 +1,293 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:5fa8e9559ff4f22d764960ad54b91b3dc48a8a35871a5c54675310c47dc4ad3b",
+    archive="sha256:a6c16a78a4f008d78df1e511f73c5d446c324a4e8e937068b7dc2a40e23e94cd",
+    upstream=(
+        version="0.29.3",
+        registry="crates-io",
+        checksum="sha256:700d18fa267b73b9b521fd7e13580e2f446916f176cacee1ab63fcc8191f1655",
+        package="pyo3",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.29.3", scope="crates-io", name="pyo3"),
+        at="2026-12-28T06:38:52Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["pyo3", "python", "cpython", "ffi"], categories=["api-bindings", "development-tools::ffi"]),
+    features={"abi3": ["pyo3-ffi/abi3"], "abi3-py310": ["abi3-py311", "pyo3-ffi/abi3-py310"], "abi3-py311": ["abi3-py312", "pyo3-ffi/abi3-py311"], "abi3-py312": ["abi3-py313", "pyo3-ffi/abi3-py312"], "abi3-py313": ["abi3-py314", "pyo3-ffi/abi3-py313"], "abi3-py314": ["abi3-py315", "pyo3-ffi/abi3-py314"], "abi3-py315": ["abi3", "pyo3-ffi/abi3-py315"], "abi3-py38": ["abi3-py39", "pyo3-ffi/abi3-py38"], "abi3-py39": ["abi3-py310", "pyo3-ffi/abi3-py39"], "abi3t": ["pyo3-ffi/abi3t"], "abi3t-py315": ["abi3t", "pyo3-ffi/abi3t-py315"], "anyhow": ["dep:anyhow"], "arc_lock": ["lock_api", "dep:lock_api", "lock_api/arc_lock", "parking_lot?/arc_lock"], "auto-initialize": [], "bigdecimal": ["dep:bigdecimal", "num-bigint"], "bytes": ["dep:bytes"], "chrono": ["dep:chrono"], "chrono-local": ["dep:chrono", "chrono/clock", "dep:iana-time-zone"], "chrono-tz": ["dep:chrono-tz"], "default": ["macros"], "either": ["dep:either"], "experimental-async": ["macros", "dep:pyo3-macros", "pyo3-macros/experimental-async"], "experimental-inspect": ["dep:pyo3-macros", "pyo3-macros/experimental-inspect"], "extension-module": ["pyo3-ffi/extension-module"], "eyre": ["dep:eyre"], "full": ["macros", "anyhow", "arc_lock", "bigdecimal", "bytes", "chrono", "chrono-local", "chrono-tz", "either", "experimental-async", "experimental-inspect", "eyre", "hashbrown", "indexmap", "jiff-02", "lock_api", "num-bigint", "num-complex", "num-rational", "ordered-float", "parking_lot", "py-clone", "rust_decimal", "serde", "smallvec", "time", "uuid"], "generate-import-lib": ["pyo3-ffi/generate-import-lib"], "hashbrown": ["dep:hashbrown"], "indexmap": ["dep:indexmap"], "inventory": ["dep:inventory"], "jiff-02": ["dep:jiff-02"], "lock_api": ["dep:lock_api"], "macros": ["pyo3-macros"], "multiple-pymethods": ["inventory", "dep:pyo3-macros", "pyo3-macros/multiple-pymethods"], "nightly": [], "num-bigint": ["dep:num-bigint", "dep:num-traits"], "num-complex": ["dep:num-complex"], "num-rational": ["dep:num-rational"], "ordered-float": ["dep:ordered-float"], "parking_lot": ["dep:parking_lot", "lock_api"], "py-clone": [], "pyo3-macros": ["dep:pyo3-macros"], "rust_decimal": ["dep:rust_decimal"], "serde": ["dep:serde"], "smallvec": ["dep:smallvec"], "time": ["dep:time"], "uuid": ["dep:uuid"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:22dfaffa0c9bb5993bf156f397c472f593146b3e4bdcc6e579b933b5ad50cd4b",
+            Package,
+            20323,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:32c76dbe0e73d79100d5ece77c158399f2e2541bc5c78548a4ba45c1cb53c5c9",
+            Package,
+            9807,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:afcbe3b2e6b37172b5a9ca869ee4c0b8cdc09316e5d4384864154482c33e5af6",
+            Package,
+            1107,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:ed6fd54d1ce8f6d94c92d13d09d7309b16fd35866fc87f5a6989e528487633e7",
+            Package,
+            231117,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.83",
+        readme="README.md",
+        authors=["PyO3 Project and Contributors <https://github.com/PyO3>"],
+        homepage="https://github.com/pyo3/pyo3",
+        description="Bindings to Python interpreter",
+        documentation="https://docs.rs/crate/pyo3/",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/pyo3/pyo3",
+    ),
+    vcs=(commit="451d99fdcdcddf159e8e0a1186960b332cdb5d7c", path="", system="git"),
+    rust_facet=(
+        kind=Lib,
+        inputs=["guide/pyclass-parameters.md", "tests/test_utils/mod.rs"],
+        build_script=true,
+        root="src/lib.rs",
+        edition="2021",
+        name="pyo3",
+    ),
+    deps=[
+        (features=[], name="anyhow", default_features=true, req="^1.0.1", loaf="crates-io/anyhow", optional=true),
+        (
+            features=[],
+            name="bigdecimal",
+            default_features=true,
+            req="^0.4.7",
+            loaf="crates-io/bigdecimal",
+            optional=true,
+        ),
+        (features=[], name="bytes", default_features=true, req="^1.10", loaf="crates-io/bytes", optional=true),
+        (features=[], name="chrono", default_features=false, req="^0.4.25", loaf="crates-io/chrono", optional=true),
+        (
+            features=[],
+            name="chrono-tz",
+            default_features=false,
+            req=">=0.10, <0.11",
+            loaf="crates-io/chrono-tz",
+            optional=true,
+        ),
+        (features=[], name="either", default_features=true, req="^1.9", loaf="crates-io/either", optional=true),
+        (features=[], name="eyre", default_features=true, req=">=0.6.8, <0.7", loaf="crates-io/eyre", optional=true),
+        (
+            features=["default-hasher"],
+            name="hashbrown",
+            default_features=false,
+            req=">=0.15.0, <0.18",
+            loaf="crates-io/hashbrown",
+            optional=true,
+        ),
+        (
+            features=["fallback"],
+            name="iana-time-zone",
+            default_features=true,
+            req="^0.1",
+            loaf="crates-io/iana-time-zone",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="indexmap",
+            default_features=true,
+            req=">=2.5.0, <3",
+            loaf="crates-io/indexmap",
+            optional=true,
+        ),
+        (features=[], name="inventory", default_features=true, req="^0.3.5", loaf="crates-io/inventory", optional=true),
+        (features=[], name="jiff-02", default_features=true, req="^0.2", loaf="crates-io/jiff", optional=true),
+        (features=[], name="libc", default_features=true, req="^0.2.62", loaf="crates-io/libc", optional=false),
+        (features=[], name="lock_api", default_features=true, req="^0.4", loaf="crates-io/lock_api", optional=true),
+        (
+            features=[],
+            name="num-bigint",
+            default_features=true,
+            req="^0.4.4",
+            loaf="crates-io/num-bigint",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="num-complex",
+            default_features=true,
+            req=">=0.4.6, <0.5",
+            loaf="crates-io/num-complex",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="num-rational",
+            default_features=true,
+            req="^0.4.1",
+            loaf="crates-io/num-rational",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="num-traits",
+            default_features=true,
+            req="^0.2.16",
+            loaf="crates-io/num-traits",
+            optional=true,
+        ),
+        (features=[], name="once_cell", default_features=true, req="^1.21", loaf="crates-io/once_cell", optional=false),
+        (
+            features=[],
+            name="ordered-float",
+            default_features=false,
+            req="^5.0.0",
+            loaf="crates-io/ordered-float",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="parking_lot",
+            default_features=true,
+            req="^0.12",
+            loaf="crates-io/parking_lot",
+            optional=true,
+        ),
+        (
+            "cfg(not(target_has_atomic = \"64\"))",
+            [],
+            "portable-atomic",
+            true,
+            "^1.0",
+            "crates-io/portable-atomic",
+            false,
+        ),
+        (features=[], name="pyo3-ffi", default_features=true, req="=0.29.3", loaf="crates-io/pyo3-ffi", optional=false),
+        (
+            features=[],
+            name="pyo3-macros",
+            default_features=true,
+            req="=0.29.3",
+            loaf="crates-io/pyo3-macros",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="rust_decimal",
+            default_features=false,
+            req="^1.15",
+            loaf="crates-io/rust_decimal",
+            optional=true,
+        ),
+        (features=[], name="serde", default_features=true, req="^1.0", loaf="crates-io/serde", optional=true),
+        (features=[], name="smallvec", default_features=true, req="^1.0", loaf="crates-io/smallvec", optional=true),
+        (features=[], name="time", default_features=false, req="^0.3.38", loaf="crates-io/time", optional=true),
+        (features=[], name="uuid", default_features=true, req="^1.12.0", loaf="crates-io/uuid", optional=true),
+    ],
+)

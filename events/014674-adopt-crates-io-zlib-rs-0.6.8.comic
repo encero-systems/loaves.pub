@@ -1,0 +1,165 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:24238237ea8a4428d9c63f1f02c4dc70397930b94846163587666f826d862ac5",
+    archive="sha256:a2ae6616d59cff5570fd44ad01fc11c2eed8508a2ed8495858153c41628ff284",
+    upstream=(
+        version="0.6.8",
+        registry="crates-io",
+        checksum="sha256:b268e58e7c693d7c271f93ffc4ba3b380412554231c85bf61ca7af91042a4112",
+        package="zlib-rs",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.6.8", scope="crates-io", name="zlib-rs"),
+        at="2026-12-28T06:39:17Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=[]),
+    features={"ZLIB_DEBUG": [], "__internal-api": [], "__internal-fuzz": ["arbitrary"], "__internal-fuzz-disable-checksum": [], "__internal-test": ["quickcheck"], "arbitrary": ["dep:arbitrary"], "avx512": ["vpclmulqdq"], "c-allocator": [], "default": ["std", "c-allocator"], "lsx": [], "quickcheck": ["dep:quickcheck"], "rust-allocator": [], "std": ["rust-allocator"], "vpclmulqdq": []},
+    tool="2",
+    documents=[
+        (
+            "sha256:8e906735af9e4778dad561aaa7f6627f24c9a8d7527eb2334c3e7cd64f196390",
+            Package,
+            1171,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:e72111c52b7d96ebe25348dee19f0744f444d3c95ae6b1ecb6ccaecc5bce05ba",
+            Package,
+            856,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.75",
+        readme="README.md",
+        authors=[],
+        homepage="https://github.com/trifectatechfoundation/zlib-rs",
+        description="A memory-safe zlib implementation written in rust",
+        documentation="",
+        license="Zlib",
+        license_file="",
+        repository="https://github.com/trifectatechfoundation/zlib-rs",
+    ),
+    vcs=(commit="0254e07204884bfc902d6ebb68c8b703d0ea49cf", path="zlib-rs", system="git"),
+    rust_facet=(
+        kind=Lib,
+        inputs=["README.md", "src/deflate/test-data/inflate_buf_error.dat", "src/deflate/test-data/paper-100k.pdf"],
+        build_script=false,
+        root="src/lib.rs",
+        edition="2021",
+        name="zlib_rs",
+    ),
+    deps=[
+        (
+            features=["derive"],
+            name="arbitrary",
+            default_features=true,
+            req="^1.0",
+            loaf="crates-io/arbitrary",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="quickcheck",
+            default_features=false,
+            req="^1.0.3",
+            loaf="crates-io/quickcheck",
+            optional=true,
+        ),
+    ],
+)

@@ -4,7 +4,7 @@ The crates.io package [endi](https://crates.io/crates/endi), adopted by [loaves.
 
 | Version | Adopted | License | Build facts | Compiled units | |
 |---|---|---|---|---|---|
-| [1.1.1](1.1.1/loaf.toml) | 2026-10-07 | MIT | 0 | 12 | [units](1.1.1/assets.comic) |
+| [1.1.1](1.1.1/loaf.toml) (revision 2) | 2026-12-28 | MIT | 0 | 0 |  |
 
 Each version's Loaf carries the package's own LICENSE and README, or ones loaves.pub wrote where the package shipped none. Source archives and compiled units are on the GitHub Container Registry as `ghcr.io/encero-systems/loaves.pub/crates-io/endi`; a client verifies them against this index: the archive by the `cksum` of its version's record in [index/crates-io/endi](../../index/crates-io/endi), the units by each version's `assets.comic`.
 

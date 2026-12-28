@@ -1,0 +1,180 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:b5dc8fb2b47d4b812328660704977c3203889774f738f366253691615a566a50",
+    archive="sha256:4898bbdc90b386fda33bf9692ab270d4acd1edf4fb2a0ae98e712be8002038ef",
+    upstream=(
+        version="0.6.0",
+        registry="crates-io",
+        checksum="sha256:134c52ddac6d63c576bef8168db10c83c49c26444ecbc68060fef078925a901c",
+        package="argon2",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.6.0", scope="crates-io", name="argon2"),
+        at="2026-12-28T06:38:18Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["crypto", "hashing", "password", "phf"], categories=["authentication", "cryptography", "no-std"]),
+    features={"alloc": ["password-hash?/alloc"], "default": ["alloc", "getrandom", "password-hash"], "getrandom": ["dep:password-hash", "password-hash/getrandom"], "kdf": ["alloc", "dep:kdf"], "parallel": ["dep:rayon"], "password-hash": ["dep:password-hash"], "rand_core": ["dep:password-hash", "password-hash/rand_core"], "zeroize": ["dep:zeroize"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:b658dc4d3e9018393094ffa4ee27d22b663e9fc1f923cd9e04d8c9e2ac7b22a4",
+            Package,
+            2186,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+            Package,
+            10849,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:57a4d75c1d095bb94754a478f3cd15e60ac66a5c5627d844be01a918eea5fe88",
+            Package,
+            1082,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:05a8006ea1a92f0acc6ceed7d35c42ff175ca188279154b345e4d9b7e4eaa666",
+            Package,
+            8304,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="README.md",
+        authors=["RustCrypto Developers"],
+        homepage="https://github.com/RustCrypto/password-hashes/tree/master/argon2",
+        description="Pure Rust implementation of the Argon2 password hashing function with support\nfor the Argon2d, Argon2i, and Argon2id algorithmic variants\n",
+        documentation="https://docs.rs/argon2",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/RustCrypto/password-hashes",
+    ),
+    vcs=(commit="b1e0ad6fe229b1ba74e4696c7359ab45d7e931f0", path="argon2", system="git"),
+    rust_facet=(kind=Lib, inputs=["README.md"], build_script=false, root="src/lib.rs", edition="2024", name="argon2"),
+    deps=[
+        (features=[], name="base64ct", default_features=true, req="^1.7", loaf="crates-io/base64ct", optional=false),
+        (features=[], name="blake2", default_features=false, req="^0.11", loaf="crates-io/blake2", optional=false),
+        (
+            "cfg(any(target_arch = \"x86\", target_arch = \"x86_64\"))",
+            [],
+            "cpufeatures",
+            true,
+            "^0.3",
+            "crates-io/cpufeatures",
+            false,
+        ),
+        (features=[], name="kdf", default_features=true, req="^0.1", loaf="crates-io/kdf", optional=true),
+        (
+            features=["phc"],
+            name="password-hash",
+            default_features=true,
+            req="^0.6",
+            loaf="crates-io/password-hash",
+            optional=true,
+        ),
+        (features=[], name="rayon", default_features=true, req="^1.7", loaf="crates-io/rayon", optional=true),
+        (features=[], name="zeroize", default_features=false, req="^1", loaf="crates-io/zeroize", optional=true),
+    ],
+)

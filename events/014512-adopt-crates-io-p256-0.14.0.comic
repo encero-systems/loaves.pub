@@ -1,0 +1,180 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:2d72ca9905eb8546cbd84c37104b2ec60a58a739acac1b71759dcc546207a4e5",
+    archive="sha256:9ec719f277cd5b03d792e91f81df85349f85317129709b546cd8bfb30674c0cc",
+    upstream=(
+        version="0.14.0",
+        registry="crates-io",
+        checksum="sha256:d2c9239b2dbc807adbbe147e8cf72ea7450c3a0aabe62cb8e75ff4ec22e1f72a",
+        package="p256",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.14.0", scope="crates-io", name="p256"),
+        at="2026-12-28T06:38:48Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["crypto", "ecc", "nist", "prime256v1", "secp256r1"], categories=["cryptography", "no-std"]),
+    features={"alloc": ["ecdsa-core?/alloc", "elliptic-curve/alloc", "primeorder?/alloc"], "arithmetic": ["dep:primefield", "dep:primeorder", "elliptic-curve/arithmetic"], "default": ["arithmetic", "ecdsa", "pem", "precomputed-tables", "std"], "digest": ["dep:ecdsa-core", "ecdsa-core/digest"], "ecdh": ["arithmetic", "elliptic-curve/ecdh"], "ecdsa": ["arithmetic", "dep:ecdsa-core", "ecdsa-core/algorithm", "sha256"], "ecdsa-core": ["dep:ecdsa-core"], "getrandom": ["elliptic-curve/getrandom"], "group-digest": ["hash2curve", "sha2"], "hash2curve": ["arithmetic", "dep:hash2curve", "dep:primeorder", "primeorder/hash2curve"], "oprf": ["group-digest"], "pem": ["elliptic-curve/pem", "dep:ecdsa-core", "ecdsa-core/pem", "pkcs8"], "pkcs8": ["ecdsa-core?/pkcs8", "elliptic-curve/pkcs8"], "precomputed-tables": ["arithmetic", "dep:primeorder", "primeorder/basepoint-table"], "serde": ["ecdsa-core?/serde", "elliptic-curve/serde", "primeorder?/serde", "serdect"], "serdect": ["dep:serdect"], "sha2": ["dep:sha2"], "sha256": ["digest", "sha2"], "std": ["alloc", "ecdsa-core?/std", "elliptic-curve/std", "getrandom", "primeorder?/std"], "test-vectors": ["dep:hex-literal"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:b555f21e306f2a7e12b3db3fa1e9ebbfe8fd25713c0a3e9485ecb51f9c67b2a6",
+            Package,
+            4822,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+            Package,
+            10849,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:d8c4ab431f20da8452c9a217084163822e5fd9d134e1343903c929f2859fc8fd",
+            Package,
+            1070,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:00157aed96581442cad3a179e602368dc0393e39dce9e804c6ecfa0999689016",
+            Package,
+            15344,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="README.md",
+        authors=["RustCrypto Developers"],
+        homepage="https://github.com/RustCrypto/elliptic-curves/tree/master/p256",
+        description="Pure Rust implementation of the NIST P-256 (a.k.a. secp256r1, prime256v1)\nelliptic curve as defined in SP 800-186, with support for ECDH, ECDSA\nsigning/verification, and general purpose curve arithmetic\n",
+        documentation="https://docs.rs/p256",
+        license="Apache-2.0 OR MIT",
+        license_file="",
+        repository="https://github.com/RustCrypto/elliptic-curves",
+    ),
+    vcs=(commit="27e62fdf973ef5f1b0a81d4577bec0aa323cde5f", path="p256", system="git"),
+    rust_facet=(kind=Lib, inputs=["README.md"], build_script=false, root="src/lib.rs", edition="2024", name="p256"),
+    deps=[
+        (
+            features=["der"],
+            name="ecdsa-core",
+            default_features=false,
+            req="^0.17",
+            loaf="crates-io/ecdsa",
+            optional=true,
+        ),
+        (
+            features=["sec1"],
+            name="elliptic-curve",
+            default_features=false,
+            req="^0.14.1",
+            loaf="crates-io/elliptic-curve",
+            optional=false,
+        ),
+        (features=[], name="hash2curve", default_features=true, req="^0.14", loaf="crates-io/hash2curve", optional=true),
+        (features=[], name="hex-literal", default_features=true, req="^1", loaf="crates-io/hex-literal", optional=true),
+        (features=[], name="primefield", default_features=true, req="^0.14", loaf="crates-io/primefield", optional=true),
+        (features=[], name="primeorder", default_features=true, req="^0.14", loaf="crates-io/primeorder", optional=true),
+        (features=[], name="serdect", default_features=false, req="^0.4", loaf="crates-io/serdect", optional=true),
+        (features=[], name="sha2", default_features=false, req="^0.11", loaf="crates-io/sha2", optional=true),
+    ],
+)

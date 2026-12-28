@@ -1,0 +1,149 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:c3f78c08c80d9b261c053c1b54cc0a463b11cb54f9d27b3dd01ad0417880874d",
+    archive="sha256:429cb9dcc08404fb9211ebbe26371e2483d44e8165a45e1251ba41bee86068f3",
+    upstream=(
+        version="0.8.15",
+        registry="crates-io",
+        checksum="sha256:4ba8be72d372b2c9b35542551678538b562e7cf86c3315773cae48dfbfe7790c",
+        package="rmp",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.8.15", scope="crates-io", name="rmp"),
+        at="2026-12-28T06:38:55Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["msgpack", "MessagePack"], categories=["encoding"]),
+    features={"default": ["std"], "std": ["num-traits/std"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:5036e0b8f30a2205fb6a7255391359d8d20f47225523144403a9fd23d0bf5992",
+            Package,
+            4895,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:979d35e1d157289100ba2a7eb13fffe4e7a1b93506c755c4c66890918e467c4e",
+            Package,
+            1072,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:7fa7c73b5b677038d450f99773c4f530e8ae5c9b3b4b1bc9797ebe16ad7291f6",
+            Package,
+            7381,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="README.md",
+        authors=["Evgeny Safronov <division494@gmail.com>", "Kornel <kornel@geekhood.net>"],
+        homepage="",
+        description="Pure Rust MessagePack serialization implementation",
+        documentation="https://docs.rs/rmp",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/3Hren/msgpack-rust",
+    ),
+    vcs=(commit="cf880019f72e35a884659a9b29d9eb89b862670b", path="rmp", system="git"),
+    rust_facet=(kind=Lib, inputs=["README.md"], build_script=false, root="src/lib.rs", edition="2024", name="rmp"),
+    deps=[(features=[], name="num-traits", default_features=false, req="^0.2.19", loaf="crates-io/num-traits", optional=false)],
+)

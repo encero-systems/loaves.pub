@@ -1,0 +1,165 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:502cb188e16c9fe62aa6dfe4ddd0ac1c3deb68f8e875d5177d9910357585e949",
+    archive="sha256:d767c721131d1604d94c67320bd9f2ffa3e958c3645ab79945ad565e25ecd5d5",
+    upstream=(
+        version="3.0.0",
+        registry="crates-io",
+        checksum="sha256:e7e8131a03190127fb2263afc72b322ecadae46b6ff8c6f399ff5d02f5559af6",
+        package="x25519-dalek",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="3.0.0", scope="crates-io", name="x25519-dalek"),
+        at="2026-12-28T06:39:15Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(
+        keywords=["cryptography", "curve25519", "key-exchange", "x25519", "diffie-hellman"],
+        categories=["cryptography", "no-std"],
+    ),
+    features={"default": ["precomputed-tables", "zeroize"], "getrandom": ["dep:getrandom"], "precomputed-tables": ["curve25519-dalek/precomputed-tables"], "reusable_secrets": [], "serde": ["dep:serde", "curve25519-dalek/serde"], "static_secrets": [], "zeroize": ["dep:zeroize", "curve25519-dalek/zeroize"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:c9c07e89815dea3bad364557c8a4901432e575296662d1b81aa1a8806b6265f4",
+            Package,
+            7551,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:bebc725b8cb1ba1ed1798cb505cf31bf9bce4cbe942baf358b642666ba8186bd",
+            Package,
+            1555,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:e86eccf0faa46f7c53cb8ddede4b003991d6cc814e7c5dbdb15bb49c3f179092",
+            Package,
+            3949,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="README.md",
+        authors=["Isis Lovecruft <isis@patternsinthevoid.net>", "DebugSteven <debugsteven@gmail.com>", "Henry de Valence <hdevalence@hdevalence.ca>"],
+        homepage="https://github.com/dalek-cryptography/curve25519-dalek",
+        description="X25519 elliptic curve Diffie-Hellman key exchange in pure-Rust, using curve25519-dalek.",
+        documentation="https://docs.rs/x25519-dalek",
+        license="BSD-3-Clause",
+        license_file="",
+        repository="https://github.com/dalek-cryptography/curve25519-dalek/tree/main/x25519-dalek",
+    ),
+    vcs=(commit="07bef73ff85998a206cd2cea7f2605c801d0d1c9", path="x25519-dalek", system="git"),
+    rust_facet=(kind=Lib, inputs=["README.md"], build_script=false, root="src/lib.rs", edition="2024", name="x25519_dalek"),
+    deps=[
+        (
+            features=[],
+            name="curve25519-dalek",
+            default_features=false,
+            req="^5.0.0",
+            loaf="crates-io/curve25519-dalek",
+            optional=false,
+        ),
+        (features=[], name="getrandom", default_features=true, req="^0.4", loaf="crates-io/getrandom", optional=true),
+        (features=[], name="rand_core", default_features=false, req="^0.10", loaf="crates-io/rand_core", optional=false),
+        (features=["derive"], name="serde", default_features=false, req="^1", loaf="crates-io/serde", optional=true),
+        (features=[], name="zeroize", default_features=false, req="^1", loaf="crates-io/zeroize", optional=true),
+    ],
+)

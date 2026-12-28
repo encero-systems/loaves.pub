@@ -1,0 +1,159 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:c5f6a71ed32257740152ceb441c61336a912044a40bacd0c1798fd20d0db30e0",
+    archive="sha256:5d15479929e2ca95bdfeffa3f7b0379459567cb233658aff651a9e9fed977412",
+    upstream=(
+        version="1.0.7",
+        registry="crates-io",
+        checksum="sha256:35e1d0bd9c575c52e59aad8e122a11786e852a154678d0c86e9e243d55273970",
+        package="imperative",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="1.0.7", scope="crates-io", name="imperative"),
+        at="2026-12-28T06:38:44Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=["text-processing"]),
+    features={},
+    tool="2",
+    documents=[
+        (
+            "sha256:f3c257786860734117554900a980d2423bb5b1ddb4b47fe5f0ec3c2e884ae539",
+            Package,
+            1372,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+            Package,
+            11358,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:4c1b73a2101f5a4d6bf23caa9b3cee5a4ccda82eecb5a61bf82353e043eb0328",
+            Package,
+            1180,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.74",
+        readme="README.md",
+        authors=["Ed Page <eopage@gmail.com>"],
+        homepage="",
+        description="Check for imperative mood in text",
+        documentation="https://docs.rs/imperative",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/crate-ci/imperative",
+    ),
+    vcs=(commit="809281d6c3c194fc173566515641abdf4225091f", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=["README.md"], build_script=false, root="src/lib.rs", edition="2021", name="imperative"),
+    deps=[
+        (features=[], name="phf", default_features=true, req="^0.13", loaf="crates-io/phf", optional=false),
+        (
+            features=[],
+            name="rust-stemmers",
+            default_features=true,
+            req="^1.2.0",
+            loaf="crates-io/rust-stemmers",
+            optional=false,
+        ),
+    ],
+)

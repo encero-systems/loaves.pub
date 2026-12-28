@@ -1,0 +1,181 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:db9e4398efe73efe91a264005910a2d4fcbb5cbf17eec44b33d4f56a4b562021",
+    archive="sha256:1a2814bdee92f9abd5c5867780d35dde669830e84ad76bfa5d328c86425be9d8",
+    upstream=(
+        version="0.14.0",
+        registry="crates-io",
+        checksum="sha256:3ca5326d8d0b950a9acd87e6a3f94745394f62e4dae1b1ee22b2bc0c394af43a",
+        package="prometheus",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.14.0", scope="crates-io", name="prometheus"),
+        at="2026-12-28T06:38:52Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["prometheus", "metrics"], categories=[]),
+    features={"default": ["protobuf"], "gen": ["protobuf-codegen"], "libc": ["dep:libc"], "nightly": ["libc"], "process": ["libc", "procfs"], "procfs": ["dep:procfs"], "protobuf": ["dep:protobuf"], "protobuf-codegen": [], "push": ["reqwest", "libc", "protobuf"], "reqwest": ["dep:reqwest"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:8b432cdbdae274d4d4dfecc9f56037ee9f12c1b216e33f02d70335cb2a103837",
+            Package,
+            1769,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:977db9027cdb329d938c8ee9b101192431b1da6278c1b69492840fec148212a4",
+            Package,
+            11351,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:154303e6cfd37f48d5a005d64fd55fb62d04fee2895469cad8d73c2314f92135",
+            Package,
+            4574,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.81",
+        readme="README.md",
+        authors=["overvenus@gmail.com", "siddontang@gmail.com", "vistaswx@gmail.com"],
+        homepage="https://github.com/tikv/rust-prometheus",
+        description="Prometheus instrumentation library for Rust applications.",
+        documentation="https://docs.rs/prometheus",
+        license="Apache-2.0",
+        license_file="",
+        repository="https://github.com/tikv/rust-prometheus",
+    ),
+    vcs=(commit="e07efb4f372f1245bf7410b71e822c69877bcb32", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=["proto/proto_model.rs"], build_script=true, root="src/lib.rs", edition="2018", name="prometheus"),
+    deps=[
+        (features=[], name="cfg-if", default_features=true, req="^1.0", loaf="crates-io/cfg-if", optional=false),
+        (features=[], name="fnv", default_features=true, req="^1.0", loaf="crates-io/fnv", optional=false),
+        (
+            features=[],
+            name="lazy_static",
+            default_features=true,
+            req="^1.4",
+            loaf="crates-io/lazy_static",
+            optional=false,
+        ),
+        (features=[], name="libc", default_features=true, req="^0.2", loaf="crates-io/libc", optional=true),
+        (features=[], name="memchr", default_features=true, req="^2.3", loaf="crates-io/memchr", optional=false),
+        (
+            features=[],
+            name="parking_lot",
+            default_features=true,
+            req="^0.12",
+            loaf="crates-io/parking_lot",
+            optional=false,
+        ),
+        ("cfg(target_os = \"linux\")", [], "procfs", false, "^0.17", "crates-io/procfs", true),
+        (features=[], name="protobuf", default_features=true, req="^3.7.2", loaf="crates-io/protobuf", optional=true),
+        (
+            features=["blocking"],
+            name="reqwest",
+            default_features=true,
+            req="^0.12",
+            loaf="crates-io/reqwest",
+            optional=true,
+        ),
+        (features=[], name="thiserror", default_features=true, req="^2.0", loaf="crates-io/thiserror", optional=false),
+    ],
+)

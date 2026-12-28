@@ -1,0 +1,157 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:3427dc2d6af0d2f5b20faf5105c92455548dc893c003ebacb32910a63758332f",
+    archive="sha256:a8905ec0fa269237946d24253b8f926b6b5a83f6d18ec8ddbb9f2a73f2111a88",
+    upstream=(
+        version="0.2.1",
+        registry="crates-io",
+        checksum="sha256:d4ca08e5ef825b65b056d9efbd95c8750683f0a6d0466d02e96dc2e4e360f3d2",
+        package="weezl",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.2.1", scope="crates-io", name="weezl"),
+        at="2026-12-28T06:39:10Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=[]),
+    features={"alloc": [], "async": ["futures", "std"], "default": ["std"], "futures": ["dep:futures"], "std": ["alloc"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:af4bf85c471ed63ee9221f2a147597762db8ab9fb992e1f7ae8442f1727eea8b",
+            Package,
+            707,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:769f80b5bcb42ed0af4e4d2fd74e1ac9bf843cb80c5a29219d1ef3544428a6bb",
+            Package,
+            10846,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:573f5227db835cd30bbdd3aed3f82615f80119a4d5c82b4daf642dbfe2b6afde",
+            Package,
+            1080,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:de099bbeed035b5c2b3ecdbb892f937a86c637205d586e613d5199bf36e89dcc",
+            Package,
+            4599,
+            Changelog,
+            "Changes.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.88.0",
+        readme="README.md",
+        authors=["The image-rs Developers"],
+        homepage="",
+        description="Fast LZW compression and decompression.",
+        documentation="https://docs.rs/weezl",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/image-rs/weezl",
+    ),
+    vcs=(commit="dd369670cdaefaa3f04f55cac547ca7c4c44ff6f", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=["Cargo.lock"], build_script=false, root="src/lib.rs", edition="2018", name="weezl"),
+    deps=[(features=["std"], name="futures", default_features=false, req="^0.3.12", loaf="crates-io/futures", optional=true)],
+)

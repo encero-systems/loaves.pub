@@ -1,0 +1,152 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:97006a4cd19f6abd08ede0db06abe07df64edf23cbf394cb0637912c2a62249c",
+    archive="sha256:6da14165364905a280e30f1005b665b1406dc4daac450e62118a379d4934fccd",
+    upstream=(
+        version="3.10.2",
+        registry="crates-io",
+        checksum="sha256:214f5df094ce551a10a30ffb9c70243d61f121a3d985a6495933e181dee6a7d2",
+        package="bon",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="3.10.2", scope="crates-io", name="bon"),
+        at="2026-12-28T06:38:23Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(
+        keywords=["builder", "macro", "derive", "constructor", "setter"],
+        categories=["rust-patterns", "data-structures", "asynchronous", "no-std", "no-std::no-alloc"],
+    ),
+    features={"alloc": ["bon-macros/alloc"], "default": ["std"], "experimental-generics-setters": ["bon-macros/experimental-generics-setters"], "experimental-getter": [], "experimental-overwritable": ["bon-macros/experimental-overwritable"], "implied-bounds": ["bon-macros/implied-bounds"], "std": ["bon-macros/std", "alloc"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:88ae9e4138f403cd69200c7f76940282c8640f270dcdb2442e868ffd6251af88",
+            Package,
+            7741,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+            Package,
+            9723,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:8f8dbb74f833dc8a2619fd1e86be60b06791c706e1be9e1b559ae715bbbc4551",
+            Package,
+            1087,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.88.0",
+        readme="README.md",
+        authors=[],
+        homepage="https://bon-rs.com",
+        description="Next-gen compile-time-checked builder generator, named function's arguments, and more!",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/elastio/bon",
+    ),
+    vcs=(commit="19844caf6ea8a2ccdabc35ab251e02a3b54403dd", path="bon", system="git"),
+    rust_facet=(kind=Lib, inputs=["README.md"], build_script=false, root="src/lib.rs", edition="2024", name="bon"),
+    deps=[(features=[], name="bon-macros", default_features=true, req="=3.10.2", loaf="crates-io/bon-macros", optional=false)],
+)

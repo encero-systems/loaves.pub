@@ -4,7 +4,7 @@ The crates.io package [digest](https://crates.io/crates/digest), adopted by [loa
 
 | Version | Adopted | License | Build facts | Compiled units | |
 |---|---|---|---|---|---|
-| [0.11.3](0.11.3/loaf.toml) | 2026-10-06 | MIT OR Apache-2.0 | 0 | 45 | [units](0.11.3/assets.comic) |
+| [0.11.3](0.11.3/loaf.toml) (revision 2) | 2026-12-28 | MIT OR Apache-2.0 | 0 | 0 |  |
 | [0.10.7](0.10.7/loaf.toml) | 2026-10-06 | MIT OR Apache-2.0 | 2 | 28 | [units](0.10.7/assets.comic) |
 
 Each version's Loaf carries the package's own LICENSE and README, or ones loaves.pub wrote where the package shipped none. Source archives and compiled units are on the GitHub Container Registry as `ghcr.io/encero-systems/loaves.pub/crates-io/digest`; a client verifies them against this index: the archive by the `cksum` of its version's record in [index/crates-io/digest](../../index/crates-io/digest), the units by each version's `assets.comic`.

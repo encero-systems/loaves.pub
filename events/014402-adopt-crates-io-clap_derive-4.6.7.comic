@@ -1,0 +1,173 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:b514a2c21d2a7232a172b4aea0d9c3e36411d28142ea2b9bc4a5825600f34694",
+    archive="sha256:ed04fc7651baa9265756a9c1cad426f0ae123100b52b6de6af7fd5c98fea7df3",
+    upstream=(
+        version="4.6.7",
+        registry="crates-io",
+        checksum="sha256:f9c751b79415d4e559e3d1fcf128e09e720eb673a06d26cf6f392d37d75b66e0",
+        package="clap_derive",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="4.6.7", scope="crates-io", name="clap_derive"),
+        at="2026-12-28T06:38:29Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(
+        keywords=["clap", "cli", "parse", "derive", "proc_macro"],
+        categories=["command-line-interface", "development-tools::procedural-macro-helpers"],
+    ),
+    features={"debug": [], "default": [], "deprecated": [], "raw-deprecated": ["deprecated"], "unstable-markdown": ["dep:pulldown-cmark", "dep:anstyle"], "unstable-v5": ["deprecated"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:c7e86ee3235f6db632c6b6666508c0db60f3572a83fe69b2b920bf4e6f98e11e",
+            Package,
+            805,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe",
+            Package,
+            11349,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6",
+            Package,
+            1062,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="README.md",
+        authors=[],
+        homepage="",
+        description="Parse command line argument by defining a struct, derive crate.",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/clap-rs/clap",
+    ),
+    vcs=(commit="13f2db5072d600c11d8d6298e4e9ba53ffc6c1ab", path="clap_derive", system="git"),
+    rust_facet=(kind=ProcMacro, inputs=["README.md"], build_script=false, root="src/lib.rs", edition="2024", name="clap_derive"),
+    deps=[
+        (features=[], name="anstyle", default_features=true, req="^1.0.14", loaf="crates-io/anstyle", optional=true),
+        (features=[], name="heck", default_features=true, req="^0.5.0", loaf="crates-io/heck", optional=false),
+        (
+            features=[],
+            name="proc-macro2",
+            default_features=true,
+            req="^1.0.106",
+            loaf="crates-io/proc-macro2",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="pulldown-cmark",
+            default_features=false,
+            req="^0.13.3",
+            loaf="crates-io/pulldown-cmark",
+            optional=true,
+        ),
+        (features=[], name="quote", default_features=true, req="^1.0.45", loaf="crates-io/quote", optional=false),
+        (features=["full"], name="syn", default_features=true, req="^3.0.2", loaf="crates-io/syn", optional=false),
+    ],
+)

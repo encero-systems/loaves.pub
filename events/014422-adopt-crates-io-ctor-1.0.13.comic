@@ -1,0 +1,184 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:fdab98ce84773a452d91f57258f88eb5e385fa705f037147343bee2dc5b0187e",
+    archive="sha256:2a778aca9b01ae6df8e436e12aeb314b4310f63e8362e793fd6f68fe9150a1ef",
+    upstream=(
+        version="1.0.13",
+        registry="crates-io",
+        checksum="sha256:914a755b7c2d4af2bdcff7ce1739e2db9a1b81a9b07123d8015786ae03c0980d",
+        package="ctor",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="1.0.13", scope="crates-io", name="ctor"),
+        at="2026-12-28T06:38:33Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(
+        keywords=[],
+        categories=["development-tools::build-utils", "no-std", "no-std::no-alloc", "embedded", "development-tools::procedural-macro-helpers"],
+    ),
+    features={"default": ["std", "proc_macro", "priority"], "priority": ["dep:link-section"], "proc_macro": ["dep:linktime-proc-macro"], "std": []},
+    tool="2",
+    documents=[
+        (
+            "sha256:856cfbc469039d21e3cd6663f932aeecd90848fb7a4fdc9cc49552fa8d3caec8",
+            Package,
+            15104,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a8ad31b1c3f40dca5a84119351b8fa8ddc868edd77fad8a8ebf6d8f2d16fa4ae",
+            Package,
+            11324,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:bccaa8b6c09f94e81f06696e179dbe058464bbdfbc823b6d49cada1d71e84ac3",
+            Package,
+            1022,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:3ac108ad1752583c69eebcd41e70d29ba4b41e7bbc83f6584afcb3eec960c279",
+            Package,
+            6520,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.60",
+        readme="README.md",
+        authors=["Matt Mastracci <matthew@mastracci.com>"],
+        homepage="",
+        description="Global, no_std-compatible constructors for all platforms that run before main (like C/C++ __attribute__((constructor)))",
+        documentation="",
+        license="Apache-2.0 OR MIT",
+        license_file="",
+        repository="https://github.com/mmastrac/linktime",
+    ),
+    vcs=(commit="00ca36a7ed6d959d01866feeeec078a79b6dfa3f", path="ctor", system="git"),
+    rust_facet=(
+        kind=Lib,
+        inputs=["docs/BUILD.md", "docs/GENERATED.md", "docs/LIFE_BEFORE_MAIN.md", "docs/PREAMBLE.md", "docs/REEXPORT.md"],
+        build_script=false,
+        root="src/lib.rs",
+        edition="2021",
+        name="ctor",
+    ),
+    deps=[
+        (
+            features=[],
+            name="link-section",
+            default_features=false,
+            req="^0.19.3",
+            loaf="crates-io/link-section",
+            optional=true,
+        ),
+        (
+            features=["ctor"],
+            name="linktime-proc-macro",
+            default_features=true,
+            req="^0.2.3",
+            loaf="crates-io/linktime-proc-macro",
+            optional=true,
+        ),
+    ],
+)

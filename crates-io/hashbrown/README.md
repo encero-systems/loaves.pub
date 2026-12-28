@@ -4,9 +4,9 @@ The crates.io package [hashbrown](https://crates.io/crates/hashbrown), adopted b
 
 | Version | Adopted | License | Build facts | Compiled units | |
 |---|---|---|---|---|---|
-| [0.17.1](0.17.1/loaf.toml) | 2026-10-06 | MIT OR Apache-2.0 | 1 | 38 | [units](0.17.1/assets.comic) |
-| [0.17.0](0.17.0/loaf.toml) | 2026-10-06 | MIT OR Apache-2.0 | 2 | 0 |  |
-| [0.16.1](0.16.1/loaf.toml) | 2026-10-06 | MIT OR Apache-2.0 | 1 | 8 | [units](0.16.1/assets.comic) |
+| [0.17.1](0.17.1/loaf.toml) (revision 2) | 2026-12-28 | MIT OR Apache-2.0 | 1 | 0 |  |
+| [0.17.0](0.17.0/loaf.toml) (revision 2) | 2026-12-28 | MIT OR Apache-2.0 | 2 | 0 |  |
+| [0.16.1](0.16.1/loaf.toml) (revision 2) | 2026-12-28 | MIT OR Apache-2.0 | 1 | 0 |  |
 | [0.15.5](0.15.5/loaf.toml) | 2026-10-06 | MIT OR Apache-2.0 | 1 | 4 | [units](0.15.5/assets.comic) |
 | [0.14.5](0.14.5/loaf.toml) | 2026-10-06 | MIT OR Apache-2.0 | 1 | 8 | [units](0.14.5/assets.comic) |
 

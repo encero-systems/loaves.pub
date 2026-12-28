@@ -1,0 +1,159 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:e2423bd9167bbbd05e56b8fd1c8565662d304fe78933e7d1a006088f6bce3890",
+    archive="sha256:6ad9e886c6bba8acdb4f5626ea1237ab3c19b1bdcf45a0d06983493f56226a80",
+    upstream=(
+        version="0.24.1",
+        registry="crates-io",
+        checksum="sha256:c28327cf380ac148141087fbfb9de9d7bd4e84ab5d2c28fbc911d753de8a7081",
+        package="tokio-rustls",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.24.1", scope="crates-io", name="tokio-rustls"),
+        at="2026-12-28T06:39:06Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=["asynchronous", "cryptography", "network-programming"]),
+    features={"dangerous_configuration": ["rustls/dangerous_configuration"], "default": ["logging", "tls12"], "early-data": [], "logging": ["rustls/logging"], "secret_extraction": ["rustls/secret_extraction"], "tls12": ["rustls/tls12"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:e6819871be4e5f6c99c62e5250d4d607b63bd534a941083d560ea1d200c14856",
+            Package,
+            2546,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:cc117d90b498b32b11a886f279b359da16a73c3b01efbb2f5cc004b20262334e",
+            Package,
+            10832,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:e20fa2b8e0a2565f24a792b94b4bf4b6c2b9d36f781d8a9516e218a036e6677a",
+            Package,
+            1056,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.56",
+        readme="README.md",
+        authors=[],
+        homepage="https://github.com/rustls/tokio-rustls",
+        description="Asynchronous TLS/SSL streams for Tokio using Rustls.",
+        documentation="https://docs.rs/tokio-rustls",
+        license="MIT/Apache-2.0",
+        license_file="",
+        repository="https://github.com/rustls/tokio-rustls",
+    ),
+    vcs=(commit="15020d31e50ada3995f0842434f60dc9243a9c76", path="", system="git"),
+    rust_facet=(
+        kind=Lib,
+        inputs=["README.md", "tests/end.cert", "tests/end.chain", "tests/end.rsa", "tests/utils.rs"],
+        build_script=false,
+        root="src/lib.rs",
+        edition="2018",
+        name="tokio_rustls",
+    ),
+    deps=[
+        (features=[], name="rustls", default_features=false, req="^0.21.0", loaf="crates-io/rustls", optional=false),
+        (features=[], name="tokio", default_features=true, req="^1.0", loaf="crates-io/tokio", optional=false),
+    ],
+)

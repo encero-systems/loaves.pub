@@ -1,0 +1,166 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:beffc98c1a7d6f58933ec1c02d895869cbf917f0f76b6f720ea9b82b71b1d3fb",
+    archive="sha256:ef9f4fa4ff208f0b7c1993dc8658c0acdd88d23e20bd1a0755a0b51be5665427",
+    upstream=(
+        version="0.3.1",
+        registry="crates-io",
+        checksum="sha256:6e2e40844ac143cdb44aead537bbf727de9b044e107a0f1220392177d15b0f26",
+        package="windows-numerics",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.3.1", scope="crates-io", name="windows-numerics"),
+        at="2026-12-28T06:39:11Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=["os::windows-apis"]),
+    features={"default": ["std"], "std": ["windows-core/std"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:d57d51d26262257684fabcca62defd7c9903f58fea8003a831f70b5923f68f6b",
+            Package,
+            357,
+            Readme,
+            "readme.md",
+            Markdown,
+        ),
+        (
+            "sha256:c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+            Package,
+            11351,
+            License,
+            "license-apache-2.0",
+            Text,
+        ),
+        (
+            "sha256:c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+            Package,
+            1141,
+            License,
+            "license-mit",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.82",
+        readme="readme.md",
+        authors=[],
+        homepage="",
+        description="Windows numeric types",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/microsoft/windows-rs",
+    ),
+    vcs=(commit="32c3144490c016fe496a0aed769bce60987a2e9d", path="crates/libs/numerics", system="git"),
+    rust_facet=(kind=Lib, inputs=["readme.md"], build_script=false, root="src/lib.rs", edition="2021", name="windows_numerics"),
+    deps=[
+        (
+            features=[],
+            name="windows-core",
+            default_features=false,
+            req="^0.62.2",
+            loaf="crates-io/windows-core",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="windows-link",
+            default_features=false,
+            req="^0.2.1",
+            loaf="crates-io/windows-link",
+            optional=false,
+        ),
+    ],
+)

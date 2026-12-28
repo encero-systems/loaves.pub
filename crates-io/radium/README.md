@@ -4,7 +4,7 @@ The crates.io package [radium](https://crates.io/crates/radium), adopted by [loa
 
 | Version | Adopted | License | Build facts | Compiled units | |
 |---|---|---|---|---|---|
-| [1.1.1](1.1.1/loaf.toml) | 2026-10-07 | MIT | 0 | 4 | [units](1.1.1/assets.comic) |
+| [1.1.1](1.1.1/loaf.toml) (revision 2) | 2026-12-28 | MIT | 0 | 0 |  |
 | [0.7.0](0.7.0/loaf.toml) | 2026-10-07 | MIT | 4 | 4 | [units](0.7.0/assets.comic) |
 
 Each version's Loaf carries the package's own LICENSE and README, or ones loaves.pub wrote where the package shipped none. Source archives and compiled units are on the GitHub Container Registry as `ghcr.io/encero-systems/loaves.pub/crates-io/radium`; a client verifies them against this index: the archive by the `cksum` of its version's record in [index/crates-io/radium](../../index/crates-io/radium), the units by each version's `assets.comic`.

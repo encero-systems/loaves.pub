@@ -1,0 +1,171 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:ed984fc77be7b0bf78e68c07087619c29ad4a3a2f7a107e6abccc806f37a8635",
+    archive="sha256:c759357ceee612447a64fc7ee144c8888c51b7ae582722d1c18e54e073754724",
+    upstream=(
+        version="0.1.28",
+        registry="crates-io",
+        checksum="sha256:b74b56ffa8bb2830709a538c2cbcae9aa062db0d2a42563bfb09bdaae44020eb",
+        package="rustc-demangle",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.1.28", scope="crates-io", name="rustc-demangle"),
+        at="2026-12-28T06:38:58Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=[]),
+    features={"compiler_builtins": [], "core": ["dep:core"], "rustc-dep-of-std": ["core"], "std": []},
+    tool="2",
+    documents=[
+        (
+            "sha256:80516de273102806427d87f02043b657ba0b327a7c651b0c33a94c0cd395f3de",
+            Package,
+            1763,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+            Package,
+            1057,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:9d2068028e12d12ade702688734726fdd17f0311e7913975b0cf6eb4f9135b72",
+            Package,
+            1007,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["Alex Crichton <alex@alexcrichton.com>"],
+        homepage="https://github.com/rust-lang/rustc-demangle",
+        description="Rust compiler symbol demangling.\n",
+        documentation="https://docs.rs/rustc-demangle",
+        license="MIT/Apache-2.0",
+        license_file="",
+        repository="https://github.com/rust-lang/rustc-demangle",
+    ),
+    vcs=(commit="1fd8a3e2a25e6cb5a75cf7806dc0c421cfd94465", path="", system="git"),
+    rust_facet=(
+        kind=Lib,
+        inputs=["src/v0-large-test-symbols/early-recursion-limit"],
+        build_script=false,
+        root="src/lib.rs",
+        edition="2015",
+        name="rustc_demangle",
+    ),
+    deps=[(
+        features=[],
+        name="core",
+        default_features=true,
+        req="^1.0.0",
+        loaf="crates-io/rustc-std-workspace-core",
+        optional=true,
+    )],
+)

@@ -1,0 +1,160 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:1f73d872cf95e8dae88340780c0b048291f4bfca09884b5d0420e152d414cd28",
+    archive="sha256:bddff28c328ceb92c737ab12918463234d34f141de6823161ce38d4db94f018d",
+    upstream=(
+        version="0.103.15",
+        registry="crates-io",
+        checksum="sha256:f3c3cf1d8b1e7d4927e2d154c3fcb02979afb9939629c62cd9048d4f07b60ac2",
+        package="rustls-webpki",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.103.15", scope="crates-io", name="rustls-webpki"),
+        at="2026-12-28T06:38:59Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=["cryptography", "no-std"]),
+    features={"alloc": ["ring?/alloc", "pki-types/alloc"], "aws-lc-rs": ["dep:aws-lc-rs", "aws-lc-rs/aws-lc-sys", "aws-lc-rs/prebuilt-nasm"], "aws-lc-rs-fips": ["dep:aws-lc-rs", "aws-lc-rs/fips"], "aws-lc-rs-unstable": ["aws-lc-rs"], "default": ["std"], "ring": ["dep:ring"], "std": ["alloc", "pki-types/std"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:084c37ee4b35887c813373cb98f3712e20d42e238cd16b59bd90dd8ae870dbf2",
+            Package,
+            2996,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:5b698ca13897be3afdb7174256fa1574f8c6892b8bea1a66dd6469d3fe27885a",
+            Package,
+            916,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.71",
+        readme="README.md",
+        authors=[],
+        homepage="",
+        description="Web PKI X.509 Certificate Verification.",
+        documentation="",
+        license="ISC",
+        license_file="",
+        repository="https://github.com/rustls/webpki",
+    ),
+    vcs=(commit="c14836d8de33c0ad0ac7dcb28fe9aade20831a4d", path="", system="git"),
+    rust_facet=(
+        kind=Lib,
+        inputs=["src/data/alg-rsa-pkcs1-sha256-absent-params.der", "src/data/alg-rsa-pkcs1-sha384-absent-params.der", "src/data/alg-rsa-pkcs1-sha512-absent-params.der"],
+        build_script=false,
+        root="src/lib.rs",
+        edition="2021",
+        name="webpki",
+    ),
+    deps=[
+        (features=[], name="aws-lc-rs", default_features=false, req="^1.18", loaf="crates-io/aws-lc-rs", optional=true),
+        (
+            features=[],
+            name="pki-types",
+            default_features=false,
+            req="^1.12",
+            loaf="crates-io/rustls-pki-types",
+            optional=false,
+        ),
+        (features=[], name="ring", default_features=false, req="^0.17", loaf="crates-io/ring", optional=true),
+        (features=[], name="untrusted", default_features=true, req="^0.9", loaf="crates-io/untrusted", optional=false),
+    ],
+)

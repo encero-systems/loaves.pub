@@ -1,0 +1,184 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:46957e406e0a083a99e39d52267b9831f0701fb31d43888996a4a38987e9da6c",
+    archive="sha256:550c0908fd75994c346805b4f19ad456378763f4090b975cdbc1d867338455eb",
+    upstream=(
+        version="0.12.3",
+        registry="crates-io",
+        checksum="sha256:0be2b1d1d6ec8d846f05e137292d0b89133caf95ef33695424c09568bdd39b1b",
+        package="deadpool",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.12.3", scope="crates-io", name="deadpool"),
+        at="2026-12-28T06:38:34Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["async", "database", "pool"], categories=[]),
+    features={"default": ["managed", "unmanaged"], "managed": [], "rt_async-std_1": ["deadpool-runtime/async-std_1"], "rt_tokio_1": ["deadpool-runtime/tokio_1"], "serde": ["dep:serde"], "unmanaged": []},
+    tool="2",
+    documents=[
+        (
+            "sha256:d1d0fac4ce3acbf85af4953d4f79fee3db4cf64f40e0abc164e9fc1d3e75be51",
+            Package,
+            10702,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:23fac4edada8cdd75ecd793864bfb3a60ef59da853425ed3e2b3d030dc730aa6",
+            Package,
+            11346,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:8982e37af80786707d8b8c33fb4cfe98c8a17d9d34caaa2b86895f0e84eafcca",
+            Package,
+            1083,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:c42c419af5a824ba242df5a69ebb6633d910a9b0df1e25df64321f528e6b111c",
+            Package,
+            9425,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.75",
+        readme="README.md",
+        authors=["Michael P. Jung <michael.jung@terreon.de>"],
+        homepage="",
+        description="Dead simple async pool",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/bikeshedder/deadpool",
+    ),
+    vcs=(commit="c24a947bbc0b780b5cfedfab8e4849934ecbb212", path="crates/deadpool", system="git"),
+    rust_facet=(kind=Lib, inputs=["README.md"], build_script=false, root="src/lib.rs", edition="2021", name="deadpool"),
+    deps=[
+        (
+            features=[],
+            name="deadpool-runtime",
+            default_features=true,
+            req="^0.1",
+            loaf="crates-io/deadpool-runtime",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="lazy_static",
+            default_features=true,
+            req="^1.5.0",
+            loaf="crates-io/lazy_static",
+            optional=false,
+        ),
+        (features=[], name="num_cpus", default_features=true, req="^1.11.1", loaf="crates-io/num_cpus", optional=false),
+        (
+            features=["derive"],
+            name="serde",
+            default_features=true,
+            req="^1.0.103",
+            loaf="crates-io/serde",
+            optional=true,
+        ),
+        (features=["sync"], name="tokio", default_features=true, req="^1.5", loaf="crates-io/tokio", optional=false),
+    ],
+)

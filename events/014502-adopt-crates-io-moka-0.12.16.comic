@@ -1,0 +1,213 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:a14cc5c2360edef0660dd2b3775f42123403996e332a1ae31c04f98e96c94bdc",
+    archive="sha256:7a86c4d97223a5ad7275f0ae2cb0bc93e3c9bc57bcd2c01b38cc281c2408f97e",
+    upstream=(
+        version="0.12.16",
+        registry="crates-io",
+        checksum="sha256:4293f18e7567a1caf3c584855554377025c65e0aa445344d04171f5ad63d19b9",
+        package="moka",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.12.16", scope="crates-io", name="moka"),
+        at="2026-12-28T06:38:47Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["cache", "concurrent"], categories=["caching", "concurrency"]),
+    features={"atomic64": [], "default": [], "future": ["dep:async-lock", "dep:event-listener", "dep:futures-util"], "logging": ["dep:log"], "quanta": ["dep:quanta"], "sync": [], "unstable-debug-counters": ["future"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:c55b280e430cbae84483589a5c6afb5d8cc522a2f1300a8d0b58da27fbea3170",
+            Package,
+            23515,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:021f4a01e58372b826203064fac216e15d51e07f7739b8ca33d4b746ec8abb3b",
+            Package,
+            11351,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:7fe7e5e13e445074314ba0aa12ec2e71132931632876ba27b98a1020cf24eb57",
+            Package,
+            1078,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.71.1",
+        readme="README.md",
+        authors=[],
+        homepage="",
+        description="A fast and concurrent cache library inspired by Java Caffeine",
+        documentation="https://docs.rs/moka/",
+        license="(MIT OR Apache-2.0) AND Apache-2.0",
+        license_file="",
+        repository="https://github.com/moka-rs/moka",
+    ),
+    vcs=(commit="a616ec19e8d4ed938caf8b2c88090331d778d5da", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=["README.md"], build_script=false, root="src/lib.rs", edition="2021", name="moka"),
+    deps=[
+        (features=[], name="async-lock", default_features=true, req="^3.3", loaf="crates-io/async-lock", optional=true),
+        (
+            features=[],
+            name="crossbeam-channel",
+            default_features=true,
+            req="^0.5.15",
+            loaf="crates-io/crossbeam-channel",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="crossbeam-epoch",
+            default_features=true,
+            req="^0.9.20",
+            loaf="crates-io/crossbeam-epoch",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="crossbeam-utils",
+            default_features=true,
+            req="^0.8.21",
+            loaf="crates-io/crossbeam-utils",
+            optional=false,
+        ),
+        (features=[], name="equivalent", default_features=true, req="^1.0", loaf="crates-io/equivalent", optional=false),
+        (
+            features=[],
+            name="event-listener",
+            default_features=true,
+            req="^5.3",
+            loaf="crates-io/event-listener",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="futures-util",
+            default_features=true,
+            req="^0.3.17",
+            loaf="crates-io/futures-util",
+            optional=true,
+        ),
+        (features=[], name="log", default_features=true, req="^0.4", loaf="crates-io/log", optional=true),
+        (
+            features=[],
+            name="parking_lot",
+            default_features=true,
+            req="^0.12",
+            loaf="crates-io/parking_lot",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="portable-atomic",
+            default_features=true,
+            req="^1.6",
+            loaf="crates-io/portable-atomic",
+            optional=false,
+        ),
+        (features=[], name="quanta", default_features=true, req="^0.12.2", loaf="crates-io/quanta", optional=true),
+        (features=[], name="smallvec", default_features=true, req="^1.8", loaf="crates-io/smallvec", optional=false),
+        (features=[], name="tagptr", default_features=true, req="^0.2", loaf="crates-io/tagptr", optional=false),
+        (features=["v4"], name="uuid", default_features=true, req="^1.1", loaf="crates-io/uuid", optional=false),
+    ],
+)

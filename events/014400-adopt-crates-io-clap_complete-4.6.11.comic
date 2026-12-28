@@ -1,0 +1,177 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:4bc8fe774ef9ee15b2fe945082650807b7ebeee72f1bdddddd54817c179bb7b8",
+    archive="sha256:afbeb8dcdd3ba96dadc9e384a72250907cdf170302d262652bcb092d87d809de",
+    upstream=(
+        version="4.6.11",
+        registry="crates-io",
+        checksum="sha256:037e2a1a92236d0aff7e845093f64661d6df4c02c9fcc61a60e9e1d736fa392f",
+        package="clap_complete",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="4.6.11", scope="crates-io", name="clap_complete"),
+        at="2026-12-28T06:38:29Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["clap", "cli", "completion", "bash"], categories=["command-line-interface"]),
+    features={"debug": ["clap/debug"], "default": [], "unstable-doc": ["unstable-dynamic"], "unstable-dynamic": ["dep:clap_lex", "dep:shlex", "dep:is_executable", "clap/unstable-ext"], "unstable-shell-tests": ["dep:completest", "dep:completest-pty"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:aefbf8ac143e8d868733d29fb289e35b6923a89265fd3f008118fac779a1f268",
+            Package,
+            1225,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe",
+            Package,
+            11349,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6",
+            Package,
+            1062,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="README.md",
+        authors=[],
+        homepage="",
+        description="Generate shell completion scripts for your clap::Command",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/clap-rs/clap",
+    ),
+    vcs=(commit="2cb76fdf385396f86f37af49784504da560b6e47", path="clap_complete", system="git"),
+    rust_facet=(kind=Lib, inputs=["README.md"], build_script=false, root="src/lib.rs", edition="2024", name="clap_complete"),
+    deps=[
+        (features=["std"], name="clap", default_features=false, req="^4.6.6", loaf="crates-io/clap", optional=false),
+        (features=[], name="clap_lex", default_features=true, req="^1.0.0", loaf="crates-io/clap_lex", optional=true),
+        (
+            features=[],
+            name="completest",
+            default_features=true,
+            req="^1.1.0",
+            loaf="crates-io/completest",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="completest-pty",
+            default_features=true,
+            req="^1.1.0",
+            loaf="crates-io/completest-pty",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="is_executable",
+            default_features=true,
+            req="^1.0.5",
+            loaf="crates-io/is_executable",
+            optional=true,
+        ),
+        (features=[], name="shlex", default_features=true, req="^2.0.0", loaf="crates-io/shlex", optional=true),
+    ],
+)

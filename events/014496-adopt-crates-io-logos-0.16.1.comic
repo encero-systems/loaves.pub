@@ -1,0 +1,156 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:d61d487a570a714b5056187f8d1a22a1d635a561e9e35172b6739b5d6e5f7535",
+    archive="sha256:cf83ac4f011e982fd9286d8f58dc1e6bacec7f33cc9783401a4726f6fe58d78d",
+    upstream=(
+        version="0.16.1",
+        registry="crates-io",
+        checksum="sha256:eb2c55a318a87600ea870ff8c2012148b44bf18b74fad48d0f835c38c7d07c5f",
+        package="logos",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.16.1", scope="crates-io", name="logos"),
+        at="2026-12-28T06:38:46Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["lexer", "lexical", "tokenizer", "parser", "no_std"], categories=["parsing", "text-processing"]),
+    features={"debug": ["logos-derive?/debug"], "default": ["export_derive", "std"], "export_derive": ["logos-derive"], "forbid_unsafe": ["logos-derive?/forbid_unsafe"], "logos-derive": ["dep:logos-derive"], "state_machine_codegen": ["logos-derive?/state_machine_codegen"], "std": []},
+    tool="2",
+    documents=[
+        (
+            "sha256:c0b477ba706d1e31be9949e7837ea987d04f8baf03b104dbe57f00f5571f9848",
+            Package,
+            4013,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:f30735c11407534952947e1c7b7457ddf28847000bb038402495ad66f3d020a4",
+            Package,
+            10860,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:112fcdb9f4935988cc2313e4cc38faaeccfff53eb1296499e618932d472908e0",
+            Package,
+            1104,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.80.0",
+        readme="README.md",
+        authors=["Maciej Hirsz <hello@maciej.codes>", "Jérome Eertmans (maintainer) <jeertmans@icloud.com>"],
+        homepage="https://logos.maciej.codes/",
+        description="Create ridiculously fast Lexers",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/maciejhirsz/logos",
+    ),
+    vcs=(commit="8c77ac03c9de98b87d5a8317d441e6a9b4c4b9b2", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=["README.md"], build_script=false, root="src/lib.rs", edition="2021", name="logos"),
+    deps=[(
+        features=[],
+        name="logos-derive",
+        default_features=true,
+        req="^0.16.1",
+        loaf="crates-io/logos-derive",
+        optional=true,
+    )],
+)

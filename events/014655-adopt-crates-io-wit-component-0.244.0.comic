@@ -1,0 +1,197 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:dd23660218044884945c880450409551dc84f0290bcd70c9ad11dc6388eab916",
+    archive="sha256:488d401b8aeda127701a25e4e5e110ef6c961b1198e0fd23c009855fa40f6e4a",
+    upstream=(
+        version="0.244.0",
+        registry="crates-io",
+        checksum="sha256:9d66ea20e9553b30172b5e831994e35fbde2d165325bec84fc43dbf6f4eb9cb2",
+        package="wit-component",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.244.0", scope="crates-io", name="wit-component"),
+        at="2026-12-28T06:39:13Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Registry),
+    taxonomy=(keywords=[], categories=[]),
+    features={"dummy-module": ["dep:wat"], "semver-check": ["dummy-module"], "wat": ["dep:wast", "dep:wat"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:00d3b7547efc420a28ce22afd6d9f29f996e2a972ee0f753f988ee26e54ac8ea",
+            Package,
+            9423,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:b036bd09990e843fee50cdf0142b2a655e45abf45ed2a3b92144f3c5f25f3e2a",
+            Registry,
+            389,
+            LicenseNotice,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.81.0",
+        readme="README.md",
+        authors=["Peter Huene <peter@huene.dev>"],
+        homepage="https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wit-component",
+        description="Tooling for working with `*.wit` and component files together.\n",
+        documentation="https://docs.rs/wit-component",
+        license="Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+        license_file="",
+        repository="https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wit-component",
+    ),
+    vcs=(commit="d4e317f22c3bace76cb3205003bcc34b4929037d", path="crates/wit-component", system="git"),
+    rust_facet=(kind=Lib, inputs=["libdl.so"], build_script=false, root="src/lib.rs", edition="2021", name="wit_component"),
+    deps=[
+        (features=[], name="anyhow", default_features=true, req="^1.0.58", loaf="crates-io/anyhow", optional=false),
+        (features=[], name="bitflags", default_features=true, req="^2.3.3", loaf="crates-io/bitflags", optional=false),
+        (features=[], name="indexmap", default_features=false, req="^2.7.0", loaf="crates-io/indexmap", optional=false),
+        (features=[], name="log", default_features=true, req="^0.4.17", loaf="crates-io/log", optional=false),
+        (
+            features=["alloc"],
+            name="serde",
+            default_features=false,
+            req="^1.0.166",
+            loaf="crates-io/serde",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="serde_derive",
+            default_features=true,
+            req="^1.0.166",
+            loaf="crates-io/serde_derive",
+            optional=false,
+        ),
+        (features=[], name="serde_json", default_features=true, req="^1", loaf="crates-io/serde_json", optional=false),
+        (
+            features=["std", "wasmparser"],
+            name="wasm-encoder",
+            default_features=false,
+            req="^0.244.0",
+            loaf="crates-io/wasm-encoder",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="wasm-metadata",
+            default_features=false,
+            req="^0.244.0",
+            loaf="crates-io/wasm-metadata",
+            optional=false,
+        ),
+        (
+            features=["component-model", "simd", "std"],
+            name="wasmparser",
+            default_features=false,
+            req="^0.244.0",
+            loaf="crates-io/wasmparser",
+            optional=false,
+        ),
+        (features=[], name="wast", default_features=false, req="^244.0.0", loaf="crates-io/wast", optional=true),
+        (features=[], name="wat", default_features=false, req="^1.244.0", loaf="crates-io/wat", optional=true),
+        (
+            features=["decoding", "serde"],
+            name="wit-parser",
+            default_features=true,
+            req="^0.244.0",
+            loaf="crates-io/wit-parser",
+            optional=false,
+        ),
+    ],
+)

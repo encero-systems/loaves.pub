@@ -1,0 +1,195 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:961ff8e5a141a05a7b3839c6624d5470d69be8b496b96548119d4d01b23642d3",
+    archive="sha256:203aed7f21ed756cf7bd4c5a70a07d445fb7a902068e59941f2020614e7f9156",
+    upstream=(
+        version="0.9.12+spec-1.1.0",
+        registry="crates-io",
+        checksum="sha256:cf92845e79fc2e2def6a5d828f0801e29a2f8acc037becc5ab08595c7d5e9863",
+        package="toml",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.9.12+spec-1.1.0", scope="crates-io", name="toml"),
+        at="2026-12-28T06:39:07Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["encoding", "toml", "no_std"], categories=["encoding", "parser-implementations", "parsing", "config"]),
+    features={"debug": ["std", "toml_parser?/debug", "dep:anstream", "dep:anstyle"], "default": ["std", "serde", "parse", "display"], "display": ["dep:toml_writer"], "fast_hash": ["preserve_order", "dep:foldhash"], "parse": ["dep:toml_parser", "dep:winnow"], "preserve_order": ["dep:indexmap", "std"], "serde": ["dep:serde_core", "toml_datetime/serde", "serde_spanned/serde"], "std": ["indexmap?/std", "serde_core?/std", "toml_parser?/std", "toml_writer?/std", "toml_datetime/std", "serde_spanned/std"], "unbounded": []},
+    tool="2",
+    documents=[
+        (
+            "sha256:10ec704dd3941c962949c6d0cc98ebcfccc8e76e8e03ccab5b49e3e4a2f42896",
+            Package,
+            998,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+            Package,
+            11358,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6",
+            Package,
+            1062,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.76",
+        readme="README.md",
+        authors=[],
+        homepage="",
+        description="A native Rust encoder and decoder of TOML-formatted files and streams. Provides\nimplementations of the standard Serialize/Deserialize traits for TOML data to\nfacilitate deserializing and serializing Rust structures.\n",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/toml-rs/toml",
+    ),
+    vcs=(commit="a26defd343a2fdb04a193b3fb70b58c80d48ef71", path="crates/toml", system="git"),
+    rust_facet=(kind=Lib, inputs=["README.md"], build_script=false, root="src/lib.rs", edition="2021", name="toml"),
+    deps=[
+        (features=[], name="anstream", default_features=true, req="^0.6.20", loaf="crates-io/anstream", optional=true),
+        (features=[], name="anstyle", default_features=true, req="^1.0.11", loaf="crates-io/anstyle", optional=true),
+        (features=[], name="foldhash", default_features=false, req="^0.2.0", loaf="crates-io/foldhash", optional=true),
+        (features=[], name="indexmap", default_features=false, req="^2.11.4", loaf="crates-io/indexmap", optional=true),
+        (
+            features=["alloc"],
+            name="serde_core",
+            default_features=false,
+            req="^1.0.225",
+            loaf="crates-io/serde_core",
+            optional=true,
+        ),
+        (
+            features=["alloc"],
+            name="serde_spanned",
+            default_features=false,
+            req="^1.0.4",
+            loaf="crates-io/serde_spanned",
+            optional=false,
+        ),
+        (
+            features=["alloc"],
+            name="toml_datetime",
+            default_features=false,
+            req="^0.7.5",
+            loaf="crates-io/toml_datetime",
+            optional=false,
+        ),
+        (
+            features=["alloc"],
+            name="toml_parser",
+            default_features=false,
+            req="^1.0.7",
+            loaf="crates-io/toml_parser",
+            optional=true,
+        ),
+        (
+            features=["alloc"],
+            name="toml_writer",
+            default_features=false,
+            req="^1.0.6",
+            loaf="crates-io/toml_writer",
+            optional=true,
+        ),
+        (features=[], name="winnow", default_features=false, req="^0.7.13", loaf="crates-io/winnow", optional=true),
+    ],
+)

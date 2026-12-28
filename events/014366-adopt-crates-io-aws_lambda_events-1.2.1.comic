@@ -1,0 +1,198 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:f248b20dc525e64aee15d23c723cde46402243188a325e1ffd090c1646bb4537",
+    archive="sha256:6500a5e6e7de17625cab9c51d5a52e8a54e0b1fe3394cf941afeb322e8b69fc7",
+    upstream=(
+        version="1.2.1",
+        registry="crates-io",
+        checksum="sha256:4e330109825f18d3456c636be055b59f737ef880820918a78d4ca08df1f7d027",
+        package="aws_lambda_events",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="1.2.1", scope="crates-io", name="aws_lambda_events"),
+        at="2026-12-28T06:38:21Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["lambda", "aws", "amazon", "events", "S3"], categories=["api-bindings", "encoding", "web-programming"]),
+    features={"activemq": [], "alb": ["bytes", "http", "http-body", "http-serde", "query_map"], "apigw": ["bytes", "http", "http-body", "http-serde", "iam", "query_map"], "appsync": [], "autoscaling": ["chrono"], "bedrock_agent_runtime": [], "bon": ["dep:bon"], "builders": ["bon"], "bytes": ["dep:bytes"], "catch-all-fields": [], "chime_bot": ["chrono"], "chrono": ["dep:chrono"], "clientvpn": [], "cloudformation": [], "cloudwatch_alarms": ["chrono"], "cloudwatch_events": ["chrono"], "cloudwatch_logs": ["flate2"], "code_commit": ["chrono"], "codebuild": ["chrono"], "codedeploy": ["chrono"], "codepipeline": [], "codepipeline_cloudwatch": ["chrono"], "codepipeline_job": [], "cognito": [], "config": [], "connect": [], "controltower": [], "default": ["activemq", "alb", "apigw", "appsync", "autoscaling", "bedrock_agent_runtime", "chime_bot", "clientvpn", "cloudformation", "cloudwatch_alarms", "cloudwatch_events", "cloudwatch_logs", "code_commit", "codebuild", "codedeploy", "codepipeline_cloudwatch", "codepipeline_job", "cognito", "config", "connect", "dynamodb", "ecr_scan", "firehose", "iam", "iot", "iot_1_click", "iot_button", "iot_deprecated", "kafka", "kinesis", "kinesis_analytics", "lambda_function_urls", "lex", "rabbitmq", "s3", "s3_batch_job", "ses", "secretsmanager", "sns", "sqs", "streams", "documentdb", "eventbridge", "controltower", "vpc_lattice"], "documentdb": [], "dynamodb": ["chrono", "serde_dynamo", "streams"], "ecr_scan": [], "eventbridge": ["chrono", "serde_with"], "firehose": ["chrono"], "flate2": ["dep:flate2"], "http": ["dep:http"], "http-body": ["dep:http-body"], "http-serde": ["dep:http-serde"], "iam": [], "iot": ["bytes", "http", "http-body", "http-serde", "iam"], "iot_1_click": [], "iot_button": [], "iot_deprecated": ["iot"], "kafka": ["chrono"], "kinesis": ["chrono"], "kinesis_analytics": ["kinesis"], "lambda_function_urls": ["bytes", "http", "http-body", "http-serde"], "lex": [], "query_map": ["dep:query_map"], "rabbitmq": [], "s3": ["bytes", "chrono", "http", "http-body", "http-serde"], "s3_batch_job": ["s3"], "secretsmanager": [], "serde_dynamo": ["dep:serde_dynamo"], "serde_with": ["dep:serde_with"], "ses": ["chrono"], "sns": ["chrono", "serde_with"], "sqs": ["serde_with"], "streams": [], "vpc_lattice": ["bytes", "http", "http-body", "http-serde", "iam", "query_map"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:46145d2d39fc5c64fc52353660fab09dae765e89775a51db8a6f49c4f00404aa",
+            Package,
+            3281,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:e724e9a5a8d01dd8d196096cc6765b175eec205d99f209fefe28e96976d9a486",
+            Package,
+            1139,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:9a80b76dbdc4a0f614d0703c6ad3e2b8b5ba0e3081a150f7fd60d408689bae09",
+            Package,
+            2752,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.84.0",
+        readme="README.md",
+        authors=["Christian Legnitto <christian@legnitto.com>", "Sam Rijs <srijs@airpost.net>", "David Calavera <dcalaver@amazon.com>"],
+        homepage="https://github.com/aws/aws-lambda-rust-runtime",
+        description="AWS Lambda event definitions",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/aws/aws-lambda-rust-runtime",
+    ),
+    vcs=(commit="7f89224ce954a0ad3998cc095e80539c3d110ab9", path="lambda-events", system="git"),
+    rust_facet=(
+        kind=Lib,
+        inputs=["src/fixtures/example-activemq-event-null-properties.json", "src/fixtures/example-activemq-event.json", "src/fixtures/example-alb-lambda-target-request-headers-only.json", "src/fixtures/example-alb-lambda-target-request-multivalue-headers.json", "src/fixtures/example-alb-lambda-target-response.json", "src/fixtures/example-apigw-console-request.json", "src/fixtures/example-apigw-console-test-request.json", "src/fixtures/example-apigw-custom-auth-request-type-request.json", "src/fixtures/example-apigw-custom-auth-request.json", "src/fixtures/example-apigw-custom-auth-response-with-condition.json", "src/fixtures/example-apigw-custom-auth-response-with-single-value-action.json", "src/fixtures/example-apigw-custom-auth-response-with-single-value-resource.json", "src/fixtures/example-apigw-custom-auth-response.json", "src/fixtures/example-apigw-request-catch-all.json", "src/fixtures/example-apigw-request-multi-value-parameters.json", "src/fixtures/example-apigw-request.json", "src/fixtures/example-apigw-response.json", "src/fixtures/example-apigw-restapi-openapi-request.json", "src/fixtures/example-apigw-v2-custom-authorizer-v1-request.json", "src/fixtures/example-apigw-v2-custom-authorizer-v2-request-null-maps.json", "src/fixtures/example-apigw-v2-custom-authorizer-v2-request-without-cookies.json", "src/fixtures/example-apigw-v2-custom-authorizer-v2-request-without-identity-source.json", "src/fixtures/example-apigw-v2-custom-authorizer-v2-request.json", "src/fixtures/example-apigw-v2-custom-authorizer-websocket-request.json", "src/fixtures/example-apigw-v2-request-iam.json", "src/fixtures/example-apigw-v2-request-jwt-authorizer.json", "src/fixtures/example-apigw-v2-request-lambda-authorizer.json", "src/fixtures/example-apigw-v2-request-multi-value-parameters.json", "src/fixtures/example-apigw-v2-request-no-authorizer.json", "src/fixtures/example-apigw-websocket-request-disconnect-route.json", "src/fixtures/example-apigw-websocket-request-without-method.json", "src/fixtures/example-apigw-websocket-request.json", "src/fixtures/example-appsync-direct-resolver.json", "src/fixtures/example-appsync-identity-cognito.json", "src/fixtures/example-appsync-identity-iam.json", "src/fixtures/example-appsync-lambda-auth-request.json", "src/fixtures/example-appsync-lambda-auth-response.json", "src/fixtures/example-autoscaling-event-launch-successful.json", "src/fixtures/example-autoscaling-event-launch-unsuccessful.json", "src/fixtures/example-autoscaling-event-lifecycle-action.json", "src/fixtures/example-autoscaling-event-terminate-action.json", "src/fixtures/example-autoscaling-event-terminate-successful.json", "src/fixtures/example-autoscaling-event-terminate-unsuccessful.json", "src/fixtures/example-bedrock-agent-runtime-event-without-parameters.json", "src/fixtures/example-bedrock-agent-runtime-event-without-request-body.json", "src/fixtures/example-bedrock-agent-runtime-event.json", "src/fixtures/example-clientvpn-connectionhandler-request.json", "src/fixtures/example-cloudformation-custom-resource-create-request.json", "src/fixtures/example-cloudformation-custom-resource-delete-request.json", "src/fixtures/example-cloudformation-custom-resource-provider-create-request.json", "src/fixtures/example-cloudformation-custom-resource-provider-delete-request.json", "src/fixtures/example-cloudformation-custom-resource-provider-response.json", "src/fixtures/example-cloudformation-custom-resource-provider-update-request.json", "src/fixtures/example-cloudformation-custom-resource-response.json", "src/fixtures/example-cloudformation-custom-resource-update-request.json", "src/fixtures/example-cloudwatch-alarm-composite-with-suppressor-alarm.json", "src/fixtures/example-cloudwatch-alarm-composite.json", "src/fixtures/example-cloudwatch-alarm-metric.json", "src/fixtures/example-cloudwatch-alarm-sns-payload-multiple-metrics.json", "src/fixtures/example-cloudwatch-alarm-sns-payload-single-metric.json", "src/fixtures/example-cloudwatch-cloudtrail-assumed-role.json", "src/fixtures/example-cloudwatch-cloudtrail-unknown-federate.json", "src/fixtures/example-cloudwatch-cloudtrail-unknown-user-auth.json", "src/fixtures/example-cloudwatch_logs-event.json", "src/fixtures/example-code_commit-event.json", "src/fixtures/example-codebuild-phase-change.json", "src/fixtures/example-codebuild-state-change.json", "src/fixtures/example-codedeploy-deployment-event.json", "src/fixtures/example-codedeploy-instance-event.json", "src/fixtures/example-codedeploy-lifecycle-event.json", "src/fixtures/example-codepipeline-action-execution-stage-change-event.json", "src/fixtures/example-codepipeline-execution-stage-change-event.json", "src/fixtures/example-codepipeline-execution-state-change-event.json", "src/fixtures/example-codepipeline_job-event.json", "src/fixtures/example-cognito-event-userpools-create-auth-challenge-user-not-found.json", "src/fixtures/example-cognito-event-userpools-create-auth-challenge.json", "src/fixtures/example-cognito-event-userpools-custommessage.json", "src/fixtures/example-cognito-event-userpools-define-auth-challenge-optional-response-fields.json", "src/fixtures/example-cognito-event-userpools-define-auth-challenge-user-not-found.json", "src/fixtures/example-cognito-event-userpools-define-auth-challenge.json", "src/fixtures/example-cognito-event-userpools-migrateuser-null-fields.json", "src/fixtures/example-cognito-event-userpools-migrateuser.json", "src/fixtures/example-cognito-event-userpools-postauthentication.json", "src/fixtures/example-cognito-event-userpools-postconfirmation.json", "src/fixtures/example-cognito-event-userpools-preauthentication.json", "src/fixtures/example-cognito-event-userpools-presignup.json", "src/fixtures/example-cognito-event-userpools-pretokengen-incoming.json", "src/fixtures/example-cognito-event-userpools-pretokengen-null-group-configuration.json", "src/fixtures/example-cognito-event-userpools-pretokengen-v2-incoming.json", "src/fixtures/example-cognito-event-userpools-pretokengen-v2-null-group-configuration.json", "src/fixtures/example-cognito-event-userpools-pretokengen-v2.json", "src/fixtures/example-cognito-event-userpools-pretokengen.json", "src/fixtures/example-cognito-event-userpools-verify-auth-challenge-null-answer-correct.json", "src/fixtures/example-cognito-event-userpools-verify-auth-challenge-optional-answer-correct.json", "src/fixtures/example-cognito-event-userpools-verify-auth-challenge-user-not-found.json", "src/fixtures/example-cognito-event-userpools-verify-auth-challenge.json", "src/fixtures/example-cognito-event.json", "src/fixtures/example-config-event.json", "src/fixtures/example-connect-event-without-queue.json", "src/fixtures/example-connect-event.json", "src/fixtures/example-controltower-create-managed-account.json", "src/fixtures/example-controltower-deregister-organizational-unit.json", "src/fixtures/example-controltower-disable-baseline.json", "src/fixtures/example-controltower-disable-guardrail.json", "src/fixtures/example-controltower-enable-baseline.json", "src/fixtures/example-controltower-enable-guardrail.json", "src/fixtures/example-controltower-precheck-organizational-unit.json", "src/fixtures/example-controltower-register-organizational-unit.json", "src/fixtures/example-controltower-reset-enabled-baseline.json", "src/fixtures/example-controltower-setup-landing-zone.json", "src/fixtures/example-controltower-update-enabled-baseline.json", "src/fixtures/example-controltower-update-landing-zone.json", "src/fixtures/example-controltower-update-managed-account.json", "src/fixtures/example-documentdb-delete-event.json", "src/fixtures/example-documentdb-drop-database-event.json", "src/fixtures/example-documentdb-drop-event.json", "src/fixtures/example-documentdb-insert-event.json", "src/fixtures/example-documentdb-invalidate-event.json", "src/fixtures/example-documentdb-rename-event.json", "src/fixtures/example-documentdb-replace-event.json", "src/fixtures/example-documentdb-update-event.json", "src/fixtures/example-dynamodb-event-null-items.json", "src/fixtures/example-dynamodb-event-record-with-optional-fields.json", "src/fixtures/example-dynamodb-event.json", "src/fixtures/example-ecr-image-scan-event-with-missing-severities.json", "src/fixtures/example-ecr-image-scan-event.json", "src/fixtures/example-eventbridge-event-obj.json", "src/fixtures/example-eventbridge-schedule.json", "src/fixtures/example-firehose-event.json", "src/fixtures/example-iot-custom-auth-request-x509.json", "src/fixtures/example-iot-custom-auth-request.json", "src/fixtures/example-iot-custom-auth-response.json", "src/fixtures/example-iot_1_click-event.json", "src/fixtures/example-iot_button-event.json", "src/fixtures/example-kafka-event.json", "src/fixtures/example-kinesis-event-encrypted.json", "src/fixtures/example-kinesis-event.json", "src/fixtures/example-lex-event.json", "src/fixtures/example-lex-response.json", "src/fixtures/example-rabbitmq-event.json", "src/fixtures/example-s3-event-with-decoded.json", "src/fixtures/example-s3-event.json", "src/fixtures/example-s3-object-lambda-event-get-object-assumed-role.json", "src/fixtures/example-s3-object-lambda-event-get-object-iam.json", "src/fixtures/example-s3-object-lambda-event-head-object-iam.json", "src/fixtures/example-s3-object-lambda-event-list-objects-iam.json", "src/fixtures/example-s3-object-lambda-event-list-objects-v2-iam.json", "src/fixtures/example-secretsmanager-secret-rotation-event.json", "src/fixtures/example-ses-bcc-event.json", "src/fixtures/example-ses-lambda-event.json", "src/fixtures/example-ses-s3-event.json", "src/fixtures/example-ses-sns-event.json", "src/fixtures/example-sns-event-obj.json", "src/fixtures/example-sns-event-pascal-case.json", "src/fixtures/example-sns-event.json", "src/fixtures/example-sns-subscription-confirmation.json", "src/fixtures/example-sns-unsubscribe-confirmation.json", "src/fixtures/example-sqs-api-event-obj.json", "src/fixtures/example-sqs-batch-response.json", "src/fixtures/example-sqs-event-obj.json", "src/fixtures/example-sqs-event.json", "src/fixtures/example-vpc-lattice-response.json", "src/fixtures/example-vpc-lattice-v1-request.json", "src/fixtures/example-vpc-lattice-v2-request-base64.json", "src/fixtures/example-vpc-lattice-v2-request-roles-anywhere.json", "src/fixtures/example-vpc-lattice-v2-request.json"],
+        build_script=false,
+        root="src/lib.rs",
+        edition="2021",
+        name="aws_lambda_events",
+    ),
+    deps=[
+        (features=[], name="base64", default_features=true, req="^0.22", loaf="crates-io/base64", optional=false),
+        (features=[], name="bon", default_features=true, req="^3", loaf="crates-io/bon", optional=true),
+        (features=["serde"], name="bytes", default_features=true, req="^1", loaf="crates-io/bytes", optional=true),
+        (
+            features=["clock", "serde", "std"],
+            name="chrono",
+            default_features=false,
+            req="^0.4.35",
+            loaf="crates-io/chrono",
+            optional=true,
+        ),
+        (features=[], name="flate2", default_features=true, req="^1.0.24", loaf="crates-io/flate2", optional=true),
+        (features=[], name="http", default_features=true, req="^1.0", loaf="crates-io/http", optional=true),
+        (features=[], name="http-body", default_features=true, req="^1.0", loaf="crates-io/http-body", optional=true),
+        (features=[], name="http-serde", default_features=true, req="^2.0", loaf="crates-io/http-serde", optional=true),
+        (
+            features=["serde", "url-query"],
+            name="query_map",
+            default_features=true,
+            req="^0.7",
+            loaf="crates-io/query_map",
+            optional=true,
+        ),
+        (features=["derive"], name="serde", default_features=true, req="^1", loaf="crates-io/serde", optional=false),
+        (
+            features=[],
+            name="serde_dynamo",
+            default_features=true,
+            req="^4.1",
+            loaf="crates-io/serde_dynamo",
+            optional=true,
+        ),
+        (features=[], name="serde_json", default_features=true, req="^1", loaf="crates-io/serde_json", optional=false),
+        (
+            features=["json"],
+            name="serde_with",
+            default_features=true,
+            req="^3",
+            loaf="crates-io/serde_with",
+            optional=true,
+        ),
+    ],
+)

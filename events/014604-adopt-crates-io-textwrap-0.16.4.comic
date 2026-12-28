@@ -1,0 +1,186 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:d543c8ffbb7b779ede0859a00e7773254e733f1d3b5772e1cdab826865c6b83a",
+    archive="sha256:d3cf15d526e07d74fd5f9c49b413130d4a8d2cde76561242008a35949f79b614",
+    upstream=(
+        version="0.16.4",
+        registry="crates-io",
+        checksum="sha256:6ecfad6c3abc80a577f2b91c1e412ee57e7a060d430b553c1b0c940974ebcd49",
+        package="textwrap",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.16.4", scope="crates-io", name="textwrap"),
+        at="2026-12-28T06:39:06Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(
+        keywords=["text", "formatting", "wrap", "typesetting", "hyphenation"],
+        categories=["text-processing", "command-line-interface"],
+    ),
+    features={"default": ["std", "unicode-linebreak", "unicode-width", "smawk"], "hyphenation": ["std", "dep:hyphenation"], "icu_segmenter": ["dep:icu_segmenter"], "smawk": ["std", "dep:smawk"], "std": ["unicode-width?/default"], "terminal_size": ["std", "dep:terminal_size"], "unicode-linebreak": ["std", "icu_segmenter"], "unicode-linebreak-complex": ["unicode-linebreak", "dep:icu_segmenter", "icu_segmenter/auto"], "unicode-width": ["dep:unicode-width"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:93e53a0dc961edcffa14fcd118236a672dc66f3747c4ab35e2cfae4b06770f56",
+            Package,
+            6313,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:ce93600c49fbb3e14df32efe752264644f6a2f8e08a735ba981725799e5309ef",
+            Package,
+            1071,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:10c194e29a05aabefc4f2868f22cee38883966a545cf4cdcefca63e39b386fc7",
+            Package,
+            24818,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.88",
+        readme="README.md",
+        authors=[],
+        homepage="",
+        description="Library for word wrapping, indenting, and dedenting strings. Has optional support for Unicode and emojis as well as machine hyphenation.",
+        documentation="https://docs.rs/textwrap/",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/mgeisler/textwrap",
+    ),
+    vcs=(commit="5246c6367058468f5813abb47a48dcc138e2a5d5", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=["README.md"], build_script=false, root="src/lib.rs", edition="2021", name="textwrap"),
+    deps=[
+        (
+            features=["embed_en-us"],
+            name="hyphenation",
+            default_features=true,
+            req="^0.8.4",
+            loaf="crates-io/hyphenation",
+            optional=true,
+        ),
+        (
+            features=["compiled_data"],
+            name="icu_segmenter",
+            default_features=false,
+            req="^2.3.0",
+            loaf="crates-io/icu_segmenter",
+            optional=true,
+        ),
+        (features=[], name="smawk", default_features=true, req="^0.3.2", loaf="crates-io/smawk", optional=true),
+        (
+            features=[],
+            name="terminal_size",
+            default_features=true,
+            req="^0.4.0",
+            loaf="crates-io/terminal_size",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="unicode-width",
+            default_features=false,
+            req="^0.2.0",
+            loaf="crates-io/unicode-width",
+            optional=true,
+        ),
+    ],
+)

@@ -6,9 +6,9 @@ of modern formulas using const generics. Also includes optional support for heap
 
 | Version | Adopted | License | Build facts | Compiled units | |
 |---|---|---|---|---|---|
-| [0.7.11](0.7.11/loaf.toml) | 2026-11-25 | Apache-2.0 OR MIT | 0 | 0 |  |
-| [0.7.5](0.7.5/loaf.toml) | 2026-10-07 | Apache-2.0 OR MIT | 0 | 20 | [units](0.7.5/assets.comic) |
-| [0.5.5](0.5.5/loaf.toml) | 2026-10-07 | Apache-2.0 OR MIT | 0 | 0 |  |
+| [0.7.11](0.7.11/loaf.toml) (revision 2) | 2026-12-28 | Apache-2.0 OR MIT | 0 | 0 |  |
+| [0.7.5](0.7.5/loaf.toml) (revision 2) | 2026-12-28 | Apache-2.0 OR MIT | 0 | 0 |  |
+| [0.5.5](0.5.5/loaf.toml) (revision 2) | 2026-12-28 | Apache-2.0 OR MIT | 0 | 0 |  |
 
 Each version's Loaf carries the package's own LICENSE and README, or ones loaves.pub wrote where the package shipped none. Source archives and compiled units are on the GitHub Container Registry as `ghcr.io/encero-systems/loaves.pub/crates-io/crypto-bigint`; a client verifies them against this index: the archive by the `cksum` of its version's record in [index/crates-io/crypto-bigint](../../index/crates-io/crypto-bigint), the units by each version's `assets.comic`.
 

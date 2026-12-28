@@ -4,7 +4,7 @@ The crates.io package [objc2](https://crates.io/crates/objc2), adopted by [loave
 
 | Version | Adopted | License | Build facts | Compiled units | |
 |---|---|---|---|---|---|
-| [0.6.5](0.6.5/loaf.toml) | 2026-10-07 | MIT | 8 | 4 | [units](0.6.5/assets.comic) |
+| [0.6.5](0.6.5/loaf.toml) (revision 2) | 2026-12-28 | MIT | 8 | 0 |  |
 
 Each version's Loaf carries the package's own LICENSE and README, or ones loaves.pub wrote where the package shipped none. Source archives and compiled units are on the GitHub Container Registry as `ghcr.io/encero-systems/loaves.pub/crates-io/objc2`; a client verifies them against this index: the archive by the `cksum` of its version's record in [index/crates-io/objc2](../../index/crates-io/objc2), the units by each version's `assets.comic`.
 

@@ -1,0 +1,171 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:1882057445b6b47c41e6572caa8af994d1edd8427e8eff27f3be908c23ac741d",
+    archive="sha256:c6075e5809b9c4212afeb1a3efa38e8f524f0b5a2d1d9339428b65d959b184c6",
+    upstream=(
+        version="0.11.3",
+        registry="crates-io",
+        checksum="sha256:f1dd6dbb5841937940781866fa1281a1ff7bd3bf827091440879f9994983d5c2",
+        package="digest",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.11.3", scope="crates-io", name="digest"),
+        at="2026-12-28T06:38:35Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["digest", "crypto", "hash"], categories=["cryptography", "no-std"]),
+    features={"alloc": [], "blobby": ["dep:blobby"], "block-api": ["dep:block-buffer"], "default": ["block-api"], "dev": ["blobby"], "getrandom": ["common/getrandom", "rand_core"], "mac": ["dep:ctutils"], "oid": ["dep:const-oid"], "rand_core": ["common/rand_core"], "zeroize": ["dep:zeroize", "block-buffer?/zeroize"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:6851af58941d9dae05ff816bb91026fd087b551b164201ac452523f11fbb3b33",
+            Package,
+            4080,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+            Package,
+            10849,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:af59cea35d7f5e2777a713b8d155d65efa2c339eb43f3c14e868c6ac8506edad",
+            Package,
+            1103,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:55c26d7bbd126aaf9eb82d621c0f41df14053209d70aebeafd772c9289ff1111",
+            Package,
+            7753,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="README.md",
+        authors=["RustCrypto Developers"],
+        homepage="",
+        description="Traits for cryptographic hash functions and message authentication codes",
+        documentation="https://docs.rs/digest",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/RustCrypto/traits",
+    ),
+    vcs=(commit="2fb9ed8922e244117040bb037a7d141a6a2b8228", path="digest", system="git"),
+    rust_facet=(kind=Lib, inputs=["README.md"], build_script=false, root="src/lib.rs", edition="2024", name="digest"),
+    deps=[
+        (features=[], name="blobby", default_features=true, req="^0.4", loaf="crates-io/blobby", optional=true),
+        (
+            features=[],
+            name="block-buffer",
+            default_features=true,
+            req="^0.12",
+            loaf="crates-io/block-buffer",
+            optional=true,
+        ),
+        (features=[], name="common", default_features=true, req="^0.2", loaf="crates-io/crypto-common", optional=false),
+        (features=[], name="const-oid", default_features=true, req="^0.10", loaf="crates-io/const-oid", optional=true),
+        (features=[], name="ctutils", default_features=true, req="^0.4", loaf="crates-io/ctutils", optional=true),
+        (features=[], name="zeroize", default_features=false, req="^1.7", loaf="crates-io/zeroize", optional=true),
+    ],
+)

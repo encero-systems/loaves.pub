@@ -1,0 +1,162 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:795668a77dffb35bc3a33a2ab3938b093ad68ece8a231dd8d02b5a74a1fe6ec0",
+    archive="sha256:bc222dffb69aa5798b71b79ed104373117e73a8f81032519cf465c52ad593817",
+    upstream=(
+        version="0.5.5",
+        registry="crates-io",
+        checksum="sha256:dc3efc0da82635d7e1ced0053bbbfa8c7ab9645d0bf36ceb4f7127bb85315d75",
+        package="sqlite-wasm-rs",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.5.5", scope="crates-io", name="sqlite-wasm-rs"),
+        at="2026-12-28T06:39:04Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(
+        keywords=["sqlite", "sqlite-wasm", "wasm", "webassembly", "javascript"],
+        categories=["development-tools::ffi", "wasm", "database"],
+    ),
+    features={"bindgen": [], "sqlite3mc": []},
+    tool="2",
+    documents=[
+        (
+            "sha256:37e5e5e00bc401f2fb0a60c52458bfa7bb8aea794abfacf0d159c04b0e2472f3",
+            Package,
+            3619,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:e1c1975c3474cce31722836f101a40ffaf1cc784e4d2f38ce3e77b9712934e78",
+            Package,
+            1061,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.81.0",
+        readme="README.md",
+        authors=["Spxg <unsafe@outlook.es>"],
+        homepage="",
+        description="`wasm32-unknown-unknown` bindings to the libsqlite3 library.",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/Spxg/sqlite-wasm-rs",
+    ),
+    vcs=(commit="f2bb5109c07bf3d7ab800704c0f2373e6c7aa3b4", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=["README.md"], build_script=true, root="src/lib.rs", edition="2021", name="sqlite_wasm_rs"),
+    deps=[
+        (features=[], name="js-sys", default_features=false, req="^0.3.81", loaf="crates-io/js-sys", optional=false),
+        (
+            features=[],
+            name="rsqlite-vfs",
+            default_features=true,
+            req="^0.1.0",
+            loaf="crates-io/rsqlite-vfs",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="wasm-bindgen",
+            default_features=false,
+            req="^0.2.104",
+            loaf="crates-io/wasm-bindgen",
+            optional=false,
+        ),
+    ],
+)

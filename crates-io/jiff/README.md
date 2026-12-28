@@ -6,7 +6,7 @@ This library is heavily inspired by the Temporal project.
 
 | Version | Adopted | License | Build facts | Compiled units | |
 |---|---|---|---|---|---|
-| [0.2.37](0.2.37/loaf.toml) | 2026-10-07 | Unlicense OR MIT | 0 | 16 | [units](0.2.37/assets.comic) |
+| [0.2.37](0.2.37/loaf.toml) (revision 2) | 2026-12-28 | Unlicense OR MIT | 0 | 0 |  |
 
 Each version's Loaf carries the package's own LICENSE and README, or ones loaves.pub wrote where the package shipped none. Source archives and compiled units are on the GitHub Container Registry as `ghcr.io/encero-systems/loaves.pub/crates-io/jiff`; a client verifies them against this index: the archive by the `cksum` of its version's record in [index/crates-io/jiff](../../index/crates-io/jiff), the units by each version's `assets.comic`.
 

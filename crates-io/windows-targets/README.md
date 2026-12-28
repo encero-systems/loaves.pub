@@ -4,7 +4,7 @@ The crates.io package [windows-targets](https://crates.io/crates/windows-targets
 
 | Version | Adopted | License | Build facts | Compiled units | |
 |---|---|---|---|---|---|
-| [0.53.5](0.53.5/loaf.toml) | 2026-10-06 | MIT OR Apache-2.0 | 0 | 2 | [units](0.53.5/assets.comic) |
+| [0.53.5](0.53.5/loaf.toml) (revision 2) | 2026-12-28 | MIT OR Apache-2.0 | 0 | 0 |  |
 | [0.52.6](0.52.6/loaf.toml) | 2026-10-07 | MIT OR Apache-2.0 | 0 | 0 |  |
 
 Each version's Loaf carries the package's own LICENSE and README, or ones loaves.pub wrote where the package shipped none. Source archives and compiled units are on the GitHub Container Registry as `ghcr.io/encero-systems/loaves.pub/crates-io/windows-targets`; a client verifies them against this index: the archive by the `cksum` of its version's record in [index/crates-io/windows-targets](../../index/crates-io/windows-targets), the units by each version's `assets.comic`.

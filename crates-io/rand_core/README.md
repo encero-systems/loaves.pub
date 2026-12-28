@@ -4,7 +4,7 @@ The crates.io package [rand_core](https://crates.io/crates/rand_core), adopted b
 
 | Version | Adopted | License | Build facts | Compiled units | |
 |---|---|---|---|---|---|
-| [0.10.1](0.10.1/loaf.toml) | 2026-10-06 | MIT OR Apache-2.0 | 0 | 10 | [units](0.10.1/assets.comic) |
+| [0.10.1](0.10.1/loaf.toml) (revision 2) | 2026-12-28 | MIT OR Apache-2.0 | 0 | 0 |  |
 | [0.9.5](0.9.5/loaf.toml) | 2026-10-06 | MIT OR Apache-2.0 | 1 | 12 | [units](0.9.5/assets.comic) |
 | [0.6.4](0.6.4/loaf.toml) | 2026-10-06 | MIT OR Apache-2.0 | 2 | 8 | [units](0.6.4/assets.comic) |
 

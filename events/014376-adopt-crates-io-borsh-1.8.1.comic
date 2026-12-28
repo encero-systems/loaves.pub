@@ -1,0 +1,178 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:1360b9cddbb61550c8659b850726ce88989ac6ce549ce422943cc00c99c7a15b",
+    archive="sha256:f0980cd66eb5a12a2a22e29351664f67aa7aaaeea0b64b0120a914b7c567a7bf",
+    upstream=(
+        version="1.8.1",
+        registry="crates-io",
+        checksum="sha256:553c5d846a6ba5150c65e3b1b8ec073bcf1abc20f9b7220de384a4443ea4e20a",
+        package="borsh",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="1.8.1", scope="crates-io", name="borsh"),
+        at="2026-12-28T06:38:24Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=["encoding", "network-programming"]),
+    features={"ascii": ["dep:ascii"], "borsh-derive": ["dep:borsh-derive"], "bson": ["dep:bson"], "bytes": ["dep:bytes"], "de_strict_order": [], "default": ["std"], "derive": ["borsh-derive"], "hashbrown": ["dep:hashbrown"], "indexmap": ["dep:indexmap"], "rc": [], "std": ["bytes?/std"], "unstable__schema": ["derive", "dep:borsh-derive", "borsh-derive/schema"], "uuid": ["dep:uuid"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:aef615027ce75e09ab5355834af1b270bdbb14c8f11293020aaaf5e72c5684fc",
+            Package,
+            3087,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:7b724c8fa4a82af733caccabdaa21e2bf8bcb0822fe62d5cf03f99d458438705",
+            Package,
+            11334,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+            Package,
+            1023,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.77.0",
+        readme="README.md",
+        authors=["Near Inc <hello@near.org>"],
+        homepage="https://borsh.io",
+        description="Binary Object Representation Serializer for Hashing\n",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/near/borsh-rs",
+    ),
+    vcs=(commit="fe778bec428d5b44cd4922c896af0a7c39a863dd", path="borsh", system="git"),
+    rust_facet=(
+        kind=Lib,
+        inputs=["docs/rustdoc_include/borsh_crate_top_level.md", "docs/rustdoc_include/borsh_deserialize.md", "docs/rustdoc_include/borsh_schema.md", "docs/rustdoc_include/borsh_serialize.md"],
+        build_script=true,
+        root="src/lib.rs",
+        edition="2018",
+        name="borsh",
+    ),
+    deps=[
+        (features=[], name="ascii", default_features=true, req="^1.1", loaf="crates-io/ascii", optional=true),
+        (
+            features=[],
+            name="borsh-derive",
+            default_features=true,
+            req="~1.8.1",
+            loaf="crates-io/borsh-derive",
+            optional=true,
+        ),
+        (features=[], name="bson", default_features=true, req="^2", loaf="crates-io/bson", optional=true),
+        (features=[], name="bytes", default_features=false, req="^1", loaf="crates-io/bytes", optional=true),
+        (
+            features=[],
+            name="hashbrown",
+            default_features=true,
+            req=">=0.11, <0.16.0",
+            loaf="crates-io/hashbrown",
+            optional=true,
+        ),
+        (features=[], name="indexmap", default_features=true, req="^2", loaf="crates-io/indexmap", optional=true),
+        (features=[], name="uuid", default_features=false, req="^1", loaf="crates-io/uuid", optional=true),
+    ],
+)

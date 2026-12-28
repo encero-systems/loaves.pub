@@ -1,0 +1,186 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:1c2dc1970ce9db09baccd7e69a0f5502248aec86f30e15c2d3e1438a5a676683",
+    archive="sha256:e16fe890f2d84bac50406b0dd9d25c31c9e0a4b564ccd9bf5220a9f95cf0987a",
+    upstream=(
+        version="0.6.0",
+        registry="crates-io",
+        checksum="sha256:a74dd304fd536fb95d0a328e72be759209cc496a9da094c5bc56e5fea4f9e86b",
+        package="ark-serialize",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.6.0", scope="crates-io", name="ark-serialize"),
+        at="2026-12-28T06:38:18Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=2,
+    correction=(supersedes=1, reason="declare the files the library's sources include as [rust.source] inputs"),
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["cryptography", "serialization"], categories=["cryptography"]),
+    features={"ark-serialize-derive": ["dep:ark-serialize-derive"], "default": [], "derive": ["ark-serialize-derive"], "parallel": ["rayon"], "rayon": ["dep:rayon"], "serde": ["dep:serde", "dep:serde-encoded-bytes", "dep:serde_with"], "serde_with": ["serde", "dep:serde_with"], "std": ["ark-std/std", "serde_with?/std"]},
+    tool="2",
+    documents=[
+        (
+            "sha256:0f5ff249d1791a7468a0309675e7bb0d81e14cc7919c35eab0287d4b9ec09a06",
+            Package,
+            8307,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:e8d77d4bbe96e1b46ec0f40d1f12e19825e718c764bb3e9a695633ade9289f9e",
+            Package,
+            10846,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:8f71659370c5268d9a1dc962a46232540e8fca63462586d8efaa95aab492a208",
+            Package,
+            1046,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.75",
+        readme="README.md",
+        authors=["arkworks contributors"],
+        homepage="https://arkworks.rs",
+        description="A library for serializing types in the arkworks ecosystem",
+        documentation="https://docs.rs/ark-serialize/",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/arkworks-rs/algebra",
+    ),
+    vcs=(commit="d168323a6c7adf25210030fdd2c0be734b52f85b", path="serialize", system="git"),
+    rust_facet=(kind=Lib, inputs=["README.md"], build_script=false, root="src/lib.rs", edition="2021", name="ark_serialize"),
+    deps=[
+        (
+            features=[],
+            name="ark-serialize-derive",
+            default_features=true,
+            req="^0.6.0",
+            loaf="crates-io/ark-serialize-derive",
+            optional=true,
+        ),
+        (features=[], name="ark-std", default_features=false, req="^0.6.0", loaf="crates-io/ark-std", optional=false),
+        (features=[], name="digest", default_features=false, req="^0.10", loaf="crates-io/digest", optional=false),
+        (
+            features=[],
+            name="num-bigint",
+            default_features=false,
+            req="^0.4",
+            loaf="crates-io/num-bigint",
+            optional=false,
+        ),
+        (features=[], name="rayon", default_features=true, req="^1", loaf="crates-io/rayon", optional=true),
+        (features=[], name="serde", default_features=true, req="^1.0", loaf="crates-io/serde", optional=true),
+        (
+            features=["base64"],
+            name="serde-encoded-bytes",
+            default_features=true,
+            req="^0.2",
+            loaf="crates-io/serde-encoded-bytes",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="serde_with",
+            default_features=false,
+            req="^3.12",
+            loaf="crates-io/serde_with",
+            optional=true,
+        ),
+    ],
+)
