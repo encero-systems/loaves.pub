@@ -8,6 +8,11 @@ prints them, the features, the package's metadata, an empty `OUT_DIR` and the pr
 recorder's own environment reaches it; it runs under `sandbox-exec` (macOS) or bubblewrap (Linux) with the network
 closed and writes confined to its work directory.
 
+The script is compiled for and run on this machine, whatever the binding's target, as Cargo runs one in a cross build:
+`HOST` names this machine and `TARGET` the triple the unit compiles for. A binding names no host, so a fact recorded
+on macOS for a Windows target is the fact a Windows host applies. The target's standard library must be installed,
+because scripts compile probes for `TARGET`, and a probe that fails for want of it changes the answer.
+
 What the script prints becomes the fact: each `rustc-cfg` a `cfg` answer, each file written to `OUT_DIR` a committed
 `out` input, each `rustc-env` an `environment` entry (a literal, or a path below `OUT_DIR`). `rerun-if-*`,
 `rustc-check-cfg` and `warning` carry no Oven authority and are ignored. Anything this recorder cannot state yet is
@@ -77,6 +82,7 @@ pub def record_proposal(
             # Before anything runs: compiling the build dependencies already uses this TMPDIR and HOME.
             for directory in ["out", "tmp", "home", "proposal"]:
                 make_dir(base + "/" + directory)?
+            require_target_library(selection, base, label)?
             linked = build_dependencies(cache, blobs, package, version, base, selection, label)?
             package_dir = base + "/package"
             for file in files:
@@ -410,6 +416,50 @@ def script_environment(
 
 def plain_environment(base: str) -> Dict[str, str]:
     return {"PATH": "/usr/bin:/bin", "HOME": base + "/home", "TMPDIR": base + "/tmp"}
+
+
+pub def machine_triple(rustc: str) -> Result[str, str]:
+    """The triple `rustc` compiles for by default: the machine build scripts are compiled for and run on."""
+    ran = run_program(rustc, ["-vV"], {"PATH": "/usr/bin:/bin"}, ".")?
+    if not ran.success:
+        return Err(f"{rustc} -vV failed: {text_of(ran.stderr)}")
+    for line in text_of(ran.stdout).split("\n"):
+        if line.startswith("host: "):
+            return Ok(line[6:].strip())
+    return Err(f"{rustc} -vV names no host")
+
+
+pub def unit_triple(graph: JsonValue, domain: str) -> str:
+    """The triple a unit of `graph` compiles for: the graph's host in the host domain, its target in the target domain."""
+    if domain == "host":
+        return string_member(graph, "host")
+    return string_member(graph, "target")
+
+
+def require_target_library(selection: Selection, base: str, label: str) -> Result[None, str]:
+    """
+    Refuse a script run for another target than this machine when `rustc` has no standard library for that target.
+
+    rustix, proc-macro2 and thiserror compile probes with `--target $TARGET`; without the target's library every probe
+    fails, and the script answers as though the feature it probed were absent.
+    """
+    if selection.target == selection.host:
+        return Ok(None)
+    ran = run_program(selection.rustc, ["--print", "target-libdir", "--target", selection.target], plain_environment(base), base)?
+    if ran.success:
+        libdir = text_of(ran.stdout).strip()
+        directory = Path(libdir)
+        if directory.is_dir():
+            match directory.iterdir():
+                Ok(children) =>
+                    for child in children:
+                        if child.name().startswith("libcore-") and child.name().endswith(".rlib"):
+                            return Ok(None)
+                Err(error) => return Err(f"{label}: {libdir}: {error.message()}")
+    return Err(
+        f"{label}: the script runs on {selection.host} for {selection.target}, and {selection.rustc} has no standard "
+        + f"library for {selection.target}, so its probes would fail; install it (`rustup target add {selection.target}`)"
+    )
 
 
 def target_cfg(selection: Selection, base: str, label: str) -> Result[Dict[str, str], str]:
