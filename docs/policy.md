@@ -18,7 +18,7 @@ A scope is the first part of a package name. A reserved scope can't be claimed b
 
 ## Adoption scopes
 
-`c` and `crates-io` are adoption scopes: the registry adopts their Loaves from an upstream release rather than taking them from a publisher, so no single publisher stands behind the scope. A consumer refuses a publisher-wide trust entry for an adoption scope (RFC 117, "Compile-time code trust"); trust in an adopted Loaf is per version.
+`c` and `crates-io` are adoption scopes: the registry adopts their Loaves from an upstream release rather than taking them from a publisher, so no single publisher stands behind the scope. A `c` Loaf so far is a Clove derived from the C library an adopted crate vendors ([cloves.md](cloves.md)), so its upstream is that crate. A consumer refuses a publisher-wide trust entry for an adoption scope (RFC 117, "Compile-time code trust"); trust in an adopted Loaf is per version.
 
 ## Authored scopes
 

@@ -17,7 +17,7 @@ from std.json import JsonValue, parse
 from canonical import canonical
 from events import read_text, string_member, write_text
 from projection import is_projection_file
-from policy import authored_scopes
+from policy import reserved_scopes
 from signing import (
     OpenSsl,
     PublicKey,
@@ -42,13 +42,13 @@ pub model Target:
 
 pub def statement_targets(root: Path) -> Result[list[Target], str]:
     """
-    Every index file, every rendered manifest (`loaf.toml` and `assets.json`) under `crates-io/` and the authored
-    scopes, sorted within each, and `catalog/policy.json` once it is rendered.
+    Every index file, every rendered manifest (`loaf.toml` and `assets.json`) under each reserved scope (`c/`,
+    `crates-io/` and the authored scopes), sorted within each, and `catalog/policy.json` once it is rendered.
     """
     mut targets: list[Target] = []
     for path in files_below(root / "index", "index")?:
         targets.append(Target(path=path, kind="index"))
-    for directory in ["crates-io"] + authored_scopes():
+    for directory in reserved_scopes():
         for path in files_below(root / directory, directory)?:
             name = path.split("/")[len(path.split("/")) - 1]
             if (name == "loaf.toml" or name == "assets.json") and is_projection_file(path):
@@ -155,9 +155,9 @@ def verify_statement(
 
 
 def statement_files(root: Path) -> Result[list[str], str]:
-    """Every `.statement` file under `index/` and `crates-io/`, by path from the index root."""
+    """Every `.statement` file under `index/` and the reserved scopes, by path from the index root."""
     mut out: list[str] = []
-    for directory in ["index", "crates-io"] + authored_scopes():
+    for directory in ["index"] + reserved_scopes():
         for path in all_files(root / directory, directory)?:
             if path.endswith(STATEMENT_SUFFIX):
                 out.append(path)

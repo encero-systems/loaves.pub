@@ -1,0 +1,219 @@
+"""
+Derived Cloves (docs/cloves.md): a Clove derives from the subtree an adopted crate vendors, folds against that crate's
+adoption, projects its index line and manifest, and derives again to the same digest; a manifest naming a path the
+tree lacks, a crate revision the log does not hold, and an event outside the Clove vocabulary are refused.
+"""
+
+from std.fs import Path
+from std.json import JsonValue, parse
+from std.tempfile import TemporaryDirectory
+from std.testing import assert_eq, assert_true
+
+from admission import replay
+from adoption import Adoption, adoption_payload, render_adopted_manifest
+from authored import fold_authored
+from canonical import canonical, digest_bytes, digest_text
+from closure import blob_path
+from cloves import DerivedFrom, Derivation, derive_archive, derive_clove, fold_cloves, render_cloves, verify_clove_archives
+from events import append_event, append_scoped_event, load_events, write_text
+from statements import statement_targets
+from tar import TarEntry, read_archive, write_archive
+
+
+def error_of[T](result: Result[T, str]) -> str:
+    match result:
+        Ok(_) => return ""
+        Err(message) => return message
+
+
+def text_of(data: bytes) -> str:
+    # Unwrapping `decode()` stops the 0.6.0-dev.8 test build (encero-systems/incan#2499, fixed after dev.8: native
+    # lowering rejects `unwrap` through `ValidationError` Debug), so the error is matched away until the pin moves.
+    match data.decode():
+        Ok(text) => return text
+        Err(_) => return ""
+
+
+def crate_archive() -> bytes:
+    """A crate's source Loaf that vendors a small C library under `vendor/`."""
+    return write_archive([
+        TarEntry(path="loaf.toml", executable=false, data="[project]\nname = \"crates-io/vendorer\"\n".encode()),
+        TarEntry(path="src/lib.rs", executable=false, data="pub fn f() {}\n".encode()),
+        TarEntry(path="vendor/COPYING", executable=false, data="GPL text\n".encode()),
+        TarEntry(path="vendor/LICENSE", executable=false, data="BSD text\n".encode()),
+        TarEntry(path="vendor/lib/a.c", executable=false, data="int a(void) { return 1; }\n".encode()),
+        TarEntry(path="vendor/lib/a.h", executable=false, data="int a(void);\n".encode()),
+        TarEntry(path="vendor/lib/x86/a.S", executable=true, data=".text\n".encode()),
+        TarEntry(path="vendor/notes/LICENSE.old", executable=false, data="old\n".encode()),
+    ]).unwrap()
+
+
+def manifest(extra: str) -> str:
+    return (
+        "[project]\nname = \"c/demo\"\nversion = \"1.0.0\"\nlicense = \"BSD-3-Clause OR GPL-2.0-only\"\n\n"
+        + "[c]\nlibrary = \"demo\"\npublic-headers = [\"vendor/lib/a.h\"]\ninclude = [\"vendor/lib\"]\n\n"
+        + "[[c.compile]]\ntarget = \"x86_64-unknown-linux-gnu\"\nsources = [\"vendor/lib/x86/a.S\"]\n\n"
+        + "[c.configurations.default]\nsources = [\"vendor/lib/a.c\"]\n"
+        + extra
+    )
+
+
+def derived_from(cksum: str) -> DerivedFrom:
+    return DerivedFrom(loaf="crates-io/vendorer", version="0.3.0", revision=1, cksum=cksum, subtree="vendor")
+
+
+def derivation(text: str) -> Derivation:
+    return Derivation(package="c/demo", version="1.0.0", manifest_text=text, derived_from=derived_from(digest_bytes(crate_archive())), registry="loaves.pub")
+
+
+def test_a_clove_holds_the_subtree_unchanged_with_its_manifest_and_the_registry_s_two_files() -> None:
+    archive = derive_archive(crate_archive(), derivation(manifest(""))).unwrap()
+    entries = read_archive(archive).unwrap()
+    mut paths: list[str] = []
+    mut by_path: Dict[str, TarEntry] = {}
+    for entry in entries:
+        paths.append(entry.path)
+        by_path[entry.path] = entry
+    assert_eq(", ".join(paths), "LICENSE, README.md, loaf.toml, vendor/COPYING, vendor/LICENSE, vendor/lib/a.c, vendor/lib/a.h, vendor/lib/x86/a.S, vendor/notes/LICENSE.old")
+    assert_eq(by_path["loaf.toml"].data, manifest("").encode())
+    assert_eq(by_path["vendor/lib/a.c"].data, b"int a(void) { return 1; }\n")
+    assert_true(by_path["vendor/lib/x86/a.S"].executable)
+    license = text_of(by_path["LICENSE"].data)
+    # Only the subtree's root license files are its texts; a nested one stays a plain file of the tree.
+    assert_true(license.contains("The license texts are the tree's own, unchanged: vendor/COPYING, vendor/LICENSE."))
+    assert_true(license.contains("`BSD-3-Clause OR GPL-2.0-only`"))
+    assert_true(license.contains("loaves.pub wrote this file when it derived the Clove from `crates-io/vendorer` 0.3.0."))
+    readme = text_of(by_path["README.md"].data)
+    assert_true(readme.contains("# c/demo 1.0.0"))
+    assert_true(readme.contains(digest_bytes(crate_archive())))
+    # The same inputs derive the same bytes.
+    assert_eq(digest_bytes(derive_archive(crate_archive(), derivation(manifest(""))).unwrap()), digest_bytes(archive))
+
+
+def test_a_derivation_refuses_what_the_tree_or_the_manifest_cannot_back() -> None:
+    missing_source = error_of(derive_archive(crate_archive(), derivation(manifest("\n[c.configurations.full]\nextends = \"default\"\nsources = [\"vendor/lib/b.c\"]\n"))))
+    assert_eq(missing_source, "c/demo 1.0.0: `c.configurations.full.sources` names `vendor/lib/b.c`, which the Clove does not hold")
+    missing_root = manifest("").replace("include = [\"vendor/lib\"]", "include = [\"vendor/legacy\"]")
+    assert_eq(error_of(derive_archive(crate_archive(), derivation(missing_root))), "c/demo 1.0.0: `c.include` names the directory `vendor/legacy`, which the Clove does not hold")
+    # A directory is not a file, and a file is not an include root.
+    file_root = manifest("").replace("include = [\"vendor/lib\"]", "include = [\"vendor/lib/a.h\"]")
+    assert_true(error_of(derive_archive(crate_archive(), derivation(file_root))).contains("names the directory `vendor/lib/a.h`"))
+    with_dependencies = manifest("\n[dependencies]\nother = { loaf = \"c/other\", version = \"1\" }\n")
+    assert_eq(error_of(derive_archive(crate_archive(), derivation(with_dependencies))), "c/demo 1.0.0: a Clove's manifest holds `[project]` and `[c]` alone, not `dependencies`")
+    unlicensed = manifest("").replace("license = \"BSD-3-Clause OR GPL-2.0-only\"\n", "")
+    assert_eq(error_of(derive_archive(crate_archive(), derivation(unlicensed))), "c/demo 1.0.0: the manifest's [project] declares the library's `license`")
+    renamed = manifest("").replace("name = \"c/demo\"", "name = \"c/other\"")
+    assert_eq(error_of(derive_archive(crate_archive(), derivation(renamed))), "c/demo 1.0.0: the manifest's [project] names `c/other` 1.0.0, not `c/demo` 1.0.0")
+    elsewhere = Derivation(
+        package="c/demo",
+        version="1.0.0",
+        manifest_text=manifest(""),
+        derived_from=DerivedFrom(loaf="crates-io/vendorer", version="0.3.0", revision=1, cksum=digest_bytes(crate_archive()), subtree="vendored"),
+        registry="loaves.pub",
+    )
+    assert_eq(error_of(derive_archive(crate_archive(), elsewhere)), "c/demo 1.0.0: crates-io/vendorer 0.3.0 holds no file under `vendored/`")
+    another = digest_text("another crate")
+    other_bytes = Derivation(package="c/demo", version="1.0.0", manifest_text=manifest(""), derived_from=derived_from(another), registry="loaves.pub")
+    assert_eq(error_of(derive_archive(crate_archive(), other_bytes)), f"c/demo 1.0.0: the crate archive given is not {another}")
+
+
+def vendorer() -> Adoption:
+    return Adoption(
+        package="vendorer",
+        version="0.3.0",
+        checksum=digest_text("vendorer"),
+        rust_name="vendorer",
+        rust_type="lib",
+        edition="2021",
+        build_script=Some(true),
+        about=None,
+        files=None,
+        root="src/lib.rs",
+        features={"default": []},
+        dependencies=[],
+    )
+
+
+def adopted_root(root: Path, blobs: Path) -> None:
+    """A log holding the crate's adoption, its archive in the blob store."""
+    adoption = vendorer()
+    payload = adoption_payload(adoption, digest_text(render_adopted_manifest(adoption)), digest_bytes(crate_archive()))
+    append_event(root, "adopt", "vendorer", "0.3.0", "tests", payload).unwrap()
+    stored = blob_path(blobs, digest_bytes(crate_archive()))
+    stored.parent().mkdir(parents=true, exist_ok=true).unwrap()
+    stored.write_bytes(crate_archive()).unwrap()
+
+
+def test_a_derived_clove_folds_projects_and_derives_again() -> None:
+    directory = TemporaryDirectory.try_new().unwrap()
+    root = directory.path() / "index"
+    blobs = directory.path() / "blobs"
+    adopted_root(root, blobs)
+    state = replay(load_events(root).unwrap(), root).unwrap()
+    said = derive_clove(root, "c/demo", "1.0.0", manifest(""), "crates-io/vendorer@0.3.0", "vendor", blobs, state, "tests").unwrap()
+    assert_true(said.startswith("derived: c/demo 1.0.0 sha256:"))
+    events = load_events(root).unwrap()
+    assert_eq(events[1].label, "events/000002-adopt-c-demo-1.0.0.json")
+    # The authored fold leaves the adoption scope `c` to src/cloves.incn.
+    assert_eq(len(fold_authored(events, root).unwrap().publications), 0)
+    cloves = fold_cloves(events, state, root).unwrap()
+    files = render_cloves(cloves).unwrap()
+    assert_eq(files["c/demo/1.0.0/loaf.toml"], manifest(""))
+    line = parse(files["index/c/demo"].strip()).unwrap()
+    archive = line.get("cksum").unwrap().as_str().unwrap()
+    expected = "{\"loaf\":\"crates-io/vendorer\",\"version\":\"0.3.0\",\"revision\":1,\"cksum\":\"" + digest_bytes(crate_archive()) + "\",\"subtree\":\"vendor\"}"
+    assert_eq(canonical(line.get("adopted").unwrap().get("derived-from").unwrap()).unwrap(), canonical(parse(expected).unwrap()).unwrap())
+    assert_eq(line.get("adopted").unwrap().get("revision").unwrap().as_int().unwrap(), 1)
+    assert_eq(canonical(line.get("facets").unwrap()).unwrap(), "[\"c\"]")
+    assert_eq(line.get("manifest").unwrap().as_str().unwrap(), "c/demo/1.0.0/loaf.toml")
+    assert_eq(line.get("name").unwrap().as_str().unwrap(), "c/demo")
+    # The event's `source.derived-from` is the index line's `adopted.derived-from`.
+    body = events[1].body
+    assert_eq(canonical(body.get("source").unwrap().get("derived-from").unwrap()).unwrap(), canonical(line.get("adopted").unwrap().get("derived-from").unwrap()).unwrap())
+    assert_eq(len(verify_clove_archives(cloves, blobs).unwrap()), 0)
+    # The projections are signed like every other reserved scope's.
+    for path in ["index/c/demo", "c/demo/1.0.0/loaf.toml"]:
+        write_text(root / path, files[path], path).unwrap()
+    mut targets: list[str] = []
+    for target in statement_targets(root).unwrap():
+        targets.append(target.path)
+    assert_true(targets.contains("index/c/demo") and targets.contains("c/demo/1.0.0/loaf.toml"))
+    # Other bytes under the Clove's digest are found, and so is a derivation that no longer gives it.
+    blob_path(blobs, archive).write_bytes("other".encode()).unwrap()
+    assert_eq("; ".join(verify_clove_archives(cloves, blobs).unwrap()), f"c/demo 1.0.0: the blob store does not hold {archive}")
+    # A second derivation of the version is refused and leaves the log as it was.
+    again = error_of(derive_clove(root, "c/demo", "1.0.0", manifest(""), "crates-io/vendorer@0.3.0", "vendor", blobs, state, "tests"))
+    assert_eq(again, "events/000003-adopt-c-demo-1.0.0.json: c/demo 1.0.0 is already derived; a corrected revision is not defined yet")
+    assert_eq(len(load_events(root).unwrap()), 2)
+
+
+def test_a_clove_event_must_name_an_adopted_crate_revision_and_keep_to_its_vocabulary() -> None:
+    directory = TemporaryDirectory.try_new().unwrap()
+    root = directory.path() / "index"
+    blobs = directory.path() / "blobs"
+    adopted_root(root, blobs)
+    state = replay(load_events(root).unwrap(), root).unwrap()
+    text = manifest("")
+    write_text(root / ("content/sha256/" + digest_text(text)[7:]), text, "manifest").unwrap()
+    mut payload: Dict[str, JsonValue] = {
+        "archive": JsonValue.string(digest_text("clove")),
+        "manifest": JsonValue.string(digest_text(text)),
+        "revision": JsonValue.int(1),
+        "tool": JsonValue.string("1"),
+        "source": JsonValue.object({"derived-from": derived_from(digest_text("not the crate")).to_json()}),
+    }
+    append_scoped_event(root, "adopt", "c", "demo", "1.0.0", "tests", payload).unwrap()
+    refused = error_of(fold_cloves(load_events(root).unwrap(), state, root))
+    not_the_crate = digest_text("not the crate")
+    assert_eq(refused, f"events/000002-adopt-c-demo-1.0.0.json: crates-io/vendorer 0.3.0 revision 1 is {digest_bytes(crate_archive())}, not {not_the_crate}")
+    other = directory.path() / "other"
+    adopted_root(other, blobs)
+    payload["source"] = JsonValue.object({"derived-from": derived_from(digest_bytes(crate_archive())).to_json()})
+    payload["notes"] = JsonValue.string("anything")
+    write_text(other / ("content/sha256/" + digest_text(text)[7:]), text, "manifest").unwrap()
+    append_scoped_event(other, "adopt", "c", "demo", "1.0.0", "tests", payload).unwrap()
+    assert_eq(error_of(fold_cloves(load_events(other).unwrap(), state, other)), "events/000002-adopt-c-demo-1.0.0.json: `notes` is not part of a Clove's adopt event")
+    third = directory.path() / "third"
+    adopted_root(third, blobs)
+    append_scoped_event(third, "yank", "c", "demo", "1.0.0", "tests", {"reason": JsonValue.string("bad")}).unwrap()
+    assert_eq(error_of(fold_cloves(load_events(third).unwrap(), state, third)), "events/000002-yank-c-demo-1.0.0.json: a Clove takes only an `adopt` event so far, not `yank`")
