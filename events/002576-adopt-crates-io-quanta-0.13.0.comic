@@ -1,0 +1,211 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:727b5098d3d918910b3f713d4d0ebc3544dd69d4187c92853cd7cdb9f1187ca3",
+    archive="sha256:42d05f739db46627e168e0a633b429d1da311465407f3a2cdf01cffb2b060be5",
+    upstream=(
+        version="0.13.0",
+        registry="crates-io",
+        checksum="sha256:73be39b77b45d82a4d1a5793fe9a89a5c143ceaa6ad0d8417982566bb0f34e11",
+        package="quanta",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.13.0", scope="crates-io", name="quanta"),
+        at="2026-10-07T07:44:33Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["rdtsc", "timing", "nanosecond"], categories=[]),
+    features={"default": ["flaky_tests", "mock"], "flaky_tests": [], "mock": [], "prost": ["prost-types"], "prost-types": ["dep:prost-types"]},
+    documents=[
+        (
+            "sha256:7e94b2a6354a7df0c776037732fd3c2bc686cfbb0dbfd055a3bf39237b99d8e1",
+            Package,
+            4779,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:7bdd587c9ff64c56323455bad7ec590698fbf56c02291c8e515b2afc85306282",
+            Package,
+            1113,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:6d5409c15a7e341759bea6250dbce3bcde63a5f3ffb0a685f78ed86fc2b7adbe",
+            Package,
+            11324,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.87",
+        readme="README.md",
+        authors=["Toby Lawrence <toby@nuclearfurnace.com>"],
+        homepage="https://github.com/metrics-rs/quanta",
+        description="high-speed timing library",
+        documentation="https://docs.rs/quanta",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/metrics-rs/quanta",
+    ),
+    vcs=(commit="1e2505d0457ed394ab3c89187cee53b951536726", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="quanta"),
+    deps=[
+        (
+            "cfg(any(target_os = \"emscripten\", not(any(target_os = \"windows\", target_arch = \"wasm32\"))))",
+            [],
+            "libc",
+            true,
+            "^0.2.183",
+            "crates-io/libc",
+            false,
+        ),
+        (
+            features=["fallback"],
+            name="portable-atomic",
+            default_features=false,
+            req="^1",
+            loaf="crates-io/portable-atomic",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="prost-types",
+            default_features=false,
+            req="^0.11",
+            loaf="crates-io/prost-types",
+            optional=true,
+        ),
+        ("cfg(target_arch = \"x86\")", [], "raw-cpuid", true, "^11.0", "crates-io/raw-cpuid", false),
+        ("cfg(target_arch = \"x86_64\")", [], "raw-cpuid", true, "^11.0", "crates-io/raw-cpuid", false),
+        (
+            "cfg(all(target_arch = \"wasm32\", target_os = \"wasi\", target_env = \"p1\"))",
+            [],
+            "wasip1",
+            true,
+            "^1",
+            "crates-io/wasip1",
+            false,
+        ),
+        (
+            "cfg(all(target_arch = \"wasm32\", target_os = \"wasi\", target_env = \"p2\"))",
+            [],
+            "wasip2",
+            true,
+            "^1",
+            "crates-io/wasip2",
+            false,
+        ),
+        (
+            "cfg(all(target_arch = \"wasm32\", target_os = \"unknown\"))",
+            ["Performance", "Window"],
+            "web-sys",
+            true,
+            "^0.3",
+            "crates-io/web-sys",
+            false,
+        ),
+        (
+            "cfg(target_os = \"windows\")",
+            ["Win32_System_Performance"],
+            "windows-sys",
+            true,
+            "^0.61",
+            "crates-io/windows-sys",
+            false,
+        ),
+    ],
+)

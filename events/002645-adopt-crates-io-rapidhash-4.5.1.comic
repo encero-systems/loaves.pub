@@ -1,0 +1,173 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:2a25daf3b4bdcbd5b56c437299935c5570285d670fafbb1bf770a73a84610964",
+    archive="sha256:3755737ff817f78958b37acfcc0bfd4ca154c9c73a508bf249060efd359553d8",
+    upstream=(
+        version="4.5.1",
+        registry="crates-io",
+        checksum="sha256:5da7e78a036ce858e8d55b7e7dc8ba3a88b78350fd2155d3591bbd966b58589e",
+        package="rapidhash",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="4.5.1", scope="crates-io", name="rapidhash"),
+        at="2026-10-07T07:45:03Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["hash", "hasher", "no-std", "rapidhash"], categories=["algorithms", "no-std"]),
+    features={"default": ["std"], "getrandom_03": ["dep:getrandom_03"], "getrandom_04": ["dep:getrandom_04"], "nightly": [], "rand": ["std", "getrandom_03"], "rng": ["dep:rand_core"], "std": [], "unsafe": []},
+    documents=[
+        (
+            "sha256:6febe54d5db512606cc1a0a30cbbb8ac41a9f44af81094cf29af816d4147f033",
+            Package,
+            25613,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:d902d7d4433c080907f2a6d9ddffdf9845c1d20e246fe007129dd6e30f5a0aed",
+            Package,
+            10846,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:d7bb236e93b1117d195ecb28fd823cf5a19d25ddc9417bf1f346ac26b7e13d79",
+            Package,
+            1070,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.71.0",
+        readme="README.md",
+        authors=["Liam Gray <gmail@liamg.me>"],
+        homepage="",
+        description="An extremely fast, high quality, platform-independent hashing algorithm.",
+        documentation="https://docs.rs/rapidhash",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/hoxxep/rapidhash",
+    ),
+    vcs=(commit="7eb34028b77ea945c005c5e089068e31de14939b", path="rapidhash", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="rapidhash"),
+    deps=[
+        (
+            features=[],
+            name="getrandom_03",
+            default_features=false,
+            req="^0.3",
+            loaf="crates-io/getrandom",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="getrandom_04",
+            default_features=false,
+            req="^0.4",
+            loaf="crates-io/getrandom",
+            optional=true,
+        ),
+        (features=[], name="rand_core", default_features=false, req="^0.9", loaf="crates-io/rand_core", optional=true),
+        (
+            features=[],
+            name="rustversion",
+            default_features=true,
+            req="^1.0",
+            loaf="crates-io/rustversion",
+            optional=false,
+        ),
+    ],
+)

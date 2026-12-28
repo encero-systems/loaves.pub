@@ -1,0 +1,180 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:9877332744394216ba9a0d518e199d64661a010ee2c57623842d5dba86b7205a",
+    archive="sha256:3f51cc83a7f6a6d72850af42cf2b92344dc044a623cc4daf540951de5a396595",
+    upstream=(
+        version="0.9.1",
+        registry="crates-io",
+        checksum="sha256:a7f9a86e097b0d187ad0e65667c2f58b9254671e86e7dbb78036b16692eae099",
+        package="num-bigint-dig",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.9.1", scope="crates-io", name="num-bigint-dig"),
+        at="2026-10-07T07:43:31Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["mathematics", "numerics", "bignum"], categories=["algorithms", "data-structures", "science"]),
+    features={"arbitrary": ["dep:arbitrary"], "default": ["std", "u64_digit"], "fuzz": ["arbitrary", "smallvec/arbitrary"], "i128": [], "nightly": [], "prime": ["dep:rand", "rand/std_rng"], "rand": ["dep:rand"], "serde": ["dep:serde"], "std": ["num-integer/std", "num-traits/std", "smallvec/write", "dep:rand", "rand/std", "dep:serde", "serde/std"], "u64_digit": [], "zeroize": ["dep:zeroize"]},
+    documents=[
+        (
+            "sha256:d6e14e9b19e375bd8516cad39615b8aa8c99f043e9a3eb5c0f05e174a9b3de04",
+            Package,
+            3100,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb",
+            Package,
+            1071,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:81b5fcac6dd5c7aed114c6ae4359d4cfed0cadf13c5667e291ac06b4bb114a4b",
+            Package,
+            5363,
+            Changelog,
+            "RELEASES.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.65",
+        readme="README.md",
+        authors=["dignifiedquire <dignifiedquire@gmail.com>", "The Rust Project Developers"],
+        homepage="https://github.com/dignifiedquire/num-bigint",
+        description="Big integer implementation for Rust",
+        documentation="https://docs.rs/num-bigint-dig",
+        license="MIT/Apache-2.0",
+        license_file="",
+        repository="https://github.com/dignifiedquire/num-bigint",
+    ),
+    vcs=(commit="e53190dc4bdaa71a13c539dbd3898ac1d261a5b2", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=true, root="src/lib.rs", edition="2021", name="num_bigint_dig"),
+    deps=[
+        (features=[], name="arbitrary", default_features=true, req="^1.1.0", loaf="crates-io/arbitrary", optional=true),
+        (features=[], name="libm", default_features=true, req="^0.2.1", loaf="crates-io/libm", optional=false),
+        (
+            features=["i128"],
+            name="num-integer",
+            default_features=false,
+            req="^0.1.39",
+            loaf="crates-io/num-integer",
+            optional=false,
+        ),
+        (features=[], name="num-iter", default_features=false, req="^0.1.37", loaf="crates-io/num-iter", optional=false),
+        (
+            features=["i128"],
+            name="num-traits",
+            default_features=false,
+            req="^0.2.4",
+            loaf="crates-io/num-traits",
+            optional=false,
+        ),
+        (features=[], name="once_cell", default_features=true, req="^1", loaf="crates-io/once_cell", optional=false),
+        (features=[], name="rand", default_features=false, req="^0.9", loaf="crates-io/rand", optional=true),
+        (features=["alloc"], name="serde", default_features=false, req="^1.0", loaf="crates-io/serde", optional=true),
+        (features=[], name="smallvec", default_features=false, req="^1.10.0", loaf="crates-io/smallvec", optional=false),
+        (features=[], name="zeroize", default_features=false, req="^1.5", loaf="crates-io/zeroize", optional=true),
+    ],
+)

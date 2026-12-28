@@ -1,0 +1,158 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:e79fd1449d19f77f0021b23b5faf79bd7050234ad1a6a125277a1a86ca6e8c65",
+    archive="sha256:bfe0449b7cce18610d48e2fe97b5e8f5f138cf4dd28510e308ad0b351e833ae2",
+    upstream=(
+        version="2.7.0",
+        registry="crates-io",
+        checksum="sha256:385a6cb71ab9ab790c5fe8d67f1645e6c450a7ce006a33de03daa956cf70a496",
+        package="tokio-macros",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="2.7.0", scope="crates-io", name="tokio-macros"),
+        at="2026-10-06T13:11:45Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=["asynchronous"]),
+    features={},
+    documents=[
+        (
+            "sha256:6094ea500349ce239a12b07d7dfd4ea965a7f14c993da2abc4b3c39a0479683a",
+            Package,
+            325,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:0b83dc40cba89b9922bb84b0a9c7d2768ce37c1d7e138b7424fd4549915778c9",
+            Package,
+            1102,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:a349310b0a61b8455b0b2157430048c05fc6d741e69bfb58824ff9248c3c7eaf",
+            Package,
+            6415,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.71",
+        readme="README.md",
+        authors=["Tokio Contributors <team@tokio.rs>"],
+        homepage="https://tokio.rs",
+        description="Tokio's proc macros.\n",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/tokio-rs/tokio",
+    ),
+    vcs=(commit="01a7f1dfabc93293743701074752ff0d8e787595", path="tokio-macros", system="git"),
+    rust_facet=(kind=ProcMacro, inputs=[], root="src/lib.rs", edition="2021", name="tokio_macros"),
+    deps=[
+        (
+            features=[],
+            name="proc-macro2",
+            default_features=true,
+            req="^1.0.60",
+            loaf="crates-io/proc-macro2",
+            optional=false,
+        ),
+        (features=[], name="quote", default_features=true, req="^1", loaf="crates-io/quote", optional=false),
+        (features=["full"], name="syn", default_features=true, req="^2.0", loaf="crates-io/syn", optional=false),
+    ],
+)

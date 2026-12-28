@@ -1,0 +1,167 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:5131fda9ecf25c1be9d55995130ad69dc4deeb4ea34d38e4a6864d6e50083dd0",
+    archive="sha256:c93dcffcf79f4f8e7736e97ee5db4c3151fcecc99b8f6f9088b29d5cf6c03e12",
+    upstream=(
+        version="0.24.1",
+        registry="crates-io",
+        checksum="sha256:6837e2cf7485aaae18f86181d2f0e9a7ed297a025e220aeabf63fdebd3a2ddff",
+        package="darling_core",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.24.1", scope="crates-io", name="darling_core"),
+        at="2026-10-07T07:41:59Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Registry, license=Package),
+    taxonomy=(keywords=[], categories=[]),
+    features={"diagnostics": [], "serde": ["dep:serde"], "strsim": ["dep:strsim"], "suggestions": ["strsim"]},
+    documents=[
+        (
+            "sha256:fbbaa7431d632f48886e6c1867218120ed6ef7e8a5e4911bc3b38aaf550f85ba",
+            Registry,
+            507,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:8ea93490d74a5a1b1af3ff71d786271b3f1e5f0bea79ac16e02ec533cef040d6",
+            Package,
+            1067,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.88.0",
+        readme="",
+        authors=["Ted Driggs <ted.driggs@outlook.com>"],
+        homepage="",
+        description="Helper crate for proc-macro library for reading attributes into structs when\nimplementing custom derives. Use https://crates.io/crates/darling in your code.\n",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/TedDriggs/darling",
+    ),
+    vcs=(commit="6b68cbe74cf5a7684c406f09558afc854022f824", path="core", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="darling_core"),
+    deps=[
+        (
+            features=[],
+            name="ident_case",
+            default_features=true,
+            req="^1.0.1",
+            loaf="crates-io/ident_case",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="proc-macro2",
+            default_features=true,
+            req="^1.0.86",
+            loaf="crates-io/proc-macro2",
+            optional=false,
+        ),
+        (features=[], name="quote", default_features=true, req="^1.0.18", loaf="crates-io/quote", optional=false),
+        (features=[], name="serde", default_features=true, req="^1.0.210", loaf="crates-io/serde", optional=true),
+        (features=[], name="strsim", default_features=true, req="^0.11.1", loaf="crates-io/strsim", optional=true),
+        (
+            features=["extra-traits", "full"],
+            name="syn",
+            default_features=true,
+            req="^3.0.0",
+            loaf="crates-io/syn",
+            optional=false,
+        ),
+    ],
+)

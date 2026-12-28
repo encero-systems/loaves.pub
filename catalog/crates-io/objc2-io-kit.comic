@@ -1,0 +1,298 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/objc2-io-kit", registry="crates.io", package="objc2-io-kit"),
+    versions=[(
+        manifest="crates-io/objc2-io-kit/0.3.2/loaf.toml",
+        facts=[],
+        archive="sha256:7e6a7292c69d1661eddd1eb571c6de93479ec9a7b5893f770828ca9b56f96b52",
+        upstream=(
+            version="0.3.2",
+            registry="crates-io",
+            checksum="sha256:33fafba39597d6dc1fb709123dfa8289d39406734be322956a69f0931c73bb15",
+            package="objc2-io-kit",
+        ),
+        dependencies=[
+            (
+                features=["std"],
+                name="bitflags",
+                default_features=false,
+                req="^2.5.0",
+                loaf="crates-io/bitflags",
+                optional=true,
+            ),
+            (
+                features=["alloc"],
+                name="block2",
+                default_features=false,
+                req=">=0.6.1, <0.8.0",
+                loaf="crates-io/block2",
+                optional=true,
+            ),
+            (
+                features=["alloc", "block2"],
+                name="dispatch2",
+                default_features=false,
+                req=">=0.3.0, <0.5.0",
+                loaf="crates-io/dispatch2",
+                optional=true,
+            ),
+            (features=[], name="libc", default_features=false, req="^0.2.80", loaf="crates-io/libc", optional=true),
+            (
+                features=["std"],
+                name="objc2",
+                default_features=false,
+                req=">=0.6.2, <0.8.0",
+                loaf="crates-io/objc2",
+                optional=true,
+            ),
+            (
+                features=["CFArray", "CFData", "CFDictionary", "CFPlugInCOM", "CFRunLoop", "CFURL", "CFUUID"],
+                name="objc2-core-foundation",
+                default_features=false,
+                req="^0.3.2",
+                loaf="crates-io/objc2-core-foundation",
+                optional=false,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Registry),
+        revisions=[(
+            manifest="crates-io/objc2-io-kit/0.3.2/loaf.toml",
+            archive="sha256:7e6a7292c69d1661eddd1eb571c6de93479ec9a7b5893f770828ca9b56f96b52",
+            revision=1,
+            adopted="2026-10-07T07:43:31Z",
+            reason="",
+        )],
+        features={"AppleUSBDefinitions": [], "IOUSBHostFamilyDefinitions": [], "IOUSBLib": ["objc2-core-foundation/CFPlugInCOM", "objc2-core-foundation/CFRunLoop", "objc2-core-foundation/CFUUID"], "USB": [], "USBSpec": [], "alloc": [], "bitflags": ["dep:bitflags"], "block2": ["dep:block2"], "default": ["std", "AppleUSBDefinitions", "IOUSBHostFamilyDefinitions", "IOUSBLib", "USB", "USBSpec", "bitflags", "block2", "dispatch2", "graphics", "hid", "hidsystem", "libc", "network", "objc2", "ps", "pwr_mgt", "serial", "usb"], "dispatch2": ["dep:dispatch2"], "graphics": ["objc2-core-foundation/CFDictionary", "objc2-core-foundation/CFPlugInCOM", "objc2-core-foundation/CFUUID"], "hid": ["bitflags", "objc2-core-foundation/CFArray", "objc2-core-foundation/CFDate", "objc2-core-foundation/CFDictionary", "objc2-core-foundation/CFPlugInCOM", "objc2-core-foundation/CFRunLoop", "objc2-core-foundation/CFSet", "objc2-core-foundation/CFUUID"], "hidsystem": ["objc2-core-foundation/CFArray", "objc2-core-foundation/CFDictionary"], "libc": ["dep:libc"], "network": [], "objc2": ["dep:objc2", "dispatch2?/objc2", "objc2-core-foundation/objc2"], "ps": ["objc2-core-foundation/CFArray", "objc2-core-foundation/CFDate", "objc2-core-foundation/CFDictionary", "objc2-core-foundation/CFPlugInCOM", "objc2-core-foundation/CFRunLoop", "objc2-core-foundation/CFSet", "objc2-core-foundation/CFUUID"], "pwr_mgt": ["objc2-core-foundation/CFArray", "objc2-core-foundation/CFDate", "objc2-core-foundation/CFDictionary"], "serial": [], "std": ["alloc"], "unstable-darwin-objc": [], "usb": []},
+        version="0.3.2",
+        adopted="2026-10-07T07:43:31Z",
+        keywords=["cocoa", "apple", "framework", "macos", "ios"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "aarch64-apple-darwin",
+                    ["alloc", "hidsystem", "libc", "std"],
+                ),
+                (
+                    archive="sha256:b1926497c9b5a78aeaf6a1c055bb6414852f67457cee69ed6a7140163c2ecf00",
+                    payload="sha256:7d16fa8cb9b3676fa3b7a2ef1199ddef5b673606ec14d8f694ef93555cc7ab29",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53636611",
+                    entry="sha256:32334a77af3b43d70919f95e9275ad3d374c3be6348e3953d893d9637c472d79",
+                    builder=Registry(),
+                    location=("0.3.2-631363623a51", "ghcr.io", "encero-systems/incan.pub/crates-io/objc2-io-kit"),
+                    unit_identity="sha256:c5d4e5914f1631031a23e79d60eef8f0c5777a3298156ac10016293999892e97",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "aarch64-apple-darwin",
+                    ["alloc", "hidsystem", "libc", "std"],
+                ),
+                (
+                    archive="sha256:6408335f633828085d3b1fa957222b8238850b3453f42f4827425be55dd8cac8",
+                    payload="sha256:7d16fa8cb9b3676fa3b7a2ef1199ddef5b673606ec14d8f694ef93555cc7ab29",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54069719",
+                    entry="sha256:53420476d54d168d36a4cbfbcf4cf89291b20f99dd13c909e08938106adc93bb",
+                    builder=Registry(),
+                    location=("0.3.2-1a5dede1930f", "ghcr.io", "encero-systems/incan.pub/crates-io/objc2-io-kit"),
+                    unit_identity="sha256:a5bb7709bb27b46b18e848ba81931e5b043177a10c9d0d1e7ff54b63bed5b017",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:64c30d7808e763add513e0ee114c695bc58624d7ab987c228d19ee242a4c9f3b",
+                    Package,
+                    759,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/64c30d7808e763add513e0ee114c695bc58624d7ab987c228d19ee242a4c9f3b",
+            ),
+            (
+                (
+                    "sha256:d86f2e83c29af00b53db2cf19b62ecab642b90eb811e1797dce90448fd7f42cb",
+                    Registry,
+                    355,
+                    LicenseNotice,
+                    "LICENSE",
+                    Text,
+                ),
+                "content/sha256/d86f2e83c29af00b53db2cf19b62ecab642b90eb811e1797dce90448fd7f42cb",
+            ),
+        ],
+        about=(
+            rust_version="1.71",
+            readme="README.md",
+            authors=[],
+            homepage="",
+            description="Bindings to the IOKit framework",
+            documentation="",
+            license="Zlib OR Apache-2.0 OR MIT",
+            license_file="",
+            repository="https://github.com/madsmtm/objc2",
+        ),
+        categories=["api-bindings", "development-tools::ffi", "external-ffi-bindings", "os::macos-apis"],
+        vcs=(commit="7b1abfd750a2cacaea71d6a56ecfb83cb7de560b", path="framework-crates/objc2-io-kit", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="objc2_io_kit"),
+    )],
+    name="crates-io/objc2-io-kit",
+)

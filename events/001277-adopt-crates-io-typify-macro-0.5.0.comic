@@ -1,0 +1,191 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:3cd2f81d96abb0760e3389e0ef6218bdb2f44d3eb831e692ffadd2d06d64dc42",
+    archive="sha256:eece753234cd043a69af001dc548a9e581884effb5cdebff7c577de8188a3de6",
+    upstream=(
+        version="0.5.0",
+        registry="crates-io",
+        checksum="sha256:911c32f3c8514b048c1b228361bebb5e6d73aeec01696e8cc0e82e2ffef8ab7a",
+        package="typify-macro",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.5.0", scope="crates-io", name="typify-macro"),
+        at="2026-10-06T13:11:48Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Registry),
+    taxonomy=(keywords=[], categories=[]),
+    features={},
+    documents=[
+        (
+            "sha256:9e6e4065dec723fdc2ccd0f6751f01dadf851b389812e6d58f7b225ad915855c",
+            Package,
+            12601,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:e1d73dd6987b7cb6f9d18a7a851eab3b01e6e6370c71f06dba80007b6b663493",
+            Registry,
+            340,
+            LicenseNotice,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=[],
+        homepage="",
+        description="typify macro implementation",
+        documentation="",
+        license="Apache-2.0",
+        license_file="",
+        repository="https://github.com/oxidecomputer/typify",
+    ),
+    vcs=(commit="c99b5fbd97aece0037f0cbfe3a67b91b18fcd2de", path="typify-macro", system="git"),
+    rust_facet=(kind=ProcMacro, inputs=[], root="src/lib.rs", edition="2021", name="typify_macro"),
+    deps=[
+        (
+            features=[],
+            name="proc-macro2",
+            default_features=true,
+            req="^1.0.101",
+            loaf="crates-io/proc-macro2",
+            optional=false,
+        ),
+        (features=[], name="quote", default_features=true, req="^1.0.41", loaf="crates-io/quote", optional=false),
+        (features=[], name="schemars", default_features=true, req="^0.8.22", loaf="crates-io/schemars", optional=false),
+        (
+            features=["serde"],
+            name="semver",
+            default_features=true,
+            req="^1.0.27",
+            loaf="crates-io/semver",
+            optional=false,
+        ),
+        (features=[], name="serde", default_features=true, req="^1.0.228", loaf="crates-io/serde", optional=false),
+        (
+            features=[],
+            name="serde_json",
+            default_features=true,
+            req="^1.0.145",
+            loaf="crates-io/serde_json",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="serde_tokenstream",
+            default_features=true,
+            req="^0.2.2",
+            loaf="crates-io/serde_tokenstream",
+            optional=false,
+        ),
+        (
+            features=["extra-traits", "full"],
+            name="syn",
+            default_features=true,
+            req="^2.0",
+            loaf="crates-io/syn",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="typify-impl",
+            default_features=true,
+            req="^0.5.0",
+            loaf="crates-io/typify-impl",
+            optional=false,
+        ),
+    ],
+)

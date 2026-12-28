@@ -1,0 +1,168 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:f5a78b8941085e7568c6830e5465e966522b7bc576d28fdc55737bd5ba4390fb",
+    archive="sha256:6cdc1b1ab554891bffa8e926bfe6b405d8cacb487834bf5f62f7a00272581605",
+    upstream=(
+        version="0.4.3",
+        registry="crates-io",
+        checksum="sha256:f660d5f887e3562f9ab6f4a14988795b694099d66b4f5dedc02d197ba9becb1d",
+        package="konst",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.4.3", scope="crates-io", name="konst"),
+        at="2026-10-07T07:45:36Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(
+        keywords=["no-std", "const_fn", "destructuring", "iterators", "parsing"],
+        categories=["no-std", "parsing", "rust-patterns"],
+    ),
+    features={"__ui": ["trybuild", "rust_latest_stable"], "alloc": [], "cmp": [], "const_panic_derive": ["const_panic/derive"], "debug": [], "default": ["cmp", "iter", "parsing_proc"], "docsrs": [], "iter": [], "konst_proc_macros": ["dep:konst_proc_macros"], "parsing": [], "parsing_proc": ["parsing", "konst_proc_macros"], "rust_latest_stable": [], "trybuild": ["dep:trybuild"]},
+    documents=[
+        (
+            "sha256:6ff806c755b11a619e6e2a953e74c36c1f9dfab1dc16d274cc553c61ebaa335e",
+            Package,
+            9163,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:573e362dc50a6d9eb444cea38ef61587e16a0645cb8098ba13a2c42fdde72acd",
+            Package,
+            855,
+            License,
+            "LICENSE-ZLIB.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.89.0",
+        readme="README.md",
+        authors=["rodrimati1992 <rodrimatt1985@gmail.com>"],
+        homepage="",
+        description="Const equivalents of std features: comparison, destructuring, iteration, and parsing",
+        documentation="https://docs.rs/konst/",
+        license="Zlib",
+        license_file="",
+        repository="https://github.com/rodrimati1992/konst/",
+    ),
+    vcs=(commit="4a64917b1c3e7c84a6ba78e3ca823f7ff2336bfd", path="konst", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2024", name="konst"),
+    deps=[
+        (
+            features=["rust_1_88"],
+            name="const_panic",
+            default_features=true,
+            req="^0.2.13",
+            loaf="crates-io/const_panic",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="konst_proc_macros",
+            default_features=true,
+            req="=0.4.1",
+            loaf="crates-io/konst_proc_macros",
+            optional=true,
+        ),
+        (features=[], name="trybuild", default_features=true, req="^1.0", loaf="crates-io/trybuild", optional=true),
+        (
+            features=["rust_1_83"],
+            name="typewit",
+            default_features=false,
+            req="^1.12",
+            loaf="crates-io/typewit",
+            optional=false,
+        ),
+    ],
+)

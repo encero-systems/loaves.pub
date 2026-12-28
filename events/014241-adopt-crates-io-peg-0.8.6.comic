@@ -1,0 +1,157 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:4613b367044cde9af2aa7a8cb34487af14af8e2672e126da1bed49c755f41458",
+    archive="sha256:12c834ddd77deac920141729febf3de2f4584edb99c795d42ec7fd6118773726",
+    upstream=(
+        version="0.8.6",
+        registry="crates-io",
+        checksum="sha256:0aad070be5b63aa72103f2fcdd70a83adbd5e90112ce5b574171ff1c65501773",
+        package="peg",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.8.6", scope="crates-io", name="peg"),
+        at="2026-11-25T20:05:51Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["peg", "parser", "parsing", "grammar"], categories=["parsing"]),
+    features={"default": ["std"], "std": ["peg-runtime/std"], "trace": ["peg-macros/trace"], "unstable": ["peg-runtime/unstable"]},
+    tool="1",
+    documents=[
+        (
+            "sha256:bc5a7869ba209f0bb630a96a8aa5e10c43fb3fb7348cebeb0c94d1ad1c0952d5",
+            Package,
+            3834,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:c5a7eb83ebc1223b53b073480fbbb2af9d7d4f3a23853ae5812b04f3f7d99e3e",
+            Package,
+            1056,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.82.0",
+        readme="README.md",
+        authors=["Kevin Mehall <km@kevinmehall.net>"],
+        homepage="",
+        description="A simple Parsing Expression Grammar (PEG) parser generator.",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/kevinmehall/rust-peg",
+    ),
+    vcs=(commit="3453b34e8dcf0482c650f917e60d43ed944a71e2", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="peg"),
+    deps=[
+        (
+            features=[],
+            name="peg-macros",
+            default_features=true,
+            req="=0.8.6",
+            loaf="crates-io/peg-macros",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="peg-runtime",
+            default_features=true,
+            req="=0.8.6",
+            loaf="crates-io/peg-runtime",
+            optional=false,
+        ),
+    ],
+)

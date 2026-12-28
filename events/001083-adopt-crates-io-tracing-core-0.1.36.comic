@@ -1,0 +1,153 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:536ff7816f89069664721b38446befed024233733e003922633296e611e80278",
+    archive="sha256:7d005e243d73beae3c0dfc04810317346ed49cd58bd1cb0b2f5344880c7fda0b",
+    upstream=(
+        version="0.1.36",
+        registry="crates-io",
+        checksum="sha256:db97caf9d906fbde555dd62fa95ddba9eecfd14cb388e4f491a66d74cd5fb79a",
+        package="tracing-core",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.1.36", scope="crates-io", name="tracing-core"),
+        at="2026-10-06T13:11:43Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(
+        keywords=["logging", "tracing", "profiling"],
+        categories=["development-tools::debugging", "development-tools::profiling", "asynchronous"],
+    ),
+    features={"default": ["std", "valuable?/std"], "once_cell": ["dep:once_cell"], "std": ["once_cell"], "valuable": ["dep:valuable"]},
+    documents=[
+        (
+            "sha256:e3008819ba561550f2a258aeeda96aebf049b85e3a427433dc58514d8362f4db",
+            Package,
+            5013,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1",
+            Package,
+            1062,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:f33c4cce31b558333bc494d06239831a2590cabf3c147de19cf52d6a23b4c301",
+            Package,
+            18814,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.65.0",
+        readme="README.md",
+        authors=["Tokio Contributors <team@tokio.rs>"],
+        homepage="https://tokio.rs",
+        description="Core primitives for application-level tracing.\n",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/tokio-rs/tracing",
+    ),
+    vcs=(commit="10a9e838a35e6ded79d66af246be2ee05417136d", path="tracing-core", system="git"),
+    rust_facet=(kind=Lib, inputs=[], root="src/lib.rs", edition="2018", name="tracing_core"),
+    deps=[
+        (features=[], name="once_cell", default_features=true, req="^1.13.0", loaf="crates-io/once_cell", optional=true),
+        ("cfg(tracing_unstable)", [], "valuable", false, "^0.1.0", "crates-io/valuable", true),
+    ],
+)

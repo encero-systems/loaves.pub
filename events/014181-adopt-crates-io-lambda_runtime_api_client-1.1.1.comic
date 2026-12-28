@@ -1,0 +1,202 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:b9d8db2f2a6f43b0c53a988d9f7fc74fb7e10824e6e2f86fd19bdd4a4b9e8057",
+    archive="sha256:c1142147dce893e3a345081aa02d4a1700e34e6d8235f7c3951ae95c38bba046",
+    upstream=(
+        version="1.1.1",
+        registry="crates-io",
+        checksum="sha256:09c46c8324555826a4040136b25ed8c1abb45ab2969f7ec1c3324048ed0c29a2",
+        package="lambda_runtime_api_client",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="1.1.1", scope="crates-io", name="lambda_runtime_api_client"),
+        at="2026-11-25T20:05:43Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Registry),
+    taxonomy=(keywords=["AWS", "Lambda", "API"], categories=["web-programming::http-server"]),
+    features={"default": ["tracing"], "tracing": ["dep:tracing", "dep:tracing-subscriber"]},
+    tool="1",
+    documents=[
+        (
+            "sha256:546804a5cd9c656ee46ef7a08529cb4bb3241da94d8a8b3e5e87649960f22fce",
+            Package,
+            1217,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:e2b434b5729d9d10c205f195221e4f16c69d06c60e8db3200e13f8741fd593df",
+            Registry,
+            380,
+            LicenseNotice,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:b736416169629d2889f067f9be757dbd1fdc1dd05f9eee899ffa9b354b0872bb",
+            Package,
+            2447,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.84.0",
+        readme="README.md",
+        authors=["David Calavera <dcalaver@amazon.com>", "Harold Sun <sunhua@amazon.com>"],
+        homepage="",
+        description="AWS Lambda Runtime interaction API",
+        documentation="",
+        license="Apache-2.0",
+        license_file="",
+        repository="https://github.com/aws/aws-lambda-rust-runtime",
+    ),
+    vcs=(commit="831d4817db282a0e2f396c910bc1a1261898c947", path="lambda-runtime-api-client", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="lambda_runtime_api_client"),
+    deps=[
+        (features=[], name="bytes", default_features=true, req="^1", loaf="crates-io/bytes", optional=false),
+        (
+            features=[],
+            name="futures-channel",
+            default_features=true,
+            req="^0.3",
+            loaf="crates-io/futures-channel",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="futures-util",
+            default_features=true,
+            req="^0.3",
+            loaf="crates-io/futures-util",
+            optional=false,
+        ),
+        (features=[], name="http", default_features=true, req="^1.0", loaf="crates-io/http", optional=false),
+        (features=[], name="http-body", default_features=true, req="^1.0", loaf="crates-io/http-body", optional=false),
+        (
+            features=[],
+            name="http-body-util",
+            default_features=true,
+            req="^0.1",
+            loaf="crates-io/http-body-util",
+            optional=false,
+        ),
+        (
+            features=["client", "http1"],
+            name="hyper",
+            default_features=true,
+            req="^1.0",
+            loaf="crates-io/hyper",
+            optional=false,
+        ),
+        (
+            features=["client", "client-legacy", "http1", "tokio"],
+            name="hyper-util",
+            default_features=true,
+            req="^0.1.1",
+            loaf="crates-io/hyper-util",
+            optional=false,
+        ),
+        (features=["util"], name="tower", default_features=true, req="^0.5", loaf="crates-io/tower", optional=false),
+        (features=["log"], name="tracing", default_features=true, req="^0.1", loaf="crates-io/tracing", optional=true),
+        (
+            features=["env-filter", "fmt", "json"],
+            name="tracing-subscriber",
+            default_features=false,
+            req="^0.3",
+            loaf="crates-io/tracing-subscriber",
+            optional=true,
+        ),
+    ],
+)

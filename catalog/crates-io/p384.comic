@@ -1,0 +1,364 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/p384", registry="crates.io", package="p384"),
+    versions=[(
+        manifest="crates-io/p384/0.14.0/loaf.toml",
+        facts=[],
+        archive="sha256:49df6eb00c90bc829c21745dd18b53856320554bcc0fb8c07cf99baba954f656",
+        upstream=(
+            version="0.14.0",
+            registry="crates-io",
+            checksum="sha256:d17b851e6b3e378ab4ecb07fa2ed23f4d15f075735f8fec9fa1e7bdce5f8301f",
+            package="p384",
+        ),
+        dependencies=[
+            (
+                features=["der"],
+                name="ecdsa-core",
+                default_features=false,
+                req="^0.17",
+                loaf="crates-io/ecdsa",
+                optional=true,
+            ),
+            (
+                features=["sec1"],
+                name="elliptic-curve",
+                default_features=false,
+                req="^0.14.1",
+                loaf="crates-io/elliptic-curve",
+                optional=false,
+            ),
+            ("cfg(p384_backend = \"fiat\")", [], "fiat-crypto", false, "^0.3", "crates-io/fiat-crypto", false),
+            (
+                features=[],
+                name="hash2curve",
+                default_features=true,
+                req="^0.14",
+                loaf="crates-io/hash2curve",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="hex-literal",
+                default_features=true,
+                req="^1",
+                loaf="crates-io/hex-literal",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="primefield",
+                default_features=true,
+                req="^0.14",
+                loaf="crates-io/primefield",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="primeorder",
+                default_features=true,
+                req="^0.14",
+                loaf="crates-io/primeorder",
+                optional=true,
+            ),
+            (features=[], name="serdect", default_features=false, req="^0.4", loaf="crates-io/serdect", optional=true),
+            (features=[], name="sha2", default_features=false, req="^0.11", loaf="crates-io/sha2", optional=true),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/p384/0.14.0/loaf.toml",
+            archive="sha256:49df6eb00c90bc829c21745dd18b53856320554bcc0fb8c07cf99baba954f656",
+            revision=1,
+            adopted="2026-10-07T07:44:31Z",
+            reason="",
+        )],
+        features={"alloc": ["ecdsa-core?/alloc", "elliptic-curve/alloc", "primeorder?/alloc"], "arithmetic": ["dep:primefield", "dep:primeorder", "elliptic-curve/arithmetic", "elliptic-curve/digest"], "default": ["arithmetic", "ecdsa", "pem", "precomputed-tables", "std"], "digest": ["dep:ecdsa-core", "ecdsa-core/digest"], "ecdh": ["arithmetic", "elliptic-curve/ecdh"], "ecdsa": ["arithmetic", "dep:ecdsa-core", "ecdsa-core/algorithm", "sha384"], "ecdsa-core": ["dep:ecdsa-core"], "getrandom": ["ecdsa-core?/getrandom", "elliptic-curve/getrandom"], "group-digest": ["hash2curve", "sha2"], "hash2curve": ["arithmetic", "dep:hash2curve", "dep:primeorder", "primeorder/hash2curve"], "hex-literal": ["dep:hex-literal"], "oprf": ["group-digest"], "pem": ["elliptic-curve/pem", "dep:ecdsa-core", "ecdsa-core/pem", "pkcs8"], "pkcs8": ["dep:ecdsa-core", "ecdsa-core/pkcs8", "elliptic-curve/pkcs8"], "precomputed-tables": ["arithmetic", "dep:primeorder", "primeorder/basepoint-table"], "serde": ["ecdsa-core?/serde", "elliptic-curve/serde", "primeorder?/serde", "serdect"], "serdect": ["dep:serdect"], "sha2": ["dep:sha2"], "sha384": ["digest", "sha2"], "std": ["alloc", "ecdsa-core?/std", "elliptic-curve/std", "getrandom", "primeorder?/std"], "test-vectors": ["hex-literal"]},
+        version="0.14.0",
+        adopted="2026-10-07T07:44:31Z",
+        keywords=["crypto", "ecc", "nist", "secp384r1"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "aarch64-apple-darwin",
+                    ["alloc", "arithmetic", "default", "digest", "ecdsa", "ecdsa-core", "getrandom", "pem", "pkcs8", "precomputed-tables", "sha2", "sha384", "std"],
+                ),
+                (
+                    archive="sha256:d7e331a4d283e75f062258dc62d834c2bc0bc7ee9d73ba535f9161a22613191e",
+                    payload="sha256:619bb7e26529d10332c024bd5322d5a010f9f54658080873133aab4f97e1ca63",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53637542",
+                    entry="sha256:75eb6c925e87bf9f68f83869432ab6bf3c2229d8ede5e677aac1cc08a2b7747b",
+                    builder=Registry(),
+                    location=("0.14.0-044601c7393b", "ghcr.io", "encero-systems/incan.pub/crates-io/p384"),
+                    unit_identity="sha256:8790f00273dc2e13339f5dc00c33f73f3a8e9f659f41a285d9b956b5733815b7",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "aarch64-apple-darwin",
+                    ["alloc", "arithmetic", "default", "digest", "ecdsa", "ecdsa-core", "getrandom", "pem", "pkcs8", "precomputed-tables", "sha2", "sha384", "std"],
+                ),
+                (
+                    archive="sha256:6473d3702bc7a01e8fc2d800fb73b4c816e8e3eb4b5aa8919e1a2b655e6dc584",
+                    payload="sha256:619bb7e26529d10332c024bd5322d5a010f9f54658080873133aab4f97e1ca63",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54070018",
+                    entry="sha256:8b1e02558b6b7e42e33ba8a66fe3a87948687be647b5de9f5265a9093545a362",
+                    builder=Registry(),
+                    location=("0.14.0-e3dae74be119", "ghcr.io", "encero-systems/incan.pub/crates-io/p384"),
+                    unit_identity="sha256:4e504df447212a125e414e260073a6893f6d02048d9d05596d054513123b0a8b",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "x86_64-unknown-linux-gnu",
+                    ["alloc", "arithmetic", "default", "digest", "ecdsa", "ecdsa-core", "getrandom", "pem", "pkcs8", "precomputed-tables", "sha2", "sha384", "std"],
+                ),
+                (
+                    archive="sha256:bc96830d688096dd56431a5574f53f42ec2411ca3636ac1be90d4556caad5491",
+                    payload="sha256:619bb7e26529d10332c024bd5322d5a010f9f54658080873133aab4f97e1ca63",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53910931",
+                    entry="sha256:18908c6f6ef4329be7501f84c2a8eeae66266e039126e57515470cce620e3983",
+                    builder=Registry(),
+                    location=("0.14.0-1ab3ee562ff4", "ghcr.io", "encero-systems/incan.pub/crates-io/p384"),
+                    unit_identity="sha256:82fa6560d7eb3b54c99ec0989e5a2a8ab941e5f9a23b7b9b417aa678badb7d11",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["alloc", "arithmetic", "default", "digest", "ecdsa", "ecdsa-core", "getrandom", "pem", "pkcs8", "precomputed-tables", "sha2", "sha384", "std"],
+                ),
+                (
+                    archive="sha256:f2028e11f0cba0d27a3154e1d7951d1ed46ffad1cf457a9888590ad8e24cec39",
+                    payload="sha256:619bb7e26529d10332c024bd5322d5a010f9f54658080873133aab4f97e1ca63",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54078815",
+                    entry="sha256:c9c84a2edb6eee978355fc84b2adfae8344d4dc440b58ca041a68b1e35b165e1",
+                    builder=Registry(),
+                    location=("0.14.0-8978a46b7c50", "ghcr.io", "encero-systems/incan.pub/crates-io/p384"),
+                    unit_identity="sha256:c82c1bb5918ebbb394793dfd24b0db5a5e30b7d8975539024073f0c167f84d34",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:33f10ff2b8b947acf4ec542d9751c8d37a179917f9ca601b0fab80faa41a606b",
+                    Package,
+                    4842,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/33f10ff2b8b947acf4ec542d9751c8d37a179917f9ca601b0fab80faa41a606b",
+            ),
+            (
+                (
+                    "sha256:a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+                    Package,
+                    10849,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+            ),
+            (
+                (
+                    "sha256:02168781a5b59970e3da1784d2eb69f432598a3757f283dbffdafd9d483a9113",
+                    Package,
+                    1070,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/02168781a5b59970e3da1784d2eb69f432598a3757f283dbffdafd9d483a9113",
+            ),
+            (
+                (
+                    "sha256:39da2deed6d00d546b0cc26eba382ad9cd85667502e27b59ff30772634ce1c92",
+                    Package,
+                    9792,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/39da2deed6d00d546b0cc26eba382ad9cd85667502e27b59ff30772634ce1c92",
+            ),
+        ],
+        about=(
+            rust_version="1.85",
+            readme="README.md",
+            authors=["RustCrypto Developers", "Frank Denis <github@pureftpd.org>"],
+            homepage="https://github.com/RustCrypto/elliptic-curves/tree/master/p384",
+            description="Pure Rust implementation of the NIST P-384 (a.k.a. secp384r1) elliptic curve\nas defined in SP 800-186 with support for ECDH, ECDSA signing/verification,\nand general purpose curve arithmetic support.",
+            documentation="https://docs.rs/p384",
+            license="Apache-2.0 OR MIT",
+            license_file="",
+            repository="https://github.com/RustCrypto/elliptic-curves",
+        ),
+        categories=["cryptography", "no-std"],
+        vcs=(commit="24b65d148ceeb20f1412efed9f3588cf02bddc47", path="p384", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2024", name="p384"),
+    )],
+    name="crates-io/p384",
+)

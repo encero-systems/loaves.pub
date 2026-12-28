@@ -1,0 +1,158 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:15de1ed57e10dc4617b22378e76d7c2011a32aef4c944bbda4012eae6697d6db",
+    archive="sha256:58b8287fa3819ff908574efff4b3696d2b6169e9dee935e05464eb560492a8b8",
+    upstream=(
+        version="0.10.1",
+        registry="crates-io",
+        checksum="sha256:5727b15fa97d4f4fee0a3b7c3d550ed0269f54329207b86388de918604e31269",
+        package="bit-vec",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.10.1", scope="crates-io", name="bit-vec"),
+        at="2026-10-07T07:42:26Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["data-structures", "bitvec", "bitmask", "bitmap", "bit"], categories=[]),
+    features={"allocator_api": [], "borsh": ["dep:borsh"], "default": ["std"], "miniserde": ["dep:miniserde"], "serde": ["dep:serde"], "std": ["serde?/std", "borsh?/std"]},
+    documents=[
+        (
+            "sha256:991c23d5a942148871ef5bf8a27aad03fcf28cc65df2ffdb7a2863f77783e5f5",
+            Package,
+            3623,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
+            Package,
+            10850,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:f51ac2c59a222f7476ce507ca879960e2b64ea64bb2786eefdbeb7b0b538d1b7",
+            Package,
+            1071,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.85.0",
+        readme="README.md",
+        authors=["Alexis Beingessner <a.beingessner@gmail.com>"],
+        homepage="https://github.com/contain-rs/bit-vec",
+        description="A vector of bits",
+        documentation="https://docs.rs/bit-vec/",
+        license="Apache-2.0 OR MIT",
+        license_file="",
+        repository="https://github.com/contain-rs/bit-vec",
+    ),
+    vcs=(commit="cd5b4392be151fb507f3bdbf71ce1e73885dbc28", path="vec", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="bit_vec"),
+    deps=[
+        (features=["derive"], name="borsh", default_features=false, req="^1.7.0", loaf="crates-io/borsh", optional=true),
+        (features=[], name="miniserde", default_features=true, req="^0.1", loaf="crates-io/miniserde", optional=true),
+        (
+            features=["alloc", "derive"],
+            name="serde",
+            default_features=false,
+            req="^1.0",
+            loaf="crates-io/serde",
+            optional=true,
+        ),
+    ],
+)

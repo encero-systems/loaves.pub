@@ -1,0 +1,168 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:83a102c538ebcc56e1b5343ed81a026139c2dc56270512e09d21cc48b63687e6",
+    archive="sha256:19027981c563b98ccfb3ecd85c71c9f3d356c9933f23232b48a4345e8bbe62f9",
+    upstream=(
+        version="0.3.14",
+        registry="crates-io",
+        checksum="sha256:39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb",
+        package="errno",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.3.14", scope="crates-io", name="errno"),
+        at="2026-10-06T13:11:43Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=["no-std", "os"]),
+    features={"default": ["std"], "std": ["libc/std"]},
+    documents=[
+        (
+            "sha256:c3054b1c0013a44cefdfce77d86308fc14d26b5b17feea831a0fedb2ac940b37",
+            Package,
+            1418,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:8764a597675778ddfd4e25f81b08a05dbcf089ac05662df7613fe67f150e3aa2",
+            Package,
+            1054,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:8e2bbd60d570bdf1f36df193608f7d1b982b644a9e9e40f90a9ab33d7a67039c",
+            Package,
+            4479,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.56",
+        readme="README.md",
+        authors=["Chris Wong <lambda.fairy@gmail.com>", "Dan Gohman <dev@sunfishcode.online>"],
+        homepage="",
+        description="Cross-platform interface to the `errno` variable.",
+        documentation="https://docs.rs/errno",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/lambda-fairy/rust-errno",
+    ),
+    vcs=(commit="ffc03bfb9eb491013567115e6eea560948cd9e52", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], root="src/lib.rs", edition="2018", name="errno"),
+    deps=[
+        ("cfg(target_os = \"hermit\")", [], "libc", false, "^0.2", "crates-io/libc", false),
+        ("cfg(target_os = \"wasi\")", [], "libc", false, "^0.2", "crates-io/libc", false),
+        ("cfg(unix)", [], "libc", false, "^0.2", "crates-io/libc", false),
+        (
+            "cfg(windows)",
+            ["Win32_Foundation", "Win32_System_Diagnostics_Debug"],
+            "windows-sys",
+            true,
+            ">=0.52, <0.62",
+            "crates-io/windows-sys",
+            false,
+        ),
+    ],
+)

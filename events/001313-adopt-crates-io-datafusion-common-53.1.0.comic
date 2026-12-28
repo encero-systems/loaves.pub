@@ -1,0 +1,221 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:797f44cf939aaabc596119be36a0bf3e2aa07ba29ef777b14e27dc91da1bc521",
+    archive="sha256:334a7fb85415af79154e2204af2fa08335d797064c2e9d024ab669584fa14179",
+    upstream=(
+        version="53.1.0",
+        registry="crates-io",
+        checksum="sha256:d72a11ca44a95e1081870d3abb80c717496e8a7acb467a1d3e932bb636af5cc2",
+        package="datafusion-common",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="53.1.0", scope="crates-io", name="datafusion-common"),
+        at="2026-10-06T13:11:49Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["arrow", "query", "sql"], categories=[]),
+    features={"apache-avro": ["dep:apache-avro"], "avro": ["apache-avro"], "backtrace": [], "force_hash_collisions": [], "object_store": ["dep:object_store"], "parquet": ["dep:parquet"], "parquet_encryption": ["parquet", "dep:parquet", "parquet/encryption", "dep:hex"], "recursive_protection": ["dep:recursive"], "sql": ["sqlparser"], "sqlparser": ["dep:sqlparser"]},
+    documents=[
+        (
+            "sha256:75ef38236c1510e5a374afaf06c43b56501c034e26aa3e5dba216571b473efaf",
+            Package,
+            1401,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:232588dc9ad2096eb589a4f46bd58aafc3b57a38b146196c3d38dec884359888",
+            Package,
+            11645,
+            License,
+            "LICENSE.txt",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.88.0",
+        readme="README.md",
+        authors=["Apache DataFusion <dev@datafusion.apache.org>"],
+        homepage="https://datafusion.apache.org",
+        description="Common functionality for DataFusion query engine",
+        documentation="",
+        license="Apache-2.0",
+        license_file="",
+        repository="https://github.com/apache/datafusion",
+    ),
+    rust_facet=(kind=Lib, inputs=[], root="src/lib.rs", edition="2024", name="datafusion_common"),
+    deps=[
+        (
+            features=["runtime-rng"],
+            name="ahash",
+            default_features=false,
+            req="^0.8",
+            loaf="crates-io/ahash",
+            optional=false,
+        ),
+        (
+            features=["bzip", "snappy", "xz", "zstandard"],
+            name="apache-avro",
+            default_features=false,
+            req="^0.21",
+            loaf="crates-io/apache-avro",
+            optional=true,
+        ),
+        (
+            features=["chrono-tz", "prettyprint"],
+            name="arrow",
+            default_features=true,
+            req="^58.0.0",
+            loaf="crates-io/arrow",
+            optional=false,
+        ),
+        (
+            features=["lz4"],
+            name="arrow-ipc",
+            default_features=false,
+            req="^58.0.0",
+            loaf="crates-io/arrow-ipc",
+            optional=false,
+        ),
+        (features=[], name="chrono", default_features=false, req="^0.4.44", loaf="crates-io/chrono", optional=false),
+        (features=[], name="half", default_features=false, req="^2.7.0", loaf="crates-io/half", optional=false),
+        (
+            features=[],
+            name="hashbrown",
+            default_features=true,
+            req="^0.16.1",
+            loaf="crates-io/hashbrown",
+            optional=false,
+        ),
+        (features=[], name="hex", default_features=true, req="^0.4.3", loaf="crates-io/hex", optional=true),
+        (features=[], name="indexmap", default_features=true, req="^2.13.0", loaf="crates-io/indexmap", optional=false),
+        (features=[], name="itertools", default_features=true, req="^0.14", loaf="crates-io/itertools", optional=false),
+        (features=[], name="libc", default_features=true, req="^0.2.180", loaf="crates-io/libc", optional=false),
+        (features=[], name="log", default_features=true, req="^0.4", loaf="crates-io/log", optional=false),
+        (
+            features=[],
+            name="object_store",
+            default_features=false,
+            req="^0.13.1",
+            loaf="crates-io/object_store",
+            optional=true,
+        ),
+        (
+            features=["arrow", "async", "object_store"],
+            name="parquet",
+            default_features=true,
+            req="^58.0.0",
+            loaf="crates-io/parquet",
+            optional=true,
+        ),
+        (features=[], name="paste", default_features=true, req="^1.0.15", loaf="crates-io/paste", optional=false),
+        (features=[], name="recursive", default_features=true, req="^0.1.1", loaf="crates-io/recursive", optional=true),
+        (
+            features=["std", "visitor"],
+            name="sqlparser",
+            default_features=false,
+            req="^0.61.0",
+            loaf="crates-io/sqlparser",
+            optional=true,
+        ),
+        (
+            features=["macros", "rt", "sync"],
+            name="tokio",
+            default_features=true,
+            req="^1.48",
+            loaf="crates-io/tokio",
+            optional=false,
+        ),
+        ("cfg(target_family = \"wasm\")", [], "web-time", true, "^1.1.0", "crates-io/web-time", false),
+    ],
+)

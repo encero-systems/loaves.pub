@@ -1,0 +1,150 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:25bea133c5d345c9c8db04724e1ca8feedd8fee8f4494f8a7c4ffa711bfbc548",
+    archive="sha256:daa67a3e17c96f09ad6de010d8612c33cd8f59912a240ce5135564394667b15c",
+    upstream=(
+        version="0.3.4",
+        registry="crates-io",
+        checksum="sha256:0ae92a5119aa49cdbcf6b9f893fe4e1d98b04ccbf82ee0584ad948a44a734dea",
+        package="arg_enum_proc_macro",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.3.4", scope="crates-io", name="arg_enum_proc_macro"),
+        at="2026-10-07T07:43:29Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["proc_macro", "arg_enum"], categories=[]),
+    features={},
+    documents=[
+        (
+            "sha256:aaaac51fd031e62c69fa3d155c7073ff59e8c8e5eb50d3db5826d495ef03f73a",
+            Package,
+            1060,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:8eb4fb5a6505da473ee195f326007c8c7e28357e3e6a11e293ce2a480384030c",
+            Package,
+            1069,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["Luca Barbato <lu_zero@gentoo.org>"],
+        homepage="",
+        description="A procedural macro compatible with clap arg_enum",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/lu-zero/arg_enum_proc_macro",
+    ),
+    vcs=(commit="28b02f0ef1eb548e1e75bd24effde08d64be3101", path="", system="git"),
+    rust_facet=(kind=ProcMacro, inputs=[], build_script=false, root="src/lib.rs", edition="2018", name="arg_enum_proc_macro"),
+    deps=[
+        (
+            features=[],
+            name="proc-macro2",
+            default_features=true,
+            req="^1.0",
+            loaf="crates-io/proc-macro2",
+            optional=false,
+        ),
+        (features=[], name="quote", default_features=true, req="^1.0", loaf="crates-io/quote", optional=false),
+        (features=["extra-traits"], name="syn", default_features=true, req="^2.0", loaf="crates-io/syn", optional=false),
+    ],
+)

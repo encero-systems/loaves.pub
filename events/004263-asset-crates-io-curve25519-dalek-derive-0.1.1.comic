@@ -1,0 +1,79 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.1.1", scope="crates-io", name="curve25519-dalek-derive"),
+        at="2026-10-07T17:29:13Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)", profile=Debug, target="aarch64-apple-darwin", features=[]),
+    asset=(
+        archive="sha256:786a7c826af092382426adb439f8e7ecd18552aa257991664fff9c7d00cd0074",
+        payload="sha256:78d9ca1de5e8852f9ebe558361a23c174bae60410b4559ce114e3398394e7075",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/53620439",
+        entry="sha256:f96fc3e39878bd77df6f03100f954976ee93e116d27e965f368da9b2e965c1ff",
+        builder=Registry(),
+        location=(
+            tag="0.1.1-c31b70b02bfe",
+            registry="ghcr.io",
+            repository="encero-systems/incan.pub/crates-io/curve25519-dalek-derive",
+        ),
+        unit_identity="sha256:f91301353efadf38b59413cce9cddc3cc1790bcac94d504e2ea408becb62af9d",
+    ),
+)

@@ -1,0 +1,84 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.3.2", scope="crates-io", name="objc2-user-notifications"),
+        at="2026-10-07T17:47:20Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(
+        toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+        profile=Debug,
+        target="aarch64-apple-darwin",
+        features=["UNNotificationResponse"],
+    ),
+    asset=(
+        archive="sha256:2c27931b8ff2fc35cb9f169491dfb72af9e351fa5c4e00dbf0f4093b3641f0ed",
+        payload="sha256:40a87296b6c9f758fe8a308c1293952e4663b21a96aab8fd349fc56e0a93a941",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/53637542",
+        entry="sha256:09a8cc773961ff72e8284ff71a85fbcbc9db3ae3898e563dcab0d69976b0a7c0",
+        builder=Registry(),
+        location=(
+            tag="0.3.2-4e61f2529bae",
+            registry="ghcr.io",
+            repository="encero-systems/incan.pub/crates-io/objc2-user-notifications",
+        ),
+        unit_identity="sha256:143aec88ced7fec8657a1de29bf92def5e2315db9d488c471db4c878666c8cdf",
+    ),
+)

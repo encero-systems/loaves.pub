@@ -1,0 +1,80 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="3.0.0", scope="crates-io", name="fragile"),
+        at="2026-10-07T17:40:17Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(
+        toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+        profile=Debug,
+        target="aarch64-apple-darwin",
+        features=["default", "future", "futures-core", "stream"],
+    ),
+    asset=(
+        archive="sha256:d024f7f7f7c5ab05c9810e64663ba1bedb53c282f1feab28d34073dd8bb4476a",
+        payload="sha256:bc42f1c660faadfa71aed8d56e94325296873935b45d84a174388a2f72a52c00",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/53621604",
+        entry="sha256:47b5403724b2eecd155b0e8cd3127acf40442161d2556d21a30eb35450870dda",
+        builder=Registry(),
+        location=(tag="3.0.0-e7fd5fa5febf", registry="ghcr.io", repository="encero-systems/incan.pub/crates-io/fragile"),
+        unit_identity="sha256:dbf6280ead9dffceef4536c5293a6979a34e47f43c9ded98eae99fff22ee72f7",
+    ),
+)

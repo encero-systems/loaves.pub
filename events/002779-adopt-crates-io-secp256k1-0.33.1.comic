@@ -1,0 +1,159 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:9361c39c490c1227b73de257e55824adcfecc0d47c90de9ccafd11b46861102a",
+    archive="sha256:a05c035039ac859060810aa051c1273b0fc1f18ef7ca4d3d83ee55fe17b88b0f",
+    upstream=(
+        version="0.33.1",
+        registry="crates-io",
+        checksum="sha256:d7f404a8dab7a7a5a631e741d8699aa9c8e1d689fc26ccf897c7187565490b69",
+        package="secp256k1",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.33.1", scope="crates-io", name="secp256k1"),
+        at="2026-10-07T07:45:35Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["crypto", "ECDSA", "secp256k1", "libsecp256k1", "bitcoin"], categories=[]),
+    features={"alloc": ["secp256k1-sys/alloc"], "arbitrary": ["dep:arbitrary"], "default": ["std"], "global-context": ["std"], "global-context-less-secure": ["global-context"], "lowmemory": ["secp256k1-sys/lowmemory"], "rand": ["dep:rand"], "recovery": ["secp256k1-sys/recovery"], "serde": ["dep:serde"], "std": ["alloc", "secp256k1-sys/std", "rand?/std", "rand?/std_rng", "rand?/thread_rng", "rand?/small_rng"]},
+    documents=[
+        (
+            "sha256:455e0d7e24b54caea709b2ecca42b906ddec0c317a69c65e5ca71a5f0dc70876",
+            Package,
+            3331,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:7179683e8000e6bdc9bbc60d85edf0a4ac8e76f951857f54fcb775d5886f1309",
+            Package,
+            7049,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:e51f34e37031d4182cc95ee8a28c5ab73abd53998fe7c797c713e9dad195e315",
+            Package,
+            29297,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.63.0",
+        readme="README.md",
+        authors=["Dawid Ciężarkiewicz <dpc@ucore.info>", "Andrew Poelstra <apoelstra@wpsoftware.net>"],
+        homepage="",
+        description="Rust wrapper library for Pieter Wuille's `libsecp256k1`. Implements ECDSA and BIP 340 signatures for the SECG elliptic curve group secp256k1 and related utilities.",
+        documentation="https://docs.rs/secp256k1/",
+        license="CC0-1.0",
+        license_file="",
+        repository="https://git.rust-bitcoin.org/rust-bitcoin/rust-secp256k1",
+    ),
+    vcs=(commit="8820a6e310be639d27ded9e3cc9bf3895fde545a", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="secp256k1"),
+    deps=[
+        (features=[], name="arbitrary", default_features=true, req="^1.4.1", loaf="crates-io/arbitrary", optional=true),
+        (features=[], name="rand", default_features=false, req="^0.9", loaf="crates-io/rand", optional=true),
+        (
+            features=[],
+            name="secp256k1-sys",
+            default_features=false,
+            req="^0.14.0",
+            loaf="crates-io/secp256k1-sys",
+            optional=false,
+        ),
+        (features=[], name="serde", default_features=false, req="^1.0.103", loaf="crates-io/serde", optional=true),
+    ],
+)

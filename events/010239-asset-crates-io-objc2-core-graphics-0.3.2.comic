@@ -1,0 +1,84 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.3.2", scope="crates-io", name="objc2-core-graphics"),
+        at="2026-10-08T20:01:01Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(
+        toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+        profile=Release,
+        target="aarch64-apple-darwin",
+        features=["CGColor", "CGColorSpace", "CGContext", "CGDirectDisplay", "CGEventTypes", "CGFont", "CGImage", "CGPath", "bitflags", "objc2"],
+    ),
+    asset=(
+        archive="sha256:d8f4af5a638e4392a1ea74d808d281a1cadd836b7a8cbfdadf66ee14006b62f5",
+        payload="sha256:9124cb86ad8926e093b97c1e62a6f1c0cc44d084b359c39849789e0457b8e640",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/54026807",
+        entry="sha256:7c97f7b3bfcd01ddc595ec752d589be0ca74ec329ea81ad4c1d266bc6f27ab9e",
+        builder=Registry(),
+        location=(
+            tag="0.3.2-d071d12c7a45",
+            registry="ghcr.io",
+            repository="encero-systems/incan.pub/crates-io/objc2-core-graphics",
+        ),
+        unit_identity="sha256:9291c16833392d1d2a354288794b663d61356c76e1401ac6078e220343e00be2",
+    ),
+)

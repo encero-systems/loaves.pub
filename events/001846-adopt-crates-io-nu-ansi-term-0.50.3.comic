@@ -1,0 +1,165 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:83c1f30b0cd366c7682291d02d95c6b850d629536572908fb2c92ee2829ba8b7",
+    archive="sha256:74f3b3f4e15d2ca963d8ce1c0aced0dfe8555a99fc86019e937b935bce7abe55",
+    upstream=(
+        version="0.50.3",
+        registry="crates-io",
+        checksum="sha256:7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5",
+        package="nu-ansi-term",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.50.3", scope="crates-io", name="nu-ansi-term"),
+        at="2026-10-07T07:41:57Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=[]),
+    features={"default": ["std"], "derive_serde_style": ["serde"], "gnu_legacy": [], "serde": ["dep:serde"], "std": []},
+    documents=[
+        (
+            "sha256:74db2a9c27cc6cc5f8b4291f07987752ccfeaa82dd7798ebbdc0c06b576d5a0a",
+            Package,
+            8435,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:284465860407420254e39be4e1bdcaaf2e7f2d18e06f9bab75bc75341a5d8501",
+            Package,
+            1157,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:2bb8b5954c5543b9169ee8abf7680144ef15f3eea403ba034efdb9b5e6b9f5b8",
+            Package,
+            2281,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.62.1",
+        readme="README.md",
+        authors=["ogham@bsago.me", "Ryan Scheel (Havvy) <ryan.havvy@gmail.com>", "Josh Triplett <josh@joshtriplett.org>", "The Nushell Project Developers"],
+        homepage="",
+        description="Library for ANSI terminal colors and styles (bold, underline)",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/nushell/nu-ansi-term",
+    ),
+    vcs=(commit="a23b71dae8efc17ca89d6bfe86134e15c3b157f5", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="nu_ansi_term"),
+    deps=[
+        (
+            features=["derive"],
+            name="serde",
+            default_features=true,
+            req="^1.0.152",
+            loaf="crates-io/serde",
+            optional=true,
+        ),
+        (
+            "cfg(windows)",
+            ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Console"],
+            "windows",
+            true,
+            ">=0.59, <=0.61",
+            "crates-io/windows-sys",
+            false,
+        ),
+    ],
+)

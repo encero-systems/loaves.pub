@@ -1,0 +1,163 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:3f0209fd1a9b46f550d3e05d5bad69309a51c112545da27a2b0ac36be7b8d35a",
+    archive="sha256:8605f627f62fe0aeeaf5df89102b37358d973df9c8462405973d051b1b022955",
+    upstream=(
+        version="1.4.1",
+        registry="crates-io",
+        checksum="sha256:06794f8f6c5c898b3275aebefa6b8a1cb24cd2c6c79397ab15774837a0bc5755",
+        package="termcolor",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.4.1", scope="crates-io", name="termcolor"),
+        at="2026-10-07T07:42:28Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["windows", "win", "color", "ansi", "console"], categories=[]),
+    features={},
+    documents=[
+        (
+            "sha256:b07f32791ef31fdc347d1d4a62a0bf0979ab825a361ca9079f31908a0b78ea96",
+            Package,
+            4406,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f",
+            Package,
+            126,
+            License,
+            "COPYING",
+            Text,
+        ),
+        (
+            "sha256:0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f",
+            Package,
+            1081,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c",
+            Package,
+            1211,
+            License,
+            "UNLICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["Andrew Gallant <jamslam@gmail.com>"],
+        homepage="https://github.com/BurntSushi/termcolor",
+        description="A simple cross platform library for writing colored text to a terminal.\n",
+        documentation="https://docs.rs/termcolor",
+        license="Unlicense OR MIT",
+        license_file="",
+        repository="https://github.com/BurntSushi/termcolor",
+    ),
+    vcs=(commit="71f0921f1eeceda85487098588a1602979d52493", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2018", name="termcolor"),
+    deps=[(
+        target="cfg(windows)",
+        features=[],
+        name="winapi-util",
+        default_features=true,
+        req="^0.1.3",
+        loaf="crates-io/winapi-util",
+        optional=false,
+    )],
+)

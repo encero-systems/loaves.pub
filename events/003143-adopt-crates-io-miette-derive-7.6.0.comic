@@ -1,0 +1,150 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:a50958c156cdecb6c9cb1de0eacc7ed22a2a013f93acd3766ee1f8d0ab6d4cf3",
+    archive="sha256:ebb0dee4d3ac102e2b62e80916c32cbf304654d974330be3892fffdcdf6a134d",
+    upstream=(
+        version="7.6.0",
+        registry="crates-io",
+        checksum="sha256:db5b29714e950dbb20d5e6f74f9dcec4edbcc1067bb7f8ed198c097b8c1a818b",
+        package="miette-derive",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="7.6.0", scope="crates-io", name="miette-derive"),
+        at="2026-10-07T13:18:12Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Registry, license=Package),
+    taxonomy=(keywords=[], categories=[]),
+    features={},
+    documents=[
+        (
+            "sha256:f2340b68706d571d775f494c8bda10ed72bdf9673a396f6ce72b6c8eb1898e73",
+            Registry,
+            412,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:02872c3ff23e11da5a9b3289df11b581be36b4956bfb7cfdc3d8043f92d64794",
+            Package,
+            10440,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="",
+        authors=["Kat Marchán <kzm@zkat.tech>"],
+        homepage="",
+        description="Derive macros for miette. Like `thiserror` for Diagnostics.",
+        documentation="",
+        license="Apache-2.0",
+        license_file="",
+        repository="https://github.com/zkat/miette",
+    ),
+    vcs=(commit="907857058dc255caeae456e87146c629ce69cf5c", path="miette-derive", system="git"),
+    rust_facet=(kind=ProcMacro, inputs=[], build_script=false, root="src/lib.rs", edition="2018", name="miette_derive"),
+    deps=[
+        (
+            features=[],
+            name="proc-macro2",
+            default_features=true,
+            req="^1.0.83",
+            loaf="crates-io/proc-macro2",
+            optional=false,
+        ),
+        (features=[], name="quote", default_features=true, req="^1.0.35", loaf="crates-io/quote", optional=false),
+        (features=[], name="syn", default_features=true, req="^2.0.87", loaf="crates-io/syn", optional=false),
+    ],
+)

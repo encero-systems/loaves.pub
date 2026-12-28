@@ -1,0 +1,165 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:9fec209f4cafaf4556d5ba181a76a807fde9feea16c73358623257bfdab3bcb1",
+    archive="sha256:f1d1e0844633cb9305edfe02b2571faa3d39323151f716154632f38b41e124f2",
+    upstream=(
+        version="0.6.0",
+        registry="crates-io",
+        checksum="sha256:ecb08c4819242b1ec89b3d0c6affa229005bef46ae4f7eed8b80768187c10087",
+        package="dlv-list",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.6.0", scope="crates-io", name="dlv-list"),
+        at="2026-10-07T07:45:33Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["vector", "linked", "list"], categories=["data-structures"]),
+    features={"const-random": ["dep:const-random"], "default": ["std"], "serde": ["dep:serde"], "std": []},
+    documents=[
+        (
+            "sha256:4b23aa2405b50bd77f6f2aa64f4556380c8407e5619d2dda0e63bc6d5523ef9e",
+            Package,
+            1240,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:95bd3988beee069fa2848f648dab43cc6e0b2add2ad6bcb17360caf749802bcc",
+            Package,
+            9722,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:77adcddfe9e50acd2df63ddbb8e566bb8d34b4d02a9d92e7a5c1b9c2225eda9f",
+            Package,
+            1068,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:e600802d2e71a8508eb74214915f22974e6fd7ff2e157e65066624a7ecf9dfdd",
+            Package,
+            2188,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["Scott Godwin <sgodwincs@gmail.com>"],
+        homepage="",
+        description="Semi-doubly linked list implemented using a vector",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/sgodwincs/dlv-list-rs",
+    ),
+    vcs=(commit="422548ddd5398399a19290cafccca23da0d6b3a7", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="dlv_list"),
+    deps=[
+        (
+            features=[],
+            name="const-random",
+            default_features=true,
+            req="^0.1.15",
+            loaf="crates-io/const-random",
+            optional=true,
+        ),
+        (features=[], name="serde", default_features=false, req="^1", loaf="crates-io/serde", optional=true),
+    ],
+)

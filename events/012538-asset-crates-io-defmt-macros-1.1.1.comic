@@ -1,0 +1,75 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.1.1", scope="crates-io", name="defmt-macros"),
+        at="2026-10-08T21:12:45Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)", profile=Release, target="x86_64-unknown-linux-gnu", features=[]),
+    asset=(
+        archive="sha256:d74e4c799a7884a066538561f6fc7b20207c7ce4742dd623832d5ed81bac4838",
+        payload="sha256:2f08dbb0f42e455d9607c3553f3ebbe6d7b351a0cd3375ccda6eb3fb8c14470a",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/54078384",
+        entry="sha256:fdab0c8cc7f4bfa7dbdc9f283ae6fdcdf29d21a2eb9c3f3602734c0bb3ef63a7",
+        builder=Registry(),
+        location=(tag="1.1.1-36972e5f786d", registry="ghcr.io", repository="encero-systems/incan.pub/crates-io/defmt-macros"),
+        unit_identity="sha256:aa748249a37b4e215ad6516181e798649b87c1d2282e6381c639d124debf9da4",
+    ),
+)

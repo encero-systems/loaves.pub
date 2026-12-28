@@ -1,0 +1,395 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/radium", registry="crates.io", package="radium"),
+    versions=[
+        (
+            "crates-io/radium/1.1.1/loaf.toml",
+            [],
+            "sha256:b30ef6e5e957f4b5f929e07f3458d6b7b0c22db319436d99b889ec6868fd7997",
+            ("1.1.1", "crates-io", "sha256:1775bc532a9bfde46e26eba441ca1171b91608d14a3bae71fea371f18a00cffe", "radium"),
+            [
+                (features=[], name="cfg-if", default_features=true, req="^1", loaf="crates-io/cfg-if", optional=false),
+                (
+                    features=[],
+                    name="portable-atomic",
+                    default_features=false,
+                    req="^1",
+                    loaf="crates-io/portable-atomic",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/radium/1.1.1/loaf.toml",
+                archive="sha256:b30ef6e5e957f4b5f929e07f3458d6b7b0c22db319436d99b889ec6868fd7997",
+                revision=1,
+                adopted="2026-10-07T07:42:50Z",
+                reason="",
+            )],
+            {"portable-atomic": ["dep:portable-atomic"], "portable-atomic-fallback": ["portable-atomic", "dep:portable-atomic", "portable-atomic/fallback"]},
+            "1.1.1",
+            "2026-10-07T07:42:50Z",
+            ["atomic", "cell", "sync", "generic", "trait"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:194cc7c41a135067d27f7f8dce0c2c713710b4933bd244cb24cb20ab66672af5",
+                        payload="sha256:43a6a94c09de3330b7d1f449ad8ed3fd584f1b6ea58f4a2781eb2bb0fcb40d3c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53635976",
+                        entry="sha256:278048500afa6d165d9ea670cbb992d6180b7f303eae7d4e7e6b3f1de80a6ebf",
+                        builder=Registry(),
+                        location=("1.1.1-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/radium"),
+                        unit_identity="sha256:12cab8a70c1d570b52ee489c31f9794af51c1c6e794bab362d37468c952a9750",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:423684a982931486bf56c5bca064828a2eb6f4089d661866001df1ec47247fe6",
+                        payload="sha256:43a6a94c09de3330b7d1f449ad8ed3fd584f1b6ea58f4a2781eb2bb0fcb40d3c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54070018",
+                        entry="sha256:bc31d955c352420bef24e31f92ea79fb783a13b8d377f935879b4e102d366ab5",
+                        builder=Registry(),
+                        location=("1.1.1-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/radium"),
+                        unit_identity="sha256:8bb25f7041cbe2213b3e1fa3ca445042d1d436d16072a8424bf2787a06a7a6d9",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:207f971ce654f5e1637cb8fbb9e4e388b0b1f44c9c841a488702a5bba4ef3a3d",
+                        payload="sha256:43a6a94c09de3330b7d1f449ad8ed3fd584f1b6ea58f4a2781eb2bb0fcb40d3c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674816",
+                        entry="sha256:5c6535ca5fd4e91c194d71dc615c09e0683503776ffc9802c94995704ed5e719",
+                        builder=Registry(),
+                        location=("1.1.1-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/radium"),
+                        unit_identity="sha256:bf5a31209bc5037b05171609aef919fb8e42311bc83489d77c0b7a38dc54d1bb",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:d3cf61e5657c242b4f50e5a740269517b7943e453ffd537c0529aeb06d402fef",
+                        payload="sha256:43a6a94c09de3330b7d1f449ad8ed3fd584f1b6ea58f4a2781eb2bb0fcb40d3c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54078815",
+                        entry="sha256:960a2ecbd6da7144ee1bab2b859c3b759eeecc5eb3749f6e8ecbc2e4ce696d5a",
+                        builder=Registry(),
+                        location=("1.1.1-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/radium"),
+                        unit_identity="sha256:efee91d90c1e940353b44c27e1f34ad209ae7418f024d9e626396b31e2f16807",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:3ca30d4d8d796c2ecf3652091334c857bddc5e0b1a15246c301fd1911812e549",
+                        Package,
+                        7323,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/3ca30d4d8d796c2ecf3652091334c857bddc5e0b1a15246c301fd1911812e549",
+                ),
+                (
+                    (
+                        "sha256:f08f8e7af9d12672dc1c54f41d8ac46fbba22982d471dbc7a1c743b86e35269e",
+                        Package,
+                        1100,
+                        License,
+                        "LICENSE.txt",
+                        Text,
+                    ),
+                    "content/sha256/f08f8e7af9d12672dc1c54f41d8ac46fbba22982d471dbc7a1c743b86e35269e",
+                ),
+            ],
+            (
+                "1.60",
+                "README.md",
+                [],
+                "https://ferrilab.github.io/ferrilab",
+                "Portable interfaces for maybe-atomic types",
+                "https://docs.rs/radium",
+                "MIT",
+                "",
+                "https://github.com/ferrilab/ferrilab",
+            ),
+            ["concurrency", "no-std"],
+            ("d45d8fddb27dd9900c72adbbdb7108b355028a8f", "radium", "git"),
+            "",
+            [],
+            (Lib, false, "2021", "radium"),
+        ),
+        (
+            "crates-io/radium/0.7.0/loaf.toml",
+            [
+                (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", [])),
+                (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", [])),
+                (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", [])),
+                (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", [])),
+            ],
+            "sha256:77a8e85627927c9e3ce2611b2c115d3a2f3d04e3082424ace7360eea4e7d49bb",
+            ("0.7.0", "crates-io", "sha256:dc33ff2d4973d518d823d61aa239014831e521c75da58e3df4840d3f47749d09", "radium"),
+            [],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/radium/0.7.0/loaf.toml",
+                archive="sha256:77a8e85627927c9e3ce2611b2c115d3a2f3d04e3082424ace7360eea4e7d49bb",
+                revision=1,
+                adopted="2026-10-07T07:42:50Z",
+                reason="",
+            )],
+            {},
+            "0.7.0",
+            "2026-10-07T07:42:50Z",
+            ["atomic", "cell", "sync", "generic", "trait"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:0f326628dc5000d37398dea3b77d852216e3bc1c9cb219a3b4e367e3049a613a",
+                        payload="sha256:f8cb3fa1a9a0ce5aaf4ebf3798f34e10bc0c22b0861619fa97ca74ef0885abb9",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53621102",
+                        entry="sha256:a97ca7a2117dbd19da6c264a91f88e00547d5579cb01b99c59c1c28a7767d2d0",
+                        builder=Registry(),
+                        location=("0.7.0-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/radium"),
+                        unit_identity="sha256:bd1e8f9a03dd0a9a042ba3271660aa9557f2e9e51ad753fcbbb8c814589eed36",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:3b74bfeceea96c695ad5b9e732f654a89122df16821431a2679327a978d7db27",
+                        payload="sha256:f8cb3fa1a9a0ce5aaf4ebf3798f34e10bc0c22b0861619fa97ca74ef0885abb9",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54041797",
+                        entry="sha256:96b2cbdb72af15828ce6a6c22d7f5c74b8086059817813447a12c7c884a1d3b5",
+                        builder=Registry(),
+                        location=("0.7.0-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/radium"),
+                        unit_identity="sha256:ed61402f0653c7d57a05ea355d09f94ef9ca142422ae3a2c131b3d689a85b084",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:2a43d48a9dac35b652148287eeffeaf535dbbe8869274ef3311d0672c4aa027b",
+                        payload="sha256:f8cb3fa1a9a0ce5aaf4ebf3798f34e10bc0c22b0861619fa97ca74ef0885abb9",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674753",
+                        entry="sha256:87716137b014ef319b039a7268d980b1f95f58b094e9f61f2aa5d86743b98145",
+                        builder=Registry(),
+                        location=("0.7.0-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/radium"),
+                        unit_identity="sha256:4f636d28cee622f267fc7f83c6c4e848b68f4f75ede85be862047822a4186504",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:a701213d732893184e62b7a7f1a79543d5f50406bd434d7508e7209f32dc1abf",
+                        payload="sha256:f8cb3fa1a9a0ce5aaf4ebf3798f34e10bc0c22b0861619fa97ca74ef0885abb9",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54076720",
+                        entry="sha256:c12d007f317eae62ef56a819c2fe4807e9da4a8589dfe2b9943d31233fab3cf4",
+                        builder=Registry(),
+                        location=("0.7.0-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/radium"),
+                        unit_identity="sha256:550d9561b7c3ffea34120164b70675ee929ca0a6ad02a0cd9c5ef1353009601e",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:23e6ae3cc7d7c8d7b608f87fbe79dd7af36dd9c1c00a4d2ff6bb45171a58799d",
+                        Package,
+                        3901,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/23e6ae3cc7d7c8d7b608f87fbe79dd7af36dd9c1c00a4d2ff6bb45171a58799d",
+                ),
+                (
+                    (
+                        "sha256:13f4cc9fbc8d4a447b28aa84019c10ad4abf4b5f6919db061bf6690ccc23bc02",
+                        Package,
+                        1079,
+                        License,
+                        "LICENSE.txt",
+                        Text,
+                    ),
+                    "content/sha256/13f4cc9fbc8d4a447b28aa84019c10ad4abf4b5f6919db061bf6690ccc23bc02",
+                ),
+            ],
+            (
+                "",
+                "README.md",
+                ["Nika Layzell <nika@thelayzells.com>", "myrrlyn <self@myrrlyn.dev>"],
+                "https://github.com/bitvecto-rs/radium",
+                "Portable interfaces for maybe-atomic types",
+                "https://docs.rs/radium",
+                "MIT",
+                "",
+                "https://github.com/bitvecto-rs/radium",
+            ),
+            ["concurrency", "no-std"],
+            ("3f27e0d827338aee919213fd071b99819a1b9fff", "", "git"),
+            "",
+            [],
+            (Lib, true, "2018", "radium"),
+        ),
+    ],
+    name="crates-io/radium",
+)

@@ -1,0 +1,80 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.9.1", scope="crates-io", name="miniz_oxide"),
+        at="2026-10-07T19:38:25Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(
+        toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+        profile=Debug,
+        target="x86_64-unknown-linux-gnu",
+        features=["default", "with-alloc"],
+    ),
+    asset=(
+        archive="sha256:b544ab7815b672465f446c636d317180e3bdd2dbd6d7d6d7ca9adce6eb44bc27",
+        payload="sha256:1bb006d3acc89a588f397150f6683897c1683e677fcbf303102497e3a2f39ba5",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/53674983",
+        entry="sha256:631aab951bce4696037630a229c71aa9237acf7c6fc59b8b6e7e0624ec52bf3a",
+        builder=Registry(),
+        location=(tag="0.9.1-4c0f8d5a47d1", registry="ghcr.io", repository="encero-systems/incan.pub/crates-io/miniz_oxide"),
+        unit_identity="sha256:1120bca8a3d89c483230c17949f7516baeec5afcbdab417b0b67ee9e3f8f7ceb",
+    ),
+)

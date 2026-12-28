@@ -1,0 +1,79 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.9.34+deprecated", scope="crates-io", name="serde_yaml"),
+        at="2026-10-07T19:45:29Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)", profile=Debug, target="x86_64-unknown-linux-gnu", features=[]),
+    asset=(
+        archive="sha256:0045c627894dc1e7a437ea089a0a9305a178602a62956431e2cc19a945df7852",
+        payload="sha256:d907be9017d528d7052b2fa12a31d371f14940d88cb2db01eb2c2eb68a3b0222",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/53674816",
+        entry="sha256:097ccbdc1ec716f354cbbfe75959492aed110014715ace3c7962d8c094affb66",
+        builder=Registry(),
+        location=(
+            tag="0.9.34_deprecated-3bf0ce462132",
+            registry="ghcr.io",
+            repository="encero-systems/incan.pub/crates-io/serde_yaml",
+        ),
+        unit_identity="sha256:5359cafa4b1a4801e169aca3bb06e2a6f01a319919e3a5c6b5c48048b94e4f4d",
+    ),
+)

@@ -1,0 +1,165 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:1370e8525424ad700004e4d562effad0356e1bae5be5d847130ce9a2949d4743",
+    archive="sha256:581acd320c815407af140e1b7f2bed70bc62fc0b1c24c1764668498637bddf0b",
+    upstream=(
+        version="0.14.0",
+        registry="crates-io",
+        checksum="sha256:010378780309880b08997fae13be7834dba947d36393bd372f2b1556deb2a2f6",
+        package="phf",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.14.0", scope="crates-io", name="phf"),
+        at="2026-10-07T07:41:59Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=["data-structures", "no-std"]),
+    features={"default": ["std"], "macros": ["phf_macros"], "phf_macros": ["dep:phf_macros"], "ptrhash": ["phf_macros?/ptrhash", "phf_shared/ptrhash"], "serde": ["dep:serde"], "std": ["phf_shared/std", "serde?/std"], "uncased": ["phf_macros?/uncased", "phf_shared/uncased"], "unicase": ["phf_macros?/unicase", "phf_shared/unicase"]},
+    documents=[
+        (
+            "sha256:145446243da24c9c902982be559dabf5d2358eb7aeba34586a16d20bda3f6eb5",
+            Package,
+            4834,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:0ab4d106b6faac07fb6a051815fd1b4d862d730895e2d7d7358c2f13565e7a38",
+            Package,
+            1099,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:711b2eeb01bc41f42cfa692f6eabdd5a349d3cabbc6cf825d0a2c7d860f9adf4",
+            Package,
+            56629,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="README.md",
+        authors=["Steven Fackler <sfackler@gmail.com>"],
+        homepage="",
+        description="Runtime support for perfect hash function data structures",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/rust-phf/rust-phf",
+    ),
+    vcs=(commit="1620d169aad09b02ef02a97b272470152e100bd6", path="phf", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2024", name="phf"),
+    deps=[
+        (
+            features=[],
+            name="phf_macros",
+            default_features=true,
+            req="^0.14.0",
+            loaf="crates-io/phf_macros",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="phf_shared",
+            default_features=false,
+            req="^0.14.0",
+            loaf="crates-io/phf_shared",
+            optional=false,
+        ),
+        (features=[], name="serde", default_features=false, req="^1.0", loaf="crates-io/serde", optional=true),
+    ],
+)

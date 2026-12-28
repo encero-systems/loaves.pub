@@ -1,0 +1,200 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:4f6801894a29549717ecb4affdd80e21afa1a61180430fa762a605203c6b7fdc",
+    archive="sha256:b5a495c160561cef2d59608c26687e7d902ba938b5fa0ffbb7f1f6fba2445cb4",
+    upstream=(
+        version="11.1.0",
+        registry="crates-io",
+        checksum="sha256:e75fe14a82d81e5f5af639997db37d8b96045938a7ac6ab18cdbe1c7467e05e1",
+        package="jsonwebtoken",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="11.1.0", scope="crates-io", name="jsonwebtoken"),
+        at="2026-10-07T07:43:33Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["jwt", "api", "token", "jwk"], categories=[]),
+    features={"aws_lc_rs": ["dep:aws-lc-rs"], "default": ["use_pem"], "rust_crypto": ["dep:ed25519-dalek", "dep:hmac", "dep:p256", "dep:p384", "dep:rand", "dep:rsa", "dep:sha2"], "use_pem": ["dep:pem", "dep:simple_asn1"]},
+    documents=[
+        (
+            "sha256:0bcef1d22ad7dddca387ce1df3bfc17b384d78b232241356449b7fa414adf473",
+            Package,
+            7945,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a8012be84ea176195305bfb4e9109ed6f28860a8e697bc50302e75c2040813f3",
+            Package,
+            1084,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:0328e4f9d7db671e74e3d62c12b5045f4377f7aba759225e7f498953b027494a",
+            Package,
+            6644,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.88.0",
+        readme="README.md",
+        authors=["Vincent Prouillet <hello@vincentprouillet.com>"],
+        homepage="https://github.com/Keats/jsonwebtoken",
+        description="Create and decode JWTs in a strongly typed way.",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/Keats/jsonwebtoken",
+    ),
+    vcs=(commit="4c0ae752e9acc108c8e2c4c8ed8128dc66014210", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2024", name="jsonwebtoken"),
+    deps=[
+        (features=[], name="aws-lc-rs", default_features=true, req="^1.15.0", loaf="crates-io/aws-lc-rs", optional=true),
+        (features=[], name="base64", default_features=true, req="^0.22", loaf="crates-io/base64", optional=false),
+        (
+            features=["pkcs8"],
+            name="ed25519-dalek",
+            default_features=true,
+            req="^2.1.1",
+            loaf="crates-io/ed25519-dalek",
+            optional=true,
+        ),
+        ("cfg(target_arch = \"wasm32\")", [], "getrandom", true, "^0.2", "crates-io/getrandom", false),
+        (features=["reset"], name="hmac", default_features=true, req="^0.12.1", loaf="crates-io/hmac", optional=true),
+        ("cfg(target_arch = \"wasm32\")", [], "js-sys", true, "^0.3", "crates-io/js-sys", false),
+        (features=["ecdsa"], name="p256", default_features=true, req="^0.13.2", loaf="crates-io/p256", optional=true),
+        (features=["ecdsa"], name="p384", default_features=true, req="^0.13.0", loaf="crates-io/p384", optional=true),
+        (features=[], name="pem", default_features=true, req="^3", loaf="crates-io/pem", optional=true),
+        (features=["std"], name="rand", default_features=false, req="^0.8.5", loaf="crates-io/rand", optional=true),
+        (features=[], name="rsa", default_features=true, req="^0.9.6", loaf="crates-io/rsa", optional=true),
+        (
+            features=["derive"],
+            name="serde",
+            default_features=true,
+            req="^1.0.228",
+            loaf="crates-io/serde",
+            optional=false,
+        ),
+        (features=[], name="serde_json", default_features=true, req="^1.0", loaf="crates-io/serde_json", optional=false),
+        (features=["oid"], name="sha2", default_features=true, req="^0.10.7", loaf="crates-io/sha2", optional=true),
+        (
+            features=["std"],
+            name="signature",
+            default_features=true,
+            req="^2.2.0",
+            loaf="crates-io/signature",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="simple_asn1",
+            default_features=true,
+            req="^0.6",
+            loaf="crates-io/simple_asn1",
+            optional=true,
+        ),
+        (
+            features=["derive"],
+            name="zeroize",
+            default_features=true,
+            req="^1.8.2",
+            loaf="crates-io/zeroize",
+            optional=false,
+        ),
+    ],
+)

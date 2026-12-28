@@ -1,0 +1,165 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:dff39a4d2134f70dd3523d3ae68e4b02cd365b84d17eb9b359e6ac5fb386ee45",
+    archive="sha256:4dad1a932387e7a13cc077c6e317ae8fb8b08e99d43ec1b0a8502bcd1b2929e9",
+    upstream=(
+        version="0.9.11",
+        registry="crates-io",
+        checksum="sha256:d1219ed1b7f229ee7104d281dd01d6802fe28bb6e95d292942c4daacdeb798c0",
+        package="memmap2",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.9.11", scope="crates-io", name="memmap2"),
+        at="2026-10-07T07:42:27Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["mmap", "memory-map", "io", "file"], categories=[]),
+    features={"stable_deref_trait": ["dep:stable_deref_trait"]},
+    documents=[
+        (
+            "sha256:e3388f55065d69e076d90871c0a91dc97420bd0d07b4f154b08e40ac47b115eb",
+            Package,
+            1212,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:04ea4849dba9dcae07113850c6f1b1a69052c625210639914eee352023f750ad",
+            Package,
+            10835,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:0d25d03b5ab49576178ad0cae7a2648d12c17ad0452fe49c07e55e4b59aa5257",
+            Package,
+            1091,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:5b1d4ce100f147f5d799fb79ec9534eb7cb8484d3a39415aaaf47d92a63e76b4",
+            Package,
+            10446,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.65",
+        readme="README.md",
+        authors=["Dan Burkert <dan@danburkert.com>", "Yevhenii Reizner <razrfalcon@gmail.com>", "The Contributors"],
+        homepage="",
+        description="Cross-platform Rust API for memory-mapped file IO",
+        documentation="https://docs.rs/memmap2",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/RazrFalcon/memmap2-rs",
+    ),
+    vcs=(commit="7d76ad3157383db5670fd7e012f44de42aa7444b", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="memmap2"),
+    deps=[
+        ("cfg(unix)", [], "libc", true, "^0.2.151", "crates-io/libc", false),
+        (
+            features=[],
+            name="stable_deref_trait",
+            default_features=true,
+            req="^1.0",
+            loaf="crates-io/stable_deref_trait",
+            optional=true,
+        ),
+    ],
+)

@@ -1,0 +1,431 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/petgraph", registry="crates.io", package="petgraph"),
+    versions=[(
+        manifest="crates-io/petgraph/0.8.3/loaf.toml",
+        facts=[
+            (
+                Harvested,
+                [],
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "aarch64-apple-darwin",
+                    ["default", "graphmap", "matrix_graph", "stable_graph", "std"],
+                ),
+            ),
+            (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["std"])),
+        ],
+        archive="sha256:ebd85e2fec2db6cdc02a0647f5c28d336ff19c58c139364192cb696cd092e334",
+        upstream=(
+            version="0.8.3",
+            registry="crates-io",
+            checksum="sha256:8701b58ea97060d5e5b155d383a69952a60943f0e6dfe30b04c287beb0b27455",
+            package="petgraph",
+        ),
+        dependencies=[
+            (
+                features=[],
+                name="dot-parser",
+                default_features=true,
+                req="^0.5.1",
+                loaf="crates-io/dot-parser",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="dot-parser-macros",
+                default_features=true,
+                req="^0.5.1",
+                loaf="crates-io/dot-parser-macros",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="fixedbitset",
+                default_features=false,
+                req="^0.5.7",
+                loaf="crates-io/fixedbitset",
+                optional=false,
+            ),
+            (
+                features=["default-hasher", "inline-more"],
+                name="hashbrown",
+                default_features=false,
+                req="^0.15.0",
+                loaf="crates-io/hashbrown",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="indexmap",
+                default_features=false,
+                req="^2.5.0",
+                loaf="crates-io/indexmap",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="quickcheck",
+                default_features=false,
+                req="^0.8",
+                loaf="crates-io/quickcheck",
+                optional=true,
+            ),
+            (features=[], name="rayon", default_features=true, req="^1.5.3", loaf="crates-io/rayon", optional=true),
+            (features=[], name="serde", default_features=false, req="^1.0", loaf="crates-io/serde", optional=true),
+            (
+                features=[],
+                name="serde_derive",
+                default_features=false,
+                req="^1.0",
+                loaf="crates-io/serde_derive",
+                optional=true,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/petgraph/0.8.3/loaf.toml",
+            archive="sha256:ebd85e2fec2db6cdc02a0647f5c28d336ff19c58c139364192cb696cd092e334",
+            revision=1,
+            adopted="2026-10-06T13:11:44Z",
+            reason="",
+        )],
+        features={"all": ["unstable", "quickcheck", "matrix_graph", "stable_graph", "graphmap", "rayon", "dot_parser"], "default": ["std", "graphmap", "stable_graph", "matrix_graph"], "dot_parser": ["std", "dep:dot-parser", "dep:dot-parser-macros"], "generate": [], "graphmap": [], "matrix_graph": [], "quickcheck": ["std", "dep:quickcheck", "graphmap", "stable_graph"], "rayon": ["std", "dep:rayon", "indexmap/rayon", "hashbrown/rayon"], "serde": ["dep:serde"], "serde-1": ["serde", "serde_derive"], "serde_derive": ["dep:serde_derive"], "stable_graph": ["serde?/alloc"], "std": ["indexmap/std"], "unstable": ["generate"]},
+        version="0.8.3",
+        adopted="2026-10-06T13:11:44Z",
+        keywords=["data-structure", "graph", "unionfind", "graph-algorithms"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "aarch64-apple-darwin",
+                    ["default", "graphmap", "matrix_graph", "stable_graph", "std"],
+                ),
+                (
+                    archive="sha256:82f1e7fb4b1e005250bc83f5cfabc683e0c54048413fb75c792d9ebb4fd8c366",
+                    payload="sha256:6733acfb8e8f8a33d4b73152a9e4fc44f4e45783065d5ab3525fa098d13183c2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53637542",
+                    entry="sha256:47041c7be5e93721aa50a2cd7b03697b350810dc196f75b5b0adf9a9ca14d166",
+                    builder=Registry(),
+                    location=("0.8.3-0fcf5952cc47", "ghcr.io", "encero-systems/incan.pub/crates-io/petgraph"),
+                    unit_identity="sha256:718c93da3e5541d6d06454dbacb6174aa80336251ef66c17d118b3bc4806f235",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["std"]),
+                (
+                    archive="sha256:3fd087a26883d71ed2ba890b5377a0ec5c26bdf95261858d7fc86f2e29f76ce7",
+                    payload="sha256:226b5e3df6d03873e78eeb5fdb5dc297cbcf625c16e21ad30e52e7edf7625bc9",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53635976",
+                    entry="sha256:96099c5cab4bf44adb6fc23eff65b0bf8d012e4c61117bcf6370d5a844dc05d4",
+                    builder=Registry(),
+                    location=("0.8.3-e07995e55a6d", "ghcr.io", "encero-systems/incan.pub/crates-io/petgraph"),
+                    unit_identity="sha256:74003520933db80ab586a3082a72c4613c03d08375034aaac7e6bb38b82198a1",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "aarch64-apple-darwin",
+                    ["default", "graphmap", "matrix_graph", "stable_graph", "std"],
+                ),
+                (
+                    archive="sha256:8dbad8fc979b187ef387e9692ab5a2537a79fc41a87ee6be0ecbb35274042329",
+                    payload="sha256:6733acfb8e8f8a33d4b73152a9e4fc44f4e45783065d5ab3525fa098d13183c2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54070018",
+                    entry="sha256:55585319e3fb4b4520d246d5e28fd6d86a73359c3fdb1c06a7f2f927f56ae4f6",
+                    builder=Registry(),
+                    location=("0.8.3-231866fc781a", "ghcr.io", "encero-systems/incan.pub/crates-io/petgraph"),
+                    unit_identity="sha256:ea6de21f3ac6319ade1c800dd908e186e76342d61f386c1f880e64c509a7cc62",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["std"]),
+                (
+                    archive="sha256:0d4292cabe3c507d37e03904e74de4de1ffc182abcbb110e9e570f9530018cb7",
+                    payload="sha256:226b5e3df6d03873e78eeb5fdb5dc297cbcf625c16e21ad30e52e7edf7625bc9",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54070018",
+                    entry="sha256:0436a1f71e5901b5087c35b3ac99e3c15df65c20b0cccd6855b8327f3b4ad758",
+                    builder=Registry(),
+                    location=("0.8.3-bd66e7466e81", "ghcr.io", "encero-systems/incan.pub/crates-io/petgraph"),
+                    unit_identity="sha256:2ae729289725895aa7c38d670967112cf3095ea8bf0e4a8d0947c858095589bc",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "graphmap", "matrix_graph", "stable_graph", "std"],
+                ),
+                (
+                    archive="sha256:ca39c8c1fbf5072c6264e51a6f06dd7119fedac6d18cf4076255e5edfd4dff72",
+                    payload="sha256:6733acfb8e8f8a33d4b73152a9e4fc44f4e45783065d5ab3525fa098d13183c2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53675866",
+                    entry="sha256:0715b1b9c7a1627d1a2a61f03e92cb6ce813ee781155e8ff08a0115171dfa1c3",
+                    builder=Registry(),
+                    location=("0.8.3-3c572c426d36", "ghcr.io", "encero-systems/incan.pub/crates-io/petgraph"),
+                    unit_identity="sha256:2b5171d6acfd6c0be46ec0027420059716b11ae33b1cd769e0e2b78ef0bb2172",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["std"]),
+                (
+                    archive="sha256:90d36fd9c07f5c53b0a74223d79f01a238de7161358ad7f8dd87dab6a1aff952",
+                    payload="sha256:226b5e3df6d03873e78eeb5fdb5dc297cbcf625c16e21ad30e52e7edf7625bc9",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53675866",
+                    entry="sha256:379debaaa67f25c9ff54a03e3b93a97f69c1c4b8132861c5bc94ba6c582e38ea",
+                    builder=Registry(),
+                    location=("0.8.3-8bb1154cf0b6", "ghcr.io", "encero-systems/incan.pub/crates-io/petgraph"),
+                    unit_identity="sha256:941f51be9afb73c97f86944022c4507f115ce981376ca2def4715ed3a6dc5119",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "graphmap", "matrix_graph", "stable_graph", "std"],
+                ),
+                (
+                    archive="sha256:57eb41401087a6644d53f149453269cf511e238b458ec071e19b7d51b6262c5e",
+                    payload="sha256:6733acfb8e8f8a33d4b73152a9e4fc44f4e45783065d5ab3525fa098d13183c2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54078815",
+                    entry="sha256:c3ddb871c1073c15547ec630fe870e350c4a0dacc4b408842d68986fe764bba7",
+                    builder=Registry(),
+                    location=("0.8.3-e079129bd36c", "ghcr.io", "encero-systems/incan.pub/crates-io/petgraph"),
+                    unit_identity="sha256:952dc1078c5914dd57b89c388816a7a58fb1e7a8d8e654f178451448cec24a44",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["std"]),
+                (
+                    archive="sha256:559b5583f57ef09454200f16f703927365060077afd5c8c579ece9897f4cf772",
+                    payload="sha256:226b5e3df6d03873e78eeb5fdb5dc297cbcf625c16e21ad30e52e7edf7625bc9",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54078815",
+                    entry="sha256:867875badda4df85be127e4edea6b52869d157092bce5890f8061788860dadc1",
+                    builder=Registry(),
+                    location=("0.8.3-c5b80d2cf887", "ghcr.io", "encero-systems/incan.pub/crates-io/petgraph"),
+                    unit_identity="sha256:3dd3ebf43e22e8c87d8328e385ce17e946a20179b22d85329531a5db08d9304c",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:5cfa07aceaf68bcb229ac82143e74321621ed270594f105697e5d9ff4ad7a919",
+                    Package,
+                    5922,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/5cfa07aceaf68bcb229ac82143e74321621ed270594f105697e5d9ff4ad7a919",
+            ),
+            (
+                (
+                    "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                    Package,
+                    10847,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            ),
+            (
+                (
+                    "sha256:7576269ea71f767b99297934c0b2367532690f8c4badc695edf8e04ab6a1e545",
+                    Package,
+                    1043,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/7576269ea71f767b99297934c0b2367532690f8c4badc695edf8e04ab6a1e545",
+            ),
+            (
+                (
+                    "sha256:e740341ebf251e9bbd9449617715f873834a8ca29b3319e8b3bd22c607eb3e2a",
+                    Package,
+                    33778,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/e740341ebf251e9bbd9449617715f873834a8ca29b3319e8b3bd22c607eb3e2a",
+            ),
+        ],
+        about=(
+            rust_version="1.64",
+            readme="README.md",
+            authors=["bluss", "mitchmindtree"],
+            homepage="",
+            description="Graph data structure library. Provides graph types and graph algorithms.",
+            documentation="https://docs.rs/petgraph/",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/petgraph/petgraph",
+        ),
+        categories=["data-structures"],
+        vcs=(commit="162903562ce5b00cdba390a0d9c1bb80f1c75bf5", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, edition="2021", name="petgraph"),
+    )],
+    name="crates-io/petgraph",
+)

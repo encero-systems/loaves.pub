@@ -1,0 +1,80 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.53.2", scope="crates-io", name="tokio"),
+        at="2026-10-08T21:32:12Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(
+        toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+        profile=Release,
+        target="x86_64-unknown-linux-gnu",
+        features=["default", "sync", "time"],
+    ),
+    asset=(
+        archive="sha256:34b0bebc36a152f612135f8d164f058b70c8a2f64c78df387595e59ffa137800",
+        payload="sha256:c4c6cd54028c1fff1a176e9b37afec29e3bc84febc4593fea610e1dac735e847",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/54084326",
+        entry="sha256:75f6164770b380b607f58b2a789b78ed95aaf3bbebf6bd31db4ff23e4cbd4f7c",
+        builder=Registry(),
+        location=(tag="1.53.2-2fe971e5d77b", registry="ghcr.io", repository="encero-systems/incan.pub/crates-io/tokio"),
+        unit_identity="sha256:b920674394459a7f1256084b8dac5438d8f810d7d9c3ca45f0b9ef5398d6558f",
+    ),
+)

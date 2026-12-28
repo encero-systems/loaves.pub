@@ -1,0 +1,165 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:65b5a2244630121cffc2adef5b78d136d9f591711fd8b961ab6adc4e4ca5333b",
+    archive="sha256:00dedad29b47cb10f1d5ca130787f3f5f7c4f78f8d33752b7306e2ee4b6843f2",
+    upstream=(
+        version="1.6.1",
+        registry="crates-io",
+        checksum="sha256:d08b3a0bcc0d079199cd476b2cae8435016ec11d1c0986c6901c5ac223041534",
+        package="derive-where",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.6.1", scope="crates-io", name="derive-where"),
+        at="2026-10-07T15:47:54Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["derive", "macro"], categories=["rust-patterns", "no-std"]),
+    features={"nightly": [], "safe": [], "serde": [], "zeroize": [], "zeroize-on-drop": ["zeroize"]},
+    documents=[
+        (
+            "sha256:27caac8f59767cd0491d8e19be7839e790cf70bb753766275c760a8d3e82b0b3",
+            Package,
+            12487,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            Package,
+            11358,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:937230c05b5673fe216dda49dfc7c96591c63d0ea4c029e3e1b84aef3a45cbfd",
+            Package,
+            1075,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.57",
+        readme="README.md",
+        authors=[],
+        homepage="",
+        description="Deriving with custom trait bounds",
+        documentation="https://docs.rs/derive-where",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/ModProg/derive-where",
+    ),
+    vcs=(commit="846ec2c9632da54fe87d1b5756e4aba136735b33", path="", system="git"),
+    rust_facet=(kind=ProcMacro, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="derive_where"),
+    deps=[
+        (
+            features=["proc-macro"],
+            name="proc-macro2",
+            default_features=false,
+            req="^1",
+            loaf="crates-io/proc-macro2",
+            optional=false,
+        ),
+        (features=[], name="quote", default_features=false, req="^1", loaf="crates-io/quote", optional=false),
+        (
+            features=["clone-impls", "derive", "extra-traits", "full", "parsing", "printing"],
+            name="syn",
+            default_features=false,
+            req="^2",
+            loaf="crates-io/syn",
+            optional=false,
+        ),
+    ],
+)

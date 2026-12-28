@@ -1,0 +1,158 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:aae0ad13ed78ec6a0cb83da690f712bd124a1e9462d5cd100f963722b93d2f03",
+    archive="sha256:43620963c9e48e1b2c0a46e647e4ee840c53eafd169ee3c855ebdc636588f2ce",
+    upstream=(
+        version="1.2.1",
+        registry="crates-io",
+        checksum="sha256:be4d6b5f19ff7664e8c98d03e2139cb510db9b0a60b55f8e8709b689d939b6bc",
+        package="tinytemplate",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.2.1", scope="crates-io", name="tinytemplate"),
+        at="2026-10-07T07:42:51Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["template", "html"], categories=["template-engine"]),
+    features={},
+    documents=[
+        (
+            "sha256:46a42e03b08a4d9910650bdeb4dd708f80c97000066fab4b3eac0ee14f5c7f9b",
+            Package,
+            4724,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:b6d10b8851a36aa6ec9612a186e56c2fcea0ad7db7b90c3dda1d16ae27c0077e",
+            Package,
+            1057,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:59b98fa1a2681e85842dea1e7f6424e57322da775d90a49c4de18169b2551caf",
+            Package,
+            1912,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["Brook Heisler <brookheisler@gmail.com>"],
+        homepage="",
+        description="Simple, lightweight template engine",
+        documentation="",
+        license="Apache-2.0 OR MIT",
+        license_file="",
+        repository="https://github.com/bheisler/TinyTemplate",
+    ),
+    vcs=(commit="522605e72e04dbd6ededa29743a485d2fad29dd4", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2015", name="tinytemplate"),
+    deps=[
+        (features=[], name="serde", default_features=true, req="^1.0", loaf="crates-io/serde", optional=false),
+        (features=[], name="serde_json", default_features=true, req="^1.0", loaf="crates-io/serde_json", optional=false),
+    ],
+)

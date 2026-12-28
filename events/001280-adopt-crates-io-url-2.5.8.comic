@@ -1,0 +1,181 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:beafad94788ccbd806017e0f18ae0b41f58ae44bd30450a861828c1b746a25d8",
+    archive="sha256:ee70aa56b37921b40b4b858dc17791b30626f1285c4456994a5023a906152b74",
+    upstream=(
+        version="2.5.8",
+        registry="crates-io",
+        checksum="sha256:ff67a8a4397373c3ef660812acab3268222035010ab8680ec4215f38ba3d0eed",
+        package="url",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="2.5.8", scope="crates-io", name="url"),
+        at="2026-10-06T13:11:48Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["url", "parser"], categories=["parser-implementations", "web-programming", "encoding", "no-std"]),
+    features={"debugger_visualizer": [], "default": ["std"], "expose_internals": [], "serde": ["dep:serde", "dep:serde_derive"], "std": ["idna/std", "percent-encoding/std", "form_urlencoded/std", "serde?/std"]},
+    documents=[
+        (
+            "sha256:141354cfa79fe3a7e739834bf6e001ff1293169e1809cf9eb6d5c8af0b7a191f",
+            Package,
+            1303,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5",
+            Package,
+            1072,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.63",
+        readme="README.md",
+        authors=["The rust-url developers"],
+        homepage="",
+        description="URL library for Rust, based on the WHATWG URL Standard",
+        documentation="https://docs.rs/url",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/servo/rust-url",
+    ),
+    vcs=(commit="d6ea13c5f8e7e6e627f6390161b3e185bda5e5ce", path="url", system="git"),
+    rust_facet=(kind=Lib, inputs=[], root="src/lib.rs", edition="2018", name="url"),
+    deps=[
+        (
+            features=["alloc"],
+            name="form_urlencoded",
+            default_features=false,
+            req="^1.2.2",
+            loaf="crates-io/form_urlencoded",
+            optional=false,
+        ),
+        (
+            features=["alloc", "compiled_data"],
+            name="idna",
+            default_features=false,
+            req="^1.1.0",
+            loaf="crates-io/idna",
+            optional=false,
+        ),
+        (
+            features=["alloc"],
+            name="percent-encoding",
+            default_features=false,
+            req="^2.3.2",
+            loaf="crates-io/percent-encoding",
+            optional=false,
+        ),
+        (features=[], name="serde", default_features=false, req="^1.0", loaf="crates-io/serde", optional=true),
+        (
+            features=[],
+            name="serde_derive",
+            default_features=false,
+            req="^1.0",
+            loaf="crates-io/serde_derive",
+            optional=true,
+        ),
+    ],
+)

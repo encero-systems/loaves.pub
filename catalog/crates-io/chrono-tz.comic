@@ -1,0 +1,300 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/chrono-tz", registry="crates.io", package="chrono-tz"),
+    versions=[(
+        manifest="crates-io/chrono-tz/0.10.4/loaf.toml",
+        facts=[
+            (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default", "std"])),
+            (
+                Harvested,
+                [],
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default", "std"]),
+            ),
+            (
+                Harvested,
+                [],
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default", "std"]),
+            ),
+            (
+                Harvested,
+                [],
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default", "std"]),
+            ),
+        ],
+        archive="sha256:18b28b0191e156bfb648fb51e72284e5aae09b879669c746eb343f393b051cc0",
+        upstream=(
+            version="0.10.4",
+            registry="crates-io",
+            checksum="sha256:a6139a8597ed92cf816dfb33f5dd6cf0bb93a6adc938f11039f371bc5bcd26c3",
+            package="chrono-tz",
+        ),
+        dependencies=[
+            (
+                features=["derive"],
+                name="arbitrary",
+                default_features=true,
+                req="^1.2",
+                loaf="crates-io/arbitrary",
+                optional=true,
+            ),
+            (features=[], name="chrono", default_features=false, req="^0.4.25", loaf="crates-io/chrono", optional=false),
+            (features=[], name="phf", default_features=false, req="^0.12", loaf="crates-io/phf", optional=false),
+            (features=[], name="serde", default_features=false, req="^1.0.99", loaf="crates-io/serde", optional=true),
+            (features=[], name="uncased", default_features=false, req="^0.9", loaf="crates-io/uncased", optional=true),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/chrono-tz/0.10.4/loaf.toml",
+            archive="sha256:18b28b0191e156bfb648fb51e72284e5aae09b879669c746eb343f393b051cc0",
+            revision=1,
+            adopted="2026-10-06T13:11:47Z",
+            reason="",
+        )],
+        features={"arbitrary": ["dep:arbitrary"], "case-insensitive": ["dep:uncased", "chrono-tz-build", "phf/uncased"], "chrono-tz-build": [], "default": ["std"], "filter-by-regex": ["chrono-tz-build"], "serde": ["dep:serde"], "std": []},
+        version="0.10.4",
+        adopted="2026-10-06T13:11:47Z",
+        keywords=["date", "time", "timezone", "zone", "iana"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default", "std"]),
+                (
+                    archive="sha256:abf9281aed1307530085414d8c4973cae89c3e3c89adf03d0251c01a03d12708",
+                    payload="sha256:860d0e8e3242c191f8ae1aea67c97f446fe16fbaa15a16756674e0de6030bd6a",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53621102",
+                    entry="sha256:43d7b2af37951a1f17b86c983f02b8e645ae924c00a9ff87f7fa168bdb125369",
+                    builder=Registry(),
+                    location=("0.10.4-a49bf1b45d68", "ghcr.io", "encero-systems/incan.pub/crates-io/chrono-tz"),
+                    unit_identity="sha256:aa07ac5ccee2058d0f536bc6cd227013ad89c12e81abf2a00812612963f879ef",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default", "std"]),
+                (
+                    archive="sha256:49c15b3a2a8617e59c7558506c85b0a4702b90996d0b052ea3f23cd0c2be5f4d",
+                    payload="sha256:860d0e8e3242c191f8ae1aea67c97f446fe16fbaa15a16756674e0de6030bd6a",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54023396",
+                    entry="sha256:be1a6961d08338d36f74b838720927691c67ccef2cf43bda6f367ba33286f29b",
+                    builder=Registry(),
+                    location=("0.10.4-0b8e0b01b5c3", "ghcr.io", "encero-systems/incan.pub/crates-io/chrono-tz"),
+                    unit_identity="sha256:c77f74c426aa54c85a4c494fdd1b1209aaeda02c237fb5f8a55d2fcd15695aa2",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                (
+                    archive="sha256:c019709f1b1b4d170da2b17fd5e9d8b9d835485a301cd7db30a48c8d702ba0aa",
+                    payload="sha256:860d0e8e3242c191f8ae1aea67c97f446fe16fbaa15a16756674e0de6030bd6a",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53909670",
+                    entry="sha256:dda885691fdbfb130803f88dd164e39e7f01183c774c9f9a181d5081aa12d068",
+                    builder=Registry(),
+                    location=("0.10.4-b19c27730309", "ghcr.io", "encero-systems/incan.pub/crates-io/chrono-tz"),
+                    unit_identity="sha256:ea4249772e665083dadfd74c89ae5b112e5aa4cb44a2692eb4b34bd045d41790",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                (
+                    archive="sha256:4a6a1e50c8770fc15673df29960be4174c208c760ff35f05339912b545e5e499",
+                    payload="sha256:860d0e8e3242c191f8ae1aea67c97f446fe16fbaa15a16756674e0de6030bd6a",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54076720",
+                    entry="sha256:db722349aeb5ca7f1fa25bac426fff9808ae31cad88c6ebcf8f99c349b428406",
+                    builder=Registry(),
+                    location=("0.10.4-b8bdf881f777", "ghcr.io", "encero-systems/incan.pub/crates-io/chrono-tz"),
+                    unit_identity="sha256:00a76a0b077452d158f011f9bdfb7a868ae68666b8a181bdf6b372b96287fc47",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:d415695659bf264b6bb798dba9a812710c03310568ad163a6c84d65c73fc4a0c",
+                    Package,
+                    6081,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/d415695659bf264b6bb798dba9a812710c03310568ad163a6c84d65c73fc4a0c",
+            ),
+            (
+                (
+                    "sha256:4789210f4df8abc03fce1cddd9c2ba517f184840687f2815d741de282c1aa93a",
+                    Package,
+                    12183,
+                    License,
+                    "LICENSE",
+                    Text,
+                ),
+                "content/sha256/4789210f4df8abc03fce1cddd9c2ba517f184840687f2815d741de282c1aa93a",
+            ),
+        ],
+        about=(
+            rust_version="1.65",
+            readme="README.md",
+            authors=[],
+            homepage="",
+            description="TimeZone implementations for chrono from the IANA database",
+            documentation="https://docs.rs/chrono-tz",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/chronotope/chrono-tz",
+        ),
+        categories=["date-and-time"],
+        vcs=(commit="e15d1f308a1ac2fdf3f1bf19c325dc202d418081", path="chrono-tz", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=true, edition="2021", name="chrono_tz"),
+    )],
+    name="crates-io/chrono-tz",
+)

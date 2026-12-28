@@ -1,0 +1,151 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:3b3b72dd5571796554039f7f3c3dc4584e2f3e06014b518cbaebdd5b58af284a",
+    archive="sha256:8eedb0c1ae635c292cc208bc2546a3c8b257a16c7b1b677f775fa29612f85aea",
+    upstream=(
+        version="0.8.3",
+        registry="crates-io",
+        checksum="sha256:f05cd8797d63865425ff89b5c4a48804f35ba0ce8d125800027ad6017d2b5249",
+        package="zopfli",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.8.3", scope="crates-io", name="zopfli"),
+        at="2026-10-07T07:42:28Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["compression"], categories=["compression", "no-std"]),
+    features={"default": ["gzip", "std", "zlib"], "gzip": ["dep:crc32fast"], "nightly": ["crc32fast?/nightly"], "std": ["crc32fast?/std", "dep:log", "simd-adler32?/std"], "zlib": ["dep:simd-adler32"]},
+    documents=[
+        (
+            "sha256:e6127f10c2753d01d0f5ff5ac4407fda836f2eba2dcd129ee0416d28c41fd743",
+            Package,
+            1736,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:018b1cb87efdf7a04c2fcc13d57ed63f62149113fb207b27ea13430d64f13513",
+            Package,
+            11341,
+            License,
+            "COPYING",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.73.0",
+        readme="README.md",
+        authors=[],
+        homepage="https://github.com/zopfli-rs/zopfli",
+        description="A Rust implementation of the Zopfli compression algorithm.",
+        documentation="",
+        license="Apache-2.0",
+        license_file="",
+        repository="https://github.com/zopfli-rs/zopfli",
+    ),
+    vcs=(commit="91a34e5d2ce57883a82145158bc74222d7da5229", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="zopfli"),
+    deps=[
+        (features=[], name="bumpalo", default_features=true, req="^3.19.0", loaf="crates-io/bumpalo", optional=false),
+        (features=[], name="crc32fast", default_features=false, req="^1.5.0", loaf="crates-io/crc32fast", optional=true),
+        (features=[], name="log", default_features=true, req="^0.4.28", loaf="crates-io/log", optional=true),
+        (
+            features=[],
+            name="simd-adler32",
+            default_features=false,
+            req="^0.3.7",
+            loaf="crates-io/simd-adler32",
+            optional=true,
+        ),
+    ],
+)

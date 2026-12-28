@@ -1,0 +1,75 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.1.18", scope="crates-io", name="const-random"),
+        at="2026-10-08T19:45:35Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)", profile=Release, target="aarch64-apple-darwin", features=[]),
+    asset=(
+        archive="sha256:61dcd7c17504daca05fd7588abb74c9d5d2c342c0d53e8c43d8e31b32bb38983",
+        payload="sha256:86d5e96b165e83acae0bc7973227bcdf09a9b7ceead5d312306aea3e0b79c76c",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/54023396",
+        entry="sha256:5f864d0f6b96be644cdf064bb684f2a8c18b94a44562e30a633737275452a602",
+        builder=Registry(),
+        location=(tag="0.1.18-960e3c60a620", registry="ghcr.io", repository="encero-systems/incan.pub/crates-io/const-random"),
+        unit_identity="sha256:14eca39cec670c1b60af09b66798431ec537b48ee3adb19aca7a1a107fdb0a1f",
+    ),
+)

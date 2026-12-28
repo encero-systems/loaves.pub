@@ -1,0 +1,75 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.1.19", scope="crates-io", name="tokio-stream"),
+        at="2026-10-07T19:49:46Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)", profile=Debug, target="x86_64-unknown-linux-gnu", features=[]),
+    asset=(
+        archive="sha256:0686408f1184ac79f3f7f96428636e3d9d8a467532dcd87725c75a78dc0975c0",
+        payload="sha256:73ff9795e1ddf0cc31f46f13c1ad6e20a8233b8d3e4bca66217afe25c42bb794",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/53675376",
+        entry="sha256:0b5c4c4408b021d2df30f8267eed12ea3ba49c7b27a779b4ff162acee38b1fa4",
+        builder=Registry(),
+        location=(tag="0.1.19-3bf0ce462132", registry="ghcr.io", repository="encero-systems/incan.pub/crates-io/tokio-stream"),
+        unit_identity="sha256:0860ce847176e99b4e7b0f4cfb0018034d39765ce053304cec3a5fbf0cb16cf7",
+    ),
+)

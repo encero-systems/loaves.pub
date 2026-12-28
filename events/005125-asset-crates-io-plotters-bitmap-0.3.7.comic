@@ -1,0 +1,80 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.3.7", scope="crates-io", name="plotters-bitmap"),
+        at="2026-10-07T17:53:27Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(
+        toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+        profile=Debug,
+        target="aarch64-apple-darwin",
+        features=["gif", "gif_backend", "image", "image_encoder"],
+    ),
+    asset=(
+        archive="sha256:406f63f8c451ae2d0d4d7b422a9081920bc25ea40362a7c990d3128c55e685ae",
+        payload="sha256:0f57ab3256ff09a9b3b1b34fe3771271e83afd3374a67e1b1ab2f2ed382537a5",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/53635976",
+        entry="sha256:a5c01cf402a2fbf1530b513d252df16c21f148e2322896d56d4240767b8c6b75",
+        builder=Registry(),
+        location=(tag="0.3.7-312c27789a55", registry="ghcr.io", repository="encero-systems/incan.pub/crates-io/plotters-bitmap"),
+        unit_identity="sha256:8894b92b92e6e1aea7b463442787512f3e8b113288c84c66f01514ab52e024bc",
+    ),
+)

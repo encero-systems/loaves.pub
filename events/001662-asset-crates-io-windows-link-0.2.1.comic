@@ -1,0 +1,75 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.2.1", scope="crates-io", name="windows-link"),
+        at="2026-10-07T04:40:00Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)", profile=Release, target="x86_64-unknown-linux-gnu", features=[]),
+    asset=(
+        archive="sha256:fd46f3f33e7275e557f75fa47bf6e310c83a5289ec1fa825c3cfbaa070297478",
+        payload="sha256:2af82b2893fcd35ad0533ab4fd2eb6afb05e9a394b861dedcac0a2c158bb890e",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/53440441",
+        entry="sha256:0a02434fe76b62657e402f686baaff17a6ca70e44a25103a166d34fd0465e2c0",
+        builder=Registry(),
+        location=(tag="0.2.1-36972e5f786d", registry="ghcr.io", repository="encero-systems/incan.pub/crates-io/windows-link"),
+        unit_identity="sha256:fb30e860e3e484f0fc7c222dd92ef2fd1f373b506ad820585e4e28fa75a71990",
+    ),
+)

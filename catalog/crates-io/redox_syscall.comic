@@ -1,0 +1,409 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/redox_syscall", registry="crates.io", package="redox_syscall"),
+    versions=[
+        (
+            "crates-io/redox_syscall/0.9.4/loaf.toml",
+            [],
+            "sha256:b99960b5df5116788522436ac0d4c4e732b185774bebea7100b80c9ad0e34b7e",
+            (
+                "0.9.4",
+                "crates-io",
+                "sha256:737970939a87c6fa31e7acad13307bccbb017a073b695b6089a2c484f929e20e",
+                "redox_syscall",
+            ),
+            [
+                (
+                    features=[],
+                    name="bitflags",
+                    default_features=true,
+                    req="^2.4",
+                    loaf="crates-io/bitflags",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="core",
+                    default_features=true,
+                    req="^1.0.0",
+                    loaf="crates-io/rustc-std-workspace-core",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/redox_syscall/0.9.4/loaf.toml",
+                archive="sha256:b99960b5df5116788522436ac0d4c4e732b185774bebea7100b80c9ad0e34b7e",
+                revision=1,
+                adopted="2026-10-07T07:41:57Z",
+                reason="",
+            )],
+            {"core": ["dep:core"], "default": ["userspace"], "rustc-dep-of-std": ["core", "bitflags/rustc-dep-of-std"], "std": [], "userspace": []},
+            "0.9.4",
+            "2026-10-07T07:41:57Z",
+            [],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default", "userspace"]),
+                    (
+                        archive="sha256:c178ab43ea180193a79796c06bbd9488fd40860b11494b4c85f7a8fecf8b2fcc",
+                        payload="sha256:247822bc6db16b2b5bbc207db10ee0f4b03ebcfbfa6e894fdf3ff167805cdc5a",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53635976",
+                        entry="sha256:1a7892bc94730cc1c7b8725c4576d17d8e304176d3805dcbff3a22fcec3df1a7",
+                        builder=Registry(),
+                        location=("0.9.4-59b5beaedb3e", "ghcr.io", "encero-systems/incan.pub/crates-io/redox_syscall"),
+                        unit_identity="sha256:cb0210dde673e4214d797eb08072fff569c08498eae086c79d07e09e1771ee0f",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default", "userspace"]),
+                    (
+                        archive="sha256:82887fed601a5b9697d45e7f83b8104e148c92b39b6a26b11b6422ee70a0b62f",
+                        payload="sha256:247822bc6db16b2b5bbc207db10ee0f4b03ebcfbfa6e894fdf3ff167805cdc5a",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54043641",
+                        entry="sha256:dd38c3f17b8cd3775dfcde07226e5e741bda26d509d9e8b65ea05183bdf40165",
+                        builder=Registry(),
+                        location=("0.9.4-daa63cf164c7", "ghcr.io", "encero-systems/incan.pub/crates-io/redox_syscall"),
+                        unit_identity="sha256:6fc4c95ba1c8ea03d68692f4ca235bdf002ff120f18f87731cd7b707cca4dee0",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default", "userspace"]),
+                    (
+                        archive="sha256:9b6d5a261909cfe2db0fd9f6f707ff9c2045f1a0175446931eb5ec3f13bdc524",
+                        payload="sha256:247822bc6db16b2b5bbc207db10ee0f4b03ebcfbfa6e894fdf3ff167805cdc5a",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674983",
+                        entry="sha256:175e2cc346852c03d493cd7b2c63973cf05b902b9f951fab9b4acc6d297c9fc2",
+                        builder=Registry(),
+                        location=("0.9.4-a818f08ff831", "ghcr.io", "encero-systems/incan.pub/crates-io/redox_syscall"),
+                        unit_identity="sha256:b0ccdf5ce9358c251afb964a2b9178f9b0457ef70a387b7c5ac4a2b9ee7710fa",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default", "userspace"]),
+                    (
+                        archive="sha256:e2ad6ae77ac38bc3f7d20a9ba536cbbae7dd7da2d22759dd872e4d99d28e5146",
+                        payload="sha256:247822bc6db16b2b5bbc207db10ee0f4b03ebcfbfa6e894fdf3ff167805cdc5a",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674816",
+                        entry="sha256:54011eb4927570c4394a6e72156eb42b3829310ec34647977b24d8df465726f8",
+                        builder=Registry(),
+                        location=("0.9.4-a818f08ff831", "ghcr.io", "encero-systems/incan.pub/crates-io/redox_syscall"),
+                        unit_identity="sha256:fce13c1f0d61c03243f6d5c3e37bdd65df1ae5d7911dc50256ce9a727bc9591f",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["default", "userspace"],
+                    ),
+                    (
+                        archive="sha256:a49197c3dad535b1c762f1b0ed8457b2e356bf0524cfe8414b11a1a4f86ccec9",
+                        payload="sha256:247822bc6db16b2b5bbc207db10ee0f4b03ebcfbfa6e894fdf3ff167805cdc5a",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54082755",
+                        entry="sha256:a5e72a2649197858c6d6c11bdcde46ef50dffc3d79b48ffa726cbb6a4cccae8a",
+                        builder=Registry(),
+                        location=("0.9.4-701f254da919", "ghcr.io", "encero-systems/incan.pub/crates-io/redox_syscall"),
+                        unit_identity="sha256:7543f052d80ed415f2cc698ea074fc3155b4d3032f58330839358d6aab786a63",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["default", "userspace"],
+                    ),
+                    (
+                        archive="sha256:34c032ec59892b0a39d1e0e7d79aa9a1706e70f26f02359b32ba6e5e5e3055e3",
+                        payload="sha256:247822bc6db16b2b5bbc207db10ee0f4b03ebcfbfa6e894fdf3ff167805cdc5a",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080515",
+                        entry="sha256:138828fe83102d8b014e799a49e8cb5cbb67fb00e600ac88f3b3d8f0c740a67c",
+                        builder=Registry(),
+                        location=("0.9.4-701f254da919", "ghcr.io", "encero-systems/incan.pub/crates-io/redox_syscall"),
+                        unit_identity="sha256:f32f653aa4bbbdb3274e0cee90eb2c7db48593683589e465d7cf4f8b448dd545",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:aecd271756b427ad591f3b2cb6edee159f2f3238c6a34c0b4b9fb2831029c525",
+                        Package,
+                        643,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/aecd271756b427ad591f3b2cb6edee159f2f3238c6a34c0b4b9fb2831029c525",
+                ),
+                (
+                    (
+                        "sha256:efcfee7981ff72431fffb06925cad00a23dce079ed4354f61030ad5abdb78829",
+                        Package,
+                        1076,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/efcfee7981ff72431fffb06925cad00a23dce079ed4354f61030ad5abdb78829",
+                ),
+            ],
+            (
+                "",
+                "README.md",
+                ["Jeremy Soller <jackpot51@gmail.com>"],
+                "",
+                "A Rust library to access raw Redox system calls",
+                "https://docs.rs/redox_syscall",
+                "MIT",
+                "",
+                "https://gitlab.redox-os.org/redox-os/kernel",
+            ),
+            [],
+            ("1f7fd64078980a6324c24056c9ffe19bda37a22d", "syscall", "git"),
+            "",
+            [],
+            (Lib, false, "2021", "syscall"),
+        ),
+        (
+            "crates-io/redox_syscall/0.5.18/loaf.toml",
+            [],
+            "sha256:c63ca8db88fa10be4e452e2798cf3277942b48073aae1a067c91d692a4498af3",
+            (
+                "0.5.18",
+                "crates-io",
+                "sha256:ed2bf2547551a7053d6fdfafda3f938979645c44812fbfcda098faae3f1a362d",
+                "redox_syscall",
+            ),
+            [
+                (
+                    features=[],
+                    name="bitflags",
+                    default_features=true,
+                    req="^2.4",
+                    loaf="crates-io/bitflags",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="core",
+                    default_features=true,
+                    req="^1.0.0",
+                    loaf="crates-io/rustc-std-workspace-core",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/redox_syscall/0.5.18/loaf.toml",
+                archive="sha256:c63ca8db88fa10be4e452e2798cf3277942b48073aae1a067c91d692a4498af3",
+                revision=1,
+                adopted="2026-10-06T13:11:43Z",
+                reason="",
+            )],
+            {"core": ["dep:core"], "default": ["userspace"], "rustc-dep-of-std": ["core", "bitflags/rustc-dep-of-std"], "std": [], "userspace": []},
+            "0.5.18",
+            "2026-10-06T13:11:43Z",
+            [],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:344b22f59456e6fc60b1d0978aff5d393f5ea34e1183fbc8e225a67d6417c682",
+                        Package,
+                        387,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/344b22f59456e6fc60b1d0978aff5d393f5ea34e1183fbc8e225a67d6417c682",
+                ),
+                (
+                    (
+                        "sha256:efcfee7981ff72431fffb06925cad00a23dce079ed4354f61030ad5abdb78829",
+                        Package,
+                        1076,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/efcfee7981ff72431fffb06925cad00a23dce079ed4354f61030ad5abdb78829",
+                ),
+            ],
+            (
+                "",
+                "README.md",
+                ["Jeremy Soller <jackpot51@gmail.com>"],
+                "",
+                "A Rust library to access raw Redox system calls",
+                "https://docs.rs/redox_syscall",
+                "MIT",
+                "",
+                "https://gitlab.redox-os.org/redox-os/syscall",
+            ),
+            [],
+            ("15aa8e32ef0f3328dd9d48cc8ca02e148a362069", "", "git"),
+            "",
+            [],
+            (Lib, edition="2021", name="syscall"),
+        ),
+    ],
+    name="crates-io/redox_syscall",
+)

@@ -1,0 +1,75 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.4.2", scope="crates-io", name="block-padding"),
+        at="2026-10-08T21:08:16Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)", profile=Release, target="x86_64-unknown-linux-gnu", features=[]),
+    asset=(
+        archive="sha256:7429231ea83b94e102bb05fe40c90d90fd05908c80be4a3b562d81ef067eee65",
+        payload="sha256:53624254025908bb6598d055d526072b2a0894559a7590234f0ee6fe78f79c9d",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/54076720",
+        entry="sha256:b7cf60bd6601fe7ff64460ac829489b6283cf8d2a54ee5b9d7785a795361650f",
+        builder=Registry(),
+        location=(tag="0.4.2-36972e5f786d", registry="ghcr.io", repository="encero-systems/incan.pub/crates-io/block-padding"),
+        unit_identity="sha256:f33156ff2d2cc1632ab439057955f1f7f094fcfd0936acc93956a859aef536a4",
+    ),
+)

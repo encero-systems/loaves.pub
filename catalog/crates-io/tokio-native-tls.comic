@@ -1,0 +1,291 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/tokio-native-tls", registry="crates.io", package="tokio-native-tls"),
+    versions=[(
+        manifest="crates-io/tokio-native-tls/0.3.1/loaf.toml",
+        facts=[],
+        archive="sha256:833c2c753f8ff022e5a8fb237aa35117cff77d513a17c1d08f83f01bbd08630b",
+        upstream=(
+            version="0.3.1",
+            registry="crates-io",
+            checksum="sha256:bbae76ab933c85776efabc971569dd6119c580d8f5d448769dec1764bf796ef2",
+            package="tokio-native-tls",
+        ),
+        dependencies=[
+            (
+                features=[],
+                name="native-tls",
+                default_features=true,
+                req="^0.2",
+                loaf="crates-io/native-tls",
+                optional=false,
+            ),
+            (features=[], name="tokio", default_features=true, req="^1.0", loaf="crates-io/tokio", optional=false),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/tokio-native-tls/0.3.1/loaf.toml",
+            archive="sha256:833c2c753f8ff022e5a8fb237aa35117cff77d513a17c1d08f83f01bbd08630b",
+            revision=1,
+            adopted="2026-10-07T07:43:32Z",
+            reason="",
+        )],
+        features={"vendored": ["native-tls/vendored"]},
+        version="0.3.1",
+        adopted="2026-10-07T07:43:32Z",
+        keywords=[],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:15213fd1acef9cfd6f3ee200482881fa8d1801a7ad7fa7213778ee60b03fb4d4",
+                    payload="sha256:b535d57a43402ecb07ca5e119943949f0acb41725e87a8c53f47d881329d4200",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53621604",
+                    entry="sha256:0ca5723378e794a6a53abfc80b96626cdb5705d190cdd5be747b85e4169ce280",
+                    builder=Registry(),
+                    location=("0.3.1-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/tokio-native-tls"),
+                    unit_identity="sha256:7bb46d558ab65f97ab81cdb30e4b52a028b010223a388e06b8ed4403d1a3db33",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:eb6eac2c8ed18b6a6cb50aeecc6eb8322526cbd5dd2b6d85959170b446512ba5",
+                    payload="sha256:b535d57a43402ecb07ca5e119943949f0acb41725e87a8c53f47d881329d4200",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53636611",
+                    entry="sha256:ac184270477cf1e061bef4229267caff3b815b6dee835feaa3cb097a4b24d5f5",
+                    builder=Registry(),
+                    location=("0.3.1-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/tokio-native-tls"),
+                    unit_identity="sha256:86cfd07201a444d0767698a7513b0da8ef6090b3e02a2e1ff5dc7997a1bc103f",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:1d27f56d6e0296122c170518ec544b54b11e0f0e3c1377d95872211f499d1b86",
+                    payload="sha256:b535d57a43402ecb07ca5e119943949f0acb41725e87a8c53f47d881329d4200",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54069719",
+                    entry="sha256:bd4410ced4e6a34e5bb939f1b6bdd1286543a1e4cd614afbc0bfea047b6b52f8",
+                    builder=Registry(),
+                    location=("0.3.1-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/tokio-native-tls"),
+                    unit_identity="sha256:b3026fa8ff7fc32e5a22147c45dd454ab0533e60c7853e91dd7f4e2ebf9d7a38",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:29d872d928d4d3c0ff74320f7568ad6ea8651343b65515cce59c15623d410357",
+                    payload="sha256:b535d57a43402ecb07ca5e119943949f0acb41725e87a8c53f47d881329d4200",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54025080",
+                    entry="sha256:741b7bd462c66c4e8fe28abb27c073a6cea31fb8515eb5106829982dd8ac58d3",
+                    builder=Registry(),
+                    location=("0.3.1-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/tokio-native-tls"),
+                    unit_identity="sha256:bd5296c4003efa356eed3a508bbfcd1889383ab552d7008db705853b8c0e6751",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:c67dbbda2b1036378bc287ac7297156dabbdf2d557c363b2311abf7ff307ff52",
+                    Package,
+                    375,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/c67dbbda2b1036378bc287ac7297156dabbdf2d557c363b2311abf7ff307ff52",
+            ),
+            (
+                (
+                    "sha256:898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1",
+                    Package,
+                    1062,
+                    License,
+                    "LICENSE",
+                    Text,
+                ),
+                "content/sha256/898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1",
+            ),
+            (
+                (
+                    "sha256:8a8a1d1a3df87d242be74c306f838f89ac0f9597596dcfd82cf42204acd988d5",
+                    Package,
+                    179,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/8a8a1d1a3df87d242be74c306f838f89ac0f9597596dcfd82cf42204acd988d5",
+            ),
+        ],
+        about=(
+            rust_version="",
+            readme="README.md",
+            authors=["Tokio Contributors <team@tokio.rs>"],
+            homepage="https://tokio.rs",
+            description="An implementation of TLS/SSL streams for Tokio using native-tls giving an implementation of TLS\nfor nonblocking I/O streams.",
+            documentation="https://docs.rs/tokio-native-tls",
+            license="MIT",
+            license_file="",
+            repository="https://github.com/tokio-rs/tls",
+        ),
+        categories=["asynchronous", "network-programming"],
+        vcs=(commit="775b6d69f42f76227c5a3c5ac5058da9ff095ca0", path="tokio-native-tls", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2018", name="tokio_native_tls"),
+    )],
+    name="crates-io/tokio-native-tls",
+)

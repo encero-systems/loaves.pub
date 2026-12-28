@@ -1,0 +1,445 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/keccak", registry="crates.io", package="keccak"),
+    versions=[
+        (
+            "crates-io/keccak/0.2.2/loaf.toml",
+            [],
+            "sha256:9016ec87ee6a71697e879a2a31e242a417ed9e3b43fa15e1fdc809156a884d9b",
+            ("0.2.2", "crates-io", "sha256:d8f198d1db720e4940b5a493201d199d9f24f568f8f746bd13706243a2f71598", "keccak"),
+            [
+                (features=[], name="cfg-if", default_features=true, req="^1", loaf="crates-io/cfg-if", optional=false),
+                ("cfg(target_arch = \"aarch64\")", [], "cpufeatures", true, "^0.3", "crates-io/cpufeatures", false),
+                (
+                    features=[],
+                    name="hybrid-array",
+                    default_features=true,
+                    req="^0.4",
+                    loaf="crates-io/hybrid-array",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/keccak/0.2.2/loaf.toml",
+                archive="sha256:9016ec87ee6a71697e879a2a31e242a417ed9e3b43fa15e1fdc809156a884d9b",
+                revision=1,
+                adopted="2026-10-07T07:43:30Z",
+                reason="",
+            )],
+            {"parallel": ["dep:hybrid-array"]},
+            "0.2.2",
+            "2026-10-07T07:43:30Z",
+            ["crypto", "sponge", "keccak", "keccak-f", "keccak-p"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:f2e7a0e1d35e9dfded8832f332949d09a04a1751426271cbab29c2bbadae0b05",
+                        payload="sha256:79a17314ace4d311bb1b54ddfb86e0479f0556c77807af01fdd536688499a560",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53636675",
+                        entry="sha256:20ceb0358aa770c4c537ed254270a3c2a89eddebf93f1685e5deb9fb7f5abfd4",
+                        builder=Registry(),
+                        location=("0.2.2-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/keccak"),
+                        unit_identity="sha256:44ef2df796762c8fa561a1358e22bc482f93adb3767bce65f4e7ac85f2521663",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:b1a688ec951eb4a491954cad5c0a3f4665c739125d804d06c6aa1eae5b9a14d7",
+                        payload="sha256:79a17314ace4d311bb1b54ddfb86e0479f0556c77807af01fdd536688499a560",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53625310",
+                        entry="sha256:acf382941fd237201114ffbcc868264e6335fe07e94b68d693b0be8656da7d2f",
+                        builder=Registry(),
+                        location=("0.2.2-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/keccak"),
+                        unit_identity="sha256:b8c08e940c656b28c883ac363b9c285f08401f908962a96f4757e9514bfff2de",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:c2742fe08a76a89b7825a787fc472565173151f77d29f68e15859e2e38499fc6",
+                        payload="sha256:79a17314ace4d311bb1b54ddfb86e0479f0556c77807af01fdd536688499a560",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54043641",
+                        entry="sha256:4f3d020596e5bd9673188f10df1f7839213d8412b6f8ac7c516d12d5a093fce7",
+                        builder=Registry(),
+                        location=("0.2.2-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/keccak"),
+                        unit_identity="sha256:7b69b9931ec2ad746b053fe96af12d20de78a02feb35b911529aa88a6bbdd0e4",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:5f530f0b479d3314a39050f35cce8d1c4890828dfe22b57b1747f7e4adc4fd6e",
+                        payload="sha256:79a17314ace4d311bb1b54ddfb86e0479f0556c77807af01fdd536688499a560",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54026807",
+                        entry="sha256:2f40a0ab26ee2d6e9788de4a02114d8d85e09e9420b85fff07cfc1d2759eb8a7",
+                        builder=Registry(),
+                        location=("0.2.2-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/keccak"),
+                        unit_identity="sha256:92af79ea34b5a2fd327aa4b05a9b7270c12d9ba0d94e1d78225490609cf39b70",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:1e858a8b3ff0359e0cdc3932c591e46e9101dbc07b2548925edac6b14f88ace1",
+                        payload="sha256:a42f421127699cf80fd005162530184d9f0f1512a8084f424a4649ca6273ea72",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674983",
+                        entry="sha256:bca7a9bdace6606af963bbc525f3a997e5b8f962488eb994997e4d712a7dd550",
+                        builder=Registry(),
+                        location=("0.2.2-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/keccak"),
+                        unit_identity="sha256:13fe4fda7363b06b6c0450b41e0381c44ac96a4a7b0eaa447f3a28113cbc1f79",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:bc0f44a292737594bb5614e9bcca8e1a3a5290ef8a5f31e8c53ad22f993c9ce8",
+                        payload="sha256:a42f421127699cf80fd005162530184d9f0f1512a8084f424a4649ca6273ea72",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674816",
+                        entry="sha256:20b227369bfba32bf89e6bdb8e2913fc3af5178bccb19d8bff2d09e79ba30303",
+                        builder=Registry(),
+                        location=("0.2.2-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/keccak"),
+                        unit_identity="sha256:57ab1144bf9b04bed7e68ec7856a27db575224933f90dd3c3ccd34759c34def9",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:04a2b2a9a0acbec79a3f26f3ac1b4d8beba44f4bcfc072373b67ecd38a8b3c34",
+                        payload="sha256:a42f421127699cf80fd005162530184d9f0f1512a8084f424a4649ca6273ea72",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080515",
+                        entry="sha256:c65c4af63428b62af37465ae3d24b627bea36201af230fdf2fa2fadb38155cb8",
+                        builder=Registry(),
+                        location=("0.2.2-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/keccak"),
+                        unit_identity="sha256:939501e1913c47cb773b54b31a604a1f9e528814990152540a12d5a26624dfe0",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:be82e43b7027c4cad5d2e2c4060f2a2b2e1b863953d9485d139960d9bdeb9c10",
+                        payload="sha256:a42f421127699cf80fd005162530184d9f0f1512a8084f424a4649ca6273ea72",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54082755",
+                        entry="sha256:0b4c97a94084ca3653f358fe86b73efc133e8662a4e8bacc028fcd2ceba4d4d2",
+                        builder=Registry(),
+                        location=("0.2.2-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/keccak"),
+                        unit_identity="sha256:93ed416c1949d90a8b77ffe1da85ee97dd50a20bbe8d3d794404b7c24b2963ed",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:aaf5d12dc2a61b53c8a19ea8ea146d6c29fbe4a96200d446641e62ef64a93138",
+                        Package,
+                        3753,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/aaf5d12dc2a61b53c8a19ea8ea146d6c29fbe4a96200d446641e62ef64a93138",
+                ),
+                (
+                    (
+                        "sha256:a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+                        Package,
+                        10849,
+                        License,
+                        "LICENSE-APACHE",
+                        Text,
+                    ),
+                    "content/sha256/a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+                ),
+                (
+                    (
+                        "sha256:8c7516d4b27b1e495be5e38b612298b63de48d05f49cdac94f70f3cd70f8864b",
+                        Package,
+                        1082,
+                        License,
+                        "LICENSE-MIT",
+                        Text,
+                    ),
+                    "content/sha256/8c7516d4b27b1e495be5e38b612298b63de48d05f49cdac94f70f3cd70f8864b",
+                ),
+                (
+                    (
+                        "sha256:19dcc499c1102d94e28119913536d2b1814ce81f8b539a29fb7afbca73f09dfa",
+                        Package,
+                        3140,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/19dcc499c1102d94e28119913536d2b1814ce81f8b539a29fb7afbca73f09dfa",
+                ),
+            ],
+            (
+                "1.85",
+                "README.md",
+                ["RustCrypto Developers"],
+                "",
+                "Pure Rust implementation of the Keccak sponge functions",
+                "https://docs.rs/keccak",
+                "Apache-2.0 OR MIT",
+                "",
+                "https://github.com/RustCrypto/sponges",
+            ),
+            ["cryptography", "no-std"],
+            ("ae480398120a0e753048dcf03dfeb2f6882c15aa", "keccak", "git"),
+            "",
+            [],
+            (Lib, false, "2024", "keccak"),
+        ),
+        (
+            "crates-io/keccak/0.1.6/loaf.toml",
+            [
+                (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", [])),
+                (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", [])),
+            ],
+            "sha256:fda933d76733a01aebafd5b9ecc7c1c10e2bf942bc28dcca997c77a60e9f9a08",
+            ("0.1.6", "crates-io", "sha256:cb26cec98cce3a3d96cbb7bced3c4b16e3d13f27ec56dbd62cbc8f39cfb9d653", "keccak"),
+            [(
+                target="cfg(target_arch = \"aarch64\")",
+                features=[],
+                name="cpufeatures",
+                default_features=true,
+                req="^0.2",
+                loaf="crates-io/cpufeatures",
+                optional=false,
+            )],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/keccak/0.1.6/loaf.toml",
+                archive="sha256:fda933d76733a01aebafd5b9ecc7c1c10e2bf942bc28dcca997c77a60e9f9a08",
+                revision=1,
+                adopted="2026-10-06T13:11:44Z",
+                reason="",
+            )],
+            {"asm": [], "no_unroll": [], "simd": []},
+            "0.1.6",
+            "2026-10-06T13:11:44Z",
+            ["crypto", "sponge", "keccak", "keccak-f", "keccak-p"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:d59e3d031a1ac63d098f44d47b7375f860cd919c453e26654f407f4a06ffca67",
+                        Package,
+                        2213,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/d59e3d031a1ac63d098f44d47b7375f860cd919c453e26654f407f4a06ffca67",
+                ),
+                (
+                    (
+                        "sha256:a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+                        Package,
+                        10849,
+                        License,
+                        "LICENSE-APACHE",
+                        Text,
+                    ),
+                    "content/sha256/a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+                ),
+                (
+                    (
+                        "sha256:bdebaf9156a298f8fdab56dd26cb5144673de522d80f4c0d88e0039145f147f9",
+                        Package,
+                        1070,
+                        License,
+                        "LICENSE-MIT",
+                        Text,
+                    ),
+                    "content/sha256/bdebaf9156a298f8fdab56dd26cb5144673de522d80f4c0d88e0039145f147f9",
+                ),
+                (
+                    (
+                        "sha256:2f3c61a452e6a76e2969e260c639d7e17dbc47ed6a52a06be2f53190e3924d74",
+                        Package,
+                        1372,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/2f3c61a452e6a76e2969e260c639d7e17dbc47ed6a52a06be2f53190e3924d74",
+                ),
+            ],
+            (
+                "",
+                "README.md",
+                ["RustCrypto Developers"],
+                "",
+                "Pure Rust implementation of the Keccak sponge function including the keccak-f\nand keccak-p variants",
+                "https://docs.rs/keccak",
+                "Apache-2.0 OR MIT",
+                "",
+                "https://github.com/RustCrypto/sponges/tree/master/keccak",
+            ),
+            ["cryptography", "no-std"],
+            ("a8936d9662ca92fd177d289580066ceabb937b0c", "keccak", "git"),
+            "",
+            [],
+            (Lib, edition="2018", name="keccak"),
+        ),
+    ],
+    name="crates-io/keccak",
+)

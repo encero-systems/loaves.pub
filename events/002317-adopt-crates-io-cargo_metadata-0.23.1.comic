@@ -1,0 +1,204 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:ed07c91f38f0fe361b7028e6f38dee7c1f63447f2a4da9153e449fada9b296af",
+    archive="sha256:ac57f7db0016fa92b5a29a272e7dd0872ac9e978c70e2921e9d76a5c80db2c00",
+    upstream=(
+        version="0.23.1",
+        registry="crates-io",
+        checksum="sha256:ef987d17b0a113becdd19d3d0022d04d7ef41f9efe4f3fb63ac44ba61df3ade9",
+        package="cargo_metadata",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.23.1", scope="crates-io", name="cargo_metadata"),
+        at="2026-10-07T07:43:33Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=[]),
+    features={"builder": ["derive_builder"], "default": [], "derive_builder": ["dep:derive_builder"], "unstable": []},
+    documents=[
+        (
+            "sha256:6be7aaba23d8646b470a966eef2f00c9fa04cf4d1de25cfb71680cef562e1574",
+            Package,
+            714,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+            Package,
+            1023,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:2299f5639c1014e34cbbff8e09e54e5b784585e5db9f0f581d51f3bedf33a304",
+            Package,
+            2556,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.86.0",
+        readme="README.md",
+        authors=["Oliver Schneider <git-spam-no-reply9815368754983@oli-obk.de>"],
+        homepage="",
+        description="structured access to the output of `cargo metadata`",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/oli-obk/cargo_metadata",
+    ),
+    vcs=(commit="c08e66cdf534313085ef810ce6f2e0df8a83fc50", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="cargo_metadata"),
+    deps=[
+        (
+            features=["serde1"],
+            name="camino",
+            default_features=true,
+            req="^1.1.10",
+            loaf="crates-io/camino",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="cargo-platform",
+            default_features=true,
+            req="^0.3.0",
+            loaf="crates-io/cargo-platform",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="derive_builder",
+            default_features=true,
+            req="^0.20",
+            loaf="crates-io/derive_builder",
+            optional=true,
+        ),
+        (
+            features=["serde"],
+            name="semver",
+            default_features=true,
+            req="^1.0.26",
+            loaf="crates-io/semver",
+            optional=false,
+        ),
+        (
+            features=["derive"],
+            name="serde",
+            default_features=true,
+            req="^1.0.219",
+            loaf="crates-io/serde",
+            optional=false,
+        ),
+        (
+            features=["unbounded_depth"],
+            name="serde_json",
+            default_features=true,
+            req="^1.0.142",
+            loaf="crates-io/serde_json",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="thiserror",
+            default_features=true,
+            req="^2.0.12",
+            loaf="crates-io/thiserror",
+            optional=false,
+        ),
+    ],
+)

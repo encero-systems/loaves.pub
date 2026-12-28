@@ -1,0 +1,80 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.12.0", scope="crates-io", name="flume"),
+        at="2026-10-08T19:49:34Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(
+        toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+        profile=Release,
+        target="aarch64-apple-darwin",
+        features=["async", "default", "eventual-fairness", "fastrand", "futures-core", "futures-sink", "select"],
+    ),
+    asset=(
+        archive="sha256:7346579636644fd46cbe75aede097ce004e16d7e85bc7da6f8077e0353fd14e6",
+        payload="sha256:93b0029579514123d0e22384dbfe8927c1fce8dad36de18472262a00dbda1cb8",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/54041797",
+        entry="sha256:f919cc1c5693dfae7248d0598d546471d769f6a827e9152cc04230fe2cce2523",
+        builder=Registry(),
+        location=(tag="0.12.0-f5fb9d7b83fe", registry="ghcr.io", repository="encero-systems/incan.pub/crates-io/flume"),
+        unit_identity="sha256:d5b25610f838efc84d3fbd0ba127390bb4b1e1c7e0e4bb87dc995e3abf096f1b",
+    ),
+)

@@ -1,0 +1,408 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/jsonschema", registry="crates.io", package="jsonschema"),
+    versions=[(
+        manifest="crates-io/jsonschema/0.58.6/loaf.toml",
+        facts=[],
+        archive="sha256:d743507f8f0a84e81395a848f9a5120a6ffbd121eec90ac7a8273742aa268491",
+        upstream=(
+            version="0.58.6",
+            registry="crates-io",
+            checksum="sha256:f622c574a29fb3034a0a90645afee194dfedc75fc124228801b6e77041075bd1",
+            package="jsonschema",
+        ),
+        dependencies=[
+            (
+                features=["serde"],
+                name="ahash",
+                default_features=true,
+                req="^0.8",
+                loaf="crates-io/ahash",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="async-trait",
+                default_features=true,
+                req="^0.1.86",
+                loaf="crates-io/async-trait",
+                optional=true,
+            ),
+            (
+                features=["runtime-dispatch-simd"],
+                name="bytecount",
+                default_features=true,
+                req="^0.6",
+                loaf="crates-io/bytecount",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="data-encoding",
+                default_features=true,
+                req="^2.9",
+                loaf="crates-io/data-encoding",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="email_address",
+                default_features=true,
+                req="^0.2.9",
+                loaf="crates-io/email_address",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="fancy-regex",
+                default_features=true,
+                req="^0.19",
+                loaf="crates-io/fancy-regex",
+                optional=false,
+            ),
+            (
+                features=["with-bigint"],
+                name="fraction",
+                default_features=false,
+                req="^0.17",
+                loaf="crates-io/fraction",
+                optional=false,
+            ),
+            ("cfg(target_arch = \"wasm32\")", ["wasm_js"], "getrandom", true, "^0.3.4", "crates-io/getrandom", false),
+            (features=[], name="idna", default_features=true, req="^1.0.2", loaf="crates-io/idna", optional=true),
+            (features=[], name="itoa", default_features=true, req="^1", loaf="crates-io/itoa", optional=false),
+            (
+                features=[],
+                name="jsonschema-macros",
+                default_features=true,
+                req="^0.58.6",
+                loaf="crates-io/jsonschema-macros",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="jsonschema-regex",
+                default_features=true,
+                req="^0.58.6",
+                loaf="crates-io/jsonschema-regex",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="jsonschema-value",
+                default_features=true,
+                req="^0.58.6",
+                loaf="crates-io/jsonschema-value",
+                optional=false,
+            ),
+            (
+                features=["rb-sys"],
+                name="magnus",
+                default_features=true,
+                req="^0.9",
+                loaf="crates-io/magnus",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="num-bigint",
+                default_features=true,
+                req="^0.4",
+                loaf="crates-io/num-bigint",
+                optional=true,
+            ),
+            (features=[], name="num-cmp", default_features=true, req="^0.1", loaf="crates-io/num-cmp", optional=false),
+            (
+                features=[],
+                name="num-traits",
+                default_features=true,
+                req="^0.2.19",
+                loaf="crates-io/num-traits",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="percent-encoding",
+                default_features=true,
+                req="^2.3",
+                loaf="crates-io/percent-encoding",
+                optional=false,
+            ),
+            (features=[], name="pyo3", default_features=true, req="^0.29", loaf="crates-io/pyo3", optional=true),
+            (
+                features=[],
+                name="referencing",
+                default_features=true,
+                req="^0.58.6",
+                loaf="crates-io/referencing",
+                optional=false,
+            ),
+            (features=[], name="regex", default_features=true, req="^1.11.1", loaf="crates-io/regex", optional=false),
+            (
+                "cfg(not(target_arch = \"wasm32\"))",
+                ["blocking", "http2", "json", "rustls-no-provider"],
+                "reqwest",
+                false,
+                "^0.13",
+                "crates-io/reqwest",
+                true,
+            ),
+            (
+                "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\")))",
+                ["json"],
+                "reqwest",
+                false,
+                "^0.13",
+                "crates-io/reqwest",
+                true,
+            ),
+            ("cfg(not(target_arch = \"wasm32\"))", ["std", "tls12"], "rustls", false, "^0.23", "crates-io/rustls", true),
+            (
+                features=["derive"],
+                name="serde",
+                default_features=true,
+                req="^1.0",
+                loaf="crates-io/serde",
+                optional=false,
+            ),
+            (
+                features=["float_roundtrip"],
+                name="serde_json",
+                default_features=true,
+                req="^1",
+                loaf="crates-io/serde_json",
+                optional=false,
+            ),
+            (
+                features=["derive"],
+                name="strum",
+                default_features=true,
+                req="^0.28.0",
+                loaf="crates-io/strum",
+                optional=false,
+            ),
+            (features=["rt"], name="tokio", default_features=false, req="^1", loaf="crates-io/tokio", optional=true),
+            (
+                features=[],
+                name="unicode-general-category",
+                default_features=true,
+                req="^1.1",
+                loaf="crates-io/unicode-general-category",
+                optional=false,
+            ),
+            (
+                features=["detect", "std"],
+                name="uuid-simd",
+                default_features=false,
+                req="^0.8",
+                loaf="crates-io/uuid-simd",
+                optional=false,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/jsonschema/0.58.6/loaf.toml",
+            archive="sha256:d743507f8f0a84e81395a848f9a5120a6ffbd121eec90ac7a8273742aa268491",
+            revision=1,
+            adopted="2026-10-07T07:45:04Z",
+            reason="",
+        )],
+        features={"arbitrary-precision": ["serde_json/arbitrary_precision", "dep:num-bigint", "jsonschema-macros?/arbitrary-precision", "jsonschema-value/arbitrary-precision"], "conformance": ["jsonschema-value/conformance"], "default": ["resolve-http", "resolve-file", "tls-aws-lc-rs", "idna"], "idna": ["dep:idna"], "jsonb": ["jsonschema-value/jsonb"], "macros": ["dep:jsonschema-macros", "jsonschema-macros/float-roundtrip", "jsonschema-value/macros"], "magnus": ["jsonschema-value/magnus", "dep:magnus"], "pyo3": ["jsonschema-value/pyo3", "dep:pyo3"], "reqwest": ["dep:reqwest"], "resolve-async": ["referencing/retrieve-async", "reqwest", "dep:async-trait", "dep:tokio"], "resolve-file": [], "resolve-http": ["reqwest", "dep:rustls"], "tls-aws-lc-rs": ["dep:rustls", "rustls/aws-lc-rs"], "tls-ring": ["dep:rustls", "rustls/ring"]},
+        version="0.58.6",
+        adopted="2026-10-07T07:45:04Z",
+        keywords=["jsonschema", "validation"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[],
+        documents=[
+            (
+                (
+                    "sha256:c3bc4485c89eaf31dfe7a2d3ab47a505cc042f80b744bd9c7e5b897959efdc49",
+                    Package,
+                    9070,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/c3bc4485c89eaf31dfe7a2d3ab47a505cc042f80b744bd9c7e5b897959efdc49",
+            ),
+            (
+                (
+                    "sha256:117829c3ca21efb132d81a44b55363d395ab8eea18526873bc828da4c0e5f038",
+                    Package,
+                    1075,
+                    License,
+                    "LICENSE",
+                    Text,
+                ),
+                "content/sha256/117829c3ca21efb132d81a44b55363d395ab8eea18526873bc828da4c0e5f038",
+            ),
+        ],
+        about=(
+            rust_version="1.85.0",
+            readme="README.md",
+            authors=["Dmitry Dygalo <dmitry@dygalo.dev>"],
+            homepage="",
+            description="JSON schema validaton library",
+            documentation="",
+            license="MIT",
+            license_file="",
+            repository="https://github.com/Stranger6667/jsonschema",
+        ),
+        categories=["web-programming"],
+        vcs=(commit="55ac1664384793c5d3b20745d3f9c169dfe2c06f", path="crates/jsonschema", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="jsonschema"),
+    )],
+    name="crates-io/jsonschema",
+)

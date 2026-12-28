@@ -1,0 +1,307 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/roxmltree", registry="crates.io", package="roxmltree"),
+    versions=[(
+        manifest="crates-io/roxmltree/0.21.1/loaf.toml",
+        facts=[],
+        archive="sha256:8d3ac90736ff3a914cf200239fd6c3776810ab824508e0f48c3205240a23eab2",
+        upstream=(
+            version="0.21.1",
+            registry="crates-io",
+            checksum="sha256:f1964b10c76125c36f8afe190065a4bf9a87bf324842c05701330bba9f1cacbb",
+            package="roxmltree",
+        ),
+        dependencies=[(features=[], name="memchr", default_features=false, req="^2", loaf="crates-io/memchr", optional=false)],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/roxmltree/0.21.1/loaf.toml",
+            archive="sha256:8d3ac90736ff3a914cf200239fd6c3776810ab824508e0f48c3205240a23eab2",
+            revision=1,
+            adopted="2026-10-07T07:45:03Z",
+            reason="",
+        )],
+        features={"default": ["std", "positions"], "positions": [], "std": ["memchr/std"]},
+        version="0.21.1",
+        adopted="2026-10-07T07:45:03Z",
+        keywords=["xml", "parser", "tree", "dom"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default", "positions", "std"]),
+                (
+                    archive="sha256:9549cd7b1ae79aa7dced047c10ef53ddcbd214ab3b9dfea0c6dd8428c9661fdb",
+                    payload="sha256:b6d381813a5d7c5afd69776c8b0bae12ee33b532e714322d2c6567a881cbc46a",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53635976",
+                    entry="sha256:60e216b7ba067347f7ffab894ca08fd644360c28b6b9cdf4726aab6ae4c3fdc5",
+                    builder=Registry(),
+                    location=("0.21.1-6152e585c673", "ghcr.io", "encero-systems/incan.pub/crates-io/roxmltree"),
+                    unit_identity="sha256:c376b87b7c0e338c52246e99549efd0dba7a539b36c34716640dbf61b48a320c",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "aarch64-apple-darwin",
+                    ["default", "positions", "std"],
+                ),
+                (
+                    archive="sha256:d7c51d3fd52f3e3d6778946ceabae8bb3985b21797cdaacf2a3141bdd8287e7e",
+                    payload="sha256:b6d381813a5d7c5afd69776c8b0bae12ee33b532e714322d2c6567a881cbc46a",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54043641",
+                    entry="sha256:460f48f40a537208a19584a1c77908cfe76b481771c7eea677a5afa40f008ea0",
+                    builder=Registry(),
+                    location=("0.21.1-c0ac9c8b5b7d", "ghcr.io", "encero-systems/incan.pub/crates-io/roxmltree"),
+                    unit_identity="sha256:2d29f4726070f61baadee6daed5d6e6f6863c3395debea245832f3a1d6883c53",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "positions", "std"],
+                ),
+                (
+                    archive="sha256:a536b75d6c9848db394369143e5a7d25a5bb36240ec5c5d09df509ca7e76dc37",
+                    payload="sha256:b6d381813a5d7c5afd69776c8b0bae12ee33b532e714322d2c6567a881cbc46a",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674816",
+                    entry="sha256:ad8897e37cc770a592bfd9abaf8e57da8d5a8608142535764fa281ec52a9c11a",
+                    builder=Registry(),
+                    location=("0.21.1-b695817eeb0e", "ghcr.io", "encero-systems/incan.pub/crates-io/roxmltree"),
+                    unit_identity="sha256:bbe0c3f1b64848fa7b3401500bbd56416d741803685e406d1caf9194769e69c1",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "positions", "std"],
+                ),
+                (
+                    archive="sha256:c62f9e460f4b2bf3b0e6304689ea760cb8d1e24d3a758d6bf65912ee3b581973",
+                    payload="sha256:b6d381813a5d7c5afd69776c8b0bae12ee33b532e714322d2c6567a881cbc46a",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54080515",
+                    entry="sha256:29204e31d79a13fa8cc0591f820b507719389193de708b7471e504ae104a4bbe",
+                    builder=Registry(),
+                    location=("0.21.1-9ac9bcad12f6", "ghcr.io", "encero-systems/incan.pub/crates-io/roxmltree"),
+                    unit_identity="sha256:900d3f17c6de0c303f870f21d1b714c42afa144d271a4f0243f5cc7514ec8cee",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:9e3d4e11e8c88a17cb08df790ea70ac21d8717162d620bff1919aaa1fce8399d",
+                    Package,
+                    8744,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/9e3d4e11e8c88a17cb08df790ea70ac21d8717162d620bff1919aaa1fce8399d",
+            ),
+            (
+                (
+                    "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                    Package,
+                    10847,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            ),
+            (
+                (
+                    "sha256:fffe218c1e349e1d482a05677f2ce850502f88298174d77f6ac7c04821db7899",
+                    Package,
+                    1083,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/fffe218c1e349e1d482a05677f2ce850502f88298174d77f6ac7c04821db7899",
+            ),
+            (
+                (
+                    "sha256:43b3ab39b777b011b0acc0e3a84aeb4ee0f0332a2bb91cbe8624571784f2a1b4",
+                    Package,
+                    11158,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/43b3ab39b777b011b0acc0e3a84aeb4ee0f0332a2bb91cbe8624571784f2a1b4",
+            ),
+        ],
+        about=(
+            rust_version="1.60",
+            readme="README.md",
+            authors=["Yevhenii Reizner <razrfalcon@gmail.com>"],
+            homepage="",
+            description="Represent an XML as a read-only tree.",
+            documentation="https://docs.rs/roxmltree/",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/RazrFalcon/roxmltree",
+        ),
+        categories=["parser-implementations"],
+        vcs=(commit="67644e16f43c34cadc9e163163dd1aaf7ebe205e", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="roxmltree"),
+    )],
+    name="crates-io/roxmltree",
+)

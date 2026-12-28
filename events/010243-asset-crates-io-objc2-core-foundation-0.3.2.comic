@@ -1,0 +1,84 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.3.2", scope="crates-io", name="objc2-core-foundation"),
+        at="2026-10-08T20:01:04Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(
+        toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+        profile=Release,
+        target="aarch64-apple-darwin",
+        features=["CFArray", "CFByteOrder", "CFCGTypes", "CFData", "CFDate", "CFDictionary", "CFError", "CFMachPort", "CFRunLoop", "CFURL", "bitflags", "objc2"],
+    ),
+    asset=(
+        archive="sha256:dd34b92fc5e8b8a35464ce8db26209b3b315401126a6be32bf8fc094d78dcf30",
+        payload="sha256:88c549537520383dba16521b74fd4d86cbbbb0ff261cba0963460820211db859",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/54026807",
+        entry="sha256:e8b110dfc89534314d9b0e8d69177203ec6c2e998fc8bad41e07543bdfc42f1c",
+        builder=Registry(),
+        location=(
+            tag="0.3.2-7b73e9383ebf",
+            registry="ghcr.io",
+            repository="encero-systems/incan.pub/crates-io/objc2-core-foundation",
+        ),
+        unit_identity="sha256:5538dc4f09e62b6a26290f31431eef378265476511a57a14f4c1e5cd009ae294",
+    ),
+)

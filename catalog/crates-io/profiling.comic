@@ -1,0 +1,386 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/profiling", registry="crates.io", package="profiling"),
+    versions=[(
+        manifest="crates-io/profiling/1.0.18/loaf.toml",
+        facts=[],
+        archive="sha256:f849e55b8b9216ceabccf1e79c09e7994d669f85e5e424e60b3ef90061dcc720",
+        upstream=(
+            version="1.0.18",
+            registry="crates-io",
+            checksum="sha256:3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5",
+            package="profiling",
+        ),
+        dependencies=[
+            (features=[], name="optick", default_features=true, req="^1.3", loaf="crates-io/optick", optional=true),
+            (
+                features=[],
+                name="profiling-procmacros",
+                default_features=true,
+                req="^1.0.18",
+                loaf="crates-io/profiling-procmacros",
+                optional=true,
+            ),
+            (features=[], name="puffin", default_features=true, req="^0.20", loaf="crates-io/puffin", optional=true),
+            (
+                features=[],
+                name="superluminal-perf",
+                default_features=true,
+                req="^0.4",
+                loaf="crates-io/superluminal-perf",
+                optional=true,
+            ),
+            (features=[], name="tracing", default_features=true, req="^0.1", loaf="crates-io/tracing", optional=true),
+            (
+                features=[],
+                name="tracy-client",
+                default_features=true,
+                req="^0.18",
+                loaf="crates-io/tracy-client",
+                optional=true,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Registry),
+        revisions=[(
+            manifest="crates-io/profiling/1.0.18/loaf.toml",
+            archive="sha256:f849e55b8b9216ceabccf1e79c09e7994d669f85e5e424e60b3ef90061dcc720",
+            revision=1,
+            adopted="2026-10-07T07:43:33Z",
+            reason="",
+        )],
+        features={"default": ["procmacros"], "optick": ["dep:optick"], "procmacros": ["profiling-procmacros"], "profile-with-optick": ["optick", "profiling-procmacros?/profile-with-optick"], "profile-with-puffin": ["puffin", "profiling-procmacros?/profile-with-puffin"], "profile-with-superluminal": ["superluminal-perf", "profiling-procmacros?/profile-with-superluminal"], "profile-with-tracing": ["tracing", "profiling-procmacros?/profile-with-tracing"], "profile-with-tracy": ["tracy-client", "profiling-procmacros?/profile-with-tracy"], "profiling-procmacros": ["dep:profiling-procmacros"], "puffin": ["dep:puffin"], "superluminal-perf": ["dep:superluminal-perf"], "tracing": ["dep:tracing"], "tracy-client": ["dep:tracy-client"], "type-check": []},
+        version="1.0.18",
+        adopted="2026-10-07T07:43:33Z",
+        keywords=["performance", "profiling"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "aarch64-apple-darwin",
+                    ["default", "procmacros", "profiling-procmacros"],
+                ),
+                (
+                    archive="sha256:6c6fb249965ffe24ef738165a49cafc436d42d4b2a2da333f2a221849b3816ed",
+                    payload="sha256:36d6998f6a3e7bd2a0eb2560ffdf32c7e9d3327ccc51e695680bf4e76fcc34db",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53954876",
+                    entry="sha256:8de2ccf74d91ce099d78325f58288da0370346d67e5a84361fc7c479fb23fc54",
+                    builder=Registry(),
+                    location=("1.0.18-310272db1680", "ghcr.io", "encero-systems/incan.pub/crates-io/profiling"),
+                    unit_identity="sha256:853f0e3be6f48bc03a4b8d175a1b5a42b280776b33c13041cdb174200d7cb6e2",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "aarch64-apple-darwin",
+                    ["default", "procmacros", "profiling-procmacros"],
+                ),
+                (
+                    archive="sha256:d79bcd35d0cf3cc8187046bd63f20e507c310885405b16fe5c64a42af94170e8",
+                    payload="sha256:36d6998f6a3e7bd2a0eb2560ffdf32c7e9d3327ccc51e695680bf4e76fcc34db",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53635976",
+                    entry="sha256:bc580f06f1df62fae6364c1d7a613f02ad347552384d82ba429303e788529b3f",
+                    builder=Registry(),
+                    location=("1.0.18-310272db1680", "ghcr.io", "encero-systems/incan.pub/crates-io/profiling"),
+                    unit_identity="sha256:c170df49cfaba7bb9bbdf8645cb848accfe399a97cc16aa1983bd6ea614037eb",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "aarch64-apple-darwin",
+                    ["default", "procmacros", "profiling-procmacros"],
+                ),
+                (
+                    archive="sha256:a8e7dca1b71f327679a7e0e39d71737a448c0c41ec7a8217f3c97cc271533a77",
+                    payload="sha256:36d6998f6a3e7bd2a0eb2560ffdf32c7e9d3327ccc51e695680bf4e76fcc34db",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54070018",
+                    entry="sha256:845c3db2115134821598f501c4ea21a122f179ad14565aee218219fab8eb3250",
+                    builder=Registry(),
+                    location=("1.0.18-84150ac1b9fc", "ghcr.io", "encero-systems/incan.pub/crates-io/profiling"),
+                    unit_identity="sha256:20142c836c0e4cffca2c1490ba0640b54a5163b80f34a9e357eb44b722e65d68",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "aarch64-apple-darwin",
+                    ["default", "procmacros", "profiling-procmacros"],
+                ),
+                (
+                    archive="sha256:4b571e9132e199622ae33ba54d5d1c2042515871a50e8209f569f150f77fbb72",
+                    payload="sha256:36d6998f6a3e7bd2a0eb2560ffdf32c7e9d3327ccc51e695680bf4e76fcc34db",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54025080",
+                    entry="sha256:1fbaf73c382aed9ee2bb8c0c383056570a35857bed68c2f83487909787ddeffc",
+                    builder=Registry(),
+                    location=("1.0.18-84150ac1b9fc", "ghcr.io", "encero-systems/incan.pub/crates-io/profiling"),
+                    unit_identity="sha256:c3cf7210fbe660ea67e6416dcf5dabdab7436a516bffdafc4e3b8bd75f6204f0",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "procmacros", "profiling-procmacros"],
+                ),
+                (
+                    archive="sha256:def4ebc8c393ca7b2bb99a22110257d25b1ef1244ad031968a09a5b91e7781d3",
+                    payload="sha256:36d6998f6a3e7bd2a0eb2560ffdf32c7e9d3327ccc51e695680bf4e76fcc34db",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53950367",
+                    entry="sha256:782e911529680f2522f85b537dc325cdd77f27e82ea2e747980ad5a3aed281ca",
+                    builder=Registry(),
+                    location=("1.0.18-42ef3e9c0607", "ghcr.io", "encero-systems/incan.pub/crates-io/profiling"),
+                    unit_identity="sha256:8935e138302c511342f192f5546b2bf9ae1b11977e78b1438a0da050500822fe",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "procmacros", "profiling-procmacros"],
+                ),
+                (
+                    archive="sha256:8c752fc9310c8a0832a7d94ee38d5d19b1a426da66c15684c514c0134b9678ef",
+                    payload="sha256:36d6998f6a3e7bd2a0eb2560ffdf32c7e9d3327ccc51e695680bf4e76fcc34db",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53675866",
+                    entry="sha256:e506134f26179d011b1d13b1db537f19d901290bc46f47beda973420f52475dd",
+                    builder=Registry(),
+                    location=("1.0.18-42ef3e9c0607", "ghcr.io", "encero-systems/incan.pub/crates-io/profiling"),
+                    unit_identity="sha256:e05e510c181b9ed9dc6892b287a7ed0a5f11ef885e438f7c1d43bf2f28a6cc57",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "procmacros", "profiling-procmacros"],
+                ),
+                (
+                    archive="sha256:9a917989bd907f5fd0ec319354daa24a74d4e5dcfb166aade8d1720d79e8e191",
+                    payload="sha256:36d6998f6a3e7bd2a0eb2560ffdf32c7e9d3327ccc51e695680bf4e76fcc34db",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54080824",
+                    entry="sha256:3f90ac3d74f5f18f05b67ea9326b9312b648ca9195a4f941f9330eae4bf83127",
+                    builder=Registry(),
+                    location=("1.0.18-9498ae6ed30d", "ghcr.io", "encero-systems/incan.pub/crates-io/profiling"),
+                    unit_identity="sha256:4315862592ba4cd20f3de885b52df8e45da7bc1c11dfc5f592f081faceacccc3",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "procmacros", "profiling-procmacros"],
+                ),
+                (
+                    archive="sha256:3b5e6dc2172830fe321238f71b0d2c75e77ec0d0d3428b886715ce808392aa88",
+                    payload="sha256:36d6998f6a3e7bd2a0eb2560ffdf32c7e9d3327ccc51e695680bf4e76fcc34db",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54078815",
+                    entry="sha256:75f0b4ae4b84be29410c9b99a934972ff01d2508ec67cbf33cea036f2fd28d86",
+                    builder=Registry(),
+                    location=("1.0.18-9498ae6ed30d", "ghcr.io", "encero-systems/incan.pub/crates-io/profiling"),
+                    unit_identity="sha256:a136686c2946ae595641874a48cab91e31192cd95058cd5fd20aa3feb2e394f3",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:970c9abdb06b09f7cdb52ab5b5d578e2c928d0b909320c24fcdac9e526d45b1a",
+                    Package,
+                    10347,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/970c9abdb06b09f7cdb52ab5b5d578e2c928d0b909320c24fcdac9e526d45b1a",
+            ),
+            (
+                (
+                    "sha256:924d1b40ba61b9d6bd8c58df6d438f260d83d6c801c428e635f11797aba9b660",
+                    Registry,
+                    340,
+                    LicenseNotice,
+                    "LICENSE",
+                    Text,
+                ),
+                "content/sha256/924d1b40ba61b9d6bd8c58df6d438f260d83d6c801c428e635f11797aba9b660",
+            ),
+        ],
+        about=(
+            rust_version="1.60",
+            readme="README.md",
+            authors=["Philip Degarmo <aclysma@gmail.com>"],
+            homepage="https://github.com/aclysma/profiling",
+            description="This crate provides a very thin abstraction over other profiler crates.",
+            documentation="",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/aclysma/profiling",
+        ),
+        categories=["development-tools::profiling"],
+        vcs=(commit="8271551172eb6fa4cba47369aedd93790c623df9", path="profiling", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2018", name="profiling"),
+    )],
+    name="crates-io/profiling",
+)

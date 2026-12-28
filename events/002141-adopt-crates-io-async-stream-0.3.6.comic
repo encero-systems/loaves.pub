@@ -1,0 +1,172 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:cf55163788a5e6e0ecedbb205053f2d0186bab8c7785a3c8878ca88a34e58a01",
+    archive="sha256:8d0369a9c301f17eccec9c311ede6ae0d85bb99a923e7dce3f5d180af7b66f5b",
+    upstream=(
+        version="0.3.6",
+        registry="crates-io",
+        checksum="sha256:0b5a71a6f37880a80d1d7f19efd781e4b5de42c88f0722cc13bcb6cc2cfe8476",
+        package="async-stream",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.3.6", scope="crates-io", name="async-stream"),
+        at="2026-10-07T07:42:51Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=[]),
+    features={},
+    documents=[
+        (
+            "sha256:1aa663e5f6ae78fb012916bb89e53cba3d4a040aadd1aee71135c2008cb7ae6f",
+            Package,
+            4108,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:157d381f6304eba77459fc10dfb5b1b22fc0d04e384a32865f32d8e67a34c0eb",
+            Package,
+            2112,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:407302e1ec8384aa88bfe8504d1aadf2f72e4b7bc5b79ddbd15166dfa23a9078",
+            Package,
+            557,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.65",
+        readme="README.md",
+        authors=["Carl Lerche <me@carllerche.com>"],
+        homepage="",
+        description="Asynchronous streams using async & await notation",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/tokio-rs/async-stream",
+    ),
+    vcs=(commit="b0b2f22df8e87b7fed7b2fa234509797adbff7db", path="async-stream", system="git", dirty=true),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="async_stream"),
+    deps=[
+        (
+            features=[],
+            name="async-stream-impl",
+            default_features=true,
+            req="=0.3.6",
+            loaf="crates-io/async-stream-impl",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="futures-core",
+            default_features=true,
+            req="^0.3",
+            loaf="crates-io/futures-core",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="pin-project-lite",
+            default_features=true,
+            req="^0.2",
+            loaf="crates-io/pin-project-lite",
+            optional=false,
+        ),
+    ],
+)

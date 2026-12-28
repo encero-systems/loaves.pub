@@ -1,0 +1,162 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:3625cfb88f614df9201ae57129c53844b1e2cebf914a8a7eb13b8145a148044f",
+    archive="sha256:2ca49e70e3a12acc5dabcfebaf6b6bdff4ed213b9f7ae114c380285302c2210e",
+    upstream=(
+        version="0.2.0",
+        registry="crates-io",
+        checksum="sha256:704b1aeb7be0d0a84fc9828cae51dab5970fee5088f83d1dd7ee6f6246fc6ff1",
+        package="tracing-serde",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.2.0", scope="crates-io", name="tracing-serde"),
+        at="2026-10-07T07:42:51Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(
+        keywords=["logging", "tracing", "serialization"],
+        categories=["development-tools::debugging", "development-tools::profiling", "asynchronous", "encoding"],
+    ),
+    features={"valuable": ["valuable_crate", "valuable-serde", "tracing-core/valuable"], "valuable-serde": ["dep:valuable-serde"], "valuable_crate": ["dep:valuable_crate"]},
+    documents=[
+        (
+            "sha256:4867c3f1b4db3c92fcba87ff8fcb57dbf36ac237859be8acf372a543ad917f9f",
+            Package,
+            4042,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1",
+            Package,
+            1062,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:5c793509d3d4902be670c418fa38591b1980626b0138655ff9a15925b90aa4c9",
+            Package,
+            2082,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.63.0",
+        readme="README.md",
+        authors=["Tokio Contributors <team@tokio.rs>"],
+        homepage="https://tokio.rs",
+        description="A compatibility layer for serializing trace data with `serde`\n",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/tokio-rs/tracing",
+    ),
+    vcs=(commit="c66a692e671903712c1bd598082fc018f7f8568e", path="tracing-serde", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2018", name="tracing_serde"),
+    deps=[
+        (features=[], name="serde", default_features=true, req="^1", loaf="crates-io/serde", optional=false),
+        (
+            features=[],
+            name="tracing-core",
+            default_features=true,
+            req="^0.1.28",
+            loaf="crates-io/tracing-core",
+            optional=false,
+        ),
+        ("cfg(tracing_unstable)", [], "valuable-serde", false, "^0.1.0", "crates-io/valuable-serde", true),
+        ("cfg(tracing_unstable)", [], "valuable_crate", false, "^0.1.0", "crates-io/valuable", true),
+    ],
+)

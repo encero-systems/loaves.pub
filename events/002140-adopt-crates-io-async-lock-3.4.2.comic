@@ -1,0 +1,181 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:846adbc2d23fe5466c9e1271cddd4c37873284725d532fc2672695e1edc8d2e0",
+    archive="sha256:a4093e1d9eeb54d8104fcae7741a9b1af00d00d0e6f88fb9c41e679d7a12de23",
+    upstream=(
+        version="3.4.2",
+        registry="crates-io",
+        checksum="sha256:290f7f2596bd5b78a9fec8088ccd89180d7f9f55b94b0576823bbbdc72ee8311",
+        package="async-lock",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="3.4.2", scope="crates-io", name="async-lock"),
+        at="2026-10-07T07:42:51Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["lock", "mutex", "rwlock", "semaphore", "barrier"], categories=["asynchronous", "concurrency"]),
+    features={"default": ["std"], "loom": ["event-listener/loom", "dep:loom"], "std": ["event-listener/std", "event-listener-strategy/std"]},
+    documents=[
+        (
+            "sha256:97f0f9b4ccb8e97a616f14ae3e12bc40250fa55ac8ebcc45c41fab04620e0cb4",
+            Package,
+            1288,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+            Package,
+            1023,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:0543a8ecced6a1e9e3aac7b5a7bb26fa4b7519f2505ba263ab7ce33fb9955e6d",
+            Package,
+            3095,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="README.md",
+        authors=["Stjepan Glavina <stjepang@gmail.com>"],
+        homepage="",
+        description="Async synchronization primitives",
+        documentation="",
+        license="Apache-2.0 OR MIT",
+        license_file="",
+        repository="https://github.com/smol-rs/async-lock",
+    ),
+    vcs=(commit="f07ba65a02ec3eca32fa95e6d13dc754d619bb35", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="async_lock"),
+    deps=[
+        (
+            features=[],
+            name="event-listener",
+            default_features=false,
+            req="^5.0.0",
+            loaf="crates-io/event-listener",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="event-listener-strategy",
+            default_features=false,
+            req="^0.5.0",
+            loaf="crates-io/event-listener-strategy",
+            optional=false,
+        ),
+        ("cfg(loom)", [], "loom", true, "^0.7", "crates-io/loom", true),
+        (
+            features=[],
+            name="pin-project-lite",
+            default_features=true,
+            req="^0.2.11",
+            loaf="crates-io/pin-project-lite",
+            optional=false,
+        ),
+    ],
+)

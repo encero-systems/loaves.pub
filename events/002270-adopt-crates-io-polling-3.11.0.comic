@@ -1,0 +1,179 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:13350697c6a901e6d1c94551e2551e19f3ccde5beb7187679ae9d0f0cb1d7cc9",
+    archive="sha256:9d7d5e9878f1c67dae0e0ecb6c133257f91c967c98ca60c59947f858e4a1e0dd",
+    upstream=(
+        version="3.11.0",
+        registry="crates-io",
+        checksum="sha256:5d0e4f59085d47d8241c88ead0f274e8a0cb551f3625263c05eb8dd897c34218",
+        package="polling",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="3.11.0", scope="crates-io", name="polling"),
+        at="2026-10-07T07:43:31Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["mio", "epoll", "kqueue", "iocp"], categories=["asynchronous", "network-programming", "os"]),
+    features={"tracing": ["dep:tracing"]},
+    documents=[
+        (
+            "sha256:fa7ac320dbb9a346204de4cb36f555402ea641f9dd4ab9c0cf6adece806b5148",
+            Package,
+            2801,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+            Package,
+            1023,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:0f91cec73082d9197c370ab0b2c9d265c767279e5db327d2a2d682c3f0503b42",
+            Package,
+            6225,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.71",
+        readme="README.md",
+        authors=["Stjepan Glavina <stjepang@gmail.com>", "John Nunley <dev@notgull.net>"],
+        homepage="",
+        description="Portable interface to epoll, kqueue, event ports, and IOCP",
+        documentation="",
+        license="Apache-2.0 OR MIT",
+        license_file="",
+        repository="https://github.com/smol-rs/polling",
+    ),
+    vcs=(commit="f404d08dd2a61994ac5fe0ed663bc051bd94c053", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="polling"),
+    deps=[
+        (features=[], name="cfg-if", default_features=true, req="^1", loaf="crates-io/cfg-if", optional=false),
+        ("cfg(windows)", [], "concurrent-queue", true, "^2.2.0", "crates-io/concurrent-queue", false),
+        ("cfg(target_os = \"hermit\")", [], "hermit-abi", true, "^0.5.0", "crates-io/hermit-abi", false),
+        ("cfg(windows)", [], "pin-project-lite", true, "^0.2.9", "crates-io/pin-project-lite", false),
+        (
+            "cfg(any(unix, target_os = \"fuchsia\", target_os = \"vxworks\"))",
+            ["event", "fs", "pipe", "process", "std", "time"],
+            "rustix",
+            false,
+            "^1.0.5",
+            "crates-io/rustix",
+            false,
+        ),
+        (features=[], name="tracing", default_features=false, req="^0.1.37", loaf="crates-io/tracing", optional=true),
+        (
+            "cfg(windows)",
+            ["Wdk_Foundation", "Wdk_Storage_FileSystem", "Win32_Foundation", "Win32_Networking_WinSock", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_LibraryLoader", "Win32_System_Threading", "Win32_System_WindowsProgramming"],
+            "windows-sys",
+            true,
+            "^0.61",
+            "crates-io/windows-sys",
+            false,
+        ),
+    ],
+)

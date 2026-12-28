@@ -1,0 +1,301 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/instability", registry="crates.io", package="instability"),
+    versions=[(
+        manifest="crates-io/instability/0.3.14/loaf.toml",
+        facts=[],
+        archive="sha256:0feb3e1c894d4cce256b0b1e39588135fc4d088e1be2d92c732d6e1cd5a513ac",
+        upstream=(
+            version="0.3.14",
+            registry="crates-io",
+            checksum="sha256:4c3b5acc1e2fd9375041a388da33d1eb8aed5f7a8c0dd3543e3ea2805adfbe20",
+            package="instability",
+        ),
+        dependencies=[
+            (features=[], name="darling", default_features=true, req="^0.24", loaf="crates-io/darling", optional=false),
+            (features=[], name="indoc", default_features=true, req="^2", loaf="crates-io/indoc", optional=false),
+            (
+                features=[],
+                name="proc-macro2",
+                default_features=true,
+                req="^1.0.91",
+                loaf="crates-io/proc-macro2",
+                optional=false,
+            ),
+            (features=[], name="quote", default_features=true, req="^1.0.35", loaf="crates-io/quote", optional=false),
+            (
+                features=["derive", "full"],
+                name="syn",
+                default_features=true,
+                req="^3.0",
+                loaf="crates-io/syn",
+                optional=false,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/instability/0.3.14/loaf.toml",
+            archive="sha256:0feb3e1c894d4cce256b0b1e39588135fc4d088e1be2d92c732d6e1cd5a513ac",
+            revision=1,
+            adopted="2026-10-07T07:45:33Z",
+            reason="",
+        )],
+        features={},
+        version="0.3.14",
+        adopted="2026-10-07T07:45:33Z",
+        keywords=[],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:ee27f755b3b715217a802611eb244e7f08598ae112f3ecc473a4549d93dada53",
+                    payload="sha256:7eb0134d8c957428b70b47142b716c849b18d9d779d5ed63bc659b351de03bec",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53625310",
+                    entry="sha256:d2d9f0a405543c3dd224dcc84924c9135b42f76617ef4d79ed1b3bc5df087346",
+                    builder=Registry(),
+                    location=("0.3.14-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/instability"),
+                    unit_identity="sha256:1e93c740daf3b24c593e61db2d742efc0c261789987666edc5d685b912538089",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:c353833159b5151df8a1bdcdc454c5f9c47dc6075c6536e91eb215e3ceb199ec",
+                    payload="sha256:7eb0134d8c957428b70b47142b716c849b18d9d779d5ed63bc659b351de03bec",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54025080",
+                    entry="sha256:abd942001bd59a1f559c67a61ec71236a2938351c3a71d0fd21794d8161ad0ef",
+                    builder=Registry(),
+                    location=("0.3.14-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/instability"),
+                    unit_identity="sha256:7e066b86faec6f08c7ab0aa9a5e71037955a91854531cd47389981e7d9e7fc7f",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:e10fbcd564fc23f136cc7c00a6465e048526ce003f6c469d87a0bddc889baaa7",
+                    payload="sha256:7eb0134d8c957428b70b47142b716c849b18d9d779d5ed63bc659b351de03bec",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674983",
+                    entry="sha256:12e26ad38399389d64ef1e04be37e3f0914978e3f0988b69210bb90d7bae8cc5",
+                    builder=Registry(),
+                    location=("0.3.14-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/instability"),
+                    unit_identity="sha256:93d1ca36f371411d457aae654fcfcb2115e7c9ebaa486dc6406a0500036fd06c",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:00e97d023ec9b4a56f253b0b13107939fb0ca88c540c883946245699103f20fd",
+                    payload="sha256:7eb0134d8c957428b70b47142b716c849b18d9d779d5ed63bc659b351de03bec",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54080824",
+                    entry="sha256:19303acc5ce99191848e80f80bc084d514fa9df7a6fd45cf4868d70ae692b02a",
+                    builder=Registry(),
+                    location=("0.3.14-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/instability"),
+                    unit_identity="sha256:08e7e74bd83823792df3a6d149fa63b5900150e88b4c31e9bc3279bebb09617f",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:b64e1b1ef96cda79fb05fd65dc9d9ab5af741e20a3fd166f5a4bba56f69c0af5",
+                    Package,
+                    2286,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/b64e1b1ef96cda79fb05fd65dc9d9ab5af741e20a3fd166f5a4bba56f69c0af5",
+            ),
+            (
+                (
+                    "sha256:0352320d9929e862c1f07b59caacc3cd1bbacfec0ad4136bf4c89d4ca8939781",
+                    Package,
+                    1114,
+                    License,
+                    "LICENSE.md",
+                    Markdown,
+                ),
+                "content/sha256/0352320d9929e862c1f07b59caacc3cd1bbacfec0ad4136bf4c89d4ca8939781",
+            ),
+            (
+                (
+                    "sha256:850524302eea5f8136399887e768356e981b0e82a6f3bf9298ccd304029591a7",
+                    Package,
+                    4020,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/850524302eea5f8136399887e768356e981b0e82a6f3bf9298ccd304029591a7",
+            ),
+        ],
+        about=(
+            rust_version="1.88",
+            readme="README.md",
+            authors=["Stephen M. Coakley <me@stephencoakley.com>", "The Ratatui Developers"],
+            homepage="",
+            description="Rust API stability attributes for the rest of us. A fork of the `stability` crate.",
+            documentation="https://docs.rs/instability/",
+            license="MIT",
+            license_file="",
+            repository="https://github.com/ratatui/instability",
+        ),
+        categories=[],
+        vcs=(commit="20792849479a9cee6eea53b031f0230cdf64eee1", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=ProcMacro, build_script=false, edition="2021", name="instability"),
+    )],
+    name="crates-io/instability",
+)

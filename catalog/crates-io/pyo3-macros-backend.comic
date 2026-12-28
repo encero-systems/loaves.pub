@@ -1,0 +1,348 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/pyo3-macros-backend", registry="crates.io", package="pyo3-macros-backend"),
+    versions=[(
+        manifest="crates-io/pyo3-macros-backend/0.29.3/loaf.toml",
+        facts=[],
+        archive="sha256:d9b715e2cb75d919cd9098411be9972a16b8b5fa77f6d7340664dc92e69eff73",
+        upstream=(
+            version="0.29.3",
+            registry="crates-io",
+            checksum="sha256:6143877a16e82b5a727b7127ff4cd86858a24a28d745d72f43e6f227c7b1bdb3",
+            package="pyo3-macros-backend",
+        ),
+        dependencies=[
+            (features=[], name="heck", default_features=true, req="^0.5", loaf="crates-io/heck", optional=false),
+            (
+                features=[],
+                name="proc-macro2",
+                default_features=false,
+                req="^1.0.60",
+                loaf="crates-io/proc-macro2",
+                optional=false,
+            ),
+            (features=[], name="quote", default_features=false, req="^1.0.37", loaf="crates-io/quote", optional=false),
+            (
+                features=["clone-impls", "derive", "extra-traits", "full", "parsing", "printing", "visit-mut"],
+                name="syn",
+                default_features=false,
+                req="^2.0.59",
+                loaf="crates-io/syn",
+                optional=false,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Registry, license=Package),
+        revisions=[(
+            manifest="crates-io/pyo3-macros-backend/0.29.3/loaf.toml",
+            archive="sha256:d9b715e2cb75d919cd9098411be9972a16b8b5fa77f6d7340664dc92e69eff73",
+            revision=1,
+            adopted="2026-10-07T07:42:50Z",
+            reason="",
+        )],
+        features={"experimental-async": [], "experimental-inspect": []},
+        version="0.29.3",
+        adopted="2026-10-07T07:42:50Z",
+        keywords=["pyo3", "python", "cpython", "ffi"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:cb00fd2d60fba346b9cde73cde77fb73978f2a21bd2a89999c3eb0fbe5028b11",
+                    payload="sha256:efc0513fa888ebebccbd1e6a32cd7afa22a4af37ebd24f53f29147016063edfe",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53635976",
+                    entry="sha256:991fd31eab3238ef58bd26da2315ce87452d96b175c5fca79c618c0d39f1c369",
+                    builder=Registry(),
+                    location=("0.29.3-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/pyo3-macros-backend"),
+                    unit_identity="sha256:2e230da87eb756c287d86219513602ecb67abaf685c35a0b799f7f0de1e93496",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:19ce432b58605dfe4b0471382937016bea4f73c4bc8d5b8f61db7c6cea4aa917",
+                    payload="sha256:6cb11b757741b4c7bbec2ef585b6093487a1a5a408cdd2a9bdf1241cacd270cc",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53635976",
+                    entry="sha256:2786f7100e9eaa84adde200fd20a1bc46cf68544685a5ce92c12c8080251bec2",
+                    builder=Registry(),
+                    location=("0.29.3-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/pyo3-macros-backend"),
+                    unit_identity="sha256:c86704e20988bded0b46c11957955a7c0b437d5b43b1b4e6d84aa407b28e1442",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:6b42f2de0d8c622cf34c1dac2a67074e53a804d61d3e756fae2233e21f830939",
+                    payload="sha256:efc0513fa888ebebccbd1e6a32cd7afa22a4af37ebd24f53f29147016063edfe",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54070018",
+                    entry="sha256:eac85cd644e6ae052d7a2ef8dac3fff4ae777bd82ba4e47f135c1c23e5d160d4",
+                    builder=Registry(),
+                    location=("0.29.3-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/pyo3-macros-backend"),
+                    unit_identity="sha256:1660eb5e75c6355919bb5241349e85126cf5f04caf41a393791584c6f96f79ab",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:dcd269ec969dcdcb3f903c7bf9056bad9b2b86f7f9c22bc8b2f3b07ac3f2144f",
+                    payload="sha256:6cb11b757741b4c7bbec2ef585b6093487a1a5a408cdd2a9bdf1241cacd270cc",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54070018",
+                    entry="sha256:5914bd19d5bd284db4ca4dfdf492e541019c547b0d3c92dc162db59de47657c8",
+                    builder=Registry(),
+                    location=("0.29.3-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/pyo3-macros-backend"),
+                    unit_identity="sha256:d4823d7e9cc2ebcdb4c3a986749683c5fc725a05dfbb617347f7cda74f444184",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:ac901e8a87fd7b77e4a39620ce0d02e935d0fdcd6363e436b8ed3b605d1a84fb",
+                    payload="sha256:efc0513fa888ebebccbd1e6a32cd7afa22a4af37ebd24f53f29147016063edfe",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674816",
+                    entry="sha256:bd6503b150e006f257a76f51a0e262870c29ef50a762e6f4f8fc56dc8fdb49d8",
+                    builder=Registry(),
+                    location=("0.29.3-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/pyo3-macros-backend"),
+                    unit_identity="sha256:ced61a30c9470000a25834e333ebfd83b1eeb084b6114dbd46712d39a3823be0",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:bcf67a8122eba065898b074f2cc6addc25afcef5e1215104dc39262e9af4ab81",
+                    payload="sha256:6cb11b757741b4c7bbec2ef585b6093487a1a5a408cdd2a9bdf1241cacd270cc",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674816",
+                    entry="sha256:38c55f7732bf6322cf36127f28ef297a5d8cc712c3eef5162d3bb4a10e911139",
+                    builder=Registry(),
+                    location=("0.29.3-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/pyo3-macros-backend"),
+                    unit_identity="sha256:d62f242d2769c0137d0e0c8ab046e038a4dbe3df3de536719a69d5be77b9af43",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:5cfce9fa81227e017817da4b3adfc72b34b21a85e3efd5fe31d997b0443d6a4f",
+                    payload="sha256:6cb11b757741b4c7bbec2ef585b6093487a1a5a408cdd2a9bdf1241cacd270cc",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54078815",
+                    entry="sha256:6a0a344a1b9f380c41fc1995a31338179e5c1e49e03ccff8b19cdf298758a6c4",
+                    builder=Registry(),
+                    location=("0.29.3-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/pyo3-macros-backend"),
+                    unit_identity="sha256:11dd02b216c7d6bb805ff78cf8e9bd0bd911538505328742ee16e89730057447",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:206567bf4ae2822c97a7b61ed86bf4089dd6c2d0b03e3419df8a3a6d6ab0afee",
+                    payload="sha256:efc0513fa888ebebccbd1e6a32cd7afa22a4af37ebd24f53f29147016063edfe",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54078815",
+                    entry="sha256:fa963a76ce767796e634cb16351fc5301d3a3eafe783cd9e2acd2f53fcc4bae3",
+                    builder=Registry(),
+                    location=("0.29.3-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/pyo3-macros-backend"),
+                    unit_identity="sha256:29482557475e5f29591928f5b3207e05626f63afeb81aff48a9049aa9b0bb32a",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:0c9493da68ae389722575fda1b6235eadd20df7706dfad3d9bab1ab7f9904752",
+                    Registry,
+                    458,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/0c9493da68ae389722575fda1b6235eadd20df7706dfad3d9bab1ab7f9904752",
+            ),
+            (
+                (
+                    "sha256:32c76dbe0e73d79100d5ece77c158399f2e2541bc5c78548a4ba45c1cb53c5c9",
+                    Package,
+                    9807,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/32c76dbe0e73d79100d5ece77c158399f2e2541bc5c78548a4ba45c1cb53c5c9",
+            ),
+            (
+                (
+                    "sha256:afcbe3b2e6b37172b5a9ca869ee4c0b8cdc09316e5d4384864154482c33e5af6",
+                    Package,
+                    1107,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/afcbe3b2e6b37172b5a9ca869ee4c0b8cdc09316e5d4384864154482c33e5af6",
+            ),
+        ],
+        about=(
+            rust_version="1.83",
+            readme="",
+            authors=["PyO3 Project and Contributors <https://github.com/PyO3>"],
+            homepage="https://github.com/pyo3/pyo3",
+            description="Code generation for PyO3 package",
+            documentation="",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/pyo3/pyo3",
+        ),
+        categories=["api-bindings", "development-tools::ffi"],
+        vcs=(commit="451d99fdcdcddf159e8e0a1186960b332cdb5d7c", path="pyo3-macros-backend", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="pyo3_macros_backend"),
+    )],
+    name="crates-io/pyo3-macros-backend",
+)

@@ -1,0 +1,379 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/rustls-platform-verifier", registry="crates.io", package="rustls-platform-verifier"),
+    versions=[(
+        manifest="crates-io/rustls-platform-verifier/0.7.1/loaf.toml",
+        facts=[],
+        archive="sha256:bab0a6a314d3e35135ebf8da9f91aea3b3f54bc50008bdd96bea225a7e5a26d9",
+        upstream=(
+            version="0.7.1",
+            registry="crates-io",
+            checksum="sha256:1167586491e2b18b8bfbb293e8180ec17c201c4f076d7cb3070ca964e7598f98",
+            package="rustls-platform-verifier",
+        ),
+        dependencies=[
+            ("cfg(target_os = \"android\")", [], "android_logger", true, "^0.15", "crates-io/android_logger", true),
+            (features=[], name="base64", default_features=true, req="^0.22", loaf="crates-io/base64", optional=true),
+            (
+                "cfg(any(target_vendor = \"apple\"))",
+                [],
+                "core-foundation",
+                true,
+                "^0.10",
+                "crates-io/core-foundation",
+                false,
+            ),
+            (
+                "cfg(any(target_vendor = \"apple\"))",
+                [],
+                "core-foundation-sys",
+                true,
+                "^0.8",
+                "crates-io/core-foundation-sys",
+                false,
+            ),
+            ("cfg(target_os = \"android\")", [], "jni", false, "^0.22", "crates-io/jni", false),
+            (features=[], name="jni", default_features=false, req="^0.22.4", loaf="crates-io/jni", optional=true),
+            (features=[], name="log", default_features=true, req="^0.4", loaf="crates-io/log", optional=false),
+            ("cfg(target_os = \"android\")", [], "once_cell", true, "^1.9", "crates-io/once_cell", false),
+            (
+                features=[],
+                name="once_cell",
+                default_features=true,
+                req="^1.9",
+                loaf="crates-io/once_cell",
+                optional=true,
+            ),
+            (
+                features=["std"],
+                name="rustls",
+                default_features=false,
+                req="^0.23.27",
+                loaf="crates-io/rustls",
+                optional=false,
+            ),
+            (
+                "cfg(all(unix, not(target_os = \"android\"), not(target_vendor = \"apple\"), not(target_arch = \"wasm32\")))",
+                [],
+                "rustls-native-certs",
+                true,
+                "^0.8",
+                "crates-io/rustls-native-certs",
+                false,
+            ),
+            (
+                "cfg(target_os = \"android\")",
+                [],
+                "rustls-platform-verifier-android",
+                true,
+                "^0.2.0",
+                "crates-io/rustls-platform-verifier-android",
+                false,
+            ),
+            (
+                "cfg(any(target_vendor = \"apple\"))",
+                [],
+                "security-framework",
+                true,
+                "^3.5.0",
+                "crates-io/security-framework",
+                false,
+            ),
+            (
+                "cfg(any(target_vendor = \"apple\"))",
+                [],
+                "security-framework-sys",
+                true,
+                "^2.15",
+                "crates-io/security-framework-sys",
+                false,
+            ),
+            (
+                "cfg(all(unix, not(target_os = \"android\"), not(target_vendor = \"apple\"), not(target_arch = \"wasm32\")))",
+                [],
+                "webpki",
+                false,
+                "^0.103",
+                "crates-io/rustls-webpki",
+                false,
+            ),
+            ("cfg(target_arch = \"wasm32\")", [], "webpki", false, "^0.103", "crates-io/rustls-webpki", false),
+            ("cfg(target_os = \"android\")", [], "webpki", false, "^0.103", "crates-io/rustls-webpki", false),
+            ("cfg(target_arch = \"wasm32\")", [], "webpki-root-certs", true, "^1", "crates-io/webpki-root-certs", false),
+            (
+                "cfg(windows)",
+                ["Win32_Foundation", "Win32_Security_Cryptography"],
+                "windows-sys",
+                false,
+                ">=0.52.0, <0.62.0",
+                "crates-io/windows-sys",
+                false,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/rustls-platform-verifier/0.7.1/loaf.toml",
+            archive="sha256:bab0a6a314d3e35135ebf8da9f91aea3b3f54bc50008bdd96bea225a7e5a26d9",
+            revision=1,
+            adopted="2026-10-07T07:41:59Z",
+            reason="",
+        )],
+        features={"android_logger": ["dep:android_logger"], "base64": ["dep:base64"], "cert-logging": ["base64"], "dbg": [], "docsrs": ["jni", "once_cell"], "ffi-testing": ["android_logger", "rustls/aws-lc-rs"], "jni": ["dep:jni"], "once_cell": ["dep:once_cell"]},
+        version="0.7.1",
+        adopted="2026-10-07T07:41:59Z",
+        keywords=["tls", "certificate", "verification", "os", "native"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:66cdd3a963a4006f980520c28ed5488124ba9b55c6d00b2bf775a50f98a374d0",
+                    payload="sha256:1c2f7c6145501a55d1749595c32b22d6ee387fdb978822648c7e123c39953779",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53636675",
+                    entry="sha256:2c7414b42c04407d949b135a62c663615c4276cca215d38492398ad7b58a90b0",
+                    builder=Registry(),
+                    location=("0.7.1-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/rustls-platform-verifier"),
+                    unit_identity="sha256:58622a4614a110cc1c0581c8fe6447def7de3909b14eadb10fd5993d061ea6f0",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:d6fd75e6d29c2a2b3a593e40fbc3c89cdd281e7c3312f4a6dfe57f61bda6dd0f",
+                    payload="sha256:1c2f7c6145501a55d1749595c32b22d6ee387fdb978822648c7e123c39953779",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54043641",
+                    entry="sha256:fd8653c4efcbdcc080b102df3900a45272bba42afe19235296b5f3a61c61394c",
+                    builder=Registry(),
+                    location=("0.7.1-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/rustls-platform-verifier"),
+                    unit_identity="sha256:6119dbbd5333b4a413c2e02dab1bcfdbc3c50814f4188e8fe32d314a1453b88b",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:8fcd8946a27a37e808ab0297c153bc5e956fbbc5703b4848ad4f345b58464ee6",
+                    payload="sha256:69f4695ee4b98f23109c671c58f422f310f31db54f1cb8a549a9d61c0de61760",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674816",
+                    entry="sha256:9067cd9105d1535f02423d5a137d4949b0006da7b31c94545f504e3a7cad3fbf",
+                    builder=Registry(),
+                    location=("0.7.1-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/rustls-platform-verifier"),
+                    unit_identity="sha256:01de32e6868290d532259acf5a67ff8b84ac66b352cea61ff9c7a3e518004fcd",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:48b153338f6ed8821e220eac2ba4c6a2d355a792758e0fae690f3d64cc3dd6d0",
+                    payload="sha256:69f4695ee4b98f23109c671c58f422f310f31db54f1cb8a549a9d61c0de61760",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54080515",
+                    entry="sha256:a9562ec237754b0d59a13bf766104160fc3f671e941c73e3065c852d8793c9dd",
+                    builder=Registry(),
+                    location=("0.7.1-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/rustls-platform-verifier"),
+                    unit_identity="sha256:9fcf2d511636acc7f3b1a3599fb77c781fbaac5b31dd30c46a5782bb00bb1169",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:91f290f98ddd8c363e516f9f5a90db7948fff4d573cae041d2678e5badef393c",
+                    Package,
+                    17118,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/91f290f98ddd8c363e516f9f5a90db7948fff4d573cae041d2678e5badef393c",
+            ),
+            (
+                (
+                    "sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+                    Package,
+                    11357,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+            ),
+            (
+                (
+                    "sha256:1c7cf76689c837a68ed8d704994e52a0f2940c087958f860d17f3186afbdcc0c",
+                    Package,
+                    1066,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/1c7cf76689c837a68ed8d704994e52a0f2940c087958f860d17f3186afbdcc0c",
+            ),
+        ],
+        about=(
+            rust_version="1.85",
+            readme="README.md",
+            authors=[],
+            homepage="",
+            description="rustls-platform-verifier supports verifying TLS certificates in rustls with the operating system verifier",
+            documentation="",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/rustls/rustls-platform-verifier",
+        ),
+        categories=[],
+        vcs=(commit="252e25161a91af476cbea620e29d277592d27ec7", path="rustls-platform-verifier", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="rustls_platform_verifier"),
+    )],
+    name="crates-io/rustls-platform-verifier",
+)

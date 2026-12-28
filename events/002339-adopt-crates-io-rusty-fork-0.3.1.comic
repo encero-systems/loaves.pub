@@ -1,0 +1,174 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:9f0179a6ac94bd43e9b0727706958fb9b988b5ce4ea0fcf3d2dfd00a5a2c197c",
+    archive="sha256:0ce140e65b3d3467c7ed00e5cac8071595ed9c22f3583168e0aaf4e995bedc9b",
+    upstream=(
+        version="0.3.1",
+        registry="crates-io",
+        checksum="sha256:cc6bf79ff24e648f6da1f8d1f011e9cac26491b619e6b9280f2b47f1774e6ee2",
+        package="rusty-fork",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.3.1", scope="crates-io", name="rusty-fork"),
+        at="2026-10-07T07:43:34Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["testing", "process", "fork"], categories=["development-tools::testing"]),
+    features={"default": ["timeout"], "timeout": ["wait-timeout"], "wait-timeout": ["dep:wait-timeout"]},
+    documents=[
+        (
+            "sha256:7216e8b27e304a3045b9b58666ca92f92e5746c5ee934bf758e914920d3a67bb",
+            Package,
+            3773,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:d8e0806926ce9f0a5030c382ecc0ffdf6de6fbea5c69a458435fd443fa7a5b92",
+            Package,
+            1060,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:f40048ac0d22ae86929ff00df6fff3941a38c82383fc47312140a5138589ba4c",
+            Package,
+            1100,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["Jason Lingle"],
+        homepage="",
+        description="Cross-platform library for running Rust tests in sub-processes using a\nfork-like interface.\n",
+        documentation="https://docs.rs/rusty-fork",
+        license="MIT/Apache-2.0",
+        license_file="",
+        repository="https://github.com/altsysrq/rusty-fork",
+    ),
+    vcs=(commit="22b6d890319f6041f7add41e014feb72c56488ed", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2018", name="rusty_fork"),
+    deps=[
+        (features=[], name="fnv", default_features=true, req="^1.0", loaf="crates-io/fnv", optional=false),
+        (
+            features=[],
+            name="quick-error",
+            default_features=true,
+            req="^1.2",
+            loaf="crates-io/quick-error",
+            optional=false,
+        ),
+        (features=[], name="tempfile", default_features=true, req="^3.0", loaf="crates-io/tempfile", optional=false),
+        (
+            features=[],
+            name="wait-timeout",
+            default_features=true,
+            req="^0.2",
+            loaf="crates-io/wait-timeout",
+            optional=true,
+        ),
+    ],
+)

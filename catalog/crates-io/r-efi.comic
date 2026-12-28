@@ -1,0 +1,449 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/r-efi", registry="crates.io", package="r-efi"),
+    versions=[
+        (
+            "crates-io/r-efi/7.1.0/loaf.toml",
+            [],
+            "sha256:9d8c560d580db842a5bc6a4d42f336de9768354ececd6855a3378a9e20e58d49",
+            ("7.1.0", "crates-io", "sha256:b0ff379dd174eec5b2cab797063a2e7592dfcf0bf0323a50eeee724ee3537f13", "r-efi"),
+            [(
+                features=[],
+                name="core",
+                default_features=true,
+                req="^1.0.0",
+                loaf="crates-io/rustc-std-workspace-core",
+                optional=true,
+            )],
+            1,
+            0,
+            (Package, Registry),
+            [(
+                manifest="crates-io/r-efi/7.1.0/loaf.toml",
+                archive="sha256:9d8c560d580db842a5bc6a4d42f336de9768354ececd6855a3378a9e20e58d49",
+                revision=1,
+                adopted="2026-10-07T07:41:57Z",
+                reason="",
+            )],
+            {"core": ["dep:core"], "native": [], "rustc-dep-of-std": ["core"]},
+            "7.1.0",
+            "2026-10-07T07:41:57Z",
+            ["boot", "efi", "firmware", "specification", "uefi"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:cecf45a811cc79cb0de43876d2c3fea61dd74b3f6cdb8de1e24304c1fdb5acf8",
+                        payload="sha256:2e81a01f6293362b28df324a88e65c55e612dbeaa471ac5ef45e04ca86b1686f",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53635976",
+                        entry="sha256:9aa290ea28a55af5dd8a472508c76f3ff40ebb91a8ca274e0aef16faca899951",
+                        builder=Registry(),
+                        location=("7.1.0-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/r-efi"),
+                        unit_identity="sha256:f3ac740185e8d3476c99493899c733769a713ca5275f236631a783585ecbf207",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:d50092c3da5d218360adfbebf26310c8e702d99f6e62ab69a6deb7999f69ad7b",
+                        payload="sha256:2e81a01f6293362b28df324a88e65c55e612dbeaa471ac5ef45e04ca86b1686f",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54070018",
+                        entry="sha256:2abf4515d4e54413e87833ea7cb719ed89b54c749b95d1ea5fbe641b78757599",
+                        builder=Registry(),
+                        location=("7.1.0-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/r-efi"),
+                        unit_identity="sha256:acc763c2633211a17cf6f8017be0e417c74b6c094aef8811fe693fa50d6d65ac",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:818f4eb51a4146ca630447d75f764d426a9317857a055550925e7e4cd2811ddb",
+                        payload="sha256:2e81a01f6293362b28df324a88e65c55e612dbeaa471ac5ef45e04ca86b1686f",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674816",
+                        entry="sha256:74da5b36eaf7d4e34274fee5e66add714f1d02ee18572388511ba2381d99cc46",
+                        builder=Registry(),
+                        location=("7.1.0-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/r-efi"),
+                        unit_identity="sha256:48c06ed5888b3e65a0d84b9dcb77bcdb7a75ccc65cade275a5d5d6aa2cbf2ee6",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:f261247df2ad38eb482a391334c47d71ad6a7b9aaedacdff1e1bd23501a04039",
+                        payload="sha256:2e81a01f6293362b28df324a88e65c55e612dbeaa471ac5ef45e04ca86b1686f",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54078815",
+                        entry="sha256:283b41cdb5ad1efd499dd130d01e21bd888175530bc688b5b077673be256ab1a",
+                        builder=Registry(),
+                        location=("7.1.0-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/r-efi"),
+                        unit_identity="sha256:bc227e2eec13573005158c42b564073a4eb98c72616f4eaac19e97e2742e49ad",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:420f65fec3ba2e89d49da51b222d2881d26959037a7b7d3794143db4bd4627b1",
+                        Package,
+                        2919,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/420f65fec3ba2e89d49da51b222d2881d26959037a7b7d3794143db4bd4627b1",
+                ),
+                (
+                    (
+                        "sha256:d0271907bad09d853163470ea8fe6d0dc4a35cf383183502986a37abd8357ac2",
+                        Registry,
+                        347,
+                        LicenseNotice,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/d0271907bad09d853163470ea8fe6d0dc4a35cf383183502986a37abd8357ac2",
+                ),
+                (
+                    (
+                        "sha256:c326e9d4dfd80e9a9b429496645174a7b7375e16646574239ebf056a1a49f3c1",
+                        Package,
+                        13684,
+                        Changelog,
+                        "NEWS.md",
+                        Markdown,
+                    ),
+                    "content/sha256/c326e9d4dfd80e9a9b429496645174a7b7375e16646574239ebf056a1a49f3c1",
+                ),
+            ],
+            (
+                "1.68",
+                "README.md",
+                [],
+                "https://github.com/r-efi/r-efi/wiki",
+                "UEFI Reference Specification Protocol Constants and Definitions",
+                "",
+                "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
+                "",
+                "https://github.com/r-efi/r-efi",
+            ),
+            ["embedded", "hardware-support", "no-std", "os"],
+            ("a45901440b107b966273dcacc5eaff95c9a5bfbd", "", "git"),
+            "",
+            [],
+            (Lib, false, "2018", "r_efi"),
+        ),
+        (
+            "crates-io/r-efi/6.0.0/loaf.toml",
+            [],
+            "sha256:213848b976c8b857b1fd20ea8a2858b4b16b4a053f20c1d0287e7ddd5c42198c",
+            ("6.0.0", "crates-io", "sha256:f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf", "r-efi"),
+            [(
+                features=[],
+                name="core",
+                default_features=true,
+                req="^1.0.0",
+                loaf="crates-io/rustc-std-workspace-core",
+                optional=true,
+            )],
+            1,
+            0,
+            (Package, Registry),
+            [(
+                manifest="crates-io/r-efi/6.0.0/loaf.toml",
+                archive="sha256:213848b976c8b857b1fd20ea8a2858b4b16b4a053f20c1d0287e7ddd5c42198c",
+                revision=1,
+                adopted="2026-10-06T13:11:41Z",
+                reason="",
+            )],
+            {"core": ["dep:core"], "native": [], "rustc-dep-of-std": ["core"]},
+            "6.0.0",
+            "2026-10-06T13:11:41Z",
+            ["boot", "efi", "firmware", "specification", "uefi"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:420f65fec3ba2e89d49da51b222d2881d26959037a7b7d3794143db4bd4627b1",
+                        Package,
+                        2919,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/420f65fec3ba2e89d49da51b222d2881d26959037a7b7d3794143db4bd4627b1",
+                ),
+                (
+                    (
+                        "sha256:d9fd56cd6cc1279eaf79ffdd0310585351a5c247190d681264627e552701ca52",
+                        Registry,
+                        347,
+                        LicenseNotice,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/d9fd56cd6cc1279eaf79ffdd0310585351a5c247190d681264627e552701ca52",
+                ),
+                (
+                    (
+                        "sha256:e815ccc6fb453ed64d5e1b73fb4ca6204a3f8f65e3ab0afdb86da65b5209e33d",
+                        Package,
+                        11669,
+                        Changelog,
+                        "NEWS.md",
+                        Markdown,
+                    ),
+                    "content/sha256/e815ccc6fb453ed64d5e1b73fb4ca6204a3f8f65e3ab0afdb86da65b5209e33d",
+                ),
+            ],
+            (
+                "1.68",
+                "README.md",
+                [],
+                "https://github.com/r-efi/r-efi/wiki",
+                "UEFI Reference Specification Protocol Constants and Definitions",
+                "",
+                "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
+                "",
+                "https://github.com/r-efi/r-efi",
+            ),
+            ["embedded", "hardware-support", "no-std", "os"],
+            ("7e1b0322d31d625f81a5656096330934f9cd835d", "", "git"),
+            "",
+            [],
+            (Lib, edition="2018", name="r_efi"),
+        ),
+        (
+            "crates-io/r-efi/5.3.0/loaf.toml",
+            [],
+            "sha256:542f58d836cf482e8aeefc8e25364173755177b7f3df12c44884f1e6cd0721dc",
+            ("5.3.0", "crates-io", "sha256:69cdb34c158ceb288df11e18b4bd39de994f6657d83847bdffdbd7f346754b0f", "r-efi"),
+            [(
+                features=[],
+                name="core",
+                default_features=true,
+                req="^1.0.0",
+                loaf="crates-io/rustc-std-workspace-core",
+                optional=true,
+            )],
+            1,
+            0,
+            (Package, Registry),
+            [(
+                manifest="crates-io/r-efi/5.3.0/loaf.toml",
+                archive="sha256:542f58d836cf482e8aeefc8e25364173755177b7f3df12c44884f1e6cd0721dc",
+                revision=1,
+                adopted="2026-10-06T13:11:40Z",
+                reason="",
+            )],
+            {"core": ["dep:core"], "efiapi": [], "examples": ["native"], "native": [], "rustc-dep-of-std": ["core"]},
+            "5.3.0",
+            "2026-10-06T13:11:40Z",
+            ["boot", "efi", "firmware", "specification", "uefi"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:420f65fec3ba2e89d49da51b222d2881d26959037a7b7d3794143db4bd4627b1",
+                        Package,
+                        2919,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/420f65fec3ba2e89d49da51b222d2881d26959037a7b7d3794143db4bd4627b1",
+                ),
+                (
+                    (
+                        "sha256:688dfe4a50ca0c7c785e9ad7c6ab9146e123457cf4151c051d020fe3a5ea1112",
+                        Registry,
+                        347,
+                        LicenseNotice,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/688dfe4a50ca0c7c785e9ad7c6ab9146e123457cf4151c051d020fe3a5ea1112",
+                ),
+                (
+                    (
+                        "sha256:a8924309f9b5d8cf035b12ee47d4afe99c3ca57ea60061239263ac0b0e2161ba",
+                        Package,
+                        11022,
+                        Changelog,
+                        "NEWS.md",
+                        Markdown,
+                    ),
+                    "content/sha256/a8924309f9b5d8cf035b12ee47d4afe99c3ca57ea60061239263ac0b0e2161ba",
+                ),
+            ],
+            (
+                "1.68",
+                "README.md",
+                [],
+                "https://github.com/r-efi/r-efi/wiki",
+                "UEFI Reference Specification Protocol Constants and Definitions",
+                "",
+                "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
+                "",
+                "https://github.com/r-efi/r-efi",
+            ),
+            ["embedded", "hardware-support", "no-std", "os"],
+            ("97b55bed1c2c91dcbf787674849f05337ff80b33", "", "git"),
+            "",
+            [],
+            (Lib, edition="2018", name="r_efi"),
+        ),
+    ],
+    name="crates-io/r-efi",
+)

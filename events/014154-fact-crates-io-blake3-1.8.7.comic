@@ -1,0 +1,296 @@
+n_0b259d4f186e00.Library = Record { kind: n_d4f3abb69abd00.LibraryKind, name: string }
+
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1243f1951d0800.ToolOutput = Record { kind: n_281f719e622e00.ArtifactKind, name: string, path: string }
+
+n_281f719e622e00.ArtifactKind = Enum { File, Out, Tree }
+
+n_399b5b9d3c1a00.CompiledObject = Record {
+    reads: list<string>
+    name: string
+    language: n_f04a9ea7fc3000.Language
+    arguments: list<n_c64e323a0bc800.Argument>
+}
+
+n_3fca105cdc0000.LinkRecord = Record {
+    target: string
+    name: string
+    sources: list<n_dae6a517238e00.Artifact>
+    executable: n_dbca6b86337300.Executable
+    library: n_0b259d4f186e00.Library
+    environment: list<n_e49738ff8f1e00.RecordEnvironment>
+    objects: list<n_399b5b9d3c1a00.CompiledObject>
+}
+
+n_4c710712999900.FactEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    fact: n_c1cc96a8c5cc00.Fact
+    evidence: n_e6614bce2a6900.Evidence
+}
+
+n_729ab0cc873a00.Domain = Enum { Host, Target }
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_7c910311971c00.FactEnvironment = Record { name: string, value: n_9060a1e4d64200.FactValue }
+
+n_7f658e7bbfcc00.ToolRecord = Record {
+    inputs: list<n_dae6a517238e00.Artifact>
+    target: string
+    outputs: list<n_1243f1951d0800.ToolOutput>
+    name: string
+    executable: n_dbca6b86337300.Executable
+    arguments: list<n_c64e323a0bc800.Argument>
+    environment: list<n_e49738ff8f1e00.RecordEnvironment>
+}
+
+n_9060a1e4d64200.FactValue = Enum { Out(item_0: string), Literal(item_0: string) }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_b453a8f6f41b00.OutFile = Record { digest: string, name: string, path: string }
+
+n_b51453eaf08100.TreeMember = Record { digest: string, path: string }
+
+n_bedf0b19b0a000.RecordValue = Enum { Input(item_0: string), Literal(item_0: string) }
+
+n_c1cc96a8c5cc00.Fact = Record {
+    out: list<n_b453a8f6f41b00.OutFile>
+    tool: list<n_7f658e7bbfcc00.ToolRecord>
+    binding: n_d114c8a2433200.Binding
+    harvested_from: string? = None
+    link: list<n_3fca105cdc0000.LinkRecord>
+    environment: list<n_7c910311971c00.FactEnvironment>
+    cfg: list<string>
+}
+
+n_c64e323a0bc800.Argument = Enum {
+    Input(item_0: string)
+    Owner(item_0: string)
+    Literal(item_0: string)
+    Output(item_0: string)
+}
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d4f3abb69abd00.LibraryKind = Enum { Static, Dynamic }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dae6a517238e00.Artifact = Record {
+    kind: n_281f719e622e00.ArtifactKind
+    digest: string
+    members: list<n_b51453eaf08100.TreeMember>
+    name: string
+    path: string
+}
+
+n_dbca6b86337300.Executable = Record { digest: string, owner: string, name: string, path: string }
+
+n_e49738ff8f1e00.RecordEnvironment = Record { name: string, value: n_bedf0b19b0a000.RecordValue }
+
+n_e6614bce2a6900.Evidence = Record {
+    rustc_identity: string? = None
+    cargo_lock_digest: string? = None
+    host: string? = None
+    method: string? = None
+    receipt: string? = None
+    cargo_version: string? = None
+    hazards: list<string>
+    sandbox: string? = None
+    cargo_manifest_digest: string? = None
+    compiler_probes: list<string>
+    graph: string? = None
+    domain: n_729ab0cc873a00.Domain? = None
+}
+
+n_f04a9ea7fc3000.Language = Enum { Assembly, Cpp, C }
+
+n_4c710712999900.FactEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.8.7", scope="crates-io", name="blake3"),
+        at="2026-10-27T08:15:20Z",
+        recorded_under=IncanPub,
+    ),
+    fact=(
+        out=[],
+        tool=[],
+        binding=(
+            toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+            profile=Release,
+            target="x86_64-unknown-linux-gnu",
+            features=["default", "std"],
+        ),
+        link=[
+            (
+                "x86_64-unknown-linux-gnu",
+                "blake3_avx512_assembly",
+                [(
+                    kind=File,
+                    digest="sha256:c641987dd82fabed59d527f1a3413c4a2ff3df919af6d13ff2788c95e4035c0d",
+                    members=[],
+                    name="source-c-blake3-avx512-x86-64-unix-S",
+                    path="c/blake3_avx512_x86-64_unix.S",
+                )],
+                (
+                    "sha256:af5c932173468119c0dab0f1b61313d4200c89248459007d3c145e90c7bdb7fb",
+                    "sha256:69c521df934625c66ae3dc7b7571eef9c92840b85a10c7f9eab9760559a126b3",
+                    "clang-22",
+                    "clang/bin/clang-22",
+                ),
+                (Static, "blake3_avx512_assembly"),
+                [],
+                [(
+                    reads=[],
+                    name="blake3_avx512_x86-64_unix.o",
+                    language=Assembly,
+                    arguments=[
+                        Literal("-resource-dir"),
+                        Owner("clang/lib/clang/22"),
+                        Literal("-O3"),
+                        Literal("-ffunction-sections"),
+                        Literal("-fdata-sections"),
+                        Literal("-fPIC"),
+                        Literal("-m64"),
+                        Literal("--target=x86_64-unknown-linux-gnu"),
+                        Literal("-std=c11"),
+                        Literal("-mavx512f"),
+                        Literal("-mavx512vl"),
+                        Literal("--sysroot"),
+                        Owner("sysroot-x86_64-unknown-linux-gnu"),
+                        Literal("-o"),
+                        Output("blake3_avx512_x86-64_unix.o"),
+                        Literal("-c"),
+                        Input("source-c-blake3-avx512-x86-64-unix-S"),
+                    ],
+                )],
+            ),
+            (
+                "x86_64-unknown-linux-gnu",
+                "blake3_sse2_sse41_avx2_assembly",
+                [
+                    (
+                        File,
+                        "sha256:a2d95519fd9845cf80252110e21a93124e81c03da836eaac0bca0537be4f8324",
+                        [],
+                        "source-c-blake3-avx2-x86-64-unix-S",
+                        "c/blake3_avx2_x86-64_unix.S",
+                    ),
+                    (
+                        File,
+                        "sha256:94baa998f4114bf57b99e1791a21e9f0bcdc4bd5803864eb30a2477440b7380c",
+                        [],
+                        "source-c-blake3-sse2-x86-64-unix-S",
+                        "c/blake3_sse2_x86-64_unix.S",
+                    ),
+                    (
+                        File,
+                        "sha256:135048e4a81a6f9e86960b115141874a55954dbfd2cd1e8e9818837b46b498ad",
+                        [],
+                        "source-c-blake3-sse41-x86-64-unix-S",
+                        "c/blake3_sse41_x86-64_unix.S",
+                    ),
+                ],
+                (
+                    "sha256:af5c932173468119c0dab0f1b61313d4200c89248459007d3c145e90c7bdb7fb",
+                    "sha256:69c521df934625c66ae3dc7b7571eef9c92840b85a10c7f9eab9760559a126b3",
+                    "clang-22",
+                    "clang/bin/clang-22",
+                ),
+                (Static, "blake3_sse2_sse41_avx2_assembly"),
+                [],
+                [
+                    (
+                        [],
+                        "blake3_avx2_x86-64_unix.o",
+                        Assembly,
+                        [
+                            Literal("-resource-dir"),
+                            Owner("clang/lib/clang/22"),
+                            Literal("-O3"),
+                            Literal("-ffunction-sections"),
+                            Literal("-fdata-sections"),
+                            Literal("-fPIC"),
+                            Literal("-m64"),
+                            Literal("--target=x86_64-unknown-linux-gnu"),
+                            Literal("-std=c11"),
+                            Literal("--sysroot"),
+                            Owner("sysroot-x86_64-unknown-linux-gnu"),
+                            Literal("-o"),
+                            Output("blake3_avx2_x86-64_unix.o"),
+                            Literal("-c"),
+                            Input("source-c-blake3-avx2-x86-64-unix-S"),
+                        ],
+                    ),
+                    (
+                        [],
+                        "blake3_sse2_x86-64_unix.o",
+                        Assembly,
+                        [
+                            Literal("-resource-dir"),
+                            Owner("clang/lib/clang/22"),
+                            Literal("-O3"),
+                            Literal("-ffunction-sections"),
+                            Literal("-fdata-sections"),
+                            Literal("-fPIC"),
+                            Literal("-m64"),
+                            Literal("--target=x86_64-unknown-linux-gnu"),
+                            Literal("-std=c11"),
+                            Literal("--sysroot"),
+                            Owner("sysroot-x86_64-unknown-linux-gnu"),
+                            Literal("-o"),
+                            Output("blake3_sse2_x86-64_unix.o"),
+                            Literal("-c"),
+                            Input("source-c-blake3-sse2-x86-64-unix-S"),
+                        ],
+                    ),
+                    (
+                        [],
+                        "blake3_sse41_x86-64_unix.o",
+                        Assembly,
+                        [
+                            Literal("-resource-dir"),
+                            Owner("clang/lib/clang/22"),
+                            Literal("-O3"),
+                            Literal("-ffunction-sections"),
+                            Literal("-fdata-sections"),
+                            Literal("-fPIC"),
+                            Literal("-m64"),
+                            Literal("--target=x86_64-unknown-linux-gnu"),
+                            Literal("-std=c11"),
+                            Literal("--sysroot"),
+                            Owner("sysroot-x86_64-unknown-linux-gnu"),
+                            Literal("-o"),
+                            Output("blake3_sse41_x86-64_unix.o"),
+                            Literal("-c"),
+                            Input("source-c-blake3-sse41-x86-64-unix-S"),
+                        ],
+                    ),
+                ],
+            ),
+        ],
+        environment=[],
+        cfg=["blake3_avx2_ffi", "blake3_avx512_ffi", "blake3_sse2_ffi", "blake3_sse41_ffi"],
+    ),
+    evidence=(
+        host="aarch64-apple-darwin",
+        method="registry build-script run",
+        hazards=[],
+        sandbox="sandbox-exec: network denied, writes confined to the work directory",
+        compiler_probes=["sha256:34004c8e774431e063da75d58289710f84c4874e0c2b4781c0fb979759af534e", "sha256:646e22375dbb2efd803fd083665bf5e02be49728e49129cea0145b363590a735", "sha256:78b706271d02523656b4c90333f23d47c531963e1616153503b1d9da7b79afd0", "sha256:7f247627aa222183de37729be582f776f19c9a121c471f57b371f68b712b9061", "sha256:a3833399c3c6d8939fc4b4664bbfcc21239eb94ea4efcc44637506ea0f078965", "sha256:bef590ab195064cc3c646f7081aa695adee329530aecf3975323a0efe20bed6d"],
+        graph="sha256:700a397757d01a8163f00e64352e5b121eed4b670a936503f56e75acd623abd8",
+        domain=Target,
+    ),
+)

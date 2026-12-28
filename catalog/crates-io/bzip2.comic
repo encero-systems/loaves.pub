@@ -1,0 +1,301 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/bzip2", registry="crates.io", package="bzip2"),
+    versions=[(
+        manifest="crates-io/bzip2/0.6.1/loaf.toml",
+        facts=[
+            (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default"])),
+            (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default"])),
+        ],
+        archive="sha256:473de2dc09cc841b00be5df209ec51d14867bcd8458a1c00d83d5c53e9451d78",
+        upstream=(
+            version="0.6.1",
+            registry="crates-io",
+            checksum="sha256:f3a53fac24f34a81bc9954b5d6cfce0c21e18ec6959f44f56e8e90e4bb7c346c",
+            package="bzip2",
+        ),
+        dependencies=[
+            (
+                features=[],
+                name="bzip2-sys",
+                default_features=true,
+                req="^0.1.13",
+                loaf="crates-io/bzip2-sys",
+                optional=true,
+            ),
+            (
+                features=["rust-allocator"],
+                name="libbz2-rs-sys",
+                default_features=false,
+                req="^0.2.1",
+                loaf="crates-io/libbz2-rs-sys",
+                optional=true,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/bzip2/0.6.1/loaf.toml",
+            archive="sha256:473de2dc09cc841b00be5df209ec51d14867bcd8458a1c00d83d5c53e9451d78",
+            revision=1,
+            adopted="2026-10-06T13:11:43Z",
+            reason="",
+        )],
+        features={"bzip2-sys": ["dep:bzip2-sys"], "default": ["dep:libbz2-rs-sys"], "static": ["bzip2-sys?/static"]},
+        version="0.6.1",
+        adopted="2026-10-06T13:11:43Z",
+        keywords=["bzip", "encoding"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default"]),
+                (
+                    archive="sha256:4299d67ec4b46c12f15bcfb5b57629126561bb0bbba991c5565cc669cd292cf7",
+                    payload="sha256:f04015f34fa32ec0d8ee1a86329d3fbede718d456e54032e93103352deea3f93",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53621102",
+                    entry="sha256:5bc23aeb5a7a6e50f2e02c830d66e2710f6fb611414976c1becdb1c4b0ab26c8",
+                    builder=Registry(),
+                    location=("0.6.1-b7ec5f648463", "ghcr.io", "encero-systems/incan.pub/crates-io/bzip2"),
+                    unit_identity="sha256:112934cf69554e36cd9abec76f64e93504af893f136fa3e6d409831328af0c65",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default"]),
+                (
+                    archive="sha256:6b64552b7cc0215f39719a7bb94faec6a2755102699268bc33b2242db9298cdf",
+                    payload="sha256:f04015f34fa32ec0d8ee1a86329d3fbede718d456e54032e93103352deea3f93",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54023396",
+                    entry="sha256:8e4f202ab016a60c578ca8befd128e439d7c31875a578d029e626fae1750f345",
+                    builder=Registry(),
+                    location=("0.6.1-99536a39c066", "ghcr.io", "encero-systems/incan.pub/crates-io/bzip2"),
+                    unit_identity="sha256:b4514c9dfe030ce37827e3b70e0e900f46d8fdd0411260689fa8f86f4d1dfa55",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default"]),
+                (
+                    archive="sha256:b7a36013a8670876cbe1dbd6a858a8c1e3e70d776e155fd4e9ff91a411027f5c",
+                    payload="sha256:f04015f34fa32ec0d8ee1a86329d3fbede718d456e54032e93103352deea3f93",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674753",
+                    entry="sha256:738807d1539e4d082b62d241982b0dba6bb928f62e0c4e50d8c063414b580644",
+                    builder=Registry(),
+                    location=("0.6.1-44be31ba856f", "ghcr.io", "encero-systems/incan.pub/crates-io/bzip2"),
+                    unit_identity="sha256:1dc285eddd43f31dc5c0a6ee5be58552d914f095d2861f97e87b623da9bd618f",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default"]),
+                (
+                    archive="sha256:b2cf7eb540de9d1cceb09b1a22fe566470e3fd2bd4eda3e617c7f3bc1e696485",
+                    payload="sha256:f04015f34fa32ec0d8ee1a86329d3fbede718d456e54032e93103352deea3f93",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54076720",
+                    entry="sha256:1c4660fe9ea6bfe38e4d5e389c362825d68f5cfef0058abf0db96aa13bfadd77",
+                    builder=Registry(),
+                    location=("0.6.1-a2592874ebda", "ghcr.io", "encero-systems/incan.pub/crates-io/bzip2"),
+                    unit_identity="sha256:e65798901eff25b17fc48324d34126a8da759cec29a19c7a444bf43e187191e9",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:2d66f0b4525e5579995523a63c1516fc30d5a18577cd3fa15e2022271c60c342",
+                    Package,
+                    1198,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/2d66f0b4525e5579995523a63c1516fc30d5a18577cd3fa15e2022271c60c342",
+            ),
+            (
+                (
+                    "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                    Package,
+                    10847,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            ),
+            (
+                (
+                    "sha256:c8c6324cf2f0f076e3ed5dea4a21f00bd4dd6fce44f72b110bc52e7fe06f6e1e",
+                    Package,
+                    1079,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/c8c6324cf2f0f076e3ed5dea4a21f00bd4dd6fce44f72b110bc52e7fe06f6e1e",
+            ),
+        ],
+        about=(
+            rust_version="1.82.0",
+            readme="README.md",
+            authors=[],
+            homepage="https://github.com/trifectatechfoundation/bzip2-rs",
+            description="Bindings to libbzip2 for bzip2 compression and decompression exposed as\nReader/Writer streams.",
+            documentation="https://docs.rs/bzip2",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/trifectatechfoundation/bzip2-rs",
+        ),
+        categories=["compression", "api-bindings"],
+        vcs=(commit="eebf6e470f6c4a14295fcaf43c619ae4a0e5690a", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, edition="2021", name="bzip2"),
+    )],
+    name="crates-io/bzip2",
+)

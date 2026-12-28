@@ -1,0 +1,150 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:aebaf1c9df873d378c20582d215c2204e9505197671dc0d320acded0afe75b9b",
+    archive="sha256:7b4dcbdc8aa19fca066e2a1a98ff8cf1738e9b84533d3e2195d5292d9e4ee46e",
+    upstream=(
+        version="1.1.0",
+        registry="crates-io",
+        checksum="sha256:1bd49230192a3797a9a4d6abe9b3eed6f7fa4c8a8a4947977c6f80025f92cbd8",
+        package="gethostname",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.1.0", scope="crates-io", name="gethostname"),
+        at="2026-10-07T07:44:30Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["gethostname", "DNS", "hostname"], categories=["os", "api-bindings"]),
+    features={},
+    documents=[
+        (
+            "sha256:498dc5b420258a72408cda1c0fb49c9e4b5f1e53d19924feece2346ecdf56866",
+            Package,
+            1092,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:713a9005c4a3734d52f03fea3c85ea245c8d64483233979f832c844daef7eecb",
+            Package,
+            3471,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.71",
+        readme="README.md",
+        authors=["Sebastian Wiesner <sebastian@swsnr.de>"],
+        homepage="https://codeberg.org/swsnr/gethostname.rs",
+        description="gethostname for all platforms",
+        documentation="https://docs.rs/gethostname",
+        license="Apache-2.0",
+        license_file="",
+        repository="https://codeberg.org/swsnr/gethostname.rs.git",
+    ),
+    vcs=(commit="7cffc339711704f29f72d51ebc483b3f28f10099", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="gethostname"),
+    deps=[
+        ("cfg(not(windows))", ["system"], "rustix", false, "^1.0.3", "crates-io/rustix", false),
+        ("cfg(windows)", [], "windows-link", true, "^0.2.1", "crates-io/windows-link", false),
+    ],
+)

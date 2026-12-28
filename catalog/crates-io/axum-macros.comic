@@ -1,0 +1,299 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/axum-macros", registry="crates.io", package="axum-macros"),
+    versions=[(
+        manifest="crates-io/axum-macros/0.5.1/loaf.toml",
+        facts=[],
+        archive="sha256:f567da8e437bb3efcd5e1f274241d6d11bdca73e4ae866b1665694f28b2e87a2",
+        upstream=(
+            version="0.5.1",
+            registry="crates-io",
+            checksum="sha256:7aa268c23bfbbd2c4363b9cd302a4f504fb2a9dfe7e3451d66f35dd392e20aca",
+            package="axum-macros",
+        ),
+        dependencies=[
+            (
+                features=[],
+                name="proc-macro2",
+                default_features=true,
+                req="^1.0",
+                loaf="crates-io/proc-macro2",
+                optional=false,
+            ),
+            (features=[], name="quote", default_features=true, req="^1.0", loaf="crates-io/quote", optional=false),
+            (
+                features=["extra-traits", "full", "parsing"],
+                name="syn",
+                default_features=true,
+                req="^2.0",
+                loaf="crates-io/syn",
+                optional=false,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/axum-macros/0.5.1/loaf.toml",
+            archive="sha256:f567da8e437bb3efcd5e1f274241d6d11bdca73e4ae866b1665694f28b2e87a2",
+            revision=1,
+            adopted="2026-10-07T07:45:01Z",
+            reason="",
+        )],
+        features={"__private": ["syn/visit-mut"], "default": []},
+        version="0.5.1",
+        adopted="2026-10-07T07:45:01Z",
+        keywords=["axum"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default"]),
+                (
+                    archive="sha256:da8cd4de056151f38b320c0ccfc34f42702ee0cdf321058cce5f27bc803b0989",
+                    payload="sha256:7bbd680023eb77ed500cbe06faab8e56b2f7cc55b4c9ee2ecf96ec22f1f872d2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53621102",
+                    entry="sha256:e4245aef04c16acdf76021789bf40c4a9d297d8079b6c6a3b1f4519d68e8ad8e",
+                    builder=Registry(),
+                    location=("0.5.1-b7ec5f648463", "ghcr.io", "encero-systems/incan.pub/crates-io/axum-macros"),
+                    unit_identity="sha256:a610f53a55c2d817a8a4d959316e61e8a2714dea28cdd56650c6403b8d5728e5",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default"]),
+                (
+                    archive="sha256:53be03307a2494000567fe17ff1958960f199493662006768131a8c863050479",
+                    payload="sha256:7bbd680023eb77ed500cbe06faab8e56b2f7cc55b4c9ee2ecf96ec22f1f872d2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54073925",
+                    entry="sha256:83437721cf8fa8c32b01f0c421f839c52813e7168a14e1018b211e3262b86fc9",
+                    builder=Registry(),
+                    location=("0.5.1-99536a39c066", "ghcr.io", "encero-systems/incan.pub/crates-io/axum-macros"),
+                    unit_identity="sha256:e44714108922a3c88c5f3c1f817cd8cd536a03c696af57d028333a4f69d789b1",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default"]),
+                (
+                    archive="sha256:51bc5079945bc9bfff8914a7400cd0927c64d1fdcb457846628f1388eafffb01",
+                    payload="sha256:7bbd680023eb77ed500cbe06faab8e56b2f7cc55b4c9ee2ecf96ec22f1f872d2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674753",
+                    entry="sha256:3db7216950451514f3340cc336f3902886f35cf7514dedb43016bcaed54c4f7e",
+                    builder=Registry(),
+                    location=("0.5.1-44be31ba856f", "ghcr.io", "encero-systems/incan.pub/crates-io/axum-macros"),
+                    unit_identity="sha256:ac4c0d3b4986b8adabf8ab8674e9d17ec3259f24d04a2c8a57482000175326f8",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default"]),
+                (
+                    archive="sha256:3334a9dd5f9ac02094b454d6026328152af0ee7b6152ca8ab5a65679e75e6186",
+                    payload="sha256:7bbd680023eb77ed500cbe06faab8e56b2f7cc55b4c9ee2ecf96ec22f1f872d2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54080089",
+                    entry="sha256:cd1a350d86028f55c43568869d866e1786ea16b456e83e1dba7b4753e9dab5c8",
+                    builder=Registry(),
+                    location=("0.5.1-a2592874ebda", "ghcr.io", "encero-systems/incan.pub/crates-io/axum-macros"),
+                    unit_identity="sha256:cddc36bd587fdfa550e3d8e7dce4f218cd07c00a5abb9c7bdbe4c1cce19ff8f9",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:9b466bba95f10b2b9ffd9ccdfd668507279a70bbf1d9fcbcea2475272ba0d409",
+                    Package,
+                    1449,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/9b466bba95f10b2b9ffd9ccdfd668507279a70bbf1d9fcbcea2475272ba0d409",
+            ),
+            (
+                (
+                    "sha256:2c417b11aaf663ec7cbc8c8127afd748bfbb4de78df864395866897daaca71fa",
+                    Package,
+                    1057,
+                    License,
+                    "LICENSE",
+                    Text,
+                ),
+                "content/sha256/2c417b11aaf663ec7cbc8c8127afd748bfbb4de78df864395866897daaca71fa",
+            ),
+            (
+                (
+                    "sha256:6c6dfce4b35ada5daa4229a96f5d20de0d72127847fb3f670af6352506a438db",
+                    Package,
+                    7284,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/6c6dfce4b35ada5daa4229a96f5d20de0d72127847fb3f670af6352506a438db",
+            ),
+        ],
+        about=(
+            rust_version="1.80",
+            readme="README.md",
+            authors=[],
+            homepage="https://github.com/tokio-rs/axum",
+            description="Macros for axum",
+            documentation="",
+            license="MIT",
+            license_file="",
+            repository="https://github.com/tokio-rs/axum",
+        ),
+        categories=["asynchronous", "network-programming", "web-programming"],
+        vcs=(commit="c59208c86fded335cd85e388030ad59347b0e5ae", path="axum-macros", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=ProcMacro, build_script=false, edition="2021", name="axum_macros"),
+    )],
+    name="crates-io/axum-macros",
+)

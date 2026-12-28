@@ -1,0 +1,142 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:843b9ff85893a6d8879508a1c99e246e90ccb96116aa642bd3a20e0d5c8b45f0",
+    archive="sha256:cc4e31c686b5710ee56f67e7a448c14f190d7f9a5d4ded15e631f1afa4575280",
+    upstream=(
+        version="0.8.0",
+        registry="crates-io",
+        checksum="sha256:339abbe78e73178762e23bea9dfd08e697eb3f3301cd4be981c0f78ba5859195",
+        package="base64-simd",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.8.0", scope="crates-io", name="base64-simd"),
+        at="2026-10-07T07:43:33Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Registry),
+    taxonomy=(keywords=["base64", "simd"], categories=["no-std", "parser-implementations", "encoding"]),
+    features={"alloc": ["vsimd/alloc"], "default": ["std", "detect"], "detect": ["vsimd/detect"], "std": ["alloc", "vsimd/std"], "unstable": ["vsimd/unstable"]},
+    documents=[
+        (
+            "sha256:91d9a53a1902838f528aa622db9852c57ae6c0663cb7e5a4524b0334366ab0b5",
+            Package,
+            463,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:8fc8293bfce1f62a16f932debaca8ee574ac59e73bb7e62bb3a19572657fdb09",
+            Registry,
+            330,
+            LicenseNotice,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.63",
+        readme="README.md",
+        authors=[],
+        homepage="",
+        description="SIMD-accelerated base64 encoding and decoding",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/Nugine/simd",
+    ),
+    vcs=(commit="d74c030d9dc4f3cae02146d1f497ff62726ef09a", path="crates/base64-simd", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="base64_simd"),
+    deps=[
+        (features=[], name="outref", default_features=true, req="^0.5.0", loaf="crates-io/outref", optional=false),
+        (features=[], name="vsimd", default_features=true, req="^0.8.0", loaf="crates-io/vsimd", optional=false),
+    ],
+)

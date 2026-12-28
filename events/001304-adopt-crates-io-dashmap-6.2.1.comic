@@ -1,0 +1,185 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:800cff18cf2a72f8ceecaa0b415ce333d55077a0a931db8f750d20ce36d08bbd",
+    archive="sha256:2b118ddee22f4b2619a0b3e9c56c93451090775e512feff4098afb94f34bf824",
+    upstream=(
+        version="6.2.1",
+        registry="crates-io",
+        checksum="sha256:e6361d5c062261c78a176addb82d4c821ae42bed6089de0e12603cd25de2059c",
+        package="dashmap",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="6.2.1", scope="crates-io", name="dashmap"),
+        at="2026-10-06T13:11:48Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["atomic", "concurrent", "hashmap"], categories=["concurrency", "algorithms", "data-structures"]),
+    features={"arbitrary": ["dep:arbitrary"], "inline": ["hashbrown/inline-more"], "raw-api": [], "rayon": ["dep:rayon"], "serde": ["dep:serde"], "typesize": ["dep:typesize"]},
+    documents=[
+        (
+            "sha256:b16e318aa1a951dfe65d83c1766e23a51f58d4796e1197fdd6cb6096ad326409",
+            Package,
+            2214,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:16692e8cee4aa06e3913787497eba2d47c42002014136f5da67be6ee640e28a3",
+            Package,
+            1064,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.65",
+        readme="README.md",
+        authors=["Acrimon <joel.wejdenstal@gmail.com>"],
+        homepage="https://github.com/xacrimon/dashmap",
+        description="Blazing fast concurrent HashMap for Rust.",
+        documentation="https://docs.rs/dashmap",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/xacrimon/dashmap",
+    ),
+    vcs=(commit="749ed1f965115e9e1920d2fc7ae65f633858b021", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], root="src/lib.rs", edition="2018", name="dashmap"),
+    deps=[
+        (features=[], name="arbitrary", default_features=true, req="^1.4.2", loaf="crates-io/arbitrary", optional=true),
+        (features=[], name="cfg-if", default_features=true, req="^1.0.4", loaf="crates-io/cfg-if", optional=false),
+        (
+            features=[],
+            name="crossbeam-utils",
+            default_features=true,
+            req="^0.8",
+            loaf="crates-io/crossbeam-utils",
+            optional=false,
+        ),
+        (
+            features=["raw"],
+            name="hashbrown",
+            default_features=false,
+            req="^0.14.5",
+            loaf="crates-io/hashbrown",
+            optional=false,
+        ),
+        (features=[], name="lock_api", default_features=true, req="^0.4.13", loaf="crates-io/lock_api", optional=false),
+        (
+            features=[],
+            name="once_cell",
+            default_features=true,
+            req="^1.21.4",
+            loaf="crates-io/once_cell",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="parking_lot_core",
+            default_features=true,
+            req="^0.9.11",
+            loaf="crates-io/parking_lot_core",
+            optional=false,
+        ),
+        (features=[], name="rayon", default_features=true, req="^1.10.0", loaf="crates-io/rayon", optional=true),
+        (
+            features=["derive"],
+            name="serde",
+            default_features=true,
+            req="^1.0.228",
+            loaf="crates-io/serde",
+            optional=true,
+        ),
+        (features=[], name="typesize", default_features=false, req="^0.1.14", loaf="crates-io/typesize", optional=true),
+    ],
+)

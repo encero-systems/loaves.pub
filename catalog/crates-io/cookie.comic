@@ -1,0 +1,361 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/cookie", registry="crates.io", package="cookie"),
+    versions=[(
+        manifest="crates-io/cookie/0.18.2/loaf.toml",
+        facts=[
+            (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", [])),
+            (
+                Harvested,
+                [],
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "aarch64-apple-darwin",
+                    ["percent-encode", "percent-encoding"],
+                ),
+            ),
+            (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", [])),
+            (
+                Harvested,
+                [],
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "aarch64-apple-darwin",
+                    ["percent-encode", "percent-encoding"],
+                ),
+            ),
+            (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", [])),
+            (
+                Harvested,
+                [],
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "x86_64-unknown-linux-gnu",
+                    ["percent-encode", "percent-encoding"],
+                ),
+            ),
+            (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", [])),
+            (
+                Harvested,
+                [],
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["percent-encode", "percent-encoding"],
+                ),
+            ),
+        ],
+        archive="sha256:e2d525fb4812c31b915d5afef77c5e2af3ca0e20e36e3ac915655b1057954b9c",
+        upstream=(
+            version="0.18.2",
+            registry="crates-io",
+            checksum="sha256:1a373e3602691c3cdea496d2f0ee5935151e6168fe87739483c463db1b2f2f87",
+            package="cookie",
+        ),
+        dependencies=[
+            (features=[], name="aes-gcm", default_features=true, req="^0.10.0", loaf="crates-io/aes-gcm", optional=true),
+            (features=[], name="base64", default_features=true, req="^0.22", loaf="crates-io/base64", optional=true),
+            (features=[], name="hkdf", default_features=true, req="^0.12.0", loaf="crates-io/hkdf", optional=true),
+            (features=[], name="hmac", default_features=true, req="^0.12.0", loaf="crates-io/hmac", optional=true),
+            (
+                features=[],
+                name="percent-encoding",
+                default_features=true,
+                req="^2.0",
+                loaf="crates-io/percent-encoding",
+                optional=true,
+            ),
+            (features=[], name="rand", default_features=true, req="^0.8", loaf="crates-io/rand", optional=true),
+            (features=[], name="sha2", default_features=true, req="^0.10.0", loaf="crates-io/sha2", optional=true),
+            (features=[], name="subtle", default_features=true, req="^2.3", loaf="crates-io/subtle", optional=true),
+            (
+                features=["formatting", "macros", "parsing", "std"],
+                name="time",
+                default_features=false,
+                req="^0.3.9",
+                loaf="crates-io/time",
+                optional=false,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/cookie/0.18.2/loaf.toml",
+            archive="sha256:e2d525fb4812c31b915d5afef77c5e2af3ca0e20e36e3ac915655b1057954b9c",
+            revision=1,
+            adopted="2026-10-07T07:43:30Z",
+            reason="",
+        )],
+        features={"aes-gcm": ["dep:aes-gcm"], "base64": ["dep:base64"], "hkdf": ["dep:hkdf"], "hmac": ["dep:hmac"], "key-expansion": ["sha2", "hkdf"], "percent-encode": ["percent-encoding"], "percent-encoding": ["dep:percent-encoding"], "private": ["aes-gcm", "base64", "rand", "subtle"], "rand": ["dep:rand"], "secure": ["private", "signed", "key-expansion"], "sha2": ["dep:sha2"], "signed": ["hmac", "sha2", "base64", "rand", "subtle"], "subtle": ["dep:subtle"]},
+        version="0.18.2",
+        adopted="2026-10-07T07:43:30Z",
+        keywords=[],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:c5534e7758da753951f1a4f04a06f90cdc1119e841156f1922aa335e70c40331",
+                    payload="sha256:c9159d15b0803271de7cb216d3eebee066a042fbbb579da4d4423d6be577928f",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53621102",
+                    entry="sha256:b88d77e0c4ae82141f0c80fbd117ff2d365eeba4abbb765d7548dda598ef44d1",
+                    builder=Registry(),
+                    location=("0.18.2-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/cookie"),
+                    unit_identity="sha256:e788143a45dfe188b5ddab4d6bbc67e735852445b2d342640d7b606a7da88a73",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:42b2f8c9043614a2ed7f31d85f8d2aa2da30924db26ee3c64056551066e07581",
+                    payload="sha256:c9159d15b0803271de7cb216d3eebee066a042fbbb579da4d4423d6be577928f",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54023396",
+                    entry="sha256:bfd4e652ad9c860593deaa8b488018634093f2276c5f654bbd135eb90319222d",
+                    builder=Registry(),
+                    location=("0.18.2-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/cookie"),
+                    unit_identity="sha256:0fb5c69945707435fdb19d74fc1dfec129a25dcb217f56d79c780687f96771bf",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:21eef049c14644af986d5d83d00d5a9af05960ee3266688e4c4ece1ca07f8abb",
+                    payload="sha256:c9159d15b0803271de7cb216d3eebee066a042fbbb579da4d4423d6be577928f",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53909670",
+                    entry="sha256:e659e67ff608cdb2aa574b287ab12827b948e4f04650057c72204d6930c096ac",
+                    builder=Registry(),
+                    location=("0.18.2-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/cookie"),
+                    unit_identity="sha256:89321db7ec1c57eedc2a1b5a310adeddf8bea531657888f1c6167f9a25c673c2",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:d0a2b6a06b908be2955154018555bdd3521217139c3ace249c9246aeb6810150",
+                    payload="sha256:c9159d15b0803271de7cb216d3eebee066a042fbbb579da4d4423d6be577928f",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54076720",
+                    entry="sha256:44fb3773d977a240ad23b881b7dfe9a35f9d6d0e8b333fd4bfff19f7007bbe6c",
+                    builder=Registry(),
+                    location=("0.18.2-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/cookie"),
+                    unit_identity="sha256:7d907c285ffe86145cb5eb139bb0ee255280a05e6b87f40182f5b26be85e3eac",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:07cb9b30d45eb5cb94d8bdbba9711755b89b2d7a7d847fda156462be71ed2003",
+                    Package,
+                    1405,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/07cb9b30d45eb5cb94d8bdbba9711755b89b2d7a7d847fda156462be71ed2003",
+            ),
+            (
+                (
+                    "sha256:2773e20df8f4c52a026b5b578c7f2457341f5aa3fb6612fd87e1d2e1bd8f48ad",
+                    Package,
+                    10863,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/2773e20df8f4c52a026b5b578c7f2457341f5aa3fb6612fd87e1d2e1bd8f48ad",
+            ),
+            (
+                (
+                    "sha256:f28420c1906af38be726cd7842798f0194b27c41d6051c0d1e9ee348b8a4a0ea",
+                    Package,
+                    1091,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/f28420c1906af38be726cd7842798f0194b27c41d6051c0d1e9ee348b8a4a0ea",
+            ),
+            (
+                (
+                    "sha256:f4008affc8c55f3f5fafc63ba020fbee7618c6528b67d68a10062cfcbfba29e3",
+                    Package,
+                    9197,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/f4008affc8c55f3f5fafc63ba020fbee7618c6528b67d68a10062cfcbfba29e3",
+            ),
+        ],
+        about=(
+            rust_version="1.56",
+            readme="README.md",
+            authors=["Sergio Benitez <sb@sergio.bz>", "Alex Crichton <alex@alexcrichton.com>"],
+            homepage="",
+            description="HTTP cookie parsing and cookie jar management. Supports signed and private\n(encrypted, authenticated) jars.",
+            documentation="https://docs.rs/cookie",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/SergioBenitez/cookie-rs",
+        ),
+        categories=[],
+        vcs=(commit="1ec8fded5654679482a91c784e7ff2874b0fdeff", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=true, edition="2018", name="cookie"),
+    )],
+    name="crates-io/cookie",
+)

@@ -1,0 +1,160 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:6232a9445e18f0f2a7b2ad3ab607a78c57e876cdf0772afb9ecb7bbfb4b8f9ed",
+    archive="sha256:8063e7726cb161fbeff972999fab40edf2e2b93c6e1cc1c9a918dead6078c929",
+    upstream=(
+        version="2.12.2",
+        registry="crates-io",
+        checksum="sha256:791930b43c0d5973160d90a8f3894509f2b273430f5c5c73b668636d0287c5c0",
+        package="ipnet",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="2.12.2", scope="crates-io", name="ipnet"),
+        at="2026-10-07T07:41:57Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["IP", "CIDR", "network", "prefix", "subnet"], categories=["network-programming"]),
+    features={"default": ["std"], "heapless": ["dep:heapless", "serde"], "json": ["schemars08", "serde"], "schemars": ["schemars08"], "schemars08": ["dep:schemars08"], "schemars1": ["dep:schemars1"], "ser_as_str": ["dep:heapless"], "serde": ["dep:serde"], "std": []},
+    documents=[
+        (
+            "sha256:6f965e6c27554f806ad1530d9bf75d2eb07f8f806e564e430752771690327335",
+            Package,
+            7826,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:87d9feb9238c6bd8e0024fc4733b06cff036f89f36d93b7df1c8a0549bbb7a5b",
+            Package,
+            11352,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:47dc9ff29128ddfb4d6a0435383c9f89120bc374dbcc1dd00b933a0b28aa7865",
+            Package,
+            1062,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:38922ea0f03bfdb07b307a1186a853e18dc0f47321d725a2ac8721a9e1c9f324",
+            Package,
+            4717,
+            Changelog,
+            "RELEASES.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["Kris Price <kris@krisprice.nz>"],
+        homepage="",
+        description="Provides types and useful methods for working with IPv4 and IPv6 network addresses, commonly called IP prefixes. The new `IpNet`, `Ipv4Net`, and `Ipv6Net` types build on the existing `IpAddr`, `Ipv4Addr`, and `Ipv6Addr` types already provided in Rust's standard library and align to their design to stay consistent. The module also provides useful traits that extend `Ipv4Addr` and `Ipv6Addr` with methods for `Add`, `Sub`, `BitAnd`, and `BitOr` operations. The module only uses stable feature so it is guaranteed to compile using the stable toolchain.",
+        documentation="https://docs.rs/ipnet",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/krisprice/ipnet",
+    ),
+    vcs=(commit="13c5c5873c02127679b1e8e64b538e4e36942640", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2018", name="ipnet"),
+    deps=[
+        (features=[], name="heapless", default_features=true, req="^0", loaf="crates-io/heapless", optional=true),
+        (features=[], name="schemars08", default_features=false, req="^0.8", loaf="crates-io/schemars", optional=true),
+        (features=[], name="schemars1", default_features=false, req="^1", loaf="crates-io/schemars", optional=true),
+        (features=["derive"], name="serde", default_features=false, req="^1", loaf="crates-io/serde", optional=true),
+    ],
+)

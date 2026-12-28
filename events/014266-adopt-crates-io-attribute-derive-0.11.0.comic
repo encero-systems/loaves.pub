@@ -1,0 +1,164 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:147027b83e44a2d67ff3a4afc6863049344d0b006f82b84475f8365c63ead57c",
+    archive="sha256:1b5f1cfda17e81b48657dff75efaf4b972ab4b31e97e42795a0f730ce7977c8b",
+    upstream=(
+        version="0.11.0",
+        registry="crates-io",
+        checksum="sha256:d2f9ef7a68684657ce9da341c934c73b63df7a3585a61e366d84c84ed5d3d167",
+        package="attribute-derive",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.11.0", scope="crates-io", name="attribute-derive"),
+        at="2026-11-25T20:05:54Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(
+        keywords=["derive", "macro", "attribute", "arguments", "syn"],
+        categories=["rust-patterns", "development-tools::procedural-macro-helpers", "parsing"],
+    ),
+    features={"syn-full": ["syn/full"]},
+    tool="1",
+    documents=[
+        (
+            "sha256:477694978292cfb42094bfbc48aa6f937ca52a8b99bbe4d5a6809b3f0c9879e0",
+            Package,
+            3359,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:abf8f3253498c07abb340315b01c73c2151f9f2a5622ea0b44bd8cadfa34072a",
+            Package,
+            11357,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:562c625100a5ee635f35de5908c206b7d8783e4dcd10ede1c90e4c0e7dddfe5f",
+            Package,
+            1075,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=[],
+        homepage="",
+        description="Clap like parsing for attributes in proc-macros",
+        documentation="https://docs.rs/attribute-derive",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/ModProg/attribute-derive",
+    ),
+    vcs=(commit="e2be97a0472806fce7d64573bf154f6cfb8f498e", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="attribute_derive"),
+    deps=[
+        (
+            features=[],
+            name="attribute-derive-macro",
+            default_features=true,
+            req="^0.11.0",
+            loaf="crates-io/attribute-derive-macro",
+            optional=false,
+        ),
+        (features=[], name="manyhow", default_features=true, req="^0.14.0", loaf="crates-io/manyhow", optional=false),
+        (features=[], name="proc-macro2", default_features=true, req="^1", loaf="crates-io/proc-macro2", optional=false),
+        (features=[], name="quote", default_features=true, req="^1", loaf="crates-io/quote", optional=false),
+        (features=[], name="syn", default_features=true, req="^3", loaf="crates-io/syn", optional=false),
+    ],
+)

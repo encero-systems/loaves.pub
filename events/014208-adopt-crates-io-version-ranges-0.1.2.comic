@@ -1,0 +1,158 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:00e8bc1b0db1700c2ee924df7a2eac0850683fa38ff150d1fe9d9653cfa51348",
+    archive="sha256:581e878c96fce2aba22aa32c7fe55f2b815fa7086fa94fa74d58b23759b0dde8",
+    upstream=(
+        version="0.1.2",
+        registry="crates-io",
+        checksum="sha256:3595ffe225639f1e0fd8d7269dcc05d2fbfea93cfac2fea367daf1adb60aae91",
+        package="version-ranges",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.1.2", scope="crates-io", name="version-ranges"),
+        at="2026-11-25T20:05:46Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["version", "pubgrub", "selector", "ranges"], categories=[]),
+    features={"proptest": ["dep:proptest"], "serde": ["dep:serde", "smallvec/serde"]},
+    tool="1",
+    documents=[
+        (
+            "sha256:79869d4f00d4854678185a3601ea4bda06c3c2bbb43ebaa8e8c5af8a2b65da28",
+            Package,
+            2333,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+            Package,
+            16725,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=[],
+        homepage="",
+        description="Performance-optimized type for generic version ranges and operations on them.",
+        documentation="",
+        license="MPL-2.0",
+        license_file="",
+        repository="https://github.com/pubgrub-rs/pubgrub",
+    ),
+    vcs=(commit="a8ed6afe8ab0d090280889eeb3bbb72bcc90b5d4", path="version-ranges", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="version_ranges"),
+    deps=[
+        (features=[], name="proptest", default_features=true, req="^1.6.0", loaf="crates-io/proptest", optional=true),
+        (
+            features=["derive"],
+            name="serde",
+            default_features=true,
+            req="^1.0.219",
+            loaf="crates-io/serde",
+            optional=true,
+        ),
+        (
+            features=["union"],
+            name="smallvec",
+            default_features=true,
+            req="^1.14.0",
+            loaf="crates-io/smallvec",
+            optional=false,
+        ),
+    ],
+)

@@ -1,0 +1,295 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/aws_lambda_events", registry="crates.io", package="aws_lambda_events"),
+    versions=[(
+        manifest="crates-io/aws_lambda_events/1.2.1/loaf.toml",
+        facts=[],
+        archive="sha256:7ebafcb409fc09056751db05cdb4d62d1ae5c99f6359e19db78f65f620d224df",
+        upstream=(
+            version="1.2.1",
+            registry="crates-io",
+            checksum="sha256:4e330109825f18d3456c636be055b59f737ef880820918a78d4ca08df1f7d027",
+            package="aws_lambda_events",
+        ),
+        dependencies=[
+            (features=[], name="base64", default_features=true, req="^0.22", loaf="crates-io/base64", optional=false),
+            (features=[], name="bon", default_features=true, req="^3", loaf="crates-io/bon", optional=true),
+            (features=["serde"], name="bytes", default_features=true, req="^1", loaf="crates-io/bytes", optional=true),
+            (
+                features=["clock", "serde", "std"],
+                name="chrono",
+                default_features=false,
+                req="^0.4.35",
+                loaf="crates-io/chrono",
+                optional=true,
+            ),
+            (features=[], name="flate2", default_features=true, req="^1.0.24", loaf="crates-io/flate2", optional=true),
+            (features=[], name="http", default_features=true, req="^1.0", loaf="crates-io/http", optional=true),
+            (
+                features=[],
+                name="http-body",
+                default_features=true,
+                req="^1.0",
+                loaf="crates-io/http-body",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="http-serde",
+                default_features=true,
+                req="^2.0",
+                loaf="crates-io/http-serde",
+                optional=true,
+            ),
+            (
+                features=["serde", "url-query"],
+                name="query_map",
+                default_features=true,
+                req="^0.7",
+                loaf="crates-io/query_map",
+                optional=true,
+            ),
+            (features=["derive"], name="serde", default_features=true, req="^1", loaf="crates-io/serde", optional=false),
+            (
+                features=[],
+                name="serde_dynamo",
+                default_features=true,
+                req="^4.1",
+                loaf="crates-io/serde_dynamo",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="serde_json",
+                default_features=true,
+                req="^1",
+                loaf="crates-io/serde_json",
+                optional=false,
+            ),
+            (
+                features=["json"],
+                name="serde_with",
+                default_features=true,
+                req="^3",
+                loaf="crates-io/serde_with",
+                optional=true,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/aws_lambda_events/1.2.1/loaf.toml",
+            archive="sha256:7ebafcb409fc09056751db05cdb4d62d1ae5c99f6359e19db78f65f620d224df",
+            revision=1,
+            adopted="2026-11-25T20:05:47Z",
+            reason="",
+        )],
+        features={"activemq": [], "alb": ["bytes", "http", "http-body", "http-serde", "query_map"], "apigw": ["bytes", "http", "http-body", "http-serde", "iam", "query_map"], "appsync": [], "autoscaling": ["chrono"], "bedrock_agent_runtime": [], "bon": ["dep:bon"], "builders": ["bon"], "bytes": ["dep:bytes"], "catch-all-fields": [], "chime_bot": ["chrono"], "chrono": ["dep:chrono"], "clientvpn": [], "cloudformation": [], "cloudwatch_alarms": ["chrono"], "cloudwatch_events": ["chrono"], "cloudwatch_logs": ["flate2"], "code_commit": ["chrono"], "codebuild": ["chrono"], "codedeploy": ["chrono"], "codepipeline": [], "codepipeline_cloudwatch": ["chrono"], "codepipeline_job": [], "cognito": [], "config": [], "connect": [], "controltower": [], "default": ["activemq", "alb", "apigw", "appsync", "autoscaling", "bedrock_agent_runtime", "chime_bot", "clientvpn", "cloudformation", "cloudwatch_alarms", "cloudwatch_events", "cloudwatch_logs", "code_commit", "codebuild", "codedeploy", "codepipeline_cloudwatch", "codepipeline_job", "cognito", "config", "connect", "dynamodb", "ecr_scan", "firehose", "iam", "iot", "iot_1_click", "iot_button", "iot_deprecated", "kafka", "kinesis", "kinesis_analytics", "lambda_function_urls", "lex", "rabbitmq", "s3", "s3_batch_job", "ses", "secretsmanager", "sns", "sqs", "streams", "documentdb", "eventbridge", "controltower", "vpc_lattice"], "documentdb": [], "dynamodb": ["chrono", "serde_dynamo", "streams"], "ecr_scan": [], "eventbridge": ["chrono", "serde_with"], "firehose": ["chrono"], "flate2": ["dep:flate2"], "http": ["dep:http"], "http-body": ["dep:http-body"], "http-serde": ["dep:http-serde"], "iam": [], "iot": ["bytes", "http", "http-body", "http-serde", "iam"], "iot_1_click": [], "iot_button": [], "iot_deprecated": ["iot"], "kafka": ["chrono"], "kinesis": ["chrono"], "kinesis_analytics": ["kinesis"], "lambda_function_urls": ["bytes", "http", "http-body", "http-serde"], "lex": [], "query_map": ["dep:query_map"], "rabbitmq": [], "s3": ["bytes", "chrono", "http", "http-body", "http-serde"], "s3_batch_job": ["s3"], "secretsmanager": [], "serde_dynamo": ["dep:serde_dynamo"], "serde_with": ["dep:serde_with"], "ses": ["chrono"], "sns": ["chrono", "serde_with"], "sqs": ["serde_with"], "streams": [], "vpc_lattice": ["bytes", "http", "http-body", "http-serde", "iam", "query_map"]},
+        version="1.2.1",
+        adopted="2026-11-25T20:05:47Z",
+        keywords=["lambda", "aws", "amazon", "events", "S3"],
+        yanked=false,
+        registry=(adopter="encero-systems/loaves.pub maintainers", publisher="encero-systems/loaves.pub maintainers"),
+        assets=[],
+        documents=[
+            (
+                (
+                    "sha256:46145d2d39fc5c64fc52353660fab09dae765e89775a51db8a6f49c4f00404aa",
+                    Package,
+                    3281,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/46145d2d39fc5c64fc52353660fab09dae765e89775a51db8a6f49c4f00404aa",
+            ),
+            (
+                (
+                    "sha256:e724e9a5a8d01dd8d196096cc6765b175eec205d99f209fefe28e96976d9a486",
+                    Package,
+                    1139,
+                    License,
+                    "LICENSE",
+                    Text,
+                ),
+                "content/sha256/e724e9a5a8d01dd8d196096cc6765b175eec205d99f209fefe28e96976d9a486",
+            ),
+            (
+                (
+                    "sha256:9a80b76dbdc4a0f614d0703c6ad3e2b8b5ba0e3081a150f7fd60d408689bae09",
+                    Package,
+                    2752,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/9a80b76dbdc4a0f614d0703c6ad3e2b8b5ba0e3081a150f7fd60d408689bae09",
+            ),
+        ],
+        about=(
+            rust_version="1.84.0",
+            readme="README.md",
+            authors=["Christian Legnitto <christian@legnitto.com>", "Sam Rijs <srijs@airpost.net>", "David Calavera <dcalaver@amazon.com>"],
+            homepage="https://github.com/aws/aws-lambda-rust-runtime",
+            description="AWS Lambda event definitions",
+            documentation="",
+            license="MIT",
+            license_file="",
+            repository="https://github.com/aws/aws-lambda-rust-runtime",
+        ),
+        categories=["api-bindings", "encoding", "web-programming"],
+        vcs=(commit="7f89224ce954a0ad3998cc095e80539c3d110ab9", path="lambda-events", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="aws_lambda_events"),
+    )],
+    name="crates-io/aws_lambda_events",
+)

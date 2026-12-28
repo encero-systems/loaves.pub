@@ -1,0 +1,149 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:017bba466c5eafd1b459964a5a24927d2fc9e805994a6856205af293313a4723",
+    archive="sha256:3ff0332480b29cd1e6bf46fc5f3196b6a39c4ef4d4b6831f69f2f06306d14a33",
+    upstream=(
+        version="0.1.2",
+        registry="crates-io",
+        checksum="sha256:3e27e0ed5a392a7f5ba0b3808a2afccff16c64933312c84b57618b49d1209bd2",
+        package="line-index",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.1.2", scope="crates-io", name="line-index"),
+        at="2026-10-07T15:48:00Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Registry),
+    taxonomy=(keywords=[], categories=[]),
+    features={},
+    documents=[
+        (
+            "sha256:d60442f4f35412a22721f1b0cd0a01219356242d15f98d7d53160b7003fb77c5",
+            Package,
+            757,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:5b23194e7ef38b6c3191b12f928f1775eb6ada1a2b320a196f001a2837597ab5",
+            Registry,
+            341,
+            LicenseNotice,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=[],
+        homepage="",
+        description="Maps flat `TextSize` offsets to/from `(line, column)` representation.",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/rust-lang/rust-analyzer/tree/master/lib/line-index",
+    ),
+    vcs=(commit="3bda0cc2c07f6330b543be2c12c5e156847ba94e", path="lib/line-index", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="line_index"),
+    deps=[
+        (
+            features=[],
+            name="nohash-hasher",
+            default_features=true,
+            req="^0.2.0",
+            loaf="crates-io/nohash-hasher",
+            optional=false,
+        ),
+        (features=[], name="text-size", default_features=true, req="^1.1.1", loaf="crates-io/text-size", optional=false),
+    ],
+)

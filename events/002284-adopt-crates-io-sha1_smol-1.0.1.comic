@@ -1,0 +1,139 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:3a495fcaabe076e35a02d2e5a1d63e780cac0175736d6301b5fb431a814f8493",
+    archive="sha256:1ca63e3dc978ccc16fb14d8b3b7f464e17416be505682903d9a586692ce50552",
+    upstream=(
+        version="1.0.1",
+        registry="crates-io",
+        checksum="sha256:bbfa15b3dddfee50a0fff136974b3e1bde555604ba463834a7eb7deb6417705d",
+        package="sha1_smol",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.0.1", scope="crates-io", name="sha1_smol"),
+        at="2026-10-07T07:43:32Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["sha1"], categories=[]),
+    features={"alloc": [], "serde": ["dep:serde"], "std": ["alloc"]},
+    documents=[
+        (
+            "sha256:2c8615de4db68a40ee2641d3867b3a75c5b254b0f791060ce7f51dc065c43592",
+            Package,
+            1484,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:282a21b0710441c364025461a447362daf18f5798a7b72ae2f801a2aa536da51",
+            Package,
+            2719,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["Armin Ronacher <armin.ronacher@active-4.com>"],
+        homepage="",
+        description="Minimal dependency-free implementation of SHA1 for Rust.",
+        documentation="",
+        license="BSD-3-Clause",
+        license_file="",
+        repository="https://github.com/mitsuhiko/sha1-smol",
+    ),
+    vcs=(commit="f9d88bd70e9bd577c7c3afdc6acd0313af605324", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2018", name="sha1_smol"),
+    deps=[(features=[], name="serde", default_features=true, req="^1.0", loaf="crates-io/serde", optional=true)],
+)

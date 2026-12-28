@@ -1,0 +1,169 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:3d11b67bd9154bf7006b6f3453f951bc11ab609e35cecad531db1c31de1b8d41",
+    archive="sha256:cbb426835c3d21f3dfeae3828a0a80f676435875d730135c6feeb154c4ff95c2",
+    upstream=(
+        version="0.2.5",
+        registry="crates-io",
+        checksum="sha256:8cfddb07216410377231960af4fcab838eaa12e013417781b78bd95ee22077f8",
+        package="av1-grain",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.2.5", scope="crates-io", name="av1-grain"),
+        at="2026-10-07T07:43:35Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=[]),
+    features={"create": [], "default": ["create", "parse", "diff", "estimate"], "diff": ["num-rational", "v_frame"], "estimate": ["v_frame"], "nom": ["dep:nom"], "num-rational": ["dep:num-rational"], "parse": ["nom"], "serde": ["dep:serde"], "serialize": ["serde", "arrayvec/serde"], "unstable": [], "v_frame": ["dep:v_frame"]},
+    documents=[
+        (
+            "sha256:50eb5d2b97462b9ccac9a12472c6bb2e312c6587125668511fca0d7c8c89f14c",
+            Package,
+            1781,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:acc9e236b0011c638714a16f5634fa5bcd3be111182e237c3049db700c3521e2",
+            Package,
+            1332,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:654123144c912afacf2ac11964b99f7e60291ead867679650cf5ea97cfc9fa89",
+            Package,
+            1482,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.80.1",
+        readme="README.md",
+        authors=[],
+        homepage="https://github.com/rust-av/av1-grain",
+        description="Helpers for generating and parsing AV1 film grain data",
+        documentation="https://docs.rs/av1-grain",
+        license="BSD-2-Clause",
+        license_file="",
+        repository="https://github.com/rust-av/av1-grain",
+    ),
+    vcs=(commit="4cff686adc70186b59f3d035079cca93c191d88c", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="av1_grain"),
+    deps=[
+        (features=[], name="anyhow", default_features=true, req="^1.0.58", loaf="crates-io/anyhow", optional=false),
+        (features=[], name="arrayvec", default_features=true, req="^0.7.2", loaf="crates-io/arrayvec", optional=false),
+        (features=[], name="log", default_features=true, req="^0.4.17", loaf="crates-io/log", optional=false),
+        (features=[], name="nom", default_features=true, req="^8.0.0", loaf="crates-io/nom", optional=true),
+        (
+            features=[],
+            name="num-rational",
+            default_features=true,
+            req="^0.4.1",
+            loaf="crates-io/num-rational",
+            optional=true,
+        ),
+        (
+            features=["derive"],
+            name="serde",
+            default_features=true,
+            req="^1.0.140",
+            loaf="crates-io/serde",
+            optional=true,
+        ),
+        (features=[], name="v_frame", default_features=true, req="^0.3.0", loaf="crates-io/v_frame", optional=true),
+    ],
+)

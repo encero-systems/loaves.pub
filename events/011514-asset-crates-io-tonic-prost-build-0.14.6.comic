@@ -1,0 +1,84 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.14.6", scope="crates-io", name="tonic-prost-build"),
+        at="2026-10-08T20:34:40Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(
+        toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+        profile=Release,
+        target="aarch64-apple-darwin",
+        features=["cleanup-markdown", "default", "transport"],
+    ),
+    asset=(
+        archive="sha256:9faf5460e67674d4e0a97c18cea1df7a2a905e1667d9457d7cccdda909a5aaef",
+        payload="sha256:698f1054691954152d2c3ae9c318cd5de12f5e0ae97c324a94adf4842dcc4150",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/54069719",
+        entry="sha256:3bcf266e5d23fc264331ceea7c8f8008372730553dafd4e31bad8b8de0345f81",
+        builder=Registry(),
+        location=(
+            tag="0.14.6-b679ded83e8e",
+            registry="ghcr.io",
+            repository="encero-systems/incan.pub/crates-io/tonic-prost-build",
+        ),
+        unit_identity="sha256:bdbc3766a97b8c2a03096e2667d2c9c72a04d93cd3da83890c292b0021b385e7",
+    ),
+)

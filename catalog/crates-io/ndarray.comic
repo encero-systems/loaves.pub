@@ -1,0 +1,370 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/ndarray", registry="crates.io", package="ndarray"),
+    versions=[(
+        manifest="crates-io/ndarray/0.17.2/loaf.toml",
+        facts=[],
+        archive="sha256:3fd80712dd8e1290248f6ab17f50329e25feb86765a9658659315093cc2960ab",
+        upstream=(
+            version="0.17.2",
+            registry="crates-io",
+            checksum="sha256:520080814a7a6b4a6e9070823bb24b4531daac8c4627e08ba5de8c5ef2f2752d",
+            package="ndarray",
+        ),
+        dependencies=[
+            (features=[], name="approx", default_features=false, req="^0.5", loaf="crates-io/approx", optional=true),
+            (
+                features=[],
+                name="cblas-sys",
+                default_features=false,
+                req="^0.1.4",
+                loaf="crates-io/cblas-sys",
+                optional=true,
+            ),
+            (features=[], name="libc", default_features=true, req="^0.2.82", loaf="crates-io/libc", optional=true),
+            (
+                features=["cgemm"],
+                name="matrixmultiply",
+                default_features=false,
+                req="^0.3.2",
+                loaf="crates-io/matrixmultiply",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="num-complex",
+                default_features=false,
+                req="^0.4",
+                loaf="crates-io/num-complex",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="num-integer",
+                default_features=false,
+                req="^0.1.39",
+                loaf="crates-io/num-integer",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="num-traits",
+                default_features=false,
+                req="^0.2",
+                loaf="crates-io/num-traits",
+                optional=false,
+            ),
+            (
+                "cfg(not(target_has_atomic = \"ptr\"))",
+                [],
+                "portable-atomic",
+                true,
+                "^1.6.0",
+                "crates-io/portable-atomic",
+                false,
+            ),
+            (
+                "cfg(not(target_has_atomic = \"ptr\"))",
+                ["alloc"],
+                "portable-atomic-util",
+                true,
+                "^0.2.0",
+                "crates-io/portable-atomic-util",
+                false,
+            ),
+            (
+                features=[],
+                name="rawpointer",
+                default_features=true,
+                req="^0.2",
+                loaf="crates-io/rawpointer",
+                optional=false,
+            ),
+            (features=[], name="rayon", default_features=true, req="^1.10.0", loaf="crates-io/rayon", optional=true),
+            (
+                features=["alloc"],
+                name="serde",
+                default_features=false,
+                req="^1.0",
+                loaf="crates-io/serde",
+                optional=true,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/ndarray/0.17.2/loaf.toml",
+            archive="sha256:3fd80712dd8e1290248f6ab17f50329e25feb86765a9658659315093cc2960ab",
+            revision=1,
+            adopted="2026-10-07T07:44:33Z",
+            reason="",
+        )],
+        features={"approx": ["dep:approx"], "blas": ["dep:cblas-sys", "dep:libc"], "default": ["std"], "matrixmultiply-threading": ["matrixmultiply/threading"], "portable-atomic-critical-section": ["portable-atomic/critical-section"], "rayon": ["dep:rayon", "std"], "serde": ["dep:serde"], "std": ["num-traits/std", "matrixmultiply/std"]},
+        version="0.17.2",
+        adopted="2026-10-07T07:44:33Z",
+        keywords=["array", "data-structure", "multidimensional", "matrix", "blas"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default", "std"]),
+                (
+                    archive="sha256:2de58d7b4adb93027b12b29688a3694ea961012f2ad927e646b727ed38f99c6d",
+                    payload="sha256:f63b711828a01a452ae0ce17ca903985c178ebbb5b621b602aa9deb017f6c680",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53625310",
+                    entry="sha256:941a40f19b22087a2c829237db0badd0749667b1d8d80d0d8f7e1e9211499606",
+                    builder=Registry(),
+                    location=("0.17.2-a49bf1b45d68", "ghcr.io", "encero-systems/incan.pub/crates-io/ndarray"),
+                    unit_identity="sha256:05e02b0ff6302c17fee23d638cb345b19fc92d774d5f308b3c259ed48d327a78",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default", "std"]),
+                (
+                    archive="sha256:548e6b72d5e5c6773b05a910eb26e4c6364c2d59c7d798285aa2b4cc4c7832bf",
+                    payload="sha256:f63b711828a01a452ae0ce17ca903985c178ebbb5b621b602aa9deb017f6c680",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54026807",
+                    entry="sha256:7bf1c7dab2fe8d0a6cf404f26e53d98f7e79f73622ac0abef3e2aac912092b3d",
+                    builder=Registry(),
+                    location=("0.17.2-0b8e0b01b5c3", "ghcr.io", "encero-systems/incan.pub/crates-io/ndarray"),
+                    unit_identity="sha256:d19d82d7f86f85fc6f1302780968bb0cd1935df05096456c7f12ee6592f28bcc",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                (
+                    archive="sha256:101c30cb988feb5193e43ca4a4695787208de33fd4e7e6308d5cf6de2aa92bc8",
+                    payload="sha256:f63b711828a01a452ae0ce17ca903985c178ebbb5b621b602aa9deb017f6c680",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53910931",
+                    entry="sha256:51347302f3be39c7114f4dbe68232627731f33007e9d72d2d1dd2cbe35b9feb9",
+                    builder=Registry(),
+                    location=("0.17.2-b19c27730309", "ghcr.io", "encero-systems/incan.pub/crates-io/ndarray"),
+                    unit_identity="sha256:8bbff28bf571cb671e57dc870e50575aafb80a14c05c602f090a15c5a645ad07",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                (
+                    archive="sha256:99a7ba7e3781bd06bd853c842c610b0aa77312c4abbaed8a90e2b21cfc9832f2",
+                    payload="sha256:f63b711828a01a452ae0ce17ca903985c178ebbb5b621b602aa9deb017f6c680",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54082755",
+                    entry="sha256:d2ca9c2bd122b88211bcac57e8279559c446a0c11ff43dea03e4a554b39dad66",
+                    builder=Registry(),
+                    location=("0.17.2-b8bdf881f777", "ghcr.io", "encero-systems/incan.pub/crates-io/ndarray"),
+                    unit_identity="sha256:12b2b98fa68acc6af4859e1aaf85c0523850e3497d73cdd2524a1d6a144357fe",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:dc89d5f37b071ad5b3fa7db077f06f5a26224bc3363c47eff253432b8a766dbc",
+                    Package,
+                    867,
+                    Readme,
+                    "README-crates.io.md",
+                    Markdown,
+                ),
+                "content/sha256/dc89d5f37b071ad5b3fa7db077f06f5a26224bc3363c47eff253432b8a766dbc",
+            ),
+            (
+                (
+                    "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                    Package,
+                    10847,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            ),
+            (
+                (
+                    "sha256:1fd6747d2c8e80f9fa766f57c5888864774621deb85cc2838ccaed727db32d45",
+                    Package,
+                    1119,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/1fd6747d2c8e80f9fa766f57c5888864774621deb85cc2838ccaed727db32d45",
+            ),
+            (
+                (
+                    "sha256:f7417f581bb7248ed197c317beb095e43e14390694e6b474ddce25283d50d0bd",
+                    Package,
+                    82087,
+                    Changelog,
+                    "RELEASES.md",
+                    Markdown,
+                ),
+                "content/sha256/f7417f581bb7248ed197c317beb095e43e14390694e6b474ddce25283d50d0bd",
+            ),
+        ],
+        about=(
+            rust_version="1.64",
+            readme="README-crates.io.md",
+            authors=["Ulrik Sverdrup \"bluss\"", "Jim Turner"],
+            homepage="",
+            description="An n-dimensional array for general elements and for numerics. Lightweight array views and slicing; views support chunking and splitting.",
+            documentation="https://docs.rs/ndarray/",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/rust-ndarray/ndarray",
+        ),
+        categories=["data-structures", "science"],
+        vcs=(commit="2cf23d6abf5f7a8a5e638fa1c69779dc4d7219a0", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="ndarray"),
+    )],
+    name="crates-io/ndarray",
+)

@@ -1,0 +1,160 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:4196e56eb1c62d57822f9c14c72d72ced9151f91636300473bc0346efb3ca0ad",
+    archive="sha256:5e8e43f91498e0eee198854df3cb14acefd4f74a1b026c8ac667ba6c4f79335e",
+    upstream=(
+        version="2.9.2",
+        registry="crates-io",
+        checksum="sha256:45d3aca230fad2e6f6317ca0a72724338c4960cb97168a85cdee66df4a9a21a8",
+        package="pest",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="2.9.2", scope="crates-io", name="pest"),
+        at="2026-10-07T07:42:52Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["pest", "parser", "peg", "grammar"], categories=["parsing"]),
+    features={"const_prec_climber": [], "default": ["std", "memchr"], "memchr": ["dep:memchr"], "miette-error": ["std", "pretty-print", "dep:miette"], "pretty-print": ["dep:serde", "dep:serde_json"], "std": ["ucd-trie/std"]},
+    documents=[
+        (
+            "sha256:214e60d12802a3c5990520ff21e6e8a788b800cb49b16663e45ebdc417202ac4",
+            Package,
+            8113,
+            Readme,
+            "_README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+            Package,
+            1023,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.83",
+        readme="_README.md",
+        authors=["Dragoș Tiselice <dragostiselice@gmail.com>"],
+        homepage="https://pest.rs/",
+        description="The Elegant Parser",
+        documentation="https://docs.rs/pest",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/pest-parser/pest",
+    ),
+    vcs=(commit="67e5acbbe622fab0771cf9d515e4ea7744f482d5", path="pest", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="pest"),
+    deps=[
+        (features=[], name="memchr", default_features=true, req="^2.4.0", loaf="crates-io/memchr", optional=true),
+        (features=["fancy"], name="miette", default_features=true, req="^7.2.0", loaf="crates-io/miette", optional=true),
+        (features=[], name="serde", default_features=true, req="^1.0.145", loaf="crates-io/serde", optional=true),
+        (
+            features=[],
+            name="serde_json",
+            default_features=true,
+            req="^1.0.85",
+            loaf="crates-io/serde_json",
+            optional=true,
+        ),
+        (features=[], name="ucd-trie", default_features=false, req="^0.1.5", loaf="crates-io/ucd-trie", optional=false),
+    ],
+)

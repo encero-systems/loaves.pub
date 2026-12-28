@@ -1,0 +1,176 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:852f90abd92d5ed630d5a605fc71d6e11dc29e11d76161acef7427ebba76a761",
+    archive="sha256:ec1b783fc35a431c69cee2cd33933c62e3466070172dbfcf598d852a62e70a7e",
+    upstream=(
+        version="0.10.2",
+        registry="crates-io",
+        checksum="sha256:65c35e4b699c7e15ccbe7ee35c005e4fc0a278d22238a2857e6ce2dadeda1b06",
+        package="chacha20",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.10.2", scope="crates-io", name="chacha20"),
+        at="2026-10-06T22:24:12Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["crypto", "stream-cipher", "chacha8", "chacha12", "xchacha20"], categories=["cryptography", "no-std"]),
+    features={"cipher": ["dep:cipher"], "default": ["cipher"], "legacy": ["cipher"], "rng": ["dep:rand_core"], "xchacha": ["cipher"], "zeroize": ["dep:zeroize"]},
+    documents=[
+        (
+            "sha256:e5495c78bf5270bcca880e0f68c552d435dabd92764c9cc2f62b574b2d75588d",
+            Package,
+            5495,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+            Package,
+            10849,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:b8c6939380a400f53e11923d50fcc4dd2fa1ba8339fd9d04cda38a0251b6c9b0",
+            Package,
+            1082,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:62b490baa02637dc7810a52716a1b7c2cdbce591fab695df87d843857cdd47cd",
+            Package,
+            9917,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="README.md",
+        authors=["RustCrypto Developers"],
+        homepage="",
+        description="The ChaCha20 stream cipher (RFC 8439) implemented in pure Rust using traits\nfrom the RustCrypto `cipher` crate, with optional architecture-specific\nhardware acceleration (AVX2, SSE2). Additionally provides the ChaCha8, ChaCha12,\nXChaCha20, XChaCha12 and XChaCha8 stream ciphers, and also optional\nrand_core-compatible RNGs based on those ciphers.\n",
+        documentation="https://docs.rs/chacha20",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/RustCrypto/stream-ciphers",
+    ),
+    vcs=(commit="6b236b758a0279f64d777797514813b2cb572c8b", path="chacha20", system="git"),
+    rust_facet=(kind=Lib, inputs=[], root="src/lib.rs", edition="2024", name="chacha20"),
+    deps=[
+        (features=[], name="cfg-if", default_features=true, req="^1", loaf="crates-io/cfg-if", optional=false),
+        (
+            features=["stream-wrapper"],
+            name="cipher",
+            default_features=true,
+            req="^0.5",
+            loaf="crates-io/cipher",
+            optional=true,
+        ),
+        (
+            "cfg(any(target_arch = \"x86_64\", target_arch = \"x86\"))",
+            [],
+            "cpufeatures",
+            true,
+            "^0.3",
+            "crates-io/cpufeatures",
+            false,
+        ),
+        (features=[], name="rand_core", default_features=false, req="^0.10", loaf="crates-io/rand_core", optional=true),
+        (features=[], name="zeroize", default_features=false, req="^1.8.1", loaf="crates-io/zeroize", optional=true),
+    ],
+)

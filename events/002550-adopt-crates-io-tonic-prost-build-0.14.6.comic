@@ -1,0 +1,194 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:044582502656fb16265eff75d267b8d29fb2eca390f355b1e619565be100d2a9",
+    archive="sha256:abded4b7a2f9ec5ca6e1d277132e022aa2177140f06b979cc24ae001663c2bcf",
+    upstream=(
+        version="0.14.6",
+        registry="crates-io",
+        checksum="sha256:654e5643eff75d7f8c99197ce1440ed19a3474eada74c12bbac488b2cafdae27",
+        package="tonic-prost-build",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.14.6", scope="crates-io", name="tonic-prost-build"),
+        at="2026-10-07T07:44:32Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Registry),
+    taxonomy=(
+        keywords=["rpc", "grpc", "prost", "protobuf", "tonic"],
+        categories=["development-tools::build-utils", "network-programming", "asynchronous"],
+    ),
+    features={"cleanup-markdown": ["prost-build/cleanup-markdown"], "default": ["transport", "cleanup-markdown"], "transport": ["tonic-build/transport"]},
+    documents=[
+        (
+            "sha256:15dcd83736f445e070429916af1519b9b2cdb4ef196f0a043a3ec506bf9c8984",
+            Package,
+            731,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:6c60236d070fec934feaab13bdb8d39d6e9e4f956f76931bac66565e57849fc4",
+            Registry,
+            350,
+            LicenseNotice,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:cbf4824d3c62c5fe31bf34f4bc0f5a922f0ff4317a0bbbbbee518493be5e26e1",
+            Package,
+            651,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.88",
+        readme="README.md",
+        authors=["Lucio Franco <luciofranco14@gmail.com>"],
+        homepage="https://github.com/hyperium/tonic",
+        description="Prost build integration for tonic",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/hyperium/tonic",
+    ),
+    vcs=(commit="6cb6056b5a748bc5a29bd48f4602dbc4e552bb7d", path="tonic-prost-build", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2024", name="tonic_prost_build"),
+    deps=[
+        (
+            features=[],
+            name="prettyplease",
+            default_features=true,
+            req="^0.2",
+            loaf="crates-io/prettyplease",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="proc-macro2",
+            default_features=true,
+            req="^1.0",
+            loaf="crates-io/proc-macro2",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="prost-build",
+            default_features=true,
+            req="^0.14",
+            loaf="crates-io/prost-build",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="prost-types",
+            default_features=true,
+            req="^0.14",
+            loaf="crates-io/prost-types",
+            optional=false,
+        ),
+        (features=[], name="quote", default_features=true, req="^1.0", loaf="crates-io/quote", optional=false),
+        (features=[], name="syn", default_features=true, req="^2.0", loaf="crates-io/syn", optional=false),
+        (features=[], name="tempfile", default_features=true, req="^3.0", loaf="crates-io/tempfile", optional=false),
+        (
+            features=[],
+            name="tonic-build",
+            default_features=false,
+            req="^0.14.6",
+            loaf="crates-io/tonic-build",
+            optional=false,
+        ),
+    ],
+)

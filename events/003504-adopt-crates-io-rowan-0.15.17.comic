@@ -1,0 +1,168 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:c786bf6b72a2df7cf35c5379ff5856ebfbfa54df2eb8a11f745993ff38571656",
+    archive="sha256:6ddae7cafa12dfb1e615d2ee4b18f825989f035f08a72bd3fba29fcefe66a5f0",
+    upstream=(
+        version="0.15.17",
+        registry="crates-io",
+        checksum="sha256:d4f1e4a001f863f41ea8d0e6a0c34b356d5b733db50dadab3efef640bafb779b",
+        package="rowan",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.15.17", scope="crates-io", name="rowan"),
+        at="2026-10-07T15:48:00Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=[]),
+    features={"serde": ["dep:serde"], "serde1": ["serde", "text-size/serde"]},
+    documents=[
+        (
+            "sha256:69657dd291f7b245820ee01fa7bdbfdc5dc2b47284767641ffb8f94e9f9bc522",
+            Package,
+            909,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+            Package,
+            1023,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["Aleksey Kladov <aleksey.kladov@gmail.com>"],
+        homepage="",
+        description="Library for generic lossless syntax trees",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/rust-analyzer/rowan",
+    ),
+    vcs=(commit="bf9a78f0178214b4f1ca6069ead55db6f8df6bf2", path="", system="git", dirty=true),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="rowan"),
+    deps=[
+        (features=[], name="countme", default_features=true, req="^3.0.0", loaf="crates-io/countme", optional=false),
+        (
+            features=["inline-more"],
+            name="hashbrown",
+            default_features=false,
+            req="^0.14.3",
+            loaf="crates-io/hashbrown",
+            optional=false,
+        ),
+        (features=[], name="memoffset", default_features=true, req="^0.9", loaf="crates-io/memoffset", optional=false),
+        (
+            features=[],
+            name="rustc-hash",
+            default_features=true,
+            req="^1.0.1",
+            loaf="crates-io/rustc-hash",
+            optional=false,
+        ),
+        (features=[], name="serde", default_features=false, req="^1.0.89", loaf="crates-io/serde", optional=true),
+        (features=[], name="text-size", default_features=true, req="^1.1.0", loaf="crates-io/text-size", optional=false),
+    ],
+)

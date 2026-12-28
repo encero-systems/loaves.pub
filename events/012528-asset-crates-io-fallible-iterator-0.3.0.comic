@@ -1,0 +1,84 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.3.0", scope="crates-io", name="fallible-iterator"),
+        at="2026-10-08T21:12:38Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(
+        toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+        profile=Release,
+        target="x86_64-unknown-linux-gnu",
+        features=["alloc", "default"],
+    ),
+    asset=(
+        archive="sha256:ca592af63913cf5a94e32ebb6bfbab051d4024685aca14cdd71313a6d8711a79",
+        payload="sha256:0cf1d67bb18a7ac2a6b627e69355af39a9c15323e9bcc6332d7beca475f63324",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/54078384",
+        entry="sha256:13b05fc43d6ab342160067b179cf11f4b9392d6ab0894fadd43444cb50afe3b9",
+        builder=Registry(),
+        location=(
+            tag="0.3.0-b9644e31dbf1",
+            registry="ghcr.io",
+            repository="encero-systems/incan.pub/crates-io/fallible-iterator",
+        ),
+        unit_identity="sha256:53eb2556aa4bc6e794e551d0d482bd0cc7d1d872c2546d732cad7982ad8699f7",
+    ),
+)

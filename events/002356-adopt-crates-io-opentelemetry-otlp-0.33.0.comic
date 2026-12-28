@@ -1,0 +1,208 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:c251c0ce250c0a48d764be9a0b5d407778e2d6c13cd5fa5c14730252b8ffb7dd",
+    archive="sha256:d7e177f4d77baa8acb5796fe8b3676a817ebec1bb84bbe65c8f7828f30c77862",
+    upstream=(
+        version="0.33.0",
+        registry="crates-io",
+        checksum="sha256:699a67345e21962a231955b9059a157e428b219fa5df8efe11f08346fb23a344",
+        package="opentelemetry-otlp",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.33.0", scope="crates-io", name="opentelemetry-otlp"),
+        at="2026-10-07T07:43:34Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Registry),
+    taxonomy=(
+        keywords=["opentelemetry", "otlp", "logging", "tracing", "metrics"],
+        categories=["development-tools::debugging", "development-tools::profiling", "asynchronous"],
+    ),
+    features={"default": ["http-proto", "reqwest-blocking-client", "trace", "metrics", "logs", "internal-logs"], "flate2": ["dep:flate2"], "grpc-tonic": ["tonic", "tonic-types", "prost", "http", "tokio", "opentelemetry-proto/gen-tonic"], "gzip-http": ["flate2"], "gzip-tonic": ["dep:tonic", "tonic/gzip"], "http": ["dep:http"], "http-json": ["serde_json", "prost", "opentelemetry-http", "opentelemetry-proto/gen-tonic-messages", "opentelemetry-proto/with-serde", "http", "httpdate", "trace", "metrics"], "http-proto": ["prost", "opentelemetry-http", "opentelemetry-proto/gen-tonic-messages", "http", "httpdate", "trace", "metrics"], "httpdate": ["dep:httpdate"], "hyper-client": ["dep:opentelemetry-http", "opentelemetry-http/hyper", "tokio"], "integration-testing": ["tonic", "prost", "dep:tokio", "tokio/full", "trace", "logs"], "internal-logs": ["opentelemetry_sdk/internal-logs", "opentelemetry/internal-logs"], "logs": ["opentelemetry/logs", "opentelemetry_sdk/logs", "opentelemetry-proto/logs"], "metrics": ["opentelemetry/metrics", "opentelemetry_sdk/metrics", "opentelemetry-proto/metrics"], "opentelemetry-http": ["dep:opentelemetry-http"], "prost": ["dep:prost"], "reqwest": ["dep:reqwest"], "reqwest-blocking-client": ["dep:reqwest", "reqwest/blocking", "dep:opentelemetry-http", "opentelemetry-http/reqwest-blocking"], "reqwest-client": ["reqwest", "dep:opentelemetry-http", "opentelemetry-http/reqwest", "tokio"], "reqwest-rustls": ["reqwest", "dep:opentelemetry-http", "opentelemetry-http/reqwest-rustls"], "serde_json": ["dep:serde_json"], "tls-aws-lc": ["dep:tonic", "tonic/tls-aws-lc"], "tls-provider-agnostic": ["dep:tonic", "tonic/_tls-any"], "tls-ring": ["dep:tonic", "tonic/tls-ring"], "tls-roots": ["dep:tonic", "tonic/tls-native-roots"], "tls-webpki-roots": ["dep:tonic", "tonic/tls-webpki-roots"], "tokio": ["dep:tokio"], "tonic": ["dep:tonic"], "tonic-types": ["dep:tonic-types"], "trace": ["opentelemetry/trace", "opentelemetry_sdk/trace", "opentelemetry-proto/trace"], "zstd": ["dep:zstd"], "zstd-http": ["zstd"], "zstd-tonic": ["dep:tonic", "tonic/zstd"]},
+    documents=[
+        (
+            "sha256:8905716819692eb23ff15f70d8b3beeb59301ca63a498190ee68a341a174bb53",
+            Package,
+            4425,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:5f46c47df93bafaff336e9a2f53db12b246d05c29b246fa8c02539f7c2114419",
+            Registry,
+            360,
+            LicenseNotice,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:8656cb2a270766049c7b9edf0f2cfc417a67a02910af981accb1e13601da35ef",
+            Package,
+            35097,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.75.0",
+        readme="README.md",
+        authors=[],
+        homepage="https://github.com/open-telemetry/opentelemetry-rust/tree/main/opentelemetry-otlp",
+        description="Exporter for the OpenTelemetry Collector",
+        documentation="",
+        license="Apache-2.0",
+        license_file="",
+        repository="https://github.com/open-telemetry/opentelemetry-rust/tree/main/opentelemetry-otlp",
+    ),
+    vcs=(commit="19833847cab86c8464c1dfb6d28b1de9c0b50038", path="opentelemetry-otlp", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="opentelemetry_otlp"),
+    deps=[
+        (features=[], name="flate2", default_features=true, req="^1.1.2", loaf="crates-io/flate2", optional=true),
+        (features=["std"], name="http", default_features=false, req="^1.1", loaf="crates-io/http", optional=true),
+        (features=[], name="httpdate", default_features=true, req="^1.0.3", loaf="crates-io/httpdate", optional=true),
+        (
+            features=[],
+            name="opentelemetry",
+            default_features=false,
+            req="^0.33",
+            loaf="crates-io/opentelemetry",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="opentelemetry-http",
+            default_features=false,
+            req="^0.33",
+            loaf="crates-io/opentelemetry-http",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="opentelemetry-proto",
+            default_features=false,
+            req="^0.33",
+            loaf="crates-io/opentelemetry-proto",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="opentelemetry_sdk",
+            default_features=false,
+            req="^0.33",
+            loaf="crates-io/opentelemetry_sdk",
+            optional=false,
+        ),
+        (features=[], name="prost", default_features=true, req="^0.14", loaf="crates-io/prost", optional=true),
+        (features=[], name="reqwest", default_features=false, req="^0.13.1", loaf="crates-io/reqwest", optional=true),
+        (features=[], name="serde_json", default_features=true, req="^1.0", loaf="crates-io/serde_json", optional=true),
+        (features=[], name="thiserror", default_features=false, req="^2", loaf="crates-io/thiserror", optional=false),
+        (
+            features=["rt", "sync", "time"],
+            name="tokio",
+            default_features=false,
+            req="^1",
+            loaf="crates-io/tokio",
+            optional=true,
+        ),
+        (features=[], name="tonic", default_features=false, req="^0.14.1", loaf="crates-io/tonic", optional=true),
+        (
+            features=[],
+            name="tonic-types",
+            default_features=true,
+            req="^0.14.1",
+            loaf="crates-io/tonic-types",
+            optional=true,
+        ),
+        (features=[], name="zstd", default_features=true, req="^0.13", loaf="crates-io/zstd", optional=true),
+    ],
+)

@@ -1,0 +1,181 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:a27c7cbafbb9b691d56558805a40ca072b5cca68a522094d00cfa4400cbd0dee",
+    archive="sha256:cc3c4a9356aa9e7774b9b7d1c91c2fc69a1c623cad445f5928d45b6e5252f4a5",
+    upstream=(
+        version="0.1.2",
+        registry="crates-io",
+        checksum="sha256:567584a3b0e6a8203c23de40b4861497266725eb5363dbfd18a1edd603cca9f0",
+        package="ratatui-crossterm",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.1.2", scope="crates-io", name="ratatui-crossterm"),
+        at="2026-10-07T07:45:36Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["dashboard", "terminal", "tui"], categories=["command-line-interface"]),
+    features={"crossterm_0_28": ["dep:crossterm_0_28"], "crossterm_0_29": ["dep:crossterm_0_29"], "default": ["crossterm_0_29", "underline-color"], "document-features": ["dep:document-features"], "scrolling-regions": ["ratatui-core/scrolling-regions"], "serde": ["crossterm_0_28?/serde", "crossterm_0_29?/serde"], "underline-color": ["ratatui-core/underline-color"], "unstable": ["unstable-backend-writer"], "unstable-backend-writer": []},
+    documents=[
+        (
+            "sha256:194878fbd7f626469abf68cd44dfec15b4f502e04fd35bb7cda58c872d886d64",
+            Package,
+            3361,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:50eb43e8d742c9c61a9391e42b2184fce54dbd1893a1bb1c85b8c9ee217ab1f5",
+            Package,
+            1132,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.88.0",
+        readme="README.md",
+        authors=["Florian Dehau <work@fdehau.com>", "The Ratatui Developers"],
+        homepage="https://ratatui.rs",
+        description="Crossterm backend for the Ratatui Terminal UI library.",
+        documentation="https://docs.rs/ratatui-crossterm",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/ratatui/ratatui",
+    ),
+    vcs=(commit="e665c36cb14752a61cd777fbd06dbef8474f2add", path="ratatui-crossterm", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2024", name="ratatui_crossterm"),
+    deps=[
+        (features=[], name="cfg-if", default_features=true, req="^1.0.1", loaf="crates-io/cfg-if", optional=false),
+        (
+            features=[],
+            name="crossterm_0_28",
+            default_features=true,
+            req="^0.28",
+            loaf="crates-io/crossterm",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="crossterm_0_29",
+            default_features=true,
+            req="^0.29",
+            loaf="crates-io/crossterm",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="document-features",
+            default_features=true,
+            req="^0.2",
+            loaf="crates-io/document-features",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="instability",
+            default_features=true,
+            req="^0.3",
+            loaf="crates-io/instability",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="ratatui-core",
+            default_features=true,
+            req="^0.1.2",
+            loaf="crates-io/ratatui-core",
+            optional=false,
+        ),
+    ],
+)

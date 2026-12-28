@@ -1,0 +1,142 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:7cbff98f606c8217fff6b093f1882af74ff89f07dae7fa5d75c29a88f39a9df1",
+    archive="sha256:b09c4d5e6ad6206a6684f24160462ffe8409dc15a10bcfb96e1ff808fc8bc060",
+    upstream=(
+        version="0.6.1",
+        registry="crates-io",
+        checksum="sha256:4eee9a828e072dd4920c6ecddb1f693ff5660a8c4dfc1ab1fb8487dc69d021ea",
+        package="wyz",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.6.1", scope="crates-io", name="wyz"),
+        at="2026-10-07T07:42:52Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=["no-std"]),
+    features={"alloc": [], "default": ["std"], "once_cell": ["dep:once_cell"], "std": ["alloc"]},
+    documents=[
+        (
+            "sha256:039eec1589cedbb51b688f433aca3b3a70319198441efdc6336ed2f884f8c436",
+            Package,
+            4138,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:411781fd38700f2357a14126d0ab048164ab881f1dcb335c1bb932e232c9a2f5",
+            Package,
+            1082,
+            License,
+            "LICENSE.txt",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.40",
+        readme="README.md",
+        authors=["myrrlyn <self@myrrlyn.dev>"],
+        homepage="https://myrrlyn.net/crates/wyz",
+        description="myrrlyn’s utility collection",
+        documentation="https://docs.rs/wyz",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/myrrlyn/wyz",
+    ),
+    vcs=(commit="112ad644d62580d59aaaba69f3609474980fd7fb", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2018", name="wyz"),
+    deps=[
+        (features=[], name="once_cell", default_features=true, req="^1", loaf="crates-io/once_cell", optional=true),
+        (features=[], name="tap", default_features=true, req="^1.0.1", loaf="crates-io/tap", optional=false),
+    ],
+)

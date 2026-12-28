@@ -1,0 +1,170 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:532cab144f4a303af2a5e08f5fd04e049d2db1dcb8da1e3fb7f9951d0819b56a",
+    archive="sha256:cb4d7c42f5a85f9a0e84bd9797f44e3cf17feafd433514871c78bd50364f6296",
+    upstream=(
+        version="1.9.0",
+        registry="crates-io",
+        checksum="sha256:21b68d9c60cba9c333f89596ef5c4d3b6c9bd0b7d2e48a9810df6fa7976102a3",
+        package="libcst",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="1.9.0", scope="crates-io", name="libcst"),
+        at="2026-11-25T20:05:53Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["python", "cst", "ast"], categories=["parser-implementations"]),
+    features={"default": ["py"], "py": ["pyo3", "dep:pyo3", "pyo3/extension-module"], "pyo3": ["dep:pyo3"], "trace": ["peg/trace"]},
+    tool="1",
+    documents=[
+        (
+            "sha256:844dba5222ea4ad3c90bfd89a0ed6a5ce6b3ea12ce72b4565f7cabeac38c4bb4",
+            Package,
+            6393,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:e09b2c94517c6a191153fe0407c0a546c4d24a7295ae3bb26d59b544c74162dc",
+            Package,
+            4700,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.83",
+        readme="README.md",
+        authors=["LibCST Developers"],
+        homepage="",
+        description="A Python parser and Concrete Syntax Tree library.",
+        documentation="https://libcst.rtfd.org",
+        license="MIT AND (MIT AND PSF-2.0)",
+        license_file="",
+        repository="https://github.com/Instagram/LibCST",
+    ),
+    vcs=(commit="c029c17bf45a3737fc8d1347001ab2422f42ae58", path="native/libcst", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2018", name="libcst_native"),
+    deps=[
+        (
+            features=[],
+            name="annotate-snippets",
+            default_features=true,
+            req="^0.11.5",
+            loaf="crates-io/annotate-snippets",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="libcst_derive",
+            default_features=true,
+            req="^1.9.0",
+            loaf="crates-io/libcst_derive",
+            optional=false,
+        ),
+        (features=[], name="memchr", default_features=true, req="^2.7.4", loaf="crates-io/memchr", optional=false),
+        (features=[], name="paste", default_features=true, req="^1.0.15", loaf="crates-io/paste", optional=false),
+        (features=[], name="peg", default_features=true, req="^0.8.5", loaf="crates-io/peg", optional=false),
+        (features=[], name="pyo3", default_features=true, req="^0.29", loaf="crates-io/pyo3", optional=true),
+        (features=[], name="regex", default_features=true, req="^1.11.2", loaf="crates-io/regex", optional=false),
+        (
+            features=[],
+            name="thiserror",
+            default_features=true,
+            req="^2.0.12",
+            loaf="crates-io/thiserror",
+            optional=false,
+        ),
+    ],
+)

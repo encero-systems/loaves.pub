@@ -1,0 +1,165 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:c10aa7932c3ee191e63c185c78a11a76736419a7525e4a6a1446b14907cbec6c",
+    archive="sha256:581ac5991a8db40469139714d5c53be60eff7ea1cde64708b0729e7249fe71ee",
+    upstream=(
+        version="0.1.16",
+        registry="crates-io",
+        checksum="sha256:f9d839f2a20b0aee515dc581a6172f2321f96cab76c1a38a4c584a194955390e",
+        package="const-random-macro",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.1.16", scope="crates-io", name="const-random-macro"),
+        at="2026-10-07T07:43:59Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Registry, license=Package),
+    taxonomy=(keywords=["rust", "constants", "macro"], categories=[]),
+    features={},
+    documents=[
+        (
+            "sha256:72e7e97f3c8385d5b04b59d03c937a104173ba4cddc0e9f77c3661f5d66bec58",
+            Registry,
+            431,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:ff8f68cb076caf8cefe7a6430d4ac086ce6af2ca8ce2c4e5a2004d4552ef52a2",
+            Package,
+            1060,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="",
+        authors=["Tom Kaitchuck <Tom.Kaitchuck@gmail.com>"],
+        homepage="",
+        description="Provides the procedural macro used by const-random",
+        documentation="https://docs.rs/const-random",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/tkaitchuck/constrandom",
+    ),
+    vcs=(commit="58c94b75e2be66c35213e573ba72e59af846e1ce", path="macro", system="git"),
+    rust_facet=(kind=ProcMacro, inputs=[], build_script=false, root="src/lib.rs", edition="2018", name="const_random_macro"),
+    deps=[
+        (features=[], name="getrandom", default_features=true, req="^0.2.0", loaf="crates-io/getrandom", optional=false),
+        (
+            features=["alloc", "race"],
+            name="once_cell",
+            default_features=false,
+            req="^1.15",
+            loaf="crates-io/once_cell",
+            optional=false,
+        ),
+        (
+            features=["shake"],
+            name="tiny-keccak",
+            default_features=true,
+            req="^2.0.2",
+            loaf="crates-io/tiny-keccak",
+            optional=false,
+        ),
+    ],
+)

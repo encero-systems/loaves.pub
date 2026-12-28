@@ -4,10 +4,10 @@ The crates.io package [r-efi](https://crates.io/crates/r-efi), adopted by [loave
 
 | Version | Adopted | License | Build facts | Compiled units | |
 |---|---|---|---|---|---|
-| [7.1.0](7.1.0/loaf.toml) | 2026-10-07 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | 0 | 4 | [units](7.1.0/assets.json) |
+| [7.1.0](7.1.0/loaf.toml) | 2026-10-07 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | 0 | 4 | [units](7.1.0/assets.comic) |
 | [6.0.0](6.0.0/loaf.toml) | 2026-10-06 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | 0 | 0 |  |
 | [5.3.0](5.3.0/loaf.toml) | 2026-10-06 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | 0 | 0 |  |
 
-Each version's Loaf carries the package's own LICENSE and README, or ones loaves.pub wrote where the package shipped none. Source archives and compiled units are on the GitHub Container Registry as `ghcr.io/encero-systems/loaves.pub/crates-io/r-efi`; a client verifies them against this index: the archive by the `cksum` on its version's line in [index/crates-io/r-efi](../../index/crates-io/r-efi), the units by each version's `assets.json`.
+Each version's Loaf carries the package's own LICENSE and README, or ones loaves.pub wrote where the package shipped none. Source archives and compiled units are on the GitHub Container Registry as `ghcr.io/encero-systems/loaves.pub/crates-io/r-efi`; a client verifies them against this index: the archive by the `cksum` of its version's record in [index/crates-io/r-efi](../../index/crates-io/r-efi), the units by each version's `assets.comic`.
 
 <!-- Projection of the loaves.pub event log; regenerate with `loaves-pub build`, never edit. -->

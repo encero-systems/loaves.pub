@@ -1,0 +1,160 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:4863ceb8df0b91d376173a646ea6df6a158a17e383532b8c54e2ba40069870b9",
+    archive="sha256:02859e310af81d57b50c1a901395e9253bbc85218749081e74c29bda9d157e52",
+    upstream=(
+        version="0.8.3",
+        registry="crates-io",
+        checksum="sha256:709fe23a0424b6a435d82152b1bd3fdfb0833487d5fa90d05d42762a9891fef5",
+        package="yoke",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.8.3", scope="crates-io", name="yoke"),
+        at="2026-10-06T13:11:43Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(
+        keywords=["zero-copy", "serialization", "memory-efficiency", "self-referential"],
+        categories=["data-structures", "memory-management", "caching", "no-std"],
+    ),
+    features={"alloc": ["stable_deref_trait/alloc", "dep:zerofrom", "zerofrom/alloc"], "default": ["alloc", "zerofrom"], "derive": ["dep:yoke-derive", "dep:zerofrom", "zerofrom/derive"], "serde": [], "zerofrom": ["dep:zerofrom"]},
+    documents=[
+        (
+            "sha256:7caeea392483abdb034071f43cd056c7a69940b77a0e65ad7f37f4657107d4a3",
+            Package,
+            1879,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
+            Package,
+            2195,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.82",
+        readme="README.md",
+        authors=["Manish Goregaokar <manishsmail@gmail.com>"],
+        homepage="",
+        description="Abstraction allowing borrowed data to be carried along with the backing data it borrows from",
+        documentation="",
+        license="Unicode-3.0",
+        license_file="",
+        repository="https://github.com/unicode-org/icu4x",
+    ),
+    vcs=(commit="a954ec29392c0225453404cb1f6a77f0ded27089", path="utils/yoke", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="yoke"),
+    deps=[
+        (
+            features=[],
+            name="stable_deref_trait",
+            default_features=false,
+            req="^1.2.0",
+            loaf="crates-io/stable_deref_trait",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="yoke-derive",
+            default_features=false,
+            req="^0.8.2",
+            loaf="crates-io/yoke-derive",
+            optional=true,
+        ),
+        (features=[], name="zerofrom", default_features=false, req="^0.1.6", loaf="crates-io/zerofrom", optional=true),
+    ],
+)

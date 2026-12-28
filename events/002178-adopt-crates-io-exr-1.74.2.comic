@@ -1,0 +1,195 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:f56ddb4861943632d877288753269785f59d3fcac60db29ea75db5dd68582483",
+    archive="sha256:6ed5f924803d5e9d2abed1bc3939f4bb429cb85da94904de2988c0c98977354c",
+    upstream=(
+        version="1.74.2",
+        registry="crates-io",
+        checksum="sha256:711fe42c9964295e01ee3fba3f9fe0e1d24b98886950d68efe81b1c76e21adf3",
+        package="exr",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.74.2", scope="crates-io", name="exr"),
+        at="2026-10-07T07:42:52Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(
+        keywords=["exr", "openexr", "file", "binary", "io"],
+        categories=["encoding", "filesystem", "graphics", "multimedia"],
+    ),
+    features={"avx2-tests": [], "default": ["rayon"], "rayon": ["dep:rayon-core"], "simd-benches": [], "sse2-tests": []},
+    documents=[
+        (
+            "sha256:2dbc36c36f02f9c32943b8c390736b23bdadde221845cea377a93141eff082d3",
+            Package,
+            17627,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:97e4d3aa7a9e8ac31979c16ca8bb2b628a9cb72c3362185ad2bf4ad77f43551f",
+            Package,
+            3566,
+            License,
+            "LICENSE.md",
+            Markdown,
+        ),
+        (
+            "sha256:212a5ed50cc9a30ab05c8e41d95f2ba73d71359b31dfd8707618632ed0f31423",
+            Package,
+            569,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.83.0",
+        readme="README.md",
+        authors=["johannesvollmer <contact@johannesvollmer.com>"],
+        homepage="",
+        description="Read and write OpenEXR files without any unsafe code",
+        documentation="",
+        license="BSD-3-Clause",
+        license_file="",
+        repository="https://github.com/johannesvollmer/exrs",
+    ),
+    vcs=(commit="719d14e57bc6be8db98d8ebdc0b0872bec3cfea7", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2018", name="exr"),
+    deps=[
+        (
+            features=[],
+            name="bit_field",
+            default_features=true,
+            req="^0.10.1",
+            loaf="crates-io/bit_field",
+            optional=false,
+        ),
+        (features=[], name="half", default_features=true, req="^2.1.0", loaf="crates-io/half", optional=false),
+        (features=[], name="lebe", default_features=true, req="^0.5.2", loaf="crates-io/lebe", optional=false),
+        (
+            features=[],
+            name="miniz_oxide",
+            default_features=true,
+            req="^0.8.0",
+            loaf="crates-io/miniz_oxide",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="num-complex",
+            default_features=true,
+            req="^0.4.6",
+            loaf="crates-io/num-complex",
+            optional=false,
+        ),
+        (features=[], name="pulp", default_features=true, req="^0.22.3", loaf="crates-io/pulp", optional=false),
+        (
+            features=[],
+            name="rayon-core",
+            default_features=true,
+            req="^1.11.0",
+            loaf="crates-io/rayon-core",
+            optional=true,
+        ),
+        (features=[], name="smallvec", default_features=true, req="^1.7.0", loaf="crates-io/smallvec", optional=false),
+        (
+            features=["zlib"],
+            name="zune-inflate",
+            default_features=false,
+            req="^0.2.3",
+            loaf="crates-io/zune-inflate",
+            optional=false,
+        ),
+    ],
+)

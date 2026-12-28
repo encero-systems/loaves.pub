@@ -1,0 +1,172 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:fde14b59ff74f4f8604af6132b6cadf9836bfe6e402947e00d45785fcc732efd",
+    archive="sha256:4436e7e3a1507b075f83e09ec37eb8b4404ec7abfcd791ee3a7bed577d6f4a9b",
+    upstream=(
+        version="60.0.0",
+        registry="crates-io",
+        checksum="sha256:5aa06d5e22786c4966ffc4d2f171d0cb65d95f6bdea108a14e8c335e9faa437f",
+        package="arrow-data",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="60.0.0", scope="crates-io", name="arrow-data"),
+        at="2026-10-07T07:45:04Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Registry, license=Package),
+    taxonomy=(keywords=["arrow"], categories=[]),
+    features={"ffi": ["arrow-schema/ffi"], "force_validate": [], "pool": ["arrow-buffer/pool"]},
+    documents=[
+        (
+            "sha256:7e214825b8e027a2070782ce6cba1ca978acb35639e7a43feb49a9e67ccd032c",
+            Registry,
+            435,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            Package,
+            11358,
+            License,
+            "LICENSE.txt",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.88",
+        readme="",
+        authors=["Apache Arrow <dev@arrow.apache.org>"],
+        homepage="https://github.com/apache/arrow-rs",
+        description="Array data abstractions for Apache Arrow",
+        documentation="",
+        license="Apache-2.0",
+        license_file="",
+        repository="https://github.com/apache/arrow-rs",
+    ),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2024", name="arrow_data"),
+    deps=[
+        (
+            features=[],
+            name="arrow-buffer",
+            default_features=true,
+            req="^60.0.0",
+            loaf="crates-io/arrow-buffer",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="arrow-schema",
+            default_features=true,
+            req="^60.0.0",
+            loaf="crates-io/arrow-schema",
+            optional=false,
+        ),
+        (features=[], name="half", default_features=false, req="^2.1", loaf="crates-io/half", optional=false),
+        (
+            features=["std"],
+            name="num-integer",
+            default_features=false,
+            req="^0.1.46",
+            loaf="crates-io/num-integer",
+            optional=false,
+        ),
+        (
+            features=["std"],
+            name="num-traits",
+            default_features=false,
+            req="^0.2.19",
+            loaf="crates-io/num-traits",
+            optional=false,
+        ),
+    ],
+)

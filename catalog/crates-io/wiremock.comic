@@ -1,0 +1,357 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/wiremock", registry="crates.io", package="wiremock"),
+    versions=[(
+        manifest="crates-io/wiremock/0.6.5/loaf.toml",
+        facts=[],
+        archive="sha256:e515d391378d7f49fbfdeca0c1a1422368bef5aab556320985885ddd4ec0de33",
+        upstream=(
+            version="0.6.5",
+            registry="crates-io",
+            checksum="sha256:08db1edfb05d9b3c1542e521aea074442088292f00b5f28e435c714a98f85031",
+            package="wiremock",
+        ),
+        dependencies=[
+            (
+                features=[],
+                name="assert-json-diff",
+                default_features=true,
+                req="^2.0.2",
+                loaf="crates-io/assert-json-diff",
+                optional=false,
+            ),
+            (features=[], name="base64", default_features=true, req="^0.22", loaf="crates-io/base64", optional=false),
+            (
+                features=[],
+                name="deadpool",
+                default_features=true,
+                req="^0.12.2",
+                loaf="crates-io/deadpool",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="futures",
+                default_features=true,
+                req="^0.3.31",
+                loaf="crates-io/futures",
+                optional=false,
+            ),
+            (features=[], name="http", default_features=true, req="^1.3", loaf="crates-io/http", optional=false),
+            (
+                features=[],
+                name="http-body-util",
+                default_features=true,
+                req="^0.1",
+                loaf="crates-io/http-body-util",
+                optional=false,
+            ),
+            (features=["full"], name="hyper", default_features=true, req="^1.7", loaf="crates-io/hyper", optional=false),
+            (
+                features=["http1", "http2", "server", "tokio"],
+                name="hyper-util",
+                default_features=true,
+                req="^0.1",
+                loaf="crates-io/hyper-util",
+                optional=false,
+            ),
+            (features=[], name="log", default_features=true, req="^0.4", loaf="crates-io/log", optional=false),
+            (features=[], name="once_cell", default_features=true, req="^1", loaf="crates-io/once_cell", optional=false),
+            (features=[], name="regex", default_features=true, req="^1", loaf="crates-io/regex", optional=false),
+            (features=[], name="serde", default_features=true, req="^1", loaf="crates-io/serde", optional=false),
+            (
+                features=[],
+                name="serde_json",
+                default_features=true,
+                req="^1",
+                loaf="crates-io/serde_json",
+                optional=false,
+            ),
+            (
+                features=["macros", "net", "rt"],
+                name="tokio",
+                default_features=true,
+                req="^1.47.1",
+                loaf="crates-io/tokio",
+                optional=false,
+            ),
+            (features=[], name="url", default_features=true, req="^2.5", loaf="crates-io/url", optional=false),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/wiremock/0.6.5/loaf.toml",
+            archive="sha256:e515d391378d7f49fbfdeca0c1a1422368bef5aab556320985885ddd4ec0de33",
+            revision=1,
+            adopted="2026-10-07T07:45:05Z",
+            reason="",
+        )],
+        features={},
+        version="0.6.5",
+        adopted="2026-10-07T07:45:05Z",
+        keywords=["test", "http", "mocking", "mock", "black-box"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:669c5f62f9245ec4005f0960134d04a70c55bdae595810743f5bbf374f6aac1f",
+                    payload="sha256:0e5f15b8a3dcf83876c02048a06bbc46a7ffcc29586ee723d6b5d7d3cb11b86e",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53680597",
+                    entry="sha256:69d47d1a303024d88d69dd419c789c44388bbdc4a86c6f7a5bde816a18afa071",
+                    builder=Registry(),
+                    location=("0.6.5-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/wiremock"),
+                    unit_identity="sha256:507123ff9636cbd59b063f67c43a1ec3eb0df378da5d02cf006e5987e5feef5f",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:2a864dd0afacd15cfc9d9bcc6014c61c795e4be2ab2584d342c7c85d62bc9227",
+                    payload="sha256:0e5f15b8a3dcf83876c02048a06bbc46a7ffcc29586ee723d6b5d7d3cb11b86e",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54048029",
+                    entry="sha256:59846aee06a8d0325e2d10d2c14d8175443eca3a244a6cba5811433ef225da05",
+                    builder=Registry(),
+                    location=("0.6.5-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/wiremock"),
+                    unit_identity="sha256:c2e21e6708d454f2d1fc44ad8b0874438114f2c473cb9107399e2a65b3d4fb5b",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:a5d63cd51963939231e5d29750307a697b7d6c5b2066a7440ac620ca865bb11e",
+                    payload="sha256:0e5f15b8a3dcf83876c02048a06bbc46a7ffcc29586ee723d6b5d7d3cb11b86e",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53675925",
+                    entry="sha256:13ff5176ffdd28f3415f3c06a95eb57b1c1df24cf6a5f6f0a1ce209f02de8252",
+                    builder=Registry(),
+                    location=("0.6.5-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/wiremock"),
+                    unit_identity="sha256:de8af495b6315054b8947a1252fd256b702b25ea06c27198aeb4eddfc9166ca0",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:cd1f4b07563f4fbc17fe18508c575392c20430e8ff1f09c682711e99d74486c0",
+                    payload="sha256:0e5f15b8a3dcf83876c02048a06bbc46a7ffcc29586ee723d6b5d7d3cb11b86e",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54090856",
+                    entry="sha256:b263e86f3075a7d9d4ddca7544f6b547cfbaf32d8e2f7a5816f61b9c75556e4a",
+                    builder=Registry(),
+                    location=("0.6.5-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/wiremock"),
+                    unit_identity="sha256:56ce5d43a1096c94882bd8d918695a2926a82d11496f87365854ef7cb99b3d6b",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:63eee602db5e9658e027ed234531e19a0dc39d358fc3ad7d9e8f2e2690d49b7d",
+                    Package,
+                    8495,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/63eee602db5e9658e027ed234531e19a0dc39d358fc3ad7d9e8f2e2690d49b7d",
+            ),
+            (
+                (
+                    "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                    Package,
+                    10847,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            ),
+            (
+                (
+                    "sha256:23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+                    Package,
+                    1023,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+            ),
+            (
+                (
+                    "sha256:ead71f6ae6b3fe9c820fcdb6a3d52fa9a8f8a06afda06c5c6219ae5a944c60c5",
+                    Package,
+                    2653,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/ead71f6ae6b3fe9c820fcdb6a3d52fa9a8f8a06afda06c5c6219ae5a944c60c5",
+            ),
+        ],
+        about=(
+            rust_version="",
+            readme="README.md",
+            authors=["Luca Palmieri <rust@lpalmieri.com>"],
+            homepage="",
+            description="HTTP mocking to test Rust applications.",
+            documentation="https://docs.rs/wiremock/",
+            license="MIT/Apache-2.0",
+            license_file="",
+            repository="https://github.com/LukeMathWalker/wiremock-rs",
+        ),
+        categories=["development-tools", "asynchronous"],
+        vcs=(commit="6b193047bf2c5626da5dc5f3a23b58ab9bd3f130", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2024", name="wiremock"),
+    )],
+    name="crates-io/wiremock",
+)

@@ -1,0 +1,157 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:05c2be3c4e116e25e387c2a8fbbe8238362186558b745cbcf8d3405566c7ca78",
+    archive="sha256:7c64094c9c59eb83de365087c79fc7d982b6348330adfaea379261cd17449044",
+    upstream=(
+        version="0.3.0",
+        registry="crates-io",
+        checksum="sha256:2bfe0f4c752e450fc2faf62654f1c134747922825d5b04ca717b8874f41a40c0",
+        package="prettyplease",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.3.0", scope="crates-io", name="prettyplease"),
+        at="2026-10-07T07:42:28Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["rustfmt"], categories=["development-tools"]),
+    features={"verbatim": ["syn/parsing"]},
+    documents=[
+        (
+            "sha256:f586de4251ca5a441ec4c01b2c042a9cd8d4117a59c925f788ec5fcbf079fd1b",
+            Package,
+            14761,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+            Package,
+            9723,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+            Package,
+            1023,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.71",
+        readme="README.md",
+        authors=["David Tolnay <dtolnay@gmail.com>"],
+        homepage="",
+        description="A minimal `syn` syntax tree pretty-printer",
+        documentation="https://docs.rs/prettyplease",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/dtolnay/prettyplease",
+    ),
+    vcs=(commit="49e50897b580a5b7591ead6ef73f3fe09e76d896", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=true, root="src/lib.rs", edition="2021", name="prettyplease"),
+    deps=[
+        (
+            features=[],
+            name="proc-macro2",
+            default_features=false,
+            req="^1.0.80",
+            loaf="crates-io/proc-macro2",
+            optional=false,
+        ),
+        (features=["full"], name="syn", default_features=false, req="^3", loaf="crates-io/syn", optional=false),
+    ],
+)

@@ -1,0 +1,301 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/hyper-tls", registry="crates.io", package="hyper-tls"),
+    versions=[(
+        manifest="crates-io/hyper-tls/0.6.0/loaf.toml",
+        facts=[],
+        archive="sha256:35e5a6b828d36f17aca8be3ff23817852b2d1aa18258285b0424b8ae275a8079",
+        upstream=(
+            version="0.6.0",
+            registry="crates-io",
+            checksum="sha256:70206fc6890eaca9fde8a0bf71caa2ddfc9fe045ac9e5c70df101a7dbde866e0",
+            package="hyper-tls",
+        ),
+        dependencies=[
+            (features=[], name="bytes", default_features=true, req="^1", loaf="crates-io/bytes", optional=false),
+            (
+                features=[],
+                name="http-body-util",
+                default_features=true,
+                req="^0.1.0",
+                loaf="crates-io/http-body-util",
+                optional=false,
+            ),
+            (features=[], name="hyper", default_features=true, req="^1", loaf="crates-io/hyper", optional=false),
+            (
+                features=["client-legacy", "tokio"],
+                name="hyper-util",
+                default_features=true,
+                req="^0.1.0",
+                loaf="crates-io/hyper-util",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="native-tls",
+                default_features=true,
+                req="^0.2.1",
+                loaf="crates-io/native-tls",
+                optional=false,
+            ),
+            (features=[], name="tokio", default_features=true, req="^1", loaf="crates-io/tokio", optional=false),
+            (
+                features=[],
+                name="tokio-native-tls",
+                default_features=true,
+                req="^0.3",
+                loaf="crates-io/tokio-native-tls",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="tower-service",
+                default_features=true,
+                req="^0.3",
+                loaf="crates-io/tower-service",
+                optional=false,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/hyper-tls/0.6.0/loaf.toml",
+            archive="sha256:35e5a6b828d36f17aca8be3ff23817852b2d1aa18258285b0424b8ae275a8079",
+            revision=1,
+            adopted="2026-10-07T07:43:33Z",
+            reason="",
+        )],
+        features={"alpn": ["native-tls/alpn"], "vendored": ["native-tls/vendored"]},
+        version="0.6.0",
+        adopted="2026-10-07T07:43:33Z",
+        keywords=["hyper", "tls", "http", "https", "ssl"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:0f33b8fadadd0105f3ff755af402696d0e9cf6753a630b51e42b31522a5a5517",
+                    payload="sha256:9f912f223bf8adff238eba08eb8afbc2f59010a7922c71dd32cf0f5a6556571f",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53621604",
+                    entry="sha256:cf5bc57f362536d95317ae89d7c0b0385254fbea4e850be77d93d4229fb224e4",
+                    builder=Registry(),
+                    location=("0.6.0-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/hyper-tls"),
+                    unit_identity="sha256:a241c177a294f09afe9afb0be1ce52b8fbe7da9c517dc56a372c16ee33d98ddf",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:f6660370344b17342befc6a4a2bb18fb5bf587dfa2e1622fcfe5dca061c8586d",
+                    payload="sha256:9f912f223bf8adff238eba08eb8afbc2f59010a7922c71dd32cf0f5a6556571f",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54025080",
+                    entry="sha256:ff7dd947457d6d603e593fb1505c95a381d2238c2904d520a8394ed3a3a661a9",
+                    builder=Registry(),
+                    location=("0.6.0-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/hyper-tls"),
+                    unit_identity="sha256:66d270f5e9cf064688a5018a3d9771e600a4f562817840ec3857dbc354fa58fa",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:649b9aa858c8d7d79be7e2870ade92ea1ddf62efd595e790f2467a63240558bd",
+                    Package,
+                    600,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/649b9aa858c8d7d79be7e2870ade92ea1ddf62efd595e790f2467a63240558bd",
+            ),
+            (
+                (
+                    "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                    Package,
+                    10847,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            ),
+            (
+                (
+                    "sha256:7b033f57f23fffca5bee9406cf453ce31e919c1b867df54bfa7487e73d8c9c1f",
+                    Package,
+                    1058,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/7b033f57f23fffca5bee9406cf453ce31e919c1b867df54bfa7487e73d8c9c1f",
+            ),
+        ],
+        about=(
+            rust_version="",
+            readme="README.md",
+            authors=["Sean McArthur <sean@seanmonstar.com>"],
+            homepage="https://hyper.rs",
+            description="Default TLS implementation for use with hyper",
+            documentation="https://docs.rs/hyper-tls",
+            license="MIT/Apache-2.0",
+            license_file="",
+            repository="https://github.com/hyperium/hyper-tls",
+        ),
+        categories=[],
+        vcs=(commit="0265e166a8886f01253050516316a95900315b81", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2018", name="hyper_tls"),
+    )],
+    name="crates-io/hyper-tls",
+)

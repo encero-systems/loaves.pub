@@ -1,0 +1,286 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/pep440_rs", registry="crates.io", package="pep440_rs"),
+    versions=[(
+        manifest="crates-io/pep440_rs/0.7.3/loaf.toml",
+        facts=[],
+        archive="sha256:dedcb0ea3a9f023a3fd1d94f1407a3e95d54d0f281f8167266c735e62b9b2513",
+        upstream=(
+            version="0.7.3",
+            registry="crates-io",
+            checksum="sha256:31095ca1f396e3de32745f42b20deef7bc09077f918b085307e8eab6ddd8fb9c",
+            package="pep440_rs",
+        ),
+        dependencies=[
+            (
+                features=[],
+                name="once_cell",
+                default_features=true,
+                req="^1.20.2",
+                loaf="crates-io/once_cell",
+                optional=false,
+            ),
+            (features=[], name="rkyv", default_features=true, req="^0.8.9", loaf="crates-io/rkyv", optional=true),
+            (
+                features=["derive"],
+                name="serde",
+                default_features=true,
+                req="^1.0.210",
+                loaf="crates-io/serde",
+                optional=false,
+            ),
+            (features=[], name="tracing", default_features=true, req="^0.1.40", loaf="crates-io/tracing", optional=true),
+            (
+                features=[],
+                name="unicode-width",
+                default_features=true,
+                req="^0.2.0",
+                loaf="crates-io/unicode-width",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="unscanny",
+                default_features=true,
+                req="^0.1.0",
+                loaf="crates-io/unscanny",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="version-ranges",
+                default_features=true,
+                req="^0.1.1",
+                loaf="crates-io/version-ranges",
+                optional=true,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/pep440_rs/0.7.3/loaf.toml",
+            archive="sha256:dedcb0ea3a9f023a3fd1d94f1407a3e95d54d0f281f8167266c735e62b9b2513",
+            revision=1,
+            adopted="2026-11-25T20:05:48Z",
+            reason="",
+        )],
+        features={"rkyv": ["dep:rkyv"], "tracing": ["dep:tracing"], "version-ranges": ["dep:version-ranges"]},
+        version="0.7.3",
+        adopted="2026-11-25T20:05:48Z",
+        keywords=[],
+        yanked=false,
+        registry=(adopter="encero-systems/loaves.pub maintainers", publisher="encero-systems/loaves.pub maintainers"),
+        assets=[],
+        documents=[
+            (
+                (
+                    "sha256:47a4a1f27101186391b2d95072acc4f61214660935d122d45ee69a768798231e",
+                    Package,
+                    2939,
+                    Readme,
+                    "Readme.md",
+                    Markdown,
+                ),
+                "content/sha256/47a4a1f27101186391b2d95072acc4f61214660935d122d45ee69a768798231e",
+            ),
+            (
+                (
+                    "sha256:a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
+                    Package,
+                    10173,
+                    License,
+                    "License-Apache",
+                    Text,
+                ),
+                "content/sha256/a6cba85bc92e0cff7a450b1d873c0eaa2e9fc96bf472df0247a26bec77bf3ff9",
+            ),
+            (
+                (
+                    "sha256:349881bddbe385d3febd5ab50e36ea781aefee73bda4b0610918fe73fda29322",
+                    Package,
+                    1293,
+                    License,
+                    "License-BSD",
+                    Text,
+                ),
+                "content/sha256/349881bddbe385d3febd5ab50e36ea781aefee73bda4b0610918fe73fda29322",
+            ),
+            (
+                (
+                    "sha256:ce39e23678e720cf1d8a83ca75e930d88e7c5a93f1b4f56e7f6d8affa6f86efc",
+                    Package,
+                    2696,
+                    Changelog,
+                    "Changelog.md",
+                    Markdown,
+                ),
+                "content/sha256/ce39e23678e720cf1d8a83ca75e930d88e7c5a93f1b4f56e7f6d8affa6f86efc",
+            ),
+        ],
+        about=(
+            rust_version="",
+            readme="Readme.md",
+            authors=[],
+            homepage="",
+            description="A library for python version numbers and specifiers, implementing PEP 440",
+            documentation="",
+            license="Apache-2.0 OR BSD-2-Clause",
+            license_file="",
+            repository="https://github.com/konstin/pep440-rs",
+        ),
+        categories=[],
+        vcs=(commit="f8b2449a43ed81d7f14a163c34624d2486ef1e81", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="pep440_rs"),
+    )],
+    name="crates-io/pep440_rs",
+)

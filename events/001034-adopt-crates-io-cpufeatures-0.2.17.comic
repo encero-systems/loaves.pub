@@ -1,0 +1,184 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:3533ef036a206c0e59901b28c4d40212003881f3fdf0938628b2333fae70e577",
+    archive="sha256:87be4b6793fb7037b65cf61a7730f9b02763e56dc750a80d57db6b5437c572fe",
+    upstream=(
+        version="0.2.17",
+        registry="crates-io",
+        checksum="sha256:59ed5838eebb26a2bb2e58f6d5b5316989ae9d08bab10e0e6d103e656d1b0280",
+        package="cpufeatures",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.2.17", scope="crates-io", name="cpufeatures"),
+        at="2026-10-06T13:11:42Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["cpuid", "target-feature"], categories=["hardware-support", "no-std"]),
+    features={},
+    documents=[
+        (
+            "sha256:eb7ccf38bd407faaff4897884dce2179323b6b5c9455ea5e2e32d213c5b52f83",
+            Package,
+            3098,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+            Package,
+            10849,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:ae9baa7beea910273c2f384c2a6b721fb7bd02bda3436074a1072e4ee689f985",
+            Package,
+            1082,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:17727a361379fce31e61fc8c0a982082d7df871f3cf9d058d452ce4576d36af4",
+            Package,
+            4603,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["RustCrypto Developers"],
+        homepage="",
+        description="Lightweight runtime CPU feature detection for aarch64, loongarch64, and x86/x86_64 targets, \nwith no_std support and support for mobile targets including Android and iOS\n",
+        documentation="https://docs.rs/cpufeatures",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/RustCrypto/utils",
+    ),
+    vcs=(commit="9d92d5e95ab4c07c5d8bfd024bf2a17e96d20feb", path="cpufeatures", system="git"),
+    rust_facet=(kind=Lib, inputs=[], root="src/lib.rs", edition="2018", name="cpufeatures"),
+    deps=[
+        ("aarch64-linux-android", [], "libc", false, "^0.2.155", "crates-io/libc", false),
+        (
+            "cfg(all(target_arch = \"aarch64\", target_os = \"linux\"))",
+            [],
+            "libc",
+            false,
+            "^0.2.155",
+            "crates-io/libc",
+            false,
+        ),
+        (
+            "cfg(all(target_arch = \"aarch64\", target_vendor = \"apple\"))",
+            [],
+            "libc",
+            false,
+            "^0.2.155",
+            "crates-io/libc",
+            false,
+        ),
+        (
+            "cfg(all(target_arch = \"loongarch64\", target_os = \"linux\"))",
+            [],
+            "libc",
+            false,
+            "^0.2.155",
+            "crates-io/libc",
+            false,
+        ),
+    ],
+)

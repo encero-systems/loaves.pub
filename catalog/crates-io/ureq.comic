@@ -1,0 +1,393 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/ureq", registry="crates.io", package="ureq"),
+    versions=[(
+        manifest="crates-io/ureq/3.4.2/loaf.toml",
+        facts=[],
+        archive="sha256:10a9a338099c44171047bea6f229431461f0dbde74e5b3f95dd90764b74a4c35",
+        upstream=(
+            version="3.4.2",
+            registry="crates-io",
+            checksum="sha256:9a7ac20be9b7726e0bbdbf974c059676d9acb1cd414961f570a4e8231cacd7fc",
+            package="ureq",
+        ),
+        dependencies=[
+            (
+                features=["std"],
+                name="base64",
+                default_features=false,
+                req="^0.23.1",
+                loaf="crates-io/base64",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="brotli-decompressor",
+                default_features=true,
+                req="^5.0.0",
+                loaf="crates-io/brotli-decompressor",
+                optional=true,
+            ),
+            (
+                features=["preserve_order"],
+                name="cookie_store",
+                default_features=false,
+                req="^0.22",
+                loaf="crates-io/cookie_store",
+                optional=true,
+            ),
+            (
+                features=["pem", "std"],
+                name="der",
+                default_features=false,
+                req="^0.8.0",
+                loaf="crates-io/der",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="encoding_rs",
+                default_features=true,
+                req="^0.8.34",
+                loaf="crates-io/encoding_rs",
+                optional=true,
+            ),
+            (features=[], name="flate2", default_features=true, req="^1.0.30", loaf="crates-io/flate2", optional=true),
+            (
+                features=[],
+                name="getrandom",
+                default_features=true,
+                req="^0.4",
+                loaf="crates-io/getrandom",
+                optional=true,
+            ),
+            (features=[], name="log", default_features=true, req="^0.4.25", loaf="crates-io/log", optional=false),
+            (
+                features=[],
+                name="mime_guess",
+                default_features=true,
+                req="^2.0.5",
+                loaf="crates-io/mime_guess",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="native-tls",
+                default_features=false,
+                req="^0.2.14",
+                loaf="crates-io/native-tls",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="percent-encoding",
+                default_features=true,
+                req="^2.3.1",
+                loaf="crates-io/percent-encoding",
+                optional=false,
+            ),
+            (
+                features=["logging", "std", "tls12"],
+                name="rustls",
+                default_features=false,
+                req="^0.23.22",
+                loaf="crates-io/rustls",
+                optional=true,
+            ),
+            (
+                features=["std"],
+                name="rustls-pki-types",
+                default_features=false,
+                req="^1.11.0",
+                loaf="crates-io/rustls-pki-types",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="rustls-platform-verifier",
+                default_features=false,
+                req="^0.7.0",
+                loaf="crates-io/rustls-platform-verifier",
+                optional=true,
+            ),
+            (
+                features=["std"],
+                name="serde",
+                default_features=false,
+                req="^1.0.138",
+                loaf="crates-io/serde",
+                optional=true,
+            ),
+            (
+                features=["std"],
+                name="serde_json",
+                default_features=false,
+                req="^1.0.120",
+                loaf="crates-io/serde_json",
+                optional=true,
+            ),
+            (features=[], name="socks", default_features=true, req="^0.3.4", loaf="crates-io/socks", optional=true),
+            (
+                features=["client"],
+                name="ureq-proto",
+                default_features=false,
+                req="^0.6.3",
+                loaf="crates-io/ureq-proto",
+                optional=false,
+            ),
+            (features=[], name="url", default_features=false, req="^2.3.1", loaf="crates-io/url", optional=true),
+            (
+                features=[],
+                name="utf8-zero",
+                default_features=true,
+                req="^0.8.1",
+                loaf="crates-io/utf8-zero",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="webpki-root-certs",
+                default_features=false,
+                req="^1.0.0",
+                loaf="crates-io/webpki-root-certs",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="webpki-roots",
+                default_features=false,
+                req="^1.0.0",
+                loaf="crates-io/webpki-roots",
+                optional=true,
+            ),
+            ("cfg(windows)", [], "winreg", true, "^0.56", "crates-io/winreg", true),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/ureq/3.4.2/loaf.toml",
+            archive="sha256:10a9a338099c44171047bea6f229431461f0dbde74e5b3f95dd90764b74a4c35",
+            revision=1,
+            adopted="2026-10-07T07:42:52Z",
+            reason="",
+        )],
+        features={"_doc": ["rustls?/aws-lc-rs"], "_ring": ["rustls?/ring"], "_rustls": [], "_test": [], "_tls": ["dep:rustls-pki-types"], "_url": ["dep:url"], "brotli": ["dep:brotli-decompressor"], "charset": ["dep:encoding_rs"], "cookies": ["dep:cookie_store", "_url"], "default": ["rustls", "gzip"], "gzip": ["dep:flate2"], "json": ["dep:serde", "dep:serde_json", "cookie_store?/serde_json"], "multipart": ["dep:mime_guess", "dep:getrandom"], "native-tls": ["native-tls-no-default", "dep:der", "_tls", "native-tls-webpki-roots"], "native-tls-no-default": ["dep:native-tls", "dep:der", "_tls"], "native-tls-webpki-roots": ["dep:webpki-root-certs"], "platform-verifier": ["dep:rustls-platform-verifier"], "rustls": ["rustls-no-provider", "_ring", "rustls-webpki-roots"], "rustls-no-provider": ["dep:rustls", "_tls", "_rustls"], "rustls-webpki-roots": ["dep:webpki-roots"], "socks-proxy": ["dep:socks"], "vendored": ["native-tls?/vendored"], "win-system-proxy": ["dep:winreg"]},
+        version="3.4.2",
+        adopted="2026-10-07T07:42:52Z",
+        keywords=["web", "request", "https", "http", "client"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[],
+        documents=[
+            (
+                (
+                    "sha256:356f68fb58bed3c1c9bbf1146b4608fa6f5a4f3a6b44d83128d7156e663626af",
+                    Package,
+                    19414,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/356f68fb58bed3c1c9bbf1146b4608fa6f5a4f3a6b44d83128d7156e663626af",
+            ),
+            (
+                (
+                    "sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+                    Package,
+                    11357,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+            ),
+            (
+                (
+                    "sha256:7e5886959f67f8c75063a9d55cd3cb08c5a8cbea9a944fa1df2d4ae038f53721",
+                    Package,
+                    1072,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/7e5886959f67f8c75063a9d55cd3cb08c5a8cbea9a944fa1df2d4ae038f53721",
+            ),
+            (
+                (
+                    "sha256:2f186af3a5c19859dd5203b0a594bdbc8e72729224aec08dd238a928f6106cbe",
+                    Package,
+                    20219,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/2f186af3a5c19859dd5203b0a594bdbc8e72729224aec08dd238a928f6106cbe",
+            ),
+        ],
+        about=(
+            rust_version="1.85",
+            readme="README.md",
+            authors=["Martin Algesten <martin@algesten.se>", "Jacob Hoffman-Andrews <ureq@hoffman-andrews.com>"],
+            homepage="",
+            description="Simple, safe HTTP client",
+            documentation="",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/algesten/ureq",
+        ),
+        categories=["web-programming::http-client"],
+        vcs=(commit="2e9ef24a80e1e7ecd0e6604f98ba49aceb7ec322", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2024", name="ureq"),
+    )],
+    name="crates-io/ureq",
+)

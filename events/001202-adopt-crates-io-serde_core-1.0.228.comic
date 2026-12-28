@@ -1,0 +1,155 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:309b832d4f26d3cd02df8af2afbf1206972940e326b829520a32f0b869f9b0f7",
+    archive="sha256:1313bc08fe5b8b833b6097ea80a813d1847775a81309d433fc559678a1f3cf06",
+    upstream=(
+        version="1.0.228",
+        registry="crates-io",
+        checksum="sha256:41d385c7d4ca58e59fc732af25c3983b67ac852c1a25000afe1175de458b67ad",
+        package="serde_core",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.0.228", scope="crates-io", name="serde_core"),
+        at="2026-10-06T13:11:46Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["serde", "serialization", "no_std"], categories=["encoding", "no-std", "no-std::no-alloc"]),
+    features={"alloc": [], "default": ["std", "result"], "rc": [], "result": [], "std": [], "unstable": []},
+    documents=[
+        (
+            "sha256:d9ca174c5818d7885265f0242d3193dd2963c2ee1da84aed8b938ec6a6990e58",
+            Package,
+            1051,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+            Package,
+            9723,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+            Package,
+            1023,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.56",
+        readme="README.md",
+        authors=["Erick Tryzelaar <erick.tryzelaar@gmail.com>", "David Tolnay <dtolnay@gmail.com>"],
+        homepage="https://serde.rs",
+        description="Serde traits only, with no support for derive -- use the `serde` crate instead",
+        documentation="https://docs.rs/serde_core",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/serde-rs/serde",
+    ),
+    vcs=(commit="a866b336f14aa57a07f0d0be9f8762746e64ecb4", path="serde_core", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=true, root="src/lib.rs", edition="2021", name="serde_core"),
+    deps=[(
+        target="cfg(any())",
+        features=[],
+        name="serde_derive",
+        default_features=true,
+        req="=1.0.228",
+        loaf="crates-io/serde_derive",
+        optional=false,
+    )],
+)

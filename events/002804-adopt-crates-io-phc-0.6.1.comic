@@ -1,0 +1,163 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:ddc64658c8fa54e20d3badef345bf5539e603ccbd9e3b1cd0e41443065080c3f",
+    archive="sha256:808508dabc8d3400b09c56e93ca0a0a9f4b1b5fe440c846f5ff7f610bed73e7a",
+    upstream=(
+        version="0.6.1",
+        registry="crates-io",
+        checksum="sha256:44dc769b75f93afdddd8c7fa12d685292ddeff1e66f7f0f3a234cf1818afe892",
+        package="phc",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.6.1", scope="crates-io", name="phc"),
+        at="2026-10-07T08:35:28Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(
+        keywords=["crypt", "crypto", "password-hash", "password-hashing"],
+        categories=["cryptography", "authentication", "encoding", "no-std", "parser-implementations"],
+    ),
+    features={"alloc": ["base64ct/alloc"], "default": ["rand_core"], "getrandom": ["dep:getrandom"], "rand_core": ["dep:rand_core"]},
+    documents=[
+        (
+            "sha256:80022b8f6f07858de4637bc5b029814fe13befeb11d20de6e2328697b3f2f59a",
+            Package,
+            1998,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+            Package,
+            10849,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:57a4d75c1d095bb94754a478f3cd15e60ac66a5c5627d844be01a918eea5fe88",
+            Package,
+            1082,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:bc4f0ed1d0166cead53c0fedebf8f4c692eeda7e620b89a5645748f8b28002f9",
+            Package,
+            640,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="README.md",
+        authors=["RustCrypto Developers"],
+        homepage="",
+        description="Pure Rust implementation of the Password Hashing Competition (PHC) string format which is used for\nstoring password hashes\n",
+        documentation="",
+        license="Apache-2.0 OR MIT",
+        license_file="",
+        repository="https://github.com/RustCrypto/formats",
+    ),
+    vcs=(commit="02a43929d75c8f7a515dcc240648c26d2fe4ee5f", path="phc", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2024", name="phc"),
+    deps=[
+        (features=[], name="base64ct", default_features=true, req="^1.7", loaf="crates-io/base64ct", optional=false),
+        (features=[], name="ctutils", default_features=true, req="^0.4", loaf="crates-io/ctutils", optional=false),
+        (features=[], name="getrandom", default_features=false, req="^0.4", loaf="crates-io/getrandom", optional=true),
+        (features=[], name="rand_core", default_features=false, req="^0.10", loaf="crates-io/rand_core", optional=true),
+    ],
+)

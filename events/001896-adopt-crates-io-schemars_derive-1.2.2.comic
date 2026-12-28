@@ -1,0 +1,158 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:10a05cdde0e37848390ba7a36d80096c998611b72b7e441c0281fcd323ec0a05",
+    archive="sha256:3950034fb9b059d6cad130c2409c8d189a53eae195259d393ab5940aaf816683",
+    upstream=(
+        version="1.2.2",
+        registry="crates-io",
+        checksum="sha256:d98c67716b46af2f0b8cf752abc930f6f9aecfbf671ecfb531db8a31dbe4e2ba",
+        package="schemars_derive",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.2.2", scope="crates-io", name="schemars_derive"),
+        at="2026-10-07T07:41:59Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["rust", "json-schema", "serde"], categories=["encoding", "no-std"]),
+    features={},
+    documents=[
+        (
+            "sha256:190f330e6f50c71acd60502d5fb37643d9720e878677c24d1b5d2cb6c7412efd",
+            Package,
+            10072,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:1954992a2b32e8a2af24a4c11b726902e344c1934b947a77f04d404908f8db30",
+            Package,
+            1068,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.74",
+        readme="README.md",
+        authors=["Graham Esau <gesau@hotmail.co.uk>"],
+        homepage="https://graham.cool/schemars/",
+        description="Macros for #[derive(JsonSchema)], for use with schemars",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/GREsau/schemars",
+    ),
+    vcs=(commit="ed6186319d5ebf1959a03f558df375d2bb5c44a6", path="schemars_derive", system="git"),
+    rust_facet=(kind=ProcMacro, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="schemars_derive"),
+    deps=[
+        (
+            features=[],
+            name="proc-macro2",
+            default_features=true,
+            req="^1.0.91",
+            loaf="crates-io/proc-macro2",
+            optional=false,
+        ),
+        (features=[], name="quote", default_features=true, req="^1.0.35", loaf="crates-io/quote", optional=false),
+        (
+            features=[],
+            name="serde_derive_internals",
+            default_features=true,
+            req="^0.30.0",
+            loaf="crates-io/serde_derive_internals",
+            optional=false,
+        ),
+        (features=[], name="syn", default_features=true, req="^3", loaf="crates-io/syn", optional=false),
+    ],
+)

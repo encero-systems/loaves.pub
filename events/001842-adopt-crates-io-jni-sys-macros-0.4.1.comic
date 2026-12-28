@@ -1,0 +1,142 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:25a871ab9583b17e3fca0416b8aa5f5f641240e2bcda6c472f3e742e7964308e",
+    archive="sha256:f4ff55673c9dda3627f0c858fa464f2df8731af5ecc617b0865928e5ace3d55d",
+    upstream=(
+        version="0.4.1",
+        registry="crates-io",
+        checksum="sha256:38c0b942f458fe50cdac086d2f946512305e5631e720728f2a61aabcd47a6264",
+        package="jni-sys-macros",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.4.1", scope="crates-io", name="jni-sys-macros"),
+        at="2026-10-07T07:41:57Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Registry),
+    taxonomy=(keywords=["java", "jni"], categories=["external-ffi-bindings"]),
+    features={},
+    documents=[
+        (
+            "sha256:ef1675faf00be6648252c7af3ec1c5cc18a93e20dadd62a90bf32a074e6cdf18",
+            Package,
+            98,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:24886c977d1ddc5413da69faec8771170e58230610785ca6a174214d4fd2284d",
+            Registry,
+            353,
+            LicenseNotice,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["Robert Bragg <robert@sixbynine.org>"],
+        homepage="",
+        description="Macros for jni-sys crate",
+        documentation="https://docs.rs/jni-sys-macros",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/jni-rs/jni-sys",
+    ),
+    vcs=(commit="64d77b7a5f119d7b55b4e2c169a4668067ff59e6", path="jni-sys-macros", system="git"),
+    rust_facet=(kind=ProcMacro, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="jni_sys_macros"),
+    deps=[
+        (features=[], name="quote", default_features=true, req="^1", loaf="crates-io/quote", optional=false),
+        (features=["full"], name="syn", default_features=true, req="^2", loaf="crates-io/syn", optional=false),
+    ],
+)

@@ -1,0 +1,384 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/rusty-fork", registry="crates.io", package="rusty-fork"),
+    versions=[(
+        manifest="crates-io/rusty-fork/0.3.1/loaf.toml",
+        facts=[],
+        archive="sha256:0ce140e65b3d3467c7ed00e5cac8071595ed9c22f3583168e0aaf4e995bedc9b",
+        upstream=(
+            version="0.3.1",
+            registry="crates-io",
+            checksum="sha256:cc6bf79ff24e648f6da1f8d1f011e9cac26491b619e6b9280f2b47f1774e6ee2",
+            package="rusty-fork",
+        ),
+        dependencies=[
+            (features=[], name="fnv", default_features=true, req="^1.0", loaf="crates-io/fnv", optional=false),
+            (
+                features=[],
+                name="quick-error",
+                default_features=true,
+                req="^1.2",
+                loaf="crates-io/quick-error",
+                optional=false,
+            ),
+            (features=[], name="tempfile", default_features=true, req="^3.0", loaf="crates-io/tempfile", optional=false),
+            (
+                features=[],
+                name="wait-timeout",
+                default_features=true,
+                req="^0.2",
+                loaf="crates-io/wait-timeout",
+                optional=true,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/rusty-fork/0.3.1/loaf.toml",
+            archive="sha256:0ce140e65b3d3467c7ed00e5cac8071595ed9c22f3583168e0aaf4e995bedc9b",
+            revision=1,
+            adopted="2026-10-07T07:43:34Z",
+            reason="",
+        )],
+        features={"default": ["timeout"], "timeout": ["wait-timeout"], "wait-timeout": ["dep:wait-timeout"]},
+        version="0.3.1",
+        adopted="2026-10-07T07:43:34Z",
+        keywords=["testing", "process", "fork"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "aarch64-apple-darwin",
+                    ["default", "timeout", "wait-timeout"],
+                ),
+                (
+                    archive="sha256:a05b2e23d7cef947f11f9ab47d2006cfdd5571bd58eb295ce68d75c463706c97",
+                    payload="sha256:ec05179f81d54297868aa5699851844d6b086ad7d0dd76558161d5614e07d7dd",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53636675",
+                    entry="sha256:85a446b209b8f450ab8e755df4d3bdd1164895e46d242bb9ed78532aef803947",
+                    builder=Registry(),
+                    location=("0.3.1-e0a2e7347c29", "ghcr.io", "encero-systems/incan.pub/crates-io/rusty-fork"),
+                    unit_identity="sha256:c5c93406e5a102e6401916c173d0e15f82d38a8829beb66732657e9b52cd1969",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["timeout", "wait-timeout"]),
+                (
+                    archive="sha256:c6262f770fb4e2aabda67a8e187ce1659e15311ede2d6d3bffe2ed1517bf7273",
+                    payload="sha256:1f23a1ee5ef56bae41332c2ee9288c52e225abc17abc4bd6b98a293eff63cb98",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53635976",
+                    entry="sha256:f698ba9e9da872fafb846b02abae5392f566afda008b006db962c4c340b5a072",
+                    builder=Registry(),
+                    location=("0.3.1-56007552c09f", "ghcr.io", "encero-systems/incan.pub/crates-io/rusty-fork"),
+                    unit_identity="sha256:06541e39e0058db5e9350575e5d54ca6272e80378d6b02489c9e545e7213ff6c",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "aarch64-apple-darwin",
+                    ["default", "timeout", "wait-timeout"],
+                ),
+                (
+                    archive="sha256:81cbad5f0ab2594df2f1232bc3820435a772573b5b62c99aab7f4831ad3a7c94",
+                    payload="sha256:ec05179f81d54297868aa5699851844d6b086ad7d0dd76558161d5614e07d7dd",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54043641",
+                    entry="sha256:aedd77ef23ae1596000ee509ef7cfe06383a68944e67ca628254648068ec52df",
+                    builder=Registry(),
+                    location=("0.3.1-9e3e7697dba8", "ghcr.io", "encero-systems/incan.pub/crates-io/rusty-fork"),
+                    unit_identity="sha256:30e901d6d5d3d26dbe51cb202d86b102a3481843feb8bc558aa138c14f46df05",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["timeout", "wait-timeout"]),
+                (
+                    archive="sha256:597eb8f71b48155ac20e8a645b106551e7d5f6f869c1b415b69c630851423d4c",
+                    payload="sha256:1f23a1ee5ef56bae41332c2ee9288c52e225abc17abc4bd6b98a293eff63cb98",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54070018",
+                    entry="sha256:dd23d673a5fe567b79d6afe18fce4f5f41aae133eff1caec26cc880ec6fda8ba",
+                    builder=Registry(),
+                    location=("0.3.1-b84898f3feff", "ghcr.io", "encero-systems/incan.pub/crates-io/rusty-fork"),
+                    unit_identity="sha256:7ac8efd09967293a2e59b3850a6e069a93aab6a38d23396cfe7ead972d6f3f9e",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "timeout", "wait-timeout"],
+                ),
+                (
+                    archive="sha256:f36981dd76db0f8b94cbcc9a7c5852a197621763600714c96d06a7834a0f91f8",
+                    payload="sha256:ec05179f81d54297868aa5699851844d6b086ad7d0dd76558161d5614e07d7dd",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674816",
+                    entry="sha256:0972f9123448cf292f66e0e38ff8a4e207a3a0d19d70a30c07076b55803bcd58",
+                    builder=Registry(),
+                    location=("0.3.1-682074600673", "ghcr.io", "encero-systems/incan.pub/crates-io/rusty-fork"),
+                    unit_identity="sha256:7fa31b413fc052e8ff8c90b0ca1a183c1f3e7868343df7bad907047d07e5622f",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["timeout", "wait-timeout"]),
+                (
+                    archive="sha256:575d6b38f5a41c18b4e36c88ad1492ab806b2602a67eb0eac7995cbdf580d34a",
+                    payload="sha256:1f23a1ee5ef56bae41332c2ee9288c52e225abc17abc4bd6b98a293eff63cb98",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53910931",
+                    entry="sha256:0bd573d7340b6e4d80bb20a0be652c7eab42e0e453c60c99bdc719122d84c3c1",
+                    builder=Registry(),
+                    location=("0.3.1-18e1d17a80ad", "ghcr.io", "encero-systems/incan.pub/crates-io/rusty-fork"),
+                    unit_identity="sha256:fdafc1320eec4c5473f0aa9551637a9ba89c8e01c3512d3372b7411e336be8ab",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "timeout", "wait-timeout"],
+                ),
+                (
+                    archive="sha256:bdf4613d5f5e4e503a5e7ebf20c8625fe79f26cc94162a79cb45a0e249dd4dad",
+                    payload="sha256:ec05179f81d54297868aa5699851844d6b086ad7d0dd76558161d5614e07d7dd",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54080515",
+                    entry="sha256:0e3e18405dd30651a42b6689e6fea3d9dcb7a6069ee1e077994e852b0eeec860",
+                    builder=Registry(),
+                    location=("0.3.1-6b7d0e853edb", "ghcr.io", "encero-systems/incan.pub/crates-io/rusty-fork"),
+                    unit_identity="sha256:3dd834c1640e9aa119e879a82c88aac6a458ac6b1a48cac7feb7eb865895b85a",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["timeout", "wait-timeout"],
+                ),
+                (
+                    archive="sha256:c976793f951256b6cd58a881fe296a0f56001ae9aba76bb6a6f1c5d303005363",
+                    payload="sha256:1f23a1ee5ef56bae41332c2ee9288c52e225abc17abc4bd6b98a293eff63cb98",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54078815",
+                    entry="sha256:329cc667bc2424ccf63582ebdc7f2821b6743182fec293a5fbdd9a134597f648",
+                    builder=Registry(),
+                    location=("0.3.1-7793b01715b1", "ghcr.io", "encero-systems/incan.pub/crates-io/rusty-fork"),
+                    unit_identity="sha256:5d1ac234264dcbfb18b520a54fc1fc222cc268298ff639ad483ace7494394c74",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:7216e8b27e304a3045b9b58666ca92f92e5746c5ee934bf758e914920d3a67bb",
+                    Package,
+                    3773,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/7216e8b27e304a3045b9b58666ca92f92e5746c5ee934bf758e914920d3a67bb",
+            ),
+            (
+                (
+                    "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                    Package,
+                    10847,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            ),
+            (
+                (
+                    "sha256:d8e0806926ce9f0a5030c382ecc0ffdf6de6fbea5c69a458435fd443fa7a5b92",
+                    Package,
+                    1060,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/d8e0806926ce9f0a5030c382ecc0ffdf6de6fbea5c69a458435fd443fa7a5b92",
+            ),
+            (
+                (
+                    "sha256:f40048ac0d22ae86929ff00df6fff3941a38c82383fc47312140a5138589ba4c",
+                    Package,
+                    1100,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/f40048ac0d22ae86929ff00df6fff3941a38c82383fc47312140a5138589ba4c",
+            ),
+        ],
+        about=(
+            rust_version="",
+            readme="README.md",
+            authors=["Jason Lingle"],
+            homepage="",
+            description="Cross-platform library for running Rust tests in sub-processes using a\nfork-like interface.",
+            documentation="https://docs.rs/rusty-fork",
+            license="MIT/Apache-2.0",
+            license_file="",
+            repository="https://github.com/altsysrq/rusty-fork",
+        ),
+        categories=["development-tools::testing"],
+        vcs=(commit="22b6d890319f6041f7add41e014feb72c56488ed", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2018", name="rusty_fork"),
+    )],
+    name="crates-io/rusty-fork",
+)

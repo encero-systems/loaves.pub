@@ -1,0 +1,182 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:7adcb35991002fea562e67d1f77ca1c223df492e5caefa4852ed946a031ca7e0",
+    archive="sha256:e763055bc00cbe029846e74c1e44b72d7337d835cb05dea4f6c45d35511b37d5",
+    upstream=(
+        version="0.4.11",
+        registry="crates-io",
+        checksum="sha256:8fa3f3d8cbf4dffcfe4991de61d012bef509a409ecbe9dd41049bfe32b4d4653",
+        package="bigdecimal",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.4.11", scope="crates-io", name="bigdecimal"),
+        at="2026-10-06T13:11:44Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["numerics", "bignum", "decimal", "arbitrary-precision"], categories=["mathematics", "science", "no-std"]),
+    features={"default": ["std"], "serde": ["dep:serde"], "serde-json": ["dep:serde", "serde/derive", "serde_json"], "serde_json": ["dep:serde_json"], "std": ["num-bigint/std", "num-integer/std", "num-traits/std"], "string-only": []},
+    documents=[
+        (
+            "sha256:2ab2626aa17dbe2461817a37456a0814862aebb6542e4062e3b32c9fde621687",
+            Package,
+            11136,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:74df43338fc1a37b5a744b7d4991662ad9936157abeb4d9ea7bdd5b702c5e3fd",
+            Package,
+            10852,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:6067b257a0e8cb34fbdd81b7964e92bd27cd137f86709661f96550603717f61a",
+            Package,
+            1075,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["Andrew Kubera"],
+        homepage="https://github.com/akubera/bigdecimal-rs",
+        description="Arbitrary precision decimal numbers",
+        documentation="https://docs.rs/bigdecimal",
+        license="MIT/Apache-2.0",
+        license_file="",
+        repository="https://github.com/akubera/bigdecimal-rs",
+    ),
+    vcs=(commit="374b2a21940657f1f520e192f231d25ac1248fd2", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=true, root="src/lib.rs", edition="2015", name="bigdecimal"),
+    deps=[
+        (features=[], name="libm", default_features=true, req="^0.2.6", loaf="crates-io/libm", optional=false),
+        (
+            features=[],
+            name="num-bigint",
+            default_features=false,
+            req="^0.4",
+            loaf="crates-io/num-bigint",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="num-integer",
+            default_features=false,
+            req="^0.1",
+            loaf="crates-io/num-integer",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="num-traits",
+            default_features=false,
+            req="^0.2",
+            loaf="crates-io/num-traits",
+            optional=false,
+        ),
+        (features=[], name="serde", default_features=false, req="^1.0", loaf="crates-io/serde", optional=true),
+        (
+            features=["alloc", "arbitrary_precision"],
+            name="serde_json",
+            default_features=false,
+            req="^1.0",
+            loaf="crates-io/serde_json",
+            optional=true,
+        ),
+    ],
+)

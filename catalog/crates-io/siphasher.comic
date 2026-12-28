@@ -1,0 +1,438 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/siphasher", registry="crates.io", package="siphasher"),
+    versions=[(
+        manifest="crates-io/siphasher/1.0.4/loaf.toml",
+        facts=[(
+            status=Harvested,
+            owners=[],
+            binding=(
+                toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                profile=Release,
+                target="aarch64-apple-darwin",
+                features=["default", "std"],
+            ),
+        )],
+        archive="sha256:43ab8441e5a20c5c72e1bad2ee6e30a5d6affc05774d6ee1e786fcb1d8a986b9",
+        upstream=(
+            version="1.0.4",
+            registry="crates-io",
+            checksum="sha256:33f4fe9184a62d842c9ef383018f3306d8ba224fd9d836f56d7288308847c256",
+            package="siphasher",
+        ),
+        dependencies=[
+            (
+                features=["derive"],
+                name="serde",
+                default_features=true,
+                req="^1.0",
+                loaf="crates-io/serde",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="serde_json",
+                default_features=true,
+                req="^1.0",
+                loaf="crates-io/serde_json",
+                optional=true,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/siphasher/1.0.4/loaf.toml",
+            archive="sha256:43ab8441e5a20c5c72e1bad2ee6e30a5d6affc05774d6ee1e786fcb1d8a986b9",
+            revision=1,
+            adopted="2026-10-06T13:11:41Z",
+            reason="",
+        )],
+        features={"default": ["std"], "serde": ["dep:serde"], "serde_json": ["dep:serde_json"], "serde_no_std": ["dep:serde", "serde/alloc"], "serde_std": ["std", "dep:serde", "serde/std"], "std": []},
+        version="1.0.4",
+        adopted="2026-10-06T13:11:41Z",
+        keywords=["siphash", "hash", "hasher", "keyed-hash", "no-std"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default", "std"]),
+                (
+                    archive="sha256:1437adcfab0e4b414bdeb255b40cf9cdc39ee3dcdd02febe55d20d59157e19ba",
+                    payload="sha256:4c3f131d2c3750784a3f706e90b07fde793c20feec61da15eee7253a7ec0fdbe",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53636675",
+                    entry="sha256:c26545e8bb51ccc1f13c8fb60ea4ba1c8b90d353036fe4317f3d6f70fd09d110",
+                    builder=Registry(),
+                    location=("1.0.4-a49bf1b45d68", "ghcr.io", "encero-systems/incan.pub/crates-io/siphasher"),
+                    unit_identity="sha256:1297f4b16b26d29affc9f20e7ba9855c7df28aced54aca0dc39998e9a8456cfc",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default", "std"]),
+                (
+                    archive="sha256:0bb4e1e6a38518bcdbbf780f415841b0e47049d86c7ba94609eaafce6d45c441",
+                    payload="sha256:1236854f8c0fd1b61aca9e2cd54db4ca9851dbc44d41a0720708ca2cdb1e550c",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53551495",
+                    entry="sha256:b732ba9b2c7a60bf49fae9ed8f979f26b82b65d78db53d285cb15df23156551f",
+                    builder=Registry(),
+                    location=("1.0.4-a49bf1b45d68", "ghcr.io", "encero-systems/incan.pub/crates-io/siphasher"),
+                    unit_identity="sha256:1f5a6a84e5c1d4d5d9a01514db9e62c740f5492a760e0a6c21f2428e185f65fa",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default", "std"]),
+                (
+                    archive="sha256:8b005dc684a4875e579cb9b844513eb19e82c041ee5f403ec9f778456d97a9ad",
+                    payload="sha256:4c3f131d2c3750784a3f706e90b07fde793c20feec61da15eee7253a7ec0fdbe",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53621102",
+                    entry="sha256:56f7d2c74d8c59ada2ae07ab2094f03dedc0675d03cb61533d689a11bbae62c2",
+                    builder=Registry(),
+                    location=("1.0.4-a49bf1b45d68", "ghcr.io", "encero-systems/incan.pub/crates-io/siphasher"),
+                    unit_identity="sha256:45bc5d213e74c122bcc86208cf265edbf4f465e31c739ab15c18a4c8a1e5614f",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default", "std"]),
+                (
+                    archive="sha256:9ab9dd0d100c7b4113a404cc42f53ef0f13f698b483757520e50828cbd35b6bd",
+                    payload="sha256:1236854f8c0fd1b61aca9e2cd54db4ca9851dbc44d41a0720708ca2cdb1e550c",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53620439",
+                    entry="sha256:4b4abd92813b1ef25d4e407d71ef8afbc500818528f24cfb94f4b290559a2a23",
+                    builder=Registry(),
+                    location=("1.0.4-a49bf1b45d68", "ghcr.io", "encero-systems/incan.pub/crates-io/siphasher"),
+                    unit_identity="sha256:8a20d6c659f96d37ff3d9b215af1c6760166c7057c2ab516ac79a6b317db29d2",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default", "std"]),
+                (
+                    archive="sha256:d347e532ba17b5b029d3aeffbbc9c257a925e3a01096f5e25e6e36f9a26fc89b",
+                    payload="sha256:4c3f131d2c3750784a3f706e90b07fde793c20feec61da15eee7253a7ec0fdbe",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53551495",
+                    entry="sha256:8da8a2f211fa47d03c004ba3d6e06281984ece0540f2665e486302c8c0fde0b6",
+                    builder=Registry(),
+                    location=("1.0.4-a49bf1b45d68", "ghcr.io", "encero-systems/incan.pub/crates-io/siphasher"),
+                    unit_identity="sha256:c0f34dd7cfb01509e15d9f665e953b4e73e263fd49cd1851d88f4975c155c4f4",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default", "std"]),
+                (
+                    archive="sha256:f3ac7fef78b1e3349666dd50b44c76df1de5b3d980faf8ec13f8048af60b6f49",
+                    payload="sha256:4c3f131d2c3750784a3f706e90b07fde793c20feec61da15eee7253a7ec0fdbe",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54043641",
+                    entry="sha256:514def454bdf98aaff43dafb1b4fe106dacbaf9ac1dc0780d38a29034cde893e",
+                    builder=Registry(),
+                    location=("1.0.4-0b8e0b01b5c3", "ghcr.io", "encero-systems/incan.pub/crates-io/siphasher"),
+                    unit_identity="sha256:07a40b43bea4572636bace13d4b424869852247498b3b82c49fc1ddc99958f33",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default", "std"]),
+                (
+                    archive="sha256:3a07879b37c68e9aee9f824202b4bab1554f3c00a6e3d7d1644cc827fae40ff9",
+                    payload="sha256:4c3f131d2c3750784a3f706e90b07fde793c20feec61da15eee7253a7ec0fdbe",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54023396",
+                    entry="sha256:3add0c9ee67a5f51ae3002ae14e0369fc924ea708363fa8b8d89c62f9ee0cab2",
+                    builder=Registry(),
+                    location=("1.0.4-0b8e0b01b5c3", "ghcr.io", "encero-systems/incan.pub/crates-io/siphasher"),
+                    unit_identity="sha256:73b0edf7ccde8acf070b12991b429b8ef031ae34a122001fe95328ead00972a9",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default", "std"]),
+                (
+                    archive="sha256:2033aa2421833cc44450d0d05664a88e762b1d57f712691401fff1745019c72d",
+                    payload="sha256:1236854f8c0fd1b61aca9e2cd54db4ca9851dbc44d41a0720708ca2cdb1e550c",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54023396",
+                    entry="sha256:9a0ef7677aae88c90136ac91b298fb7c8924db3d09affe96a5cfde36bce5996c",
+                    builder=Registry(),
+                    location=("1.0.4-0b8e0b01b5c3", "ghcr.io", "encero-systems/incan.pub/crates-io/siphasher"),
+                    unit_identity="sha256:c575bb959a092c048818523668d309214cd5e13ee848fe78db936c3eae4cb0f5",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                (
+                    archive="sha256:0d3b185c2bf0e74636c9e79a200ceb02650993dc67f4103c67a54640914883e6",
+                    payload="sha256:4c3f131d2c3750784a3f706e90b07fde793c20feec61da15eee7253a7ec0fdbe",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674816",
+                    entry="sha256:69200eaf6c5579a412e27d0a0bd07791faa368c3886e72212dbf0b6faf246e76",
+                    builder=Registry(),
+                    location=("1.0.4-b19c27730309", "ghcr.io", "encero-systems/incan.pub/crates-io/siphasher"),
+                    unit_identity="sha256:48b21c608347c7bf44723121854040511e5d407c2ba139e0697fb3c5ef5e48a6",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                (
+                    archive="sha256:e7ef063194d98cb1453a03d1585075a78d0f113fe4accbc7bb800b0d7690d266",
+                    payload="sha256:4c3f131d2c3750784a3f706e90b07fde793c20feec61da15eee7253a7ec0fdbe",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674722",
+                    entry="sha256:21ba6885ae0d58729fd042fe5dcc1274c3df5c4aa6a671237feac74e82149ad3",
+                    builder=Registry(),
+                    location=("1.0.4-b19c27730309", "ghcr.io", "encero-systems/incan.pub/crates-io/siphasher"),
+                    unit_identity="sha256:d4f8c7b66b6bd002727d5e95b487df2df6169df339561ec0794cdbc89fa257d3",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                (
+                    archive="sha256:929e983d306e203158d091095358795ae41b7e55fbe67d80f4c871336843a0eb",
+                    payload="sha256:1236854f8c0fd1b61aca9e2cd54db4ca9851dbc44d41a0720708ca2cdb1e550c",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674722",
+                    entry="sha256:3668ccdbfd017d324077a7f9f54b58807604cdc98be8e7a4127d45730c6c8d9c",
+                    builder=Registry(),
+                    location=("1.0.4-b19c27730309", "ghcr.io", "encero-systems/incan.pub/crates-io/siphasher"),
+                    unit_identity="sha256:d558ef8fb01dd1e09e5d6b82910690f1be86251d7f29cb99b7b99567b328c873",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                (
+                    archive="sha256:83e4983ebe6b0e5e99d445310ee3172c93dce7e231de0c72de9eaed2114edfa9",
+                    payload="sha256:1236854f8c0fd1b61aca9e2cd54db4ca9851dbc44d41a0720708ca2cdb1e550c",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54076720",
+                    entry="sha256:c918ae68666c22e14adb31d19fa456a01ec080067604601f1abfb1ca19429176",
+                    builder=Registry(),
+                    location=("1.0.4-b8bdf881f777", "ghcr.io", "encero-systems/incan.pub/crates-io/siphasher"),
+                    unit_identity="sha256:0e48a56a8fa43d73a6d9218c006c6b6325936c2212975d6ed6942f007cebef2e",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                (
+                    archive="sha256:a81490b4f1eb309be9b66822e0048706f5bdc0d3e22c189e3046f0b56966be81",
+                    payload="sha256:4c3f131d2c3750784a3f706e90b07fde793c20feec61da15eee7253a7ec0fdbe",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54076720",
+                    entry="sha256:39feee16decb1200167d7477e60b1fca2d02c32dfb9c0b63673b2fc3f3a74d62",
+                    builder=Registry(),
+                    location=("1.0.4-b8bdf881f777", "ghcr.io", "encero-systems/incan.pub/crates-io/siphasher"),
+                    unit_identity="sha256:827aa2d56a7f00666f140a54e16c89c74565f7dcb8b889f5d8af76ed4a18a2bc",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                (
+                    archive="sha256:0e80bdc23dadef929945d32cc53b74041487ee65aa6daca8bc194b9edc6ce152",
+                    payload="sha256:4c3f131d2c3750784a3f706e90b07fde793c20feec61da15eee7253a7ec0fdbe",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54080515",
+                    entry="sha256:e651447a94009bc1ed55b2c06b4a98a9802510375bc6a165de0811e9b8086330",
+                    builder=Registry(),
+                    location=("1.0.4-b8bdf881f777", "ghcr.io", "encero-systems/incan.pub/crates-io/siphasher"),
+                    unit_identity="sha256:e0325a137df2a2af0bb19bfa034e5d2015704ee1126268abdf400505b9084c65",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:af6d54563bbcc675b002349cd883e44d607e45cbdd640ed452804533fef00bab",
+                    Package,
+                    2371,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/af6d54563bbcc675b002349cd883e44d607e45cbdd640ed452804533fef00bab",
+            ),
+            (
+                (
+                    "sha256:c962ee4d1d05ddc138b202b2540219ebc57893fcf97b364852094a9a94ce1365",
+                    Package,
+                    281,
+                    License,
+                    "COPYING",
+                    Text,
+                ),
+                "content/sha256/c962ee4d1d05ddc138b202b2540219ebc57893fcf97b364852094a9a94ce1365",
+            ),
+            (
+                (
+                    "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+                    Package,
+                    11358,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            ),
+            (
+                (
+                    "sha256:f9c4c77baa3828004ee54b8a4f2db2e88ed44a6237a493965bf551fac0fcb62d",
+                    Package,
+                    1023,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/f9c4c77baa3828004ee54b8a4f2db2e88ed44a6237a493965bf551fac0fcb62d",
+            ),
+        ],
+        about=(
+            rust_version="",
+            readme="README.md",
+            authors=["Frank Denis <github@pureftpd.org>"],
+            homepage="https://docs.rs/siphasher",
+            description="SipHash-2-4 and SipHash-1-3 keyed hash functions in pure Rust, with 64-bit and 128-bit output and no_std support",
+            documentation="https://docs.rs/siphasher",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/jedisct1/rust-siphash",
+        ),
+        categories=["algorithms", "cryptography"],
+        vcs=(commit="ed028f01a16205b0819fa83b0cdc052e2d5ac3b7", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2018", name="siphasher"),
+    )],
+    name="crates-io/siphasher",
+)

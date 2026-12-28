@@ -1,0 +1,380 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/tinyvec", registry="crates.io", package="tinyvec"),
+    versions=[(
+        manifest="crates-io/tinyvec/1.13.3/loaf.toml",
+        facts=[],
+        archive="sha256:1e7d4baf4bbc8d0090de0cbe1cf9c541a0290f2738fd1afe6c01f4fdfc0bf3ab",
+        upstream=(
+            version="1.13.3",
+            registry="crates-io",
+            checksum="sha256:fd3ca314f692efd6c868f8408f53fe444634a845f96c028b97d35f6a1f79f0ee",
+            package="tinyvec",
+        ),
+        dependencies=[
+            (features=[], name="arbitrary", default_features=true, req="^1", loaf="crates-io/arbitrary", optional=true),
+            (
+                features=[],
+                name="bin-proto",
+                default_features=false,
+                req="^0.12.5",
+                loaf="crates-io/bin-proto",
+                optional=true,
+            ),
+            (features=[], name="borsh", default_features=false, req="^1.2.0", loaf="crates-io/borsh", optional=true),
+            (features=[], name="defmt", default_features=true, req="^1.0", loaf="crates-io/defmt", optional=true),
+            (
+                features=[],
+                name="generic-array",
+                default_features=false,
+                req="^1.1.1",
+                loaf="crates-io/generic-array",
+                optional=true,
+            ),
+            (features=[], name="schemars", default_features=false, req="^1.0", loaf="crates-io/schemars", optional=true),
+            (
+                features=[],
+                name="serde_core",
+                default_features=false,
+                req="^1.0",
+                loaf="crates-io/serde_core",
+                optional=true,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/tinyvec/1.13.3/loaf.toml",
+            archive="sha256:1e7d4baf4bbc8d0090de0cbe1cf9c541a0290f2738fd1afe6c01f4fdfc0bf3ab",
+            revision=1,
+            adopted="2026-10-07T07:41:58Z",
+            reason="",
+        )],
+        features={"alloc": [], "arbitrary": ["dep:arbitrary"], "bin-proto": ["dep:bin-proto"], "borsh": ["dep:borsh"], "debugger_visualizer": [], "default": [], "defmt": ["dep:defmt"], "experimental_write_impl": [], "generic-array": ["dep:generic-array"], "grab_spare_slice": [], "latest_stable_rust": ["rustc_1_61"], "nightly_slice_partition_dedup": [], "real_blackbox": [], "rustc_1_40": [], "rustc_1_55": [], "rustc_1_57": [], "rustc_1_61": ["rustc_1_57"], "schemars": ["dep:schemars", "alloc"], "serde": ["dep:serde_core"], "std": ["alloc"], "tinyvec_macros": []},
+        version="1.13.3",
+        adopted="2026-10-07T07:41:58Z",
+        keywords=["vec", "no_std", "no-std"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["alloc", "default"]),
+                (
+                    archive="sha256:8e32fe7c696876b3efd37b9a6cc279c288b270aae11845c73517acadb74d8f5d",
+                    payload="sha256:841c7a8bfd1367fcd3617c6160168e4d9feef572a0b55acb6e92cedd93a2025f",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53621604",
+                    entry="sha256:4d323957827bc0363c5dbbe23d161ae629e47753240185561654c3f106a732eb",
+                    builder=Registry(),
+                    location=("1.13.3-f8a0854f206d", "ghcr.io", "encero-systems/incan.pub/crates-io/tinyvec"),
+                    unit_identity="sha256:960fbaf585c6bb636b62056663d6e63abba16d6276caf854e7df3453cd786fd4",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default"]),
+                (
+                    archive="sha256:568df17b4216c6f71a7d72b51a45d65f4ff69999636078dd6cf78e6f75cf8dae",
+                    payload="sha256:44968974ea84b5bf04cd6656301487a12a102cdb2e0344c0e008eb9e5ea036de",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53636611",
+                    entry="sha256:6741b3972b63294d596d9db9d0824a61a10b0dbada4f52875f6c642ac981bf0c",
+                    builder=Registry(),
+                    location=("1.13.3-b7ec5f648463", "ghcr.io", "encero-systems/incan.pub/crates-io/tinyvec"),
+                    unit_identity="sha256:2f0e95ce997245bad4df00fe63709570f575006c4d78e1fe4ade0b5264eeeb1e",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["alloc", "default"]),
+                (
+                    archive="sha256:2734f8022cf9f52336e08a0b57095e01c4055b56c868ac2b695e77ef46ae9bd5",
+                    payload="sha256:841c7a8bfd1367fcd3617c6160168e4d9feef572a0b55acb6e92cedd93a2025f",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54025080",
+                    entry="sha256:d3d64d0aafb7610486f8ae8a353afca721d2de867b791880cfd1530f88514278",
+                    builder=Registry(),
+                    location=("1.13.3-4e7867218541", "ghcr.io", "encero-systems/incan.pub/crates-io/tinyvec"),
+                    unit_identity="sha256:4ba0df1db7bae7263d097060a33a90141eaa174b0e707e483670ea629772fa66",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default"]),
+                (
+                    archive="sha256:72b0bb9a76bf05624318a4ca52611a450309109577922d548649d9d41590dcc9",
+                    payload="sha256:44968974ea84b5bf04cd6656301487a12a102cdb2e0344c0e008eb9e5ea036de",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54069719",
+                    entry="sha256:7370037077d297a0e0bd49dfb7cc3aa7b6a78836b208c175e5f2debf76d27365",
+                    builder=Registry(),
+                    location=("1.13.3-99536a39c066", "ghcr.io", "encero-systems/incan.pub/crates-io/tinyvec"),
+                    unit_identity="sha256:a2566cabe3322fc992cea1caadf19cccf54be0426597849b23f25d09ccc8a2b6",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["alloc", "default"]),
+                (
+                    archive="sha256:7c5d7411f619c00569f7b19d1dbaf3ff30105530a7ec08a7795ab0eb85ba0a98",
+                    payload="sha256:841c7a8bfd1367fcd3617c6160168e4d9feef572a0b55acb6e92cedd93a2025f",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674850",
+                    entry="sha256:93f326a5dfc19b8f7a25ce507f1c6cafd5ef1b91b731e5f65cd2ef5e8e6b4e7a",
+                    builder=Registry(),
+                    location=("1.13.3-c5b640cedf04", "ghcr.io", "encero-systems/incan.pub/crates-io/tinyvec"),
+                    unit_identity="sha256:61b332f762952e44d186c786b0ef26aade9013b364939122422b5bd87f4036e1",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default"]),
+                (
+                    archive="sha256:3f043e6550b9313a2739d9e050e1729ef004d0a853bb6c7b2cd9d7e7ef8bb0e8",
+                    payload="sha256:44968974ea84b5bf04cd6656301487a12a102cdb2e0344c0e008eb9e5ea036de",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53675376",
+                    entry="sha256:1a24e870d09dd02907e02f9cbc2fb5c7e771cc6e8655ed91e12237cb15b3f987",
+                    builder=Registry(),
+                    location=("1.13.3-44be31ba856f", "ghcr.io", "encero-systems/incan.pub/crates-io/tinyvec"),
+                    unit_identity="sha256:51a1615cbc2049f66ed821a84e6503b2ad1b6afe27d05c5c9238ffc0431cebb2",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["alloc", "default"]),
+                (
+                    archive="sha256:89a09407b60f4ce509c9da478f0a883e9ac78b18635eb3d5b46177072baabab1",
+                    payload="sha256:841c7a8bfd1367fcd3617c6160168e4d9feef572a0b55acb6e92cedd93a2025f",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54080824",
+                    entry="sha256:a1e3a776612fe719e72797b68cfb4245b093ced1d8c70d2b3d4dc66cf955dcf4",
+                    builder=Registry(),
+                    location=("1.13.3-b9644e31dbf1", "ghcr.io", "encero-systems/incan.pub/crates-io/tinyvec"),
+                    unit_identity="sha256:ad5c6f0bb36ff000fb3d966480070921dfea471a5e66f14f315d2b0ea565e093",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default"]),
+                (
+                    archive="sha256:e1f8ca0d473f796b555bb49c53c590130b845d666909c8cc623a4313795fb4c1",
+                    payload="sha256:44968974ea84b5bf04cd6656301487a12a102cdb2e0344c0e008eb9e5ea036de",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54084326",
+                    entry="sha256:0b5b53420899687b017b9b14b9950d7a19bf77a0080f8e3197dfc17fff5030c2",
+                    builder=Registry(),
+                    location=("1.13.3-a2592874ebda", "ghcr.io", "encero-systems/incan.pub/crates-io/tinyvec"),
+                    unit_identity="sha256:acae9820a7c64f65d969dfc49c30195a0361eeed297556e5228e9d99ab633ca0",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:3e1fb710657302adceca0f3a5ca37670503fa376fdc60f1abfd441a023d1489b",
+                    Package,
+                    1988,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/3e1fb710657302adceca0f3a5ca37670503fa376fdc60f1abfd441a023d1489b",
+            ),
+            (
+                (
+                    "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+                    Package,
+                    11358,
+                    License,
+                    "LICENSE-APACHE.md",
+                    Markdown,
+                ),
+                "content/sha256/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+            ),
+            (
+                (
+                    "sha256:fd80a26fbb3f644af1fa994134446702932968519797227e07a1368dea80f0bc",
+                    Package,
+                    1023,
+                    License,
+                    "LICENSE-MIT.md",
+                    Markdown,
+                ),
+                "content/sha256/fd80a26fbb3f644af1fa994134446702932968519797227e07a1368dea80f0bc",
+            ),
+            (
+                (
+                    "sha256:84b34dd7608f7fb9b17bd588a6bf392bf7de504e2716f024a77d89f1b145a151",
+                    Package,
+                    851,
+                    License,
+                    "LICENSE-ZLIB.md",
+                    Markdown,
+                ),
+                "content/sha256/84b34dd7608f7fb9b17bd588a6bf392bf7de504e2716f024a77d89f1b145a151",
+            ),
+            (
+                (
+                    "sha256:8ca0d6ca91115af7daf0aa3f6c80e88884cea39e93476ad497afdf4543e8920b",
+                    Package,
+                    4979,
+                    Changelog,
+                    "changelog.md",
+                    Markdown,
+                ),
+                "content/sha256/8ca0d6ca91115af7daf0aa3f6c80e88884cea39e93476ad497afdf4543e8920b",
+            ),
+        ],
+        about=(
+            rust_version="",
+            readme="README.md",
+            authors=["Lokathor <zefria@gmail.com>"],
+            homepage="",
+            description="`tinyvec` provides 100% safe vec-like data structures.",
+            documentation="",
+            license="Zlib OR Apache-2.0 OR MIT",
+            license_file="",
+            repository="https://github.com/Lokathor/tinyvec",
+        ),
+        categories=["data-structures", "no-std"],
+        vcs=(commit="e343bbbb5a6594c9d57de718e6f232e6c0115dcb", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2018", name="tinyvec"),
+    )],
+    name="crates-io/tinyvec",
+)

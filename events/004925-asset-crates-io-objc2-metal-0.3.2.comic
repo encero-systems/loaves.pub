@@ -1,0 +1,80 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.3.2", scope="crates-io", name="objc2-metal"),
+        at="2026-10-07T17:49:03Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(
+        toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+        profile=Debug,
+        target="aarch64-apple-darwin",
+        features=["MTLDevice", "MTLGPUAddress", "MTLLibrary", "MTLResource", "bitflags"],
+    ),
+    asset=(
+        archive="sha256:87fdf8631f9798062d8e9b55a831e341faa5f8781acdcf4a3afd79ffb2f0f143",
+        payload="sha256:b3ae5186ae55cbb7c88fc394c0e2ca75e629dfe1c025d3de5b6bd195835eec55",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/53637542",
+        entry="sha256:d6a4a55ebd6b3688a6b8322bf9b4bc7f7e77cd5c80fd71c4eef8e33675542a30",
+        builder=Registry(),
+        location=(tag="0.3.2-896121904c62", registry="ghcr.io", repository="encero-systems/incan.pub/crates-io/objc2-metal"),
+        unit_identity="sha256:18e0e29347298213d3f7714e21f723fef2e4495153785d1088072c305a247f06",
+    ),
+)

@@ -1,0 +1,145 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:e7f6c815122f97200c2507777563c45a8e2e95ace6ae2a2a3209e3b2237723d8",
+    archive="sha256:7f0c1a09adcda9d1c61eacdace66471f453367f9848d9b15b5afdf83b1ed9c19",
+    upstream=(
+        version="25.12.19",
+        registry="crates-io",
+        checksum="sha256:35f6839d7b3b98adde531effaf34f0c2badc6f4735d26fe74709d8e513a96ef3",
+        package="flatbuffers",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="25.12.19", scope="crates-io", name="flatbuffers"),
+        at="2026-10-06T13:11:42Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Registry),
+    taxonomy=(
+        keywords=["flatbuffers", "serialization", "zero-copy"],
+        categories=["encoding", "data-structures", "memory-management"],
+    ),
+    features={"default": ["std"], "serde": ["dep:serde"], "serialize": ["serde"], "std": []},
+    documents=[
+        (
+            "sha256:fc17fa8996b39ec0e7542e064509be74ffc51ffccef63ea906ebad9da239d964",
+            Package,
+            736,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:1b6ed095bc19d1b254d644d884f494751e64dc53671d1d27d3e4d7a3098921c3",
+            Registry,
+            343,
+            LicenseNotice,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.51",
+        readme="README.md",
+        authors=["Robert Winslow <hello@rwinslow.com>", "FlatBuffers Maintainers"],
+        homepage="https://google.github.io/flatbuffers/",
+        description="Official FlatBuffers Rust runtime library.",
+        documentation="",
+        license="Apache-2.0",
+        license_file="",
+        repository="https://github.com/google/flatbuffers",
+    ),
+    vcs=(commit="7e163021e59cca4f8e1e35a7c828b5c6b7915953", path="rust/flatbuffers", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=true, root="src/lib.rs", edition="2018", name="flatbuffers"),
+    deps=[
+        (features=[], name="bitflags", default_features=true, req="^2.8.0", loaf="crates-io/bitflags", optional=false),
+        (features=[], name="serde", default_features=true, req="^1.0", loaf="crates-io/serde", optional=true),
+    ],
+)

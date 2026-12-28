@@ -1,0 +1,233 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:c9dbe7aec764fe6dc55bb94b44740c7dc0bc6f16ab743729ae83710beb97bc39",
+    archive="sha256:745eb852e0d472a5d367029f8dcebf6048dcfc0baf30afa2723d08f06eaecfd0",
+    upstream=(
+        version="59.3.3",
+        registry="crates-io",
+        checksum="sha256:48fd7dff6ff36252331feeb62a29b343e75f24d07f5519fd8ef0b175d06570fc",
+        package="arrow-array",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="59.3.3", scope="crates-io", name="arrow-array"),
+        at="2026-11-25T20:05:49Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=1,
+    files=(readme=Registry, license=Package),
+    taxonomy=(keywords=["arrow"], categories=[]),
+    features={"async": ["dep:futures"], "chrono-tz": ["dep:chrono-tz"], "ffi": ["arrow-schema/ffi", "arrow-data/ffi", "dep:libc"], "force_validate": [], "pool": ["arrow-buffer/pool", "arrow-data/pool"]},
+    tool="1",
+    documents=[
+        (
+            "sha256:a0d20cd5704becf7f2b4a48d7541f5a4a38707f54cc2df14e0f2bc4fbe3716b3",
+            Registry,
+            396,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a01a418b6ffb1de8f4c3814e386b35e1a93a14529b68f17d286550f355b298e1",
+            Package,
+            1077,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:03548525ec3706de58e48ef6e3c455582557a0ad3b54a2da9a3819add35dfb72",
+            Package,
+            11577,
+            License,
+            "LICENSE.txt",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="",
+        authors=["Apache Arrow <dev@arrow.apache.org>"],
+        homepage="",
+        description="Array abstractions for Apache Arrow",
+        documentation="",
+        license="Apache-2.0 AND MIT",
+        license_file="",
+        repository="https://github.com/apache/arrow-rs",
+    ),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2024", name="arrow_array"),
+    deps=[
+        ("cfg(target_arch = \"wasm32\")", ["compile-time-rng"], "ahash", false, "^0.8", "crates-io/ahash", false),
+        ("cfg(not(target_arch = \"wasm32\"))", ["runtime-rng"], "ahash", false, "^0.8", "crates-io/ahash", false),
+        (
+            features=[],
+            name="arrow-buffer",
+            default_features=true,
+            req="^59.3.3",
+            loaf="crates-io/arrow-buffer",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="arrow-data",
+            default_features=true,
+            req="^59.3.3",
+            loaf="crates-io/arrow-data",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="arrow-schema",
+            default_features=true,
+            req="^59.3.3",
+            loaf="crates-io/arrow-schema",
+            optional=false,
+        ),
+        (
+            features=["clock"],
+            name="chrono",
+            default_features=false,
+            req="^0.4.40",
+            loaf="crates-io/chrono",
+            optional=false,
+        ),
+        (features=[], name="chrono-tz", default_features=true, req="^0.10", loaf="crates-io/chrono-tz", optional=true),
+        (features=[], name="futures", default_features=true, req="^0.3", loaf="crates-io/futures", optional=true),
+        (
+            features=["num-traits"],
+            name="half",
+            default_features=false,
+            req="^2.1",
+            loaf="crates-io/half",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="hashbrown",
+            default_features=false,
+            req="^0.17.0",
+            loaf="crates-io/hashbrown",
+            optional=false,
+        ),
+        (
+            "cfg(not(all(target_family = \"wasm\", target_os = \"unknown\")))",
+            [],
+            "libc",
+            false,
+            "^0.2",
+            "crates-io/libc",
+            true,
+        ),
+        (
+            features=["std"],
+            name="num-complex",
+            default_features=false,
+            req="^0.4.6",
+            loaf="crates-io/num-complex",
+            optional=false,
+        ),
+        (
+            features=["std"],
+            name="num-integer",
+            default_features=false,
+            req="^0.1.46",
+            loaf="crates-io/num-integer",
+            optional=false,
+        ),
+        (
+            features=["std"],
+            name="num-traits",
+            default_features=false,
+            req="^0.2.19",
+            loaf="crates-io/num-traits",
+            optional=false,
+        ),
+    ],
+)

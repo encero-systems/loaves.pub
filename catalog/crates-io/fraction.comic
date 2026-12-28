@@ -1,0 +1,342 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/fraction", registry="crates.io", package="fraction"),
+    versions=[(
+        manifest="crates-io/fraction/0.17.0/loaf.toml",
+        facts=[],
+        archive="sha256:d1a31e2b3c1b1d290ca312b82b21f419585985f5742407a9950cc209ae1c53c8",
+        upstream=(
+            version="0.17.0",
+            registry="crates-io",
+            checksum="sha256:e246562084dde8ebbcc943b261c406ce4f68e5032ec28029a251a47d6a295500",
+            package="fraction",
+        ),
+        dependencies=[
+            (features=[], name="byteorder", default_features=true, req="^1", loaf="crates-io/byteorder", optional=true),
+            (features=[], name="bytes", default_features=true, req="^1", loaf="crates-io/bytes", optional=true),
+            (features=[], name="juniper", default_features=true, req="^0.15", loaf="crates-io/juniper", optional=true),
+            (features=[], name="num", default_features=false, req="^0.4.3", loaf="crates-io/num", optional=false),
+            (
+                features=[],
+                name="num-bigint",
+                default_features=true,
+                req="^0.4.8",
+                loaf="crates-io/num-bigint",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="postgres-types",
+                default_features=true,
+                req="^0.2",
+                loaf="crates-io/postgres-types",
+                optional=true,
+            ),
+            (features=[], name="serde", default_features=true, req="^1", loaf="crates-io/serde", optional=true),
+            (
+                features=[],
+                name="serde_derive",
+                default_features=true,
+                req="^1",
+                loaf="crates-io/serde_derive",
+                optional=true,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/fraction/0.17.0/loaf.toml",
+            archive="sha256:d1a31e2b3c1b1d290ca312b82b21f419585985f5742407a9950cc209ae1c53c8",
+            revision=1,
+            adopted="2026-10-07T07:45:02Z",
+            reason="",
+        )],
+        features={"byteorder": ["dep:byteorder"], "bytes": ["dep:bytes"], "default": ["with-bigint", "with-decimal", "with-dynaint"], "juniper": ["dep:juniper"], "num-bigint": ["dep:num-bigint"], "postgres-types": ["dep:postgres-types"], "serde": ["dep:serde"], "serde_derive": ["dep:serde_derive"], "with-approx": ["with-bigint"], "with-bigint": ["num/num-bigint", "num/std", "num-bigint"], "with-decimal": [], "with-dynaint": [], "with-juniper-support": ["juniper"], "with-postgres-support": ["postgres-types", "byteorder", "bytes"], "with-serde-support": ["serde", "serde_derive", "num/serde"], "with-unicode": []},
+        version="0.17.0",
+        adopted="2026-10-07T07:45:02Z",
+        keywords=["fraction", "decimal", "float", "numeric"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "aarch64-apple-darwin",
+                    ["default", "num-bigint", "with-bigint", "with-decimal", "with-dynaint"],
+                ),
+                (
+                    archive="sha256:706528b180b06a1f1b737f1a89c01c5baef7a64ae3f8c5bc7efe3a569272b721",
+                    payload="sha256:f44b7250474c9ddaeede51932bd8749f3f1c830631656ba59d23682b9b91673c",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53621604",
+                    entry="sha256:e43ca11f2f479abc228c302e4b6d53d339dea2283c4cec73fb217b869a565d13",
+                    builder=Registry(),
+                    location=("0.17.0-ef63e95cfbad", "ghcr.io", "encero-systems/incan.pub/crates-io/fraction"),
+                    unit_identity="sha256:85d9236feb885ebca699ebf748a4aa6a14dbee132f4cf824cbb959fc567ec6cc",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "aarch64-apple-darwin",
+                    ["default", "num-bigint", "with-bigint", "with-decimal", "with-dynaint"],
+                ),
+                (
+                    archive="sha256:95f934f7e2feeae1680b3e994e3a1821ace068675a09f106ec199e650158ece3",
+                    payload="sha256:f44b7250474c9ddaeede51932bd8749f3f1c830631656ba59d23682b9b91673c",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54041797",
+                    entry="sha256:0b5be7cb0bd3150f31a3872e38fd0f780cccbf311edac685eea4a40d7f0d7ade",
+                    builder=Registry(),
+                    location=("0.17.0-1fdd3055486a", "ghcr.io", "encero-systems/incan.pub/crates-io/fraction"),
+                    unit_identity="sha256:8b6465ea6f46f77e156763881d7e894bd3fd82e93abebb48b2821293a5bcce09",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "num-bigint", "with-bigint", "with-decimal", "with-dynaint"],
+                ),
+                (
+                    archive="sha256:ee597495703dbe06a03671c4846c90fd0ac28fd1bb2f70a82f7ed07cd3570061",
+                    payload="sha256:f44b7250474c9ddaeede51932bd8749f3f1c830631656ba59d23682b9b91673c",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53909670",
+                    entry="sha256:529b6875d919911c91664a9cab535a416079f9e1e9b0b5550691a4116457e28d",
+                    builder=Registry(),
+                    location=("0.17.0-e001832180c8", "ghcr.io", "encero-systems/incan.pub/crates-io/fraction"),
+                    unit_identity="sha256:adae7b390ab506b5152b9a455aa517d79a18d7fc1dbf88448f3adade3972febd",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "num-bigint", "with-bigint", "with-decimal", "with-dynaint"],
+                ),
+                (
+                    archive="sha256:3d438e4684fb91dd582b426d3e8973fe8c847c7d4bdab88389e458daebf251b9",
+                    payload="sha256:f44b7250474c9ddaeede51932bd8749f3f1c830631656ba59d23682b9b91673c",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54078384",
+                    entry="sha256:445e5408c7c6ed0e9182da5cd51e024895c90dc8fcb7fe12b9813da7bae44db2",
+                    builder=Registry(),
+                    location=("0.17.0-caf4d9daa8b4", "ghcr.io", "encero-systems/incan.pub/crates-io/fraction"),
+                    unit_identity="sha256:f57a41662b4dc0dfed00a1e7293a8cd96c33aca2a6c1d5795a50e1f72d05801c",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:74bc5e53d2a63e0eff7194796e500d445d60ce852aee786b14327f1b3f391d00",
+                    Package,
+                    7969,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/74bc5e53d2a63e0eff7194796e500d445d60ce852aee786b14327f1b3f391d00",
+            ),
+            (
+                (
+                    "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                    Package,
+                    10847,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            ),
+            (
+                (
+                    "sha256:6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb",
+                    Package,
+                    1071,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb",
+            ),
+            (
+                (
+                    "sha256:95262c041bda2537a61efc597ab1cc1624be7685ac86925ac9c0ea6d1204d4c7",
+                    Package,
+                    16605,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/95262c041bda2537a61efc597ab1cc1624be7685ac86925ac9c0ea6d1204d4c7",
+            ),
+        ],
+        about=(
+            rust_version="1.70",
+            readme="README.md",
+            authors=["dnsl48 <dnsl48@gmail.com>"],
+            homepage="https://github.com/dnsl48/fraction.git",
+            description="Lossless fractions and decimals; drop-in float replacement",
+            documentation="https://docs.rs/fraction/",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/dnsl48/fraction.git",
+        ),
+        categories=["data-structures"],
+        vcs=(commit="53d04cddb4640d1fe7756c289b3ce34be14da504", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2015", name="fraction"),
+    )],
+    name="crates-io/fraction",
+)

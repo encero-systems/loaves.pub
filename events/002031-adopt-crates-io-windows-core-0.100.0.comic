@@ -1,0 +1,188 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:27ccbf9acc2744be3446989f302d03c83688e6aa596d3a2ef3ae9e85fc693929",
+    archive="sha256:818e742ee32f6a29fca1b2d735025425b5a1621f969a3100fb31c4cdc97beb54",
+    upstream=(
+        version="0.100.0",
+        registry="crates-io",
+        checksum="sha256:803590c6856f51d15fa2e9fabe4f4703122c8737f72ef2741b4ac09d4c2192f5",
+        package="windows-core",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.100.0", scope="crates-io", name="windows-core"),
+        at="2026-10-07T07:42:29Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=["os::windows-apis"]),
+    features={"default": ["std", "proc-macros"], "proc-macros": ["dep:windows-implement", "dep:windows-interface"], "std": ["windows-result/std", "windows-strings/std"]},
+    documents=[
+        (
+            "sha256:3e8c37010d954f19d7cffe6b742b400ff6901690940121cecebaf14bd63f2e75",
+            Package,
+            793,
+            Readme,
+            "readme.md",
+            Markdown,
+        ),
+        (
+            "sha256:c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+            Package,
+            11351,
+            License,
+            "license-apache-2.0",
+            Text,
+        ),
+        (
+            "sha256:c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+            Package,
+            1141,
+            License,
+            "license-mit",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.95",
+        readme="readme.md",
+        authors=[],
+        homepage="",
+        description="Core type support for COM and Windows",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/microsoft/windows-rs",
+    ),
+    vcs=(commit="a57cc321bfdbac6bb98c488ba49f399da8fcb98a", path="crates/libs/core", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2024", name="windows_core"),
+    deps=[
+        (
+            features=[],
+            name="windows-implement",
+            default_features=false,
+            req="^0.100.0",
+            loaf="crates-io/windows-implement",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="windows-interface",
+            default_features=false,
+            req="^0.100.0",
+            loaf="crates-io/windows-interface",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="windows-link",
+            default_features=false,
+            req="^0.100.0",
+            loaf="crates-io/windows-link",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="windows-result",
+            default_features=false,
+            req="^0.100.0",
+            loaf="crates-io/windows-result",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="windows-strings",
+            default_features=false,
+            req="^0.100.0",
+            loaf="crates-io/windows-strings",
+            optional=false,
+        ),
+    ],
+)

@@ -1,0 +1,361 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/atomic-waker", registry="crates.io", package="atomic-waker"),
+    versions=[(
+        manifest="crates-io/atomic-waker/1.1.2/loaf.toml",
+        facts=[
+            (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", [])),
+            (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", [])),
+        ],
+        archive="sha256:8df413e9efdf52d5612cc6b527b4508571e6f7311176dd4c51027ba5235cf850",
+        upstream=(
+            version="1.1.2",
+            registry="crates-io",
+            checksum="sha256:1505bd5d3d116872e7271a6d4e16d81d0c8570876c8de68093a09ac269d8aac0",
+            package="atomic-waker",
+        ),
+        dependencies=[(
+            features=[],
+            name="portable-atomic",
+            default_features=false,
+            req="^1",
+            loaf="crates-io/portable-atomic",
+            optional=true,
+        )],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/atomic-waker/1.1.2/loaf.toml",
+            archive="sha256:8df413e9efdf52d5612cc6b527b4508571e6f7311176dd4c51027ba5235cf850",
+            revision=1,
+            adopted="2026-10-06T13:11:39Z",
+            reason="",
+        )],
+        features={"portable-atomic": ["dep:portable-atomic"]},
+        version="1.1.2",
+        adopted="2026-10-06T13:11:39Z",
+        keywords=["waker", "notify", "wake", "futures", "async"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:6aa6cc03e6540c52d2cb596bccb6f7a1139904c155be85614d0c664d8ef9b6fb",
+                    payload="sha256:51b32c8bfc9cb038fb73704269cc483e2357218b7f5ee519d417dcf94bd5d630",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53627907",
+                    entry="sha256:9eb3cf21c9fc2048b9b9cf96214504982a81819727081cca8836ebf76a295b52",
+                    builder=Registry(),
+                    location=("1.1.2-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/atomic-waker"),
+                    unit_identity="sha256:1e6d63a0c4d3a898a2e332f7afbc3615b5fb8acb16176a9ed89e2c3b6973b30f",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:e1b3543df85f70305242a298464bb6190dcd3d6a7d9027eef38a52c66a98e941",
+                    payload="sha256:51b32c8bfc9cb038fb73704269cc483e2357218b7f5ee519d417dcf94bd5d630",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53627907",
+                    entry="sha256:f34c6fb27ccc7941300188d7cb421b3da4abd7de320673ce7bd0f933b0aaa4c8",
+                    builder=Registry(),
+                    location=("1.1.2-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/atomic-waker"),
+                    unit_identity="sha256:774ce9e352e421112d6ba275c975bf2e36c5c12c064d8bc569f44540cec01ab2",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:55c379269798b22a0d02837506289298c8650c59d89e4eebc00ad26e6bd93cfd",
+                    payload="sha256:51b32c8bfc9cb038fb73704269cc483e2357218b7f5ee519d417dcf94bd5d630",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54073925",
+                    entry="sha256:efa3ccb04711e4674d71be96d3e08c82877b4ea944a4dd52fa7b37d0b58f7558",
+                    builder=Registry(),
+                    location=("1.1.2-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/atomic-waker"),
+                    unit_identity="sha256:0d44200cab5195bda86aae607f49f062e9861fbd928ff2ca2f93af489346a178",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:7ec556330f72cfb1bc0c17da1845e7589f5bd94889ba8dfbbd6878420a2e59d6",
+                    payload="sha256:51b32c8bfc9cb038fb73704269cc483e2357218b7f5ee519d417dcf94bd5d630",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54023396",
+                    entry="sha256:53aad76a14e6df423deda1bc65b2a417d24e3458b61faa3d30bcba88b53d6cf8",
+                    builder=Registry(),
+                    location=("1.1.2-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/atomic-waker"),
+                    unit_identity="sha256:6962565e1b865d16e4ca219a012c13ad6d5eb7c8283d8fce594a2388ca178ddf",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:9846cf4132d85cd87ea168db3897d9b7ef7689fbb0968bfd1c350d0a5ebbe84f",
+                    payload="sha256:51b32c8bfc9cb038fb73704269cc483e2357218b7f5ee519d417dcf94bd5d630",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674753",
+                    entry="sha256:562ccd9899fcf78dec25375780e383c0fae30a40f78b4cb7de021235eb9afe86",
+                    builder=Registry(),
+                    location=("1.1.2-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/atomic-waker"),
+                    unit_identity="sha256:3bad20b698208beff4e5a47734fbcb0799c15e626d7da43689ec5344a545639a",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:a39737d3961f294347671ce82a0648ababe8a981ee55d13a9be54f51be6464a9",
+                    payload="sha256:51b32c8bfc9cb038fb73704269cc483e2357218b7f5ee519d417dcf94bd5d630",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674753",
+                    entry="sha256:46841986023eb8448817428992a3f1e5af2ce5792f2d4c4aa40e7b923fd13c70",
+                    builder=Registry(),
+                    location=("1.1.2-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/atomic-waker"),
+                    unit_identity="sha256:4a3fef07a1709792f023529827a3689e6ca3e8e4ba005fe248b9304bb9b04023",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:caad959dfd22c9ada382bed5fb06846d9568f0f2413a28dcfc86c4582179e1be",
+                    payload="sha256:51b32c8bfc9cb038fb73704269cc483e2357218b7f5ee519d417dcf94bd5d630",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54080089",
+                    entry="sha256:9a3d4b53264d3b40dfd25d72839f81ce8a05b273b61b2ccb2b26b7b7225bdaf9",
+                    builder=Registry(),
+                    location=("1.1.2-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/atomic-waker"),
+                    unit_identity="sha256:b4a9eaccd56c8a4ca57d49f5c15fb544bcef672442add00bebbf0b5f366653a7",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:bf14aac7e6c7a215634908665033db0d6602befdb861c62e88c6a5becba273c0",
+                    payload="sha256:51b32c8bfc9cb038fb73704269cc483e2357218b7f5ee519d417dcf94bd5d630",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54080089",
+                    entry="sha256:fc621788b877563dcf78117a5660f484bea65040d50d2e1db9787014679f865d",
+                    builder=Registry(),
+                    location=("1.1.2-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/atomic-waker"),
+                    unit_identity="sha256:e0d98f4f77e9a7c62bd62a74858ac705d1abd7985671ac3ca2d9bf9dc4772178",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:59f887c1f6ed5f5b29fbf2b8b24fa57e9d9e48aee263afba44d2a662701409c7",
+                    Package,
+                    1028,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/59f887c1f6ed5f5b29fbf2b8b24fa57e9d9e48aee263afba44d2a662701409c7",
+            ),
+            (
+                (
+                    "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                    Package,
+                    10847,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            ),
+            (
+                (
+                    "sha256:23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+                    Package,
+                    1023,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+            ),
+            (
+                (
+                    "sha256:6226d0632e2e1a80c23597e964da9812ae193c535fe058154afb034e94167aa5",
+                    Package,
+                    1849,
+                    License,
+                    "LICENSE-THIRD-PARTY",
+                    Text,
+                ),
+                "content/sha256/6226d0632e2e1a80c23597e964da9812ae193c535fe058154afb034e94167aa5",
+            ),
+            (
+                (
+                    "sha256:cc4994b303e1f0926c064585b6a3177c9e8f6a5f3dae21c0692310e55ed4f24b",
+                    Package,
+                    256,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/cc4994b303e1f0926c064585b6a3177c9e8f6a5f3dae21c0692310e55ed4f24b",
+            ),
+        ],
+        about=(
+            rust_version="1.36",
+            readme="README.md",
+            authors=["Stjepan Glavina <stjepang@gmail.com>", "Contributors to futures-rs"],
+            homepage="",
+            description="A synchronization primitive for task wakeup",
+            documentation="",
+            license="Apache-2.0 OR MIT",
+            license_file="",
+            repository="https://github.com/smol-rs/atomic-waker",
+        ),
+        categories=["asynchronous", "concurrency"],
+        vcs=(commit="9969a29ccd1fe298e2df7346849c0095ba303a64", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, edition="2018", name="atomic_waker"),
+    )],
+    name="crates-io/atomic-waker",
+)

@@ -1,0 +1,184 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:dab25e39830c10baeed5aeea9963d619155a64fa3912ec18941f83a44872b689",
+    archive="sha256:94a953a59d064a3681d456f1101f286719b262dd3abb2a2573d8ea9febd3d6d2",
+    upstream=(
+        version="5.0.0",
+        registry="crates-io",
+        checksum="sha256:b5eed333089e2e1c1ac8c6c0398e5e2497b4c9926ca6d0365ed1e099afa5bc23",
+        package="curve25519-dalek",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="5.0.0", scope="crates-io", name="curve25519-dalek"),
+        at="2026-10-07T07:42:51Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(
+        keywords=["cryptography", "crypto", "ristretto", "curve25519", "ristretto255"],
+        categories=["cryptography", "no-std"],
+    ),
+    features={"alloc": ["zeroize?/alloc"], "default": ["alloc", "precomputed-tables", "zeroize"], "digest": ["dep:digest"], "ff": ["dep:ff"], "group": ["dep:group", "rand_core"], "legacy_compatibility": [], "lizard": ["digest"], "precomputed-tables": [], "rand_core": ["dep:rand_core", "dep:digest", "digest/rand_core"], "serde": ["dep:serde"], "zeroize": ["dep:zeroize"]},
+    documents=[
+        (
+            "sha256:710f406d570f598e360a1398fb7a20f01fc261b4ec54b33e2742a24a3cd29b7e",
+            Package,
+            16832,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:403c53069750101aeb9df7e15f127056ceaf7e4e92d0b919a1f4c084afd5f1d4",
+            Package,
+            1559,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:7e60446ac4e6152e5162e0d379d0420314b04413c9bbbb82da6c821f8df84e13",
+            Package,
+            11978,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.85.0",
+        readme="README.md",
+        authors=["Isis Lovecruft <isis@patternsinthevoid.net>", "Henry de Valence <hdevalence@hdevalence.ca>"],
+        homepage="https://github.com/dalek-cryptography/curve25519-dalek",
+        description="A pure-Rust implementation of group operations on ristretto255 and Curve25519",
+        documentation="https://docs.rs/curve25519-dalek",
+        license="BSD-3-Clause",
+        license_file="",
+        repository="https://github.com/dalek-cryptography/curve25519-dalek/tree/main/curve25519-dalek",
+    ),
+    vcs=(commit="07bef73ff85998a206cd2cea7f2605c801d0d1c9", path="curve25519-dalek", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=true, root="src/lib.rs", edition="2024", name="curve25519_dalek"),
+    deps=[
+        (features=[], name="cfg-if", default_features=true, req="^1", loaf="crates-io/cfg-if", optional=false),
+        ("cfg(target_arch = \"x86_64\")", [], "cpufeatures", true, "^0.3", "crates-io/cpufeatures", false),
+        (
+            "cfg(all(not(curve25519_dalek_backend = \"fiat\"), not(curve25519_dalek_backend = \"serial\"), target_arch = \"x86_64\"))",
+            [],
+            "curve25519-dalek-derive",
+            true,
+            "^0.1",
+            "crates-io/curve25519-dalek-derive",
+            false,
+        ),
+        (
+            features=["block-api"],
+            name="digest",
+            default_features=false,
+            req="^0.11",
+            loaf="crates-io/digest",
+            optional=true,
+        ),
+        (features=[], name="ff", default_features=false, req="^0.14", loaf="crates-io/ff", optional=true),
+        ("cfg(curve25519_dalek_backend = \"fiat\")", [], "fiat-crypto", false, "^0.3.0", "crates-io/fiat-crypto", false),
+        (features=[], name="group", default_features=false, req="^0.14", loaf="crates-io/group", optional=true),
+        (features=[], name="rand_core", default_features=false, req="^0.10", loaf="crates-io/rand_core", optional=true),
+        (features=["derive"], name="serde", default_features=false, req="^1.0", loaf="crates-io/serde", optional=true),
+        (
+            features=["const-generics"],
+            name="subtle",
+            default_features=false,
+            req="^2.6.0",
+            loaf="crates-io/subtle",
+            optional=false,
+        ),
+        (features=[], name="zeroize", default_features=false, req="^1", loaf="crates-io/zeroize", optional=true),
+    ],
+)

@@ -1,0 +1,166 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:d5e5f1c866626c8a5a477650aaea5b350e5f75c4b4938c3cf4946f275c75936b",
+    archive="sha256:96d3b8bde920790f72968a49ce00df4a9d0ab2a0bd76ab333da39aad946835c0",
+    upstream=(
+        version="0.8.23",
+        registry="crates-io",
+        checksum="sha256:a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6",
+        package="crossbeam-utils",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.8.23", scope="crates-io", name="crossbeam-utils"),
+        at="2026-10-06T13:11:39Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(
+        keywords=["scoped", "thread", "atomic", "cache"],
+        categories=["algorithms", "concurrency", "data-structures", "no-std"],
+    ),
+    features={"default": ["std"], "loom": ["dep:loom"], "nightly": [], "std": []},
+    documents=[
+        (
+            "sha256:37f4c7784b12ca6056d97f897c4157c5e034d3c833281f2ccf7c35dbd1ab176b",
+            Package,
+            3145,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:5734ed989dfca1f625b40281ee9f4530f91b2411ec01cb748223e7eb87e201ab",
+            Package,
+            1099,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:3babdb7c3069362445a23c0556019deb50438b1ebb404de85629b8dc7f05d0bb",
+            Package,
+            7892,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.60",
+        readme="README.md",
+        authors=[],
+        homepage="https://github.com/crossbeam-rs/crossbeam/tree/master/crossbeam-utils",
+        description="Utilities for concurrent programming",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/crossbeam-rs/crossbeam",
+    ),
+    vcs=(commit="2920c984290229ab4e0ca0452ef09e48a82063f3", path="crossbeam-utils", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=true, root="src/lib.rs", edition="2021", name="crossbeam_utils"),
+    deps=[(
+        target="cfg(crossbeam_loom)",
+        features=[],
+        name="loom",
+        default_features=true,
+        req="^0.7.1",
+        loaf="crates-io/loom",
+        optional=true,
+    )],
+)

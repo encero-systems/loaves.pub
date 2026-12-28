@@ -1,0 +1,241 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:7d5891ae076cbbfc54bf4edcad6f95d06629880a601505be2d15f51a09dc324b",
+    archive="sha256:de891b725908a37e925ce8b7280bc98bcd2b7bd327f63cdf828021b197fc2097",
+    upstream=(
+        version="0.3.4",
+        registry="crates-io",
+        checksum="sha256:899def5c37c4fd7b2664648c28120ecec138e4d395b459e5ca34f9cce2dd77fd",
+        package="getrandom",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.3.4", scope="crates-io", name="getrandom"),
+        at="2026-10-06T13:11:48Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=["os", "no-std"]),
+    features={"std": [], "wasm_js": ["dep:wasm-bindgen", "dep:js-sys"]},
+    documents=[
+        (
+            "sha256:39a9371cee9b72f7aff7fcbe0018e1a90c1a0692266cacdcaac25166080b9cb0",
+            Package,
+            18941,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:aaff376532ea30a0cd5330b9502ad4a4c8bf769c539c87ffe78819d188a18ebf",
+            Package,
+            10849,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:29e9fe5074bd27e0e5d5d110394fbbcd841baee2651a3c4b4560a632702cede4",
+            Package,
+            1130,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:3793e1d3c10656813cf278d674fe943c7ec251b30cba434d8f6c7d6b4948a830",
+            Package,
+            27305,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.63",
+        readme="README.md",
+        authors=["The Rand Project Developers"],
+        homepage="",
+        description="A small cross-platform library for retrieving random data from system source",
+        documentation="https://docs.rs/getrandom",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/rust-random/getrandom",
+    ),
+    vcs=(commit="38e4ad38309a85b56eef4fc759535ccfc322ba9a", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=true, root="src/lib.rs", edition="2021", name="getrandom"),
+    deps=[
+        (features=[], name="cfg-if", default_features=true, req="^1", loaf="crates-io/cfg-if", optional=false),
+        (
+            "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"), target_feature = \"atomics\"))",
+            [],
+            "js-sys",
+            false,
+            "^0.3.77",
+            "crates-io/js-sys",
+            true,
+        ),
+        (
+            "cfg(all(any(target_os = \"linux\", target_os = \"android\"), not(any(all(target_os = \"linux\", target_env = \"\"), getrandom_backend = \"custom\", getrandom_backend = \"linux_raw\", getrandom_backend = \"rdrand\", getrandom_backend = \"rndr\"))))",
+            [],
+            "libc",
+            false,
+            "^0.2.154",
+            "crates-io/libc",
+            false,
+        ),
+        (
+            "cfg(any(target_os = \"dragonfly\", target_os = \"freebsd\", target_os = \"hurd\", target_os = \"illumos\", target_os = \"cygwin\", all(target_os = \"horizon\", target_arch = \"arm\")))",
+            [],
+            "libc",
+            false,
+            "^0.2.154",
+            "crates-io/libc",
+            false,
+        ),
+        (
+            "cfg(any(target_os = \"haiku\", target_os = \"redox\", target_os = \"nto\", target_os = \"aix\"))",
+            [],
+            "libc",
+            false,
+            "^0.2.154",
+            "crates-io/libc",
+            false,
+        ),
+        (
+            "cfg(any(target_os = \"ios\", target_os = \"visionos\", target_os = \"watchos\", target_os = \"tvos\"))",
+            [],
+            "libc",
+            false,
+            "^0.2.154",
+            "crates-io/libc",
+            false,
+        ),
+        (
+            "cfg(any(target_os = \"macos\", target_os = \"openbsd\", target_os = \"vita\", target_os = \"emscripten\"))",
+            [],
+            "libc",
+            false,
+            "^0.2.154",
+            "crates-io/libc",
+            false,
+        ),
+        ("cfg(target_os = \"netbsd\")", [], "libc", false, "^0.2.154", "crates-io/libc", false),
+        ("cfg(target_os = \"solaris\")", [], "libc", false, "^0.2.154", "crates-io/libc", false),
+        ("cfg(target_os = \"vxworks\")", [], "libc", false, "^0.2.154", "crates-io/libc", false),
+        (
+            "cfg(all(target_os = \"uefi\", getrandom_backend = \"efi_rng\"))",
+            [],
+            "r-efi",
+            false,
+            "^5.1",
+            "crates-io/r-efi",
+            false,
+        ),
+        (
+            "cfg(all(target_arch = \"wasm32\", target_os = \"wasi\", target_env = \"p2\"))",
+            [],
+            "wasip2",
+            false,
+            "^1",
+            "crates-io/wasip2",
+            false,
+        ),
+        (
+            "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\")))",
+            [],
+            "wasm-bindgen",
+            false,
+            "^0.2.98",
+            "crates-io/wasm-bindgen",
+            true,
+        ),
+    ],
+)

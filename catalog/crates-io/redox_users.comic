@@ -1,0 +1,409 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/redox_users", registry="crates.io", package="redox_users"),
+    versions=[
+        (
+            "crates-io/redox_users/0.5.3/loaf.toml",
+            [],
+            "sha256:08701aa11c5df3085b56e0265102be984e901ba624a78e79e687fd854d600462",
+            (
+                "0.5.3",
+                "crates-io",
+                "sha256:60dc65c0ff1a7ae1294b0c67b9f14baf70b644404010370171787bfac1038fc0",
+                "redox_users",
+            ),
+            [
+                (
+                    features=["std"],
+                    name="getrandom",
+                    default_features=true,
+                    req="^0.4",
+                    loaf="crates-io/getrandom",
+                    optional=true,
+                ),
+                (
+                    features=["call", "std"],
+                    name="libredox",
+                    default_features=false,
+                    req="^0.1.3",
+                    loaf="crates-io/libredox",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="rust-argon2",
+                    default_features=true,
+                    req="^3",
+                    loaf="crates-io/rust-argon2",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="thiserror",
+                    default_features=true,
+                    req="^2.0",
+                    loaf="crates-io/thiserror",
+                    optional=false,
+                ),
+                (
+                    features=["zeroize_derive"],
+                    name="zeroize",
+                    default_features=true,
+                    req="^1.4",
+                    loaf="crates-io/zeroize",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/redox_users/0.5.3/loaf.toml",
+                archive="sha256:08701aa11c5df3085b56e0265102be984e901ba624a78e79e687fd854d600462",
+                revision=1,
+                adopted="2026-10-07T07:42:29Z",
+                reason="",
+            )],
+            {"auth": ["rust-argon2", "getrandom", "zeroize"], "default": ["auth"], "getrandom": ["dep:getrandom"], "rust-argon2": ["dep:rust-argon2"], "zeroize": ["dep:zeroize"]},
+            "0.5.3",
+            "2026-10-07T07:42:29Z",
+            ["redox", "auth"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["auth", "default", "getrandom", "rust-argon2", "zeroize"],
+                    ),
+                    (
+                        archive="sha256:9470c19150075ad250185566dd5f8748a9ae70bf02db8b687f21f4941b8b2f3f",
+                        payload="sha256:a8e690374b73c17777b196d9ef6f7f8fdd0306db0a3875fb69144cf64190e80c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674816",
+                        entry="sha256:200c01a1cb389654f36940d9f380dc437aebc632589439b41cc6e2f9387d65a7",
+                        builder=Registry(),
+                        location=("0.5.3-da6810533080", "ghcr.io", "encero-systems/incan.pub/crates-io/redox_users"),
+                        unit_identity="sha256:ffa3d78e89bf3bfeec125eca9b441a93de9f8485981275222d6afcde927fe429",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["auth", "default", "getrandom", "rust-argon2", "zeroize"],
+                    ),
+                    (
+                        archive="sha256:eb05f24cc9c6a384cc4afd90ef7ebfa3cc4887e44476824a1a31b6d8ad0d70cd",
+                        payload="sha256:a8e690374b73c17777b196d9ef6f7f8fdd0306db0a3875fb69144cf64190e80c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080515",
+                        entry="sha256:d34301385e0882dc6e7e137fb334a75980804d31fe81202a6f9448c2481913c3",
+                        builder=Registry(),
+                        location=("0.5.3-ca5c2e446a1c", "ghcr.io", "encero-systems/incan.pub/crates-io/redox_users"),
+                        unit_identity="sha256:ebb19b47b2d9eb18c8a6d94d90774a5e069c4438ba8dd0684372aca7ae89fb0d",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:9c3a6fd2a798bd1e105c5ee72f7b475471e3a9abec89b5be2b5263d654085d22",
+                        Package,
+                        1098,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/9c3a6fd2a798bd1e105c5ee72f7b475471e3a9abec89b5be2b5263d654085d22",
+                ),
+                (
+                    (
+                        "sha256:e6a8ae2d796083783efc94b1e66271aa2929dc4dfb231d34239aa9c7db8396db",
+                        Package,
+                        1080,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/e6a8ae2d796083783efc94b1e66271aa2929dc4dfb231d34239aa9c7db8396db",
+                ),
+            ],
+            (
+                "",
+                "README.md",
+                ["Jose Narvaez <goyox86@gmail.com>", "Wesley Hershberger <mggmugginsmc@gmail.com>"],
+                "",
+                "A Rust library to access Redox users and groups functionality",
+                "https://docs.rs/redox_users",
+                "MIT",
+                "",
+                "https://gitlab.redox-os.org/redox-os/users",
+            ),
+            [],
+            ("de8f9f9c87411871903b778519c8b264afe1df5b", "", "git"),
+            "",
+            [],
+            (Lib, false, "2021", "redox_users"),
+        ),
+        (
+            "crates-io/redox_users/0.4.6/loaf.toml",
+            [],
+            "sha256:50f871e9a847d1a997679b9afbe0a326cb1eeb165d3fdd9e7b8a1f430c21894a",
+            (
+                "0.4.6",
+                "crates-io",
+                "sha256:ba009ff324d1fc1b900bd1fdb31564febe58a8ccc8a6fdbb93b543d33b13ca43",
+                "redox_users",
+            ),
+            [
+                (
+                    features=["std"],
+                    name="getrandom",
+                    default_features=true,
+                    req="^0.2",
+                    loaf="crates-io/getrandom",
+                    optional=false,
+                ),
+                (
+                    features=["call", "std"],
+                    name="libredox",
+                    default_features=false,
+                    req="^0.1.3",
+                    loaf="crates-io/libredox",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="rust-argon2",
+                    default_features=true,
+                    req="^0.8",
+                    loaf="crates-io/rust-argon2",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="thiserror",
+                    default_features=true,
+                    req="^1.0",
+                    loaf="crates-io/thiserror",
+                    optional=false,
+                ),
+                (
+                    features=["zeroize_derive"],
+                    name="zeroize",
+                    default_features=true,
+                    req="^1.4",
+                    loaf="crates-io/zeroize",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/redox_users/0.4.6/loaf.toml",
+                archive="sha256:50f871e9a847d1a997679b9afbe0a326cb1eeb165d3fdd9e7b8a1f430c21894a",
+                revision=1,
+                adopted="2026-10-07T07:45:05Z",
+                reason="",
+            )],
+            {"auth": ["rust-argon2", "zeroize"], "default": ["auth"], "rust-argon2": ["dep:rust-argon2"], "zeroize": ["dep:zeroize"]},
+            "0.4.6",
+            "2026-10-07T07:45:05Z",
+            ["redox", "auth"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:9c3a6fd2a798bd1e105c5ee72f7b475471e3a9abec89b5be2b5263d654085d22",
+                        Package,
+                        1098,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/9c3a6fd2a798bd1e105c5ee72f7b475471e3a9abec89b5be2b5263d654085d22",
+                ),
+                (
+                    (
+                        "sha256:e6a8ae2d796083783efc94b1e66271aa2929dc4dfb231d34239aa9c7db8396db",
+                        Package,
+                        1080,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/e6a8ae2d796083783efc94b1e66271aa2929dc4dfb231d34239aa9c7db8396db",
+                ),
+            ],
+            (
+                "",
+                "README.md",
+                ["Jose Narvaez <goyox86@gmail.com>", "Wesley Hershberger <mggmugginsmc@gmail.com>"],
+                "",
+                "A Rust library to access Redox users and groups functionality",
+                "https://docs.rs/redox_users",
+                "MIT",
+                "",
+                "https://gitlab.redox-os.org/redox-os/users",
+            ),
+            [],
+            ("9a2aea6f0d79f2e3c439fbd3ad91df2e3d39c5a0", "", "git"),
+            "",
+            [],
+            (Lib, false, "2021", "redox_users"),
+        ),
+    ],
+    name="crates-io/redox_users",
+)

@@ -1,0 +1,365 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/getopts", registry="crates.io", package="getopts"),
+    versions=[(
+        manifest="crates-io/getopts/0.2.24/loaf.toml",
+        facts=[],
+        archive="sha256:26304f3df1bd7c35c4350683476b57498a9606bc30ec149c2047ee4c2864a9d4",
+        upstream=(
+            version="0.2.24",
+            registry="crates-io",
+            checksum="sha256:cfe4fbac503b8d1f88e6676011885f34b7174f46e59956bba534ba83abded4df",
+            package="getopts",
+        ),
+        dependencies=[
+            (
+                features=[],
+                name="core",
+                default_features=true,
+                req="^1.0",
+                loaf="crates-io/rustc-std-workspace-core",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="std",
+                default_features=true,
+                req="^1.0",
+                loaf="crates-io/rustc-std-workspace-std",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="unicode-width",
+                default_features=true,
+                req="^0.2.0",
+                loaf="crates-io/unicode-width",
+                optional=true,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/getopts/0.2.24/loaf.toml",
+            archive="sha256:26304f3df1bd7c35c4350683476b57498a9606bc30ec149c2047ee4c2864a9d4",
+            revision=1,
+            adopted="2026-10-07T07:43:30Z",
+            reason="",
+        )],
+        features={"core": ["dep:core"], "default": ["unicode"], "rustc-dep-of-std": ["std", "core"], "std": ["dep:std"], "unicode": ["dep:unicode-width"]},
+        version="0.2.24",
+        adopted="2026-10-07T07:43:30Z",
+        keywords=[],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default", "unicode"]),
+                (
+                    archive="sha256:2eb82afce18373215ccdd960c1efc35ef1b71ac3583774694bf7eaed6ef5d518",
+                    payload="sha256:c288df7ae1a92d72438780c67f6286cc0bde936539705c8a5084e156707f37b2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53621604",
+                    entry="sha256:6c64a54b3aff21828e471f72f04d2461aca9bbab19610ee8004a50b6df3b969a",
+                    builder=Registry(),
+                    location=("0.2.24-04ef78e64faa", "ghcr.io", "encero-systems/incan.pub/crates-io/getopts"),
+                    unit_identity="sha256:60bbe23e0512d1caaca2db460121802178c112ef3625dcc96a4821e8e4b68b03",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default", "unicode"]),
+                (
+                    archive="sha256:8471f371e539c8f85aad0d5ef206cff56ec961824fe6205e58e511060a2fc098",
+                    payload="sha256:c288df7ae1a92d72438780c67f6286cc0bde936539705c8a5084e156707f37b2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53635976",
+                    entry="sha256:6c2b66bef39b412ed0a838192e01e0d44c53018fd0a08d6478fedb8b78b6f042",
+                    builder=Registry(),
+                    location=("0.2.24-04ef78e64faa", "ghcr.io", "encero-systems/incan.pub/crates-io/getopts"),
+                    unit_identity="sha256:75a3df681c8470220518c5090279e08d6705f3920637e8c04814fe8da9174985",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default", "unicode"]),
+                (
+                    archive="sha256:869f40c1806c9d339c91c3f7b2348dcdaa08c79e6d7481d49668b5c0a3e1a7cb",
+                    payload="sha256:c288df7ae1a92d72438780c67f6286cc0bde936539705c8a5084e156707f37b2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54025080",
+                    entry="sha256:a02eef54d2859f0781c5f3dad56d61f9b3fbd23b04b92519154b269c272aef0e",
+                    builder=Registry(),
+                    location=("0.2.24-883e8e6b7d9e", "ghcr.io", "encero-systems/incan.pub/crates-io/getopts"),
+                    unit_identity="sha256:c67d3db19ad50fc791e6f2e42fbb629eeeac7f5354a78107f2a36fed749b2e5c",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default", "unicode"]),
+                (
+                    archive="sha256:6fbc8a51efb7c10ed2eaffdecee62468a94cfbbd19db1d8dd106c74dc0d5be67",
+                    payload="sha256:c288df7ae1a92d72438780c67f6286cc0bde936539705c8a5084e156707f37b2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54070018",
+                    entry="sha256:4189e679ca17c2adbe81ce3b9802c456bb0890e16fae507de5bc666124aa36c8",
+                    builder=Registry(),
+                    location=("0.2.24-883e8e6b7d9e", "ghcr.io", "encero-systems/incan.pub/crates-io/getopts"),
+                    unit_identity="sha256:da7a72b025677811f924d37270e92bc6a52618b497d9ac3eebf6c890dbe2ef64",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default", "unicode"]),
+                (
+                    archive="sha256:93a64d71ab35b9e6cd8a666ff1d0803c211280524df7a6e359090aa974755657",
+                    payload="sha256:c288df7ae1a92d72438780c67f6286cc0bde936539705c8a5084e156707f37b2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53675866",
+                    entry="sha256:9db415b86d307d580a6df72b9521651202170c72e1a66de58efaf98051790b51",
+                    builder=Registry(),
+                    location=("0.2.24-2c0cd26564bb", "ghcr.io", "encero-systems/incan.pub/crates-io/getopts"),
+                    unit_identity="sha256:8c6c6268f3933891414249cf5508836080622f5d04633ad0fc099418d72e00ac",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default", "unicode"]),
+                (
+                    archive="sha256:1d1173253b6d151b5e833211ebfec07be6872371902737d62ff542e30fa75595",
+                    payload="sha256:c288df7ae1a92d72438780c67f6286cc0bde936539705c8a5084e156707f37b2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674850",
+                    entry="sha256:66accbdc21cec63c46b6d9d4d6573581740d40b41289cc0ce48ec426ca50588b",
+                    builder=Registry(),
+                    location=("0.2.24-2c0cd26564bb", "ghcr.io", "encero-systems/incan.pub/crates-io/getopts"),
+                    unit_identity="sha256:ae5c5df6c430d2cdd4197afd7174ded092845dedb0fcd111179f9c4a2306edf9",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default", "unicode"]),
+                (
+                    archive="sha256:0908d02a5e8b34831fc31db2c5c3f475aa899d949ac44b9da792d5a1f2b275f1",
+                    payload="sha256:c288df7ae1a92d72438780c67f6286cc0bde936539705c8a5084e156707f37b2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54080824",
+                    entry="sha256:46f1d967e60b9e9b6a96d60e0b8d142a72bf645ebdd0f9b30b68e787654a9695",
+                    builder=Registry(),
+                    location=("0.2.24-ec06cf8b85e4", "ghcr.io", "encero-systems/incan.pub/crates-io/getopts"),
+                    unit_identity="sha256:028f2ca473b3a41f639167526b11b812242d8d1dbe352710240847472b57e089",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default", "unicode"]),
+                (
+                    archive="sha256:64921b150a0a0ebd9f3bea5674014df3ffac07eb754db436a318a6e53d3e7195",
+                    payload="sha256:c288df7ae1a92d72438780c67f6286cc0bde936539705c8a5084e156707f37b2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54078815",
+                    entry="sha256:0cad41cbc6a1f1837858a408afbd07e4d9b3c486c1c3d6a4c599a29f6296c032",
+                    builder=Registry(),
+                    location=("0.2.24-ec06cf8b85e4", "ghcr.io", "encero-systems/incan.pub/crates-io/getopts"),
+                    unit_identity="sha256:6c833084e93b3d9b73d08ac28ddffb79720ef92285e16ed82b2f933a5978d480",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:29d3658afdb77671339563d483947e8ae1d6292648cb913868f86b86a2201642",
+                    Package,
+                    312,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/29d3658afdb77671339563d483947e8ae1d6292648cb913868f86b86a2201642",
+            ),
+            (
+                (
+                    "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                    Package,
+                    10847,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            ),
+            (
+                (
+                    "sha256:6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb",
+                    Package,
+                    1071,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb",
+            ),
+            (
+                (
+                    "sha256:e9f336b5dcff576ed8ba48aed0c94c3a573756905cc93815ee08ba5b76ab5d38",
+                    Package,
+                    1671,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/e9f336b5dcff576ed8ba48aed0c94c3a573756905cc93815ee08ba5b76ab5d38",
+            ),
+        ],
+        about=(
+            rust_version="1.66",
+            readme="README.md",
+            authors=["The Rust Project Developers"],
+            homepage="",
+            description="getopts-like option parsing",
+            documentation="",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/rust-lang/getopts",
+        ),
+        categories=["command-line-interface"],
+        vcs=(commit="40846923f0ce024bcf8d3e9100cab64a38c8dd08", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="getopts"),
+    )],
+    name="crates-io/getopts",
+)

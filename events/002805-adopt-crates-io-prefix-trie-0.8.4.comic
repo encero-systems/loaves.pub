@@ -1,0 +1,161 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:ce7806215b17bf310db4282a206d2eb6d9e0b5f40e3f69bbf9e6fcf970516156",
+    archive="sha256:c5afe108e2e8c74878766d5402051d635ac470e964121a2b38de3671f212364d",
+    upstream=(
+        version="0.8.4",
+        registry="crates-io",
+        checksum="sha256:4cf6e3177f0684016a5c209b00882e15f8bdd3f3bb48f0491df10cd102d0c6e7",
+        package="prefix-trie",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.8.4", scope="crates-io", name="prefix-trie"),
+        at="2026-10-07T08:35:28Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["IP", "prefix", "trie", "tree", "collection"], categories=["network-programming"]),
+    features={"cidr": ["dep:cidr"], "default": ["ipnet"], "ipnet": ["dep:ipnet"], "ipnetwork": ["dep:ipnetwork"], "serde": ["dep:serde", "dep:ipnet", "ipnet/serde", "dep:ipnetwork", "ipnetwork/serde", "dep:cidr", "cidr/serde"]},
+    documents=[
+        (
+            "sha256:6e415415f8391784def283be8aa4a9f0dee85215c68f5855826fbc8a632cd338",
+            Package,
+            6641,
+            Readme,
+            "Readme.md",
+            Markdown,
+        ),
+        (
+            "sha256:87d9feb9238c6bd8e0024fc4733b06cff036f89f36d93b7df1c8a0549bbb7a5b",
+            Package,
+            11352,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:f646f5108c9cd6740f1fe0d8e27a49c7bac35f970f02c40bda298f9771168e5c",
+            Package,
+            1055,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.71.1",
+        readme="Readme.md",
+        authors=[],
+        homepage="https://github.com/tiborschneider/prefix-trie",
+        description="Prefix trie (tree) datastructure (both a set and a map) that provides exact and longest-prefix matches.",
+        documentation="https://docs.rs/prefix-trie",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/tiborschneider/prefix-trie",
+    ),
+    vcs=(commit="c989e815360c2403a821ec4f51dd25c18a01448a", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="prefix_trie"),
+    deps=[
+        (features=[], name="cidr", default_features=true, req="^0.3", loaf="crates-io/cidr", optional=true),
+        (features=[], name="either", default_features=true, req="^1", loaf="crates-io/either", optional=false),
+        (features=[], name="ipnet", default_features=true, req="^2.3.0", loaf="crates-io/ipnet", optional=true),
+        (features=[], name="ipnetwork", default_features=true, req="^0.20", loaf="crates-io/ipnetwork", optional=true),
+        (
+            features=[],
+            name="num-traits",
+            default_features=true,
+            req="^0.2.4",
+            loaf="crates-io/num-traits",
+            optional=false,
+        ),
+        (features=[], name="serde", default_features=true, req="^1", loaf="crates-io/serde", optional=true),
+    ],
+)

@@ -1,0 +1,190 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:e9eb7c880102cab122d336b0cb710a37d115fb5d0e9850fc62b6bfb6664ad6b0",
+    archive="sha256:a9d6d73f0534f1da29e9c3419a6a173c952645421bc0736ff4464975c32f9560",
+    upstream=(
+        version="0.12.2",
+        registry="crates-io",
+        checksum="sha256:5216b1837de2149f8bc8e6d5f88a9326b63b8c836ed58ce4a0a29ec736a59734",
+        package="regalloc2",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.12.2", scope="crates-io", name="regalloc2"),
+        at="2026-10-07T13:18:12Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=[]),
+    features={"checker": [], "default": ["std"], "enable-serde": ["serde"], "fuzzing": ["libfuzzer-sys", "checker", "trace-log"], "libfuzzer-sys": ["dep:libfuzzer-sys"], "serde": ["dep:serde"], "std": [], "trace-log": []},
+    documents=[
+        (
+            "sha256:07c682e768c3ee0c63b7738978da6374a6c44bc70a8cc743990e8944985157e7",
+            Package,
+            865,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+            Package,
+            12243,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["Chris Fallin <chris@cfallin.org>", "Mozilla SpiderMonkey Developers"],
+        homepage="",
+        description="Backtracking register allocator inspired from IonMonkey",
+        documentation="",
+        license="Apache-2.0 WITH LLVM-exception",
+        license_file="",
+        repository="https://github.com/bytecodealliance/regalloc2",
+    ),
+    vcs=(commit="36f34e3d3a93a8829533c576211c57aebc0e1d90", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2018", name="regalloc2"),
+    deps=[
+        (
+            features=["alloc"],
+            name="allocator-api2",
+            default_features=false,
+            req="^0.2.18",
+            loaf="crates-io/allocator-api2",
+            optional=false,
+        ),
+        (
+            features=["allocator-api2"],
+            name="bumpalo",
+            default_features=true,
+            req="^3.16.0",
+            loaf="crates-io/bumpalo",
+            optional=false,
+        ),
+        (features=[], name="hashbrown", default_features=false, req="^0.15", loaf="crates-io/hashbrown", optional=false),
+        (
+            features=[],
+            name="libfuzzer-sys",
+            default_features=true,
+            req="^0.4.2",
+            loaf="crates-io/libfuzzer-sys",
+            optional=true,
+        ),
+        (features=[], name="log", default_features=false, req="^0.4.8", loaf="crates-io/log", optional=false),
+        (
+            features=[],
+            name="rustc-hash",
+            default_features=false,
+            req="^2.0.0",
+            loaf="crates-io/rustc-hash",
+            optional=false,
+        ),
+        (
+            features=["alloc", "derive"],
+            name="serde",
+            default_features=false,
+            req="^1.0.136",
+            loaf="crates-io/serde",
+            optional=true,
+        ),
+        (
+            features=["union"],
+            name="smallvec",
+            default_features=true,
+            req="^1.6.1",
+            loaf="crates-io/smallvec",
+            optional=false,
+        ),
+    ],
+)

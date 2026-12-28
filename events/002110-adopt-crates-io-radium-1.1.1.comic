@@ -1,0 +1,149 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:e35acc2b01990f91fcfa5ff4bf1d398ad7a90012d8ed56a5ab360c41bcded109",
+    archive="sha256:b30ef6e5e957f4b5f929e07f3458d6b7b0c22db319436d99b889ec6868fd7997",
+    upstream=(
+        version="1.1.1",
+        registry="crates-io",
+        checksum="sha256:1775bc532a9bfde46e26eba441ca1171b91608d14a3bae71fea371f18a00cffe",
+        package="radium",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.1.1", scope="crates-io", name="radium"),
+        at="2026-10-07T07:42:50Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["atomic", "cell", "sync", "generic", "trait"], categories=["concurrency", "no-std"]),
+    features={"portable-atomic": ["dep:portable-atomic"], "portable-atomic-fallback": ["portable-atomic", "dep:portable-atomic", "portable-atomic/fallback"]},
+    documents=[
+        (
+            "sha256:3ca30d4d8d796c2ecf3652091334c857bddc5e0b1a15246c301fd1911812e549",
+            Package,
+            7323,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:f08f8e7af9d12672dc1c54f41d8ac46fbba22982d471dbc7a1c743b86e35269e",
+            Package,
+            1100,
+            License,
+            "LICENSE.txt",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.60",
+        readme="README.md",
+        authors=[],
+        homepage="https://ferrilab.github.io/ferrilab",
+        description="Portable interfaces for maybe-atomic types",
+        documentation="https://docs.rs/radium",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/ferrilab/ferrilab",
+    ),
+    vcs=(commit="d45d8fddb27dd9900c72adbbdb7108b355028a8f", path="radium", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="radium"),
+    deps=[
+        (features=[], name="cfg-if", default_features=true, req="^1", loaf="crates-io/cfg-if", optional=false),
+        (
+            features=[],
+            name="portable-atomic",
+            default_features=false,
+            req="^1",
+            loaf="crates-io/portable-atomic",
+            optional=true,
+        ),
+    ],
+)

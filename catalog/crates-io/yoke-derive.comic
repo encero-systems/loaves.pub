@@ -1,0 +1,662 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/yoke-derive", registry="crates.io", package="yoke-derive"),
+    versions=[
+        (
+            "crates-io/yoke-derive/0.8.4/loaf.toml",
+            [],
+            "sha256:04f5b5f0712d4eac785ab87681dc583b39d4e31acc1f0c2283c71feea8e51159",
+            (
+                "0.8.4",
+                "crates-io",
+                "sha256:ec8ebde2db3681e8c9980cc27822030e68752690ddfa9473e739aeb4dbde6d71",
+                "yoke-derive",
+            ),
+            [
+                (
+                    features=[],
+                    name="proc-macro2",
+                    default_features=true,
+                    req="^1.0.61",
+                    loaf="crates-io/proc-macro2",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="quote",
+                    default_features=true,
+                    req="^1.0.44",
+                    loaf="crates-io/quote",
+                    optional=false,
+                ),
+                (
+                    features=["fold", "visit"],
+                    name="syn",
+                    default_features=true,
+                    req="^3.0",
+                    loaf="crates-io/syn",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="synstructure",
+                    default_features=true,
+                    req="^0.14.0",
+                    loaf="crates-io/synstructure",
+                    optional=false,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/yoke-derive/0.8.4/loaf.toml",
+                archive="sha256:04f5b5f0712d4eac785ab87681dc583b39d4e31acc1f0c2283c71feea8e51159",
+                revision=1,
+                adopted="2026-10-07T07:41:58Z",
+                reason="",
+            )],
+            {},
+            "0.8.4",
+            "2026-10-07T07:41:58Z",
+            ["macros", "derive", "zero-copy", "serialization", "self-referential"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:c3ef7be42d21c2ac7830288a95de4a3821fb9207462e3471d375a1d9361f401f",
+                        payload="sha256:f883ca3cd806d332cfc1259ae5d963439fb285c393c66ade7aafc7c48e9ea01c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53637542",
+                        entry="sha256:b4d3199213ab15cb945bed32a688c6a4d7cdff2363f0c1de0386d5dc72f82693",
+                        builder=Registry(),
+                        location=("0.8.4-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/yoke-derive"),
+                        unit_identity="sha256:080f53604b124d28c50f90daa072d647a10fd0896bcd6724919ab16e615cdc51",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:f439a460e9c1e6ca43dae15a2b923fbe543017a06b4b2c1adcc6447081cc8793",
+                        payload="sha256:f883ca3cd806d332cfc1259ae5d963439fb285c393c66ade7aafc7c48e9ea01c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53621604",
+                        entry="sha256:0c82179233a5804e3c4c1c0bc1ccceaa3bc765edd4830bba8518a876aad52462",
+                        builder=Registry(),
+                        location=("0.8.4-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/yoke-derive"),
+                        unit_identity="sha256:d02898294fa2db402ca523f9803c40c455d3fe308b07fa3caf373c24c631c4fd",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:02e1f6147de308155fc6f3f720a6a1c52a7b0421238f44f9cfaf71df1bc0dee0",
+                        payload="sha256:f883ca3cd806d332cfc1259ae5d963439fb285c393c66ade7aafc7c48e9ea01c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53680597",
+                        entry="sha256:d906051962c1ca1d25ccbe3813b93a7eea0715623970429973a3d3c2d61cc84b",
+                        builder=Registry(),
+                        location=("0.8.4-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/yoke-derive"),
+                        unit_identity="sha256:e450cdf17a0d91a491b6ceb2d352cef498ff2a6b691be7ee1b4343b56eaaa27f",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:6313b9e5e83d8944bf1824e337824486f5db2ab6b992fd27c805fbcfd5b5159c",
+                        payload="sha256:f883ca3cd806d332cfc1259ae5d963439fb285c393c66ade7aafc7c48e9ea01c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53680597",
+                        entry="sha256:9fdb6426ab6bddaed7eabf4130d60e2398db31f048e2eaf46561767990c46f09",
+                        builder=Registry(),
+                        location=("0.8.4-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/yoke-derive"),
+                        unit_identity="sha256:f1ca613dd3e47827c554c233f01358808badb68083b2445346e076bfd6af5526",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:ac385e42c1d34ad527cf3eadbc260dfbfb11c14d612f8e60b882c89a5d9453fd",
+                        payload="sha256:f883ca3cd806d332cfc1259ae5d963439fb285c393c66ade7aafc7c48e9ea01c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54048029",
+                        entry="sha256:266c5527251b8009acbb593470a372916f81971de12efe628b7f3477478cabba",
+                        builder=Registry(),
+                        location=("0.8.4-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/yoke-derive"),
+                        unit_identity="sha256:74ac20c88c4aed9410f2aae96ee8c1233b0d303b0e136c2c9366c92ec024e465",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:c10bf0035242bc90fa55144079a9ee627bbad5c359ec5695d2ed564fb7c2ca16",
+                        payload="sha256:f883ca3cd806d332cfc1259ae5d963439fb285c393c66ade7aafc7c48e9ea01c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54048029",
+                        entry="sha256:860ec2be7e5ba9b555f9fd174672b4b8ebb23f53a059065cf82d65bf20dea02e",
+                        builder=Registry(),
+                        location=("0.8.4-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/yoke-derive"),
+                        unit_identity="sha256:7721da788d994a390ff31ce2d7925bcd8a5d622d1d368ea2f5a7914b59e432bf",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:88eaec459a668da87453001a9f725fda1c11cb2651d0e5e2f8b4936693ec8ba4",
+                        payload="sha256:f883ca3cd806d332cfc1259ae5d963439fb285c393c66ade7aafc7c48e9ea01c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54025080",
+                        entry="sha256:1135ceef8848e2fd3905c43368b904e53f7eadd0c3c72695463cd078b01f46d8",
+                        builder=Registry(),
+                        location=("0.8.4-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/yoke-derive"),
+                        unit_identity="sha256:cf16a394e9e0699970534137874b516461a1a987c91edcd8c0c8dad7818e6523",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:9a53f7e01f607e57af9859172eed3925f391c39da5b452de9e0c28f53a0fc3bc",
+                        payload="sha256:f883ca3cd806d332cfc1259ae5d963439fb285c393c66ade7aafc7c48e9ea01c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54026807",
+                        entry="sha256:f81832c569d18594bfa24ce1fb413cce3c1aa6d0b02a41489d59dd4bbc4401cc",
+                        builder=Registry(),
+                        location=("0.8.4-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/yoke-derive"),
+                        unit_identity="sha256:e46cec919c023c1c593d3bbe53c11cc84824c5852120c7de04da952f5600a9fb",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:3dad9bb3926e3843c2baa87f1305ea9d78e61be17d03405a54b624e15d341c2e",
+                        payload="sha256:f883ca3cd806d332cfc1259ae5d963439fb285c393c66ade7aafc7c48e9ea01c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53675925",
+                        entry="sha256:85ece2ed8d88489c44870f6ff1d514fb12c73f776ff0a9dbdec94f6535dc6029",
+                        builder=Registry(),
+                        location=("0.8.4-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/yoke-derive"),
+                        unit_identity="sha256:6e666b39122f1a98d4334751de5b131ecfe2646ea384298036d17579b7105077",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:00dc13d6fd2c05780e5d4bbb9746789d1b33fbe49904ee73f752f51557dc4373",
+                        payload="sha256:f883ca3cd806d332cfc1259ae5d963439fb285c393c66ade7aafc7c48e9ea01c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53675925",
+                        entry="sha256:3a2cf6a823b7cc02c9f5c7d40c7e6be378948baea682ff1e2bb9d331b047203f",
+                        builder=Registry(),
+                        location=("0.8.4-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/yoke-derive"),
+                        unit_identity="sha256:82a9a32cdf4cb3ae823b0b047785f1beed7a6afff91b2e3218c52f9876b2745c",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:fee7b37fec4b9228d99b41ea92a8ffb5a75344de45ad7692843824d4d9fdc585",
+                        payload="sha256:f883ca3cd806d332cfc1259ae5d963439fb285c393c66ade7aafc7c48e9ea01c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674850",
+                        entry="sha256:7bc9ec0d3e46a90a0d5a7aa4374d27cf6bf6fe7c46fe4e2e194e4864980827b0",
+                        builder=Registry(),
+                        location=("0.8.4-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/yoke-derive"),
+                        unit_identity="sha256:9b61fe73105ae93f7cdba73061f315d9181cbd8df733f9d0f08722fee5114ee5",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:e9cddf4ce9b0390980a2dc02827efc7bd47cba9c171eefa733b06d831873a3a7",
+                        payload="sha256:f883ca3cd806d332cfc1259ae5d963439fb285c393c66ade7aafc7c48e9ea01c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53675866",
+                        entry="sha256:1026a870ac73cfba6fdc9593500d7c5b0db226f71742aff57da1294b3da09070",
+                        builder=Registry(),
+                        location=("0.8.4-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/yoke-derive"),
+                        unit_identity="sha256:bae549267f39998ce1f05603cd3ccb69c2ea19bda76026387abf93a15ad86c39",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:a371bcba5fa1ab1d71b5425a276fb7cda78a794177d233658f3b3a2908162c32",
+                        payload="sha256:f883ca3cd806d332cfc1259ae5d963439fb285c393c66ade7aafc7c48e9ea01c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54090856",
+                        entry="sha256:81cdc50c2ea77a7365b93299ef187885a5f702459a9564ef932f85872c97aa46",
+                        builder=Registry(),
+                        location=("0.8.4-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/yoke-derive"),
+                        unit_identity="sha256:0bb5c523c8bb26b90f6b72bc0b300a79850255706f1bc9ca9f7a48ab68c6ca45",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:0a451415c9fcb18c74b6b1183ad3625293b3c3a1d87f81d4012a0561ce352554",
+                        payload="sha256:f883ca3cd806d332cfc1259ae5d963439fb285c393c66ade7aafc7c48e9ea01c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54090856",
+                        entry="sha256:c649fae8386e52c31b71bf70ff9373933789d1b6f113b517a93957ef25e05f3c",
+                        builder=Registry(),
+                        location=("0.8.4-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/yoke-derive"),
+                        unit_identity="sha256:6d948fd759f36d2768de9c985d435ee1156d23e56ccdfd7882430ec4a3e4ed4a",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:11087190434d7b1da8815b27d4062e5905fadc957f0398bd367dd41149738ca0",
+                        payload="sha256:f883ca3cd806d332cfc1259ae5d963439fb285c393c66ade7aafc7c48e9ea01c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080824",
+                        entry="sha256:07ccc48922234aee22ae852c5772d1e65f9c1a559cbf9b82334f62558e3cc3d1",
+                        builder=Registry(),
+                        location=("0.8.4-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/yoke-derive"),
+                        unit_identity="sha256:a3129bb6ae9cd0bf9c83c1bd4583b89d7da54e72934389c39ca77b8996678c05",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:3a8e4b0c19403b8a0600fcc7a84e08768225a958a670923e5b22736d14c9c948",
+                        payload="sha256:f883ca3cd806d332cfc1259ae5d963439fb285c393c66ade7aafc7c48e9ea01c",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080824",
+                        entry="sha256:ca88084ff19dcb771f754af5ef51e9911e740f14c598ec751e11997415813443",
+                        builder=Registry(),
+                        location=("0.8.4-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/yoke-derive"),
+                        unit_identity="sha256:aedb46915df66c16444bf0cc34299724dff1a2822995cc85fee88515bda466eb",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:5004c9b0aa6e1f4d0e5c8919e14e0bad0cc6753cc589d82aa9521e1bc1fd39bf",
+                        Package,
+                        379,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/5004c9b0aa6e1f4d0e5c8919e14e0bad0cc6753cc589d82aa9521e1bc1fd39bf",
+                ),
+                (
+                    (
+                        "sha256:f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
+                        Package,
+                        2195,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
+                ),
+            ],
+            (
+                "1.82",
+                "README.md",
+                ["Manish Goregaokar <manishsmail@gmail.com>"],
+                "",
+                "Custom derive for the yoke crate",
+                "",
+                "Unicode-3.0",
+                "",
+                "https://github.com/unicode-org/icu4x",
+            ),
+            ["data-structures", "memory-management", "caching", "no-std"],
+            ("a59ab860d4bda548e94dfbf992d87fe1f761bc55", "utils/yoke/derive", "git"),
+            "",
+            [],
+            (ProcMacro, false, "2021", "yoke_derive"),
+        ),
+        (
+            "crates-io/yoke-derive/0.8.3/loaf.toml",
+            [(
+                status=Harvested,
+                owners=[],
+                binding=(
+                    toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    profile=Release,
+                    target="aarch64-apple-darwin",
+                    features=[],
+                ),
+            )],
+            "sha256:533218c26e419c32c18a45de2d34cd1237d9474ff9c794542fc18877d685fd67",
+            (
+                "0.8.3",
+                "crates-io",
+                "sha256:33811428bee40dbceb6d545e95754741d17a6aef9a4849f0fd62e2ba4f412a78",
+                "yoke-derive",
+            ),
+            [
+                (
+                    features=[],
+                    name="proc-macro2",
+                    default_features=true,
+                    req="^1.0.61",
+                    loaf="crates-io/proc-macro2",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="quote",
+                    default_features=true,
+                    req="^1.0.44",
+                    loaf="crates-io/quote",
+                    optional=false,
+                ),
+                (
+                    features=["fold", "visit"],
+                    name="syn",
+                    default_features=true,
+                    req="^3.0",
+                    loaf="crates-io/syn",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="synstructure",
+                    default_features=true,
+                    req="^0.14.0",
+                    loaf="crates-io/synstructure",
+                    optional=false,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/yoke-derive/0.8.3/loaf.toml",
+                archive="sha256:533218c26e419c32c18a45de2d34cd1237d9474ff9c794542fc18877d685fd67",
+                revision=1,
+                adopted="2026-10-06T13:11:46Z",
+                reason="",
+            )],
+            {},
+            "0.8.3",
+            "2026-10-06T13:11:46Z",
+            ["macros", "derive", "zero-copy", "serialization", "self-referential"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:5004c9b0aa6e1f4d0e5c8919e14e0bad0cc6753cc589d82aa9521e1bc1fd39bf",
+                        Package,
+                        379,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/5004c9b0aa6e1f4d0e5c8919e14e0bad0cc6753cc589d82aa9521e1bc1fd39bf",
+                ),
+                (
+                    (
+                        "sha256:f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
+                        Package,
+                        2195,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
+                ),
+            ],
+            (
+                "",
+                "README.md",
+                ["Manish Goregaokar <manishsmail@gmail.com>"],
+                "",
+                "Custom derive for the yoke crate",
+                "",
+                "Unicode-3.0",
+                "",
+                "https://github.com/unicode-org/icu4x",
+            ),
+            ["data-structures", "memory-management", "caching", "no-std"],
+            ("ce235d80cf7cbd028e8bd59920420e1203b205b3", "utils/yoke/derive", "git"),
+            "",
+            [],
+            (ProcMacro, edition="2021", name="yoke_derive"),
+        ),
+        (
+            "crates-io/yoke-derive/0.8.1/loaf.toml",
+            [],
+            "sha256:59e7b92f7cafbdf45b728551d08eedd2345654186e3322dbf902a6658a24fd73",
+            (
+                "0.8.1",
+                "crates-io",
+                "sha256:b659052874eb698efe5b9e8cf382204678a0086ebf46982b79d6ca3182927e5d",
+                "yoke-derive",
+            ),
+            [
+                (
+                    features=[],
+                    name="proc-macro2",
+                    default_features=true,
+                    req="^1.0.61",
+                    loaf="crates-io/proc-macro2",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="quote",
+                    default_features=true,
+                    req="^1.0.28",
+                    loaf="crates-io/quote",
+                    optional=false,
+                ),
+                (
+                    features=["fold"],
+                    name="syn",
+                    default_features=true,
+                    req="^2.0.21",
+                    loaf="crates-io/syn",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="synstructure",
+                    default_features=true,
+                    req="^0.13.0",
+                    loaf="crates-io/synstructure",
+                    optional=false,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/yoke-derive/0.8.1/loaf.toml",
+                archive="sha256:59e7b92f7cafbdf45b728551d08eedd2345654186e3322dbf902a6658a24fd73",
+                revision=1,
+                adopted="2026-10-07T15:47:59Z",
+                reason="",
+            )],
+            {},
+            "0.8.1",
+            "2026-10-07T15:47:59Z",
+            ["zerocopy", "serialization", "lifetime", "borrow", "self-referential"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:5004c9b0aa6e1f4d0e5c8919e14e0bad0cc6753cc589d82aa9521e1bc1fd39bf",
+                        Package,
+                        379,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/5004c9b0aa6e1f4d0e5c8919e14e0bad0cc6753cc589d82aa9521e1bc1fd39bf",
+                ),
+                (
+                    (
+                        "sha256:f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
+                        Package,
+                        2195,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
+                ),
+            ],
+            (
+                "",
+                "README.md",
+                ["Manish Goregaokar <manishsmail@gmail.com>"],
+                "",
+                "Custom derive for the yoke crate",
+                "",
+                "Unicode-3.0",
+                "",
+                "https://github.com/unicode-org/icu4x",
+            ),
+            ["data-structures", "memory-management", "caching", "no-std"],
+            ("29dfe2790b6cfdab94ca6a6b69f58ce54802dbf7", "utils/yoke/derive", "git"),
+            "",
+            [],
+            (ProcMacro, false, "2021", "yoke_derive"),
+        ),
+    ],
+    name="crates-io/yoke-derive",
+)

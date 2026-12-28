@@ -1,0 +1,165 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:b4cd8e2ccc36df06953ee77d1554e20998360e94d3b4912149cfedacd36781e0",
+    archive="sha256:cbaed92c5f04f13ac4c042436d701715067984eee109316ee5995ad5002ef052",
+    upstream=(
+        version="4.3.4",
+        registry="crates-io",
+        checksum="sha256:d8bf88b4a3ff53e883001e0e0115b297a9d53c31b9c1edd2bfdd853e3428624e",
+        package="zbus_names",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="4.3.4", scope="crates-io", name="zbus_names"),
+        at="2026-10-07T07:44:33Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["D-Bus", "DBus", "IPC"], categories=["os::unix-apis"]),
+    features={},
+    documents=[
+        (
+            "sha256:1ea1209b2c303ce1dc8d1f416bc0cfd1e164812db992418bfb01c260105995e4",
+            Package,
+            762,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:260e4ff3fc493695880c90774283eb1e3d018f898fabe655bbd52dd2cbd2fcad",
+            Package,
+            1080,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:a3be5e311efc06a9753779f2be474f7f09b1e7c3b5998ea28015d67712edd54c",
+            Package,
+            1203,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.87",
+        readme="README.md",
+        authors=["Zeeshan Ali Khan <zeeshanak@gnome.org>"],
+        homepage="",
+        description="A collection of D-Bus bus names types",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/z-galaxy/zbus/",
+    ),
+    vcs=(commit="39483146d1e625a0a6da297b3aa1749ddf4bfe2a", path="zbus_names", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2024", name="zbus_names"),
+    deps=[
+        (
+            features=["derive"],
+            name="serde",
+            default_features=true,
+            req="^1.0.200",
+            loaf="crates-io/serde",
+            optional=false,
+        ),
+        (features=[], name="winnow", default_features=true, req="^1.0", loaf="crates-io/winnow", optional=false),
+        (
+            features=["enumflags2"],
+            name="zvariant",
+            default_features=true,
+            req="^5.13.1",
+            loaf="crates-io/zvariant",
+            optional=false,
+        ),
+    ],
+)

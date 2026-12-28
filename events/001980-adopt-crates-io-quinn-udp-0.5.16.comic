@@ -1,0 +1,177 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:407f617a14d6bdd1fbf9ceb3518f6fbdea44546ff9984ca1f6514190c172adb5",
+    archive="sha256:2a90aa72c1a586c350a91051408643bc37c972f532c292b359952d59d0115954",
+    upstream=(
+        version="0.5.16",
+        registry="crates-io",
+        checksum="sha256:af66907df18639dcf4db56ca65490cabc4b27a97dbadd96f2926cca73298f016",
+        package="quinn-udp",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.5.16", scope="crates-io", name="quinn-udp"),
+        at="2026-10-07T07:42:28Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Registry, license=Package),
+    taxonomy=(keywords=["quic"], categories=["network-programming", "asynchronous"]),
+    features={"default": ["tracing", "log"], "direct-log": ["dep:log"], "fast-apple-datapath": [], "log": ["dep:tracing", "tracing/log"], "tracing": ["dep:tracing"]},
+    documents=[
+        (
+            "sha256:406b2db82dfade88f01b3d0a4739766d7a802e8b7d326cd104777914eee41197",
+            Registry,
+            414,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+            Package,
+            11357,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:4b2d0aca6789fa39e03d6738e869ea0988cceba210ca34ebb59c15c463e93a04",
+            Package,
+            1064,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="",
+        authors=[],
+        homepage="",
+        description="UDP sockets with ECN information for the QUIC transport protocol",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/quinn-rs/quinn",
+    ),
+    vcs=(commit="8192ed399a26a6e8f0aba43d10ec8badaa5b905e", path="quinn-udp", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=true, root="src/lib.rs", edition="2021", name="quinn_udp"),
+    deps=[
+        (features=[], name="libc", default_features=true, req="^0.2.158", loaf="crates-io/libc", optional=false),
+        (features=[], name="log", default_features=true, req="^0.4", loaf="crates-io/log", optional=true),
+        ("cfg(windows)", [], "once_cell", true, "^1.19", "crates-io/once_cell", false),
+        (
+            "cfg(not(all(target_family = \"wasm\", target_os = \"unknown\")))",
+            [],
+            "socket2",
+            true,
+            ">=0.5, <0.7",
+            "crates-io/socket2",
+            false,
+        ),
+        (
+            features=["std"],
+            name="tracing",
+            default_features=false,
+            req="^0.1.10",
+            loaf="crates-io/tracing",
+            optional=true,
+        ),
+        (
+            "cfg(windows)",
+            ["Win32_Foundation", "Win32_Networking_WinSock", "Win32_System_IO"],
+            "windows-sys",
+            true,
+            ">=0.52, <=0.61",
+            "crates-io/windows-sys",
+            false,
+        ),
+    ],
+)

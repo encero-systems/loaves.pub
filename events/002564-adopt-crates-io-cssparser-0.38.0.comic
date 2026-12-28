@@ -1,0 +1,161 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:847febc1a2f90f2308ee69a4fac0204c7ec65e66a51ad52e4f00d73506e0b630",
+    archive="sha256:f6475215f96467a790ecbd7971becc7ba66c58d27eed62ac450259433ac815f6",
+    upstream=(
+        version="0.38.0",
+        registry="crates-io",
+        checksum="sha256:11119743ad110e8c1bdccd930d7f5c30c99e5fc76a7b63ec9807e84eef0c5f59",
+        package="cssparser",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.38.0", scope="crates-io", name="cssparser"),
+        at="2026-10-07T07:44:32Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["css", "syntax", "parser"], categories=[]),
+    features={"bench": [], "default": ["fast_match_byte", "fast_match_color"], "fast_match_byte": ["dep:cssparser-macros"], "fast_match_color": ["dep:phf"], "malloc_size_of": ["dep:malloc_size_of"], "serde": ["dep:serde"], "skip_long_tests": []},
+    documents=[
+        (
+            "sha256:95e81e8f22062ba196eb8229a749327c063620ccf31ce1dd01b7ea0529840280",
+            Package,
+            2227,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:fab3dd6bdab226f1c08630b1dd917e11fcb4ec5e1e020e2c16f83a0a13863e85",
+            Package,
+            16726,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="README.md",
+        authors=["Simon Sapin <simon.sapin@exyr.org>"],
+        homepage="",
+        description="Rust implementation of CSS Syntax Level 3",
+        documentation="https://docs.rs/cssparser/",
+        license="MPL-2.0",
+        license_file="",
+        repository="https://github.com/servo/rust-cssparser",
+    ),
+    vcs=(commit="d128a90e1203fc4afb959420d6dc5e24f77a3191", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2024", name="cssparser"),
+    deps=[
+        (
+            features=[],
+            name="cssparser-macros",
+            default_features=true,
+            req="^0.7.0",
+            loaf="crates-io/cssparser-macros",
+            optional=true,
+        ),
+        (features=[], name="dtoa-short", default_features=true, req="^0.3", loaf="crates-io/dtoa-short", optional=false),
+        (features=[], name="itoa", default_features=true, req="^1.0", loaf="crates-io/itoa", optional=false),
+        (
+            features=[],
+            name="malloc_size_of",
+            default_features=false,
+            req="^0.1",
+            loaf="crates-io/malloc_size_of",
+            optional=true,
+        ),
+        (features=["macros"], name="phf", default_features=true, req="^0.14.0", loaf="crates-io/phf", optional=true),
+        (features=["derive"], name="serde", default_features=true, req="^1.0", loaf="crates-io/serde", optional=true),
+        (features=[], name="smallvec", default_features=true, req="^1.0", loaf="crates-io/smallvec", optional=false),
+    ],
+)

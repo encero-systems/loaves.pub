@@ -1,0 +1,185 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:80efc69697af541c785b5b99229c73c3298baed4c7a4e0525f6fe54c74859cf1",
+    archive="sha256:71d428f57f64f835ff87a9ccb1671787e781adea2cb9ca4ed845f5489480c7c4",
+    upstream=(
+        version="0.22.3",
+        registry="crates-io",
+        checksum="sha256:046aa45b989642ec2e4717c8e72d677b13edd831a4d3b6cf37d9a3e54912496a",
+        package="pulp",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.22.3", scope="crates-io", name="pulp"),
+        at="2026-10-07T07:42:52Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["simd"], categories=[]),
+    features={"default": ["std", "x86-v3", "relaxed-simd"], "macro": ["dep:pulp-macro"], "nightly": ["bytemuck/nightly_stdsimd"], "relaxed-simd": ["pulp-wasm-simd-flag/relaxed-simd"], "std": [], "x86-v3": [], "x86-v4": ["bytemuck/avx512_simd"]},
+    documents=[
+        (
+            "sha256:f70e0976c7bedfe32d4dbe014483768b16184f87bb65d9068a56e9e90c0f8eee",
+            Package,
+            2695,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:d64f878c89bd5f1e5ada7e4aad57690b122727cf5229b7b87ea1980c188da1d9",
+            Package,
+            1062,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["sarah quiñones <sarah@veganb.tw>"],
+        homepage="",
+        description="safe generic simd",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/sarah-quinones/pulp/",
+    ),
+    vcs=(commit="5eb07fd7b68edf0a5e19f71737d315f72a510295", path="pulp", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=true, root="src/lib.rs", edition="2021", name="pulp"),
+    deps=[
+        (
+            features=["aarch64_simd", "wasm_simd"],
+            name="bytemuck",
+            default_features=true,
+            req="^1.15",
+            loaf="crates-io/bytemuck",
+            optional=false,
+        ),
+        (features=[], name="cfg-if", default_features=true, req="^1.0.0", loaf="crates-io/cfg-if", optional=false),
+        (features=[], name="libm", default_features=false, req="^0.2", loaf="crates-io/libm", optional=false),
+        (
+            features=["bytemuck"],
+            name="num-complex",
+            default_features=false,
+            req="^0.4.4",
+            loaf="crates-io/num-complex",
+            optional=false,
+        ),
+        (features=[], name="paste", default_features=true, req="^1", loaf="crates-io/paste", optional=false),
+        (
+            features=[],
+            name="pulp-macro",
+            default_features=true,
+            req="^0.1.1",
+            loaf="crates-io/pulp-macro",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="pulp-wasm-simd-flag",
+            default_features=false,
+            req="^0.1.1",
+            loaf="crates-io/pulp-wasm-simd-flag",
+            optional=false,
+        ),
+        (
+            "cfg(any(target_arch = \"x86\", target_arch = \"x86_64\"))",
+            [],
+            "raw-cpuid",
+            false,
+            "^11.5.0",
+            "crates-io/raw-cpuid",
+            false,
+        ),
+        (features=[], name="reborrow", default_features=true, req="^0.5", loaf="crates-io/reborrow", optional=false),
+    ],
+)

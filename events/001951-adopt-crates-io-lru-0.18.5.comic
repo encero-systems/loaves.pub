@@ -1,0 +1,154 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:be53c4a7e836e2d0936ce46176a7ce4baed322294a6ed99648a3718862d7d3f3",
+    archive="sha256:cadcc79e331fc392d93b5d5fc239ade9b356bbbef666f2f02543b4b85be04654",
+    upstream=(
+        version="0.18.5",
+        registry="crates-io",
+        checksum="sha256:ef9ac18847474e638e3702b76c65d4eb93428471a74778ef0f1be711717f89b5",
+        package="lru",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.18.5", scope="crates-io", name="lru"),
+        at="2026-10-07T07:42:27Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["LRU", "cache"], categories=["caching", "no-std"]),
+    features={"default": ["hashbrown"], "hashbrown": ["dep:hashbrown"], "nightly": ["hashbrown", "dep:hashbrown", "hashbrown/nightly"]},
+    documents=[
+        (
+            "sha256:2b2de17fdd9c5da775b0b7e6934b46b4675f9036afd5712a485cdd3ffe4b515e",
+            Package,
+            1993,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:061dc50af2cd9340703daf61978af3200cf681b12ea67a323c33ba109a23a45e",
+            Package,
+            1071,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:c5c19e7f4d0eb2602f75ccfda531cad5f5294ab520642288fe4467f24ea3e1e0",
+            Package,
+            10367,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.85.0",
+        readme="README.md",
+        authors=["Jerome Froelich <jeromefroelic@hotmail.com>"],
+        homepage="https://github.com/jeromefroe/lru-rs",
+        description="A LRU cache implementation",
+        documentation="https://docs.rs/lru/",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/jeromefroe/lru-rs.git",
+    ),
+    vcs=(commit="f1e972197053a6814e77b77afacb51f03fc03170", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2015", name="lru"),
+    deps=[(
+        features=["default-hasher", "inline-more"],
+        name="hashbrown",
+        default_features=false,
+        req="^0.17.0",
+        loaf="crates-io/hashbrown",
+        optional=true,
+    )],
+)

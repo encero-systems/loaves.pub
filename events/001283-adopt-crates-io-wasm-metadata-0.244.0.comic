@@ -1,0 +1,194 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:cfde95a3d5f0e5fc476415c7a8d61e7458bbaa305f66605c824d17d8d4c9e2b5",
+    archive="sha256:9e5c9930e4c358a811d0d194431479b7fcdcf386fefc8d4c5fd726d59f4419a2",
+    upstream=(
+        version="0.244.0",
+        registry="crates-io",
+        checksum="sha256:bb0e353e6a2fbdc176932bbaab493762eb1255a7900fe0fea1a2f96c296cc909",
+        package="wasm-metadata",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.244.0", scope="crates-io", name="wasm-metadata"),
+        at="2026-10-06T13:11:48Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Registry),
+    taxonomy=(keywords=[], categories=[]),
+    features={"clap": ["dep:clap"], "default": ["oci", "serde"], "oci": ["dep:auditable-serde", "dep:flate2", "dep:url", "dep:spdx", "dep:serde_json", "serde"], "serde": ["dep:serde_derive", "dep:serde"]},
+    documents=[
+        (
+            "sha256:13ad7caf9d57e5a3d011191deaf7546873e416e22cb1b065dd93158e9e9c4fa3",
+            Package,
+            1165,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:9550b9fcab5497670ebce0691b18ede0264c8715a77a49e24b966d86a79ae15f",
+            Registry,
+            388,
+            LicenseNotice,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.81.0",
+        readme="README.md",
+        authors=[],
+        homepage="",
+        description="Read and manipulate WebAssembly metadata",
+        documentation="",
+        license="Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+        license_file="",
+        repository="https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasm-metadata",
+    ),
+    vcs=(commit="d4e317f22c3bace76cb3205003bcc34b4929037d", path="crates/wasm-metadata", system="git"),
+    rust_facet=(kind=Lib, inputs=[], root="src/lib.rs", edition="2021", name="wasm_metadata"),
+    deps=[
+        (features=[], name="anyhow", default_features=true, req="^1.0.58", loaf="crates-io/anyhow", optional=false),
+        (
+            features=[],
+            name="auditable-serde",
+            default_features=true,
+            req="^0.8.0",
+            loaf="crates-io/auditable-serde",
+            optional=true,
+        ),
+        (features=["derive"], name="clap", default_features=true, req="^4.0.0", loaf="crates-io/clap", optional=true),
+        (features=[], name="flate2", default_features=true, req="^1.1.0", loaf="crates-io/flate2", optional=true),
+        (
+            features=["serde"],
+            name="indexmap",
+            default_features=false,
+            req="^2.7.0",
+            loaf="crates-io/indexmap",
+            optional=false,
+        ),
+        (
+            features=["alloc"],
+            name="serde",
+            default_features=false,
+            req="^1.0.166",
+            loaf="crates-io/serde",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="serde_derive",
+            default_features=true,
+            req="^1.0.166",
+            loaf="crates-io/serde_derive",
+            optional=true,
+        ),
+        (features=[], name="serde_json", default_features=true, req="^1", loaf="crates-io/serde_json", optional=true),
+        (features=[], name="spdx", default_features=true, req="^0.10.1", loaf="crates-io/spdx", optional=true),
+        (features=[], name="url", default_features=true, req="^2.0.0", loaf="crates-io/url", optional=true),
+        (
+            features=["component-model", "std"],
+            name="wasm-encoder",
+            default_features=false,
+            req="^0.244.0",
+            loaf="crates-io/wasm-encoder",
+            optional=false,
+        ),
+        (
+            features=["component-model", "hash-collections", "simd", "std"],
+            name="wasmparser",
+            default_features=false,
+            req="^0.244.0",
+            loaf="crates-io/wasmparser",
+            optional=false,
+        ),
+    ],
+)

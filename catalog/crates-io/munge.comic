@@ -1,0 +1,277 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/munge", registry="crates.io", package="munge"),
+    versions=[(
+        manifest="crates-io/munge/0.4.7/loaf.toml",
+        facts=[],
+        archive="sha256:5260df7c792fb00313b661545c4d6d9d7f4436b684664698407e912cb3f2789f",
+        upstream=(
+            version="0.4.7",
+            registry="crates-io",
+            checksum="sha256:5e17401f259eba956ca16491461b6e8f72913a0a114e39736ce404410f915a0c",
+            package="munge",
+        ),
+        dependencies=[(
+            features=[],
+            name="munge_macro",
+            default_features=false,
+            req="=0.4.7",
+            loaf="crates-io/munge_macro",
+            optional=false,
+        )],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/munge/0.4.7/loaf.toml",
+            archive="sha256:5260df7c792fb00313b661545c4d6d9d7f4436b684664698407e912cb3f2789f",
+            revision=1,
+            adopted="2026-10-07T07:44:01Z",
+            reason="",
+        )],
+        features={},
+        version="0.4.7",
+        adopted="2026-10-07T07:44:01Z",
+        keywords=["macro", "no_std"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:4c80b78a89d5b50e5c56baa625f2182453b2ed3a7e06e1f7c1f2ae6eff575a10",
+                    payload="sha256:a7b171983d1bdd23fefa54fcebc6bca3144fae49d9f4423346f5989e3927d4e8",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53635976",
+                    entry="sha256:3744a24e5545b571b3b052c74bdbd93bc8bb1730e39e0f7e51c9dcea79e615e0",
+                    builder=Registry(),
+                    location=("0.4.7-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/munge"),
+                    unit_identity="sha256:1d8415cb642a610ba8a899c2aaccf569dea55090e7989f32d5ddc1debec7757c",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:a4244a7c0b4549a1c8ed8eba935eab602da74d2245e36b97a4bc8a5a0a101875",
+                    payload="sha256:a7b171983d1bdd23fefa54fcebc6bca3144fae49d9f4423346f5989e3927d4e8",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54043641",
+                    entry="sha256:ef8cf39c9e31be9da727023a08143726347e96ecc2c551ceb6d1ed45e4a9e90c",
+                    builder=Registry(),
+                    location=("0.4.7-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/munge"),
+                    unit_identity="sha256:574b3169e4a147ec11be6cd26073077d2845867487fb02fe7ae4faea726b772d",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:bde3da91f816d20eb06d2af2e7f0ee33014097e315989034f63754bc14daec46",
+                    payload="sha256:a7b171983d1bdd23fefa54fcebc6bca3144fae49d9f4423346f5989e3927d4e8",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674816",
+                    entry="sha256:80d494740b8ac86e0d3060777d8947c61a547304f009a4bf723f7c4d63268898",
+                    builder=Registry(),
+                    location=("0.4.7-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/munge"),
+                    unit_identity="sha256:e197d2185c2ba1f37138b0f6115339bf643069f8512c918259b5ba858012bff9",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:0aded76037a2f5f9f8cb6e2ca6c600c05d203e012543ae9e166e977b8132df70",
+                    payload="sha256:a7b171983d1bdd23fefa54fcebc6bca3144fae49d9f4423346f5989e3927d4e8",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54080515",
+                    entry="sha256:2b809b2169410d29bbb240594ea1c7da6b3e498ad1b5c741e56fbe8492c61a25",
+                    builder=Registry(),
+                    location=("0.4.7-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/munge"),
+                    unit_identity="sha256:d6499a888cb75936466fe271b1c93c2bf3b7b5434481c236a87311c8cce8f8a9",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:bc0a35ea8c5956cef6cf048e3e435c1757682bb0a9166d13d7fa1cd1610e53d7",
+                    Package,
+                    3585,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/bc0a35ea8c5956cef6cf048e3e435c1757682bb0a9166d13d7fa1cd1610e53d7",
+            ),
+            (
+                (
+                    "sha256:b9c981ef9c76c0188c3ea22dca3c54744ad228071229cde4ff532543e1146a88",
+                    Package,
+                    1060,
+                    License,
+                    "LICENSE",
+                    Text,
+                ),
+                "content/sha256/b9c981ef9c76c0188c3ea22dca3c54744ad228071229cde4ff532543e1146a88",
+            ),
+        ],
+        about=(
+            rust_version="1.81",
+            readme="README.md",
+            authors=["David Koloski <djkoloski@gmail.com>"],
+            homepage="",
+            description="Macro for custom destructuring",
+            documentation="https://docs.rs/munge",
+            license="MIT",
+            license_file="",
+            repository="https://github.com/djkoloski/munge",
+        ),
+        categories=["no-std", "no-std::no-alloc", "rust-patterns"],
+        vcs=(commit="c3f3cd81157736b04bdc7dd94f68f9f033e7455a", path="munge", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="munge"),
+    )],
+    name="crates-io/munge",
+)

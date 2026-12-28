@@ -1,0 +1,177 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:ff6a6b07112ae762f8bf6327030ba3b2f1230aa589ac238c85be4b50e68bd31e",
+    archive="sha256:196891b60f53bcc066cf41e7bee9a3c7fc9ed44faa142ea33c34f1c93116a73b",
+    upstream=(
+        version="0.14.10",
+        registry="crates-io",
+        checksum="sha256:8774e05a7d0de114588e6a28fe7e71694b82614ed569d86d8b389dfbc98b8ad8",
+        package="rcgen",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.14.10", scope="crates-io", name="rcgen"),
+        at="2026-10-07T07:44:33Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["mkcert", "ca", "certificate"], categories=[]),
+    features={"aws_lc_rs": ["crypto", "dep:aws-lc-rs", "aws-lc-rs/aws-lc-sys", "x509-parser?/verify-aws"], "aws_lc_rs_unstable": ["aws_lc_rs"], "crypto": [], "default": ["crypto", "pem", "ring"], "fips": ["crypto", "dep:aws-lc-rs", "aws-lc-rs/fips"], "pem": ["dep:pem"], "ring": ["crypto", "dep:ring", "x509-parser?/verify"], "x509-parser": ["dep:x509-parser"], "zeroize": ["dep:zeroize"]},
+    documents=[
+        (
+            "sha256:c826632d281e4a37549e2797eca39340cfe4df703dba9bdf30fb1fb18fcfd08f",
+            Package,
+            1866,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:debe6fed7ac143217c7f533759c54b14f18cd01d5fe195c51d83c2ae2d136cb4",
+            Package,
+            11670,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:7627cd14712eb404ac6589ae8b6bc0071fdf46019b2a43bcba437000996ad794",
+            Package,
+            12783,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.88",
+        readme="README.md",
+        authors=[],
+        homepage="",
+        description="Rust X.509 certificate generator",
+        documentation="https://docs.rs/rcgen",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/rustls/rcgen",
+    ),
+    vcs=(commit="f4a3b165c467c070d5c74b86acc2c3f0a0be10ab", path="rcgen", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="rcgen"),
+    deps=[
+        (features=[], name="aws-lc-rs", default_features=false, req="^1.18", loaf="crates-io/aws-lc-rs", optional=true),
+        (features=[], name="pem", default_features=true, req="^4", loaf="crates-io/pem", optional=true),
+        (
+            features=[],
+            name="pki-types",
+            default_features=true,
+            req="^1.4.1",
+            loaf="crates-io/rustls-pki-types",
+            optional=false,
+        ),
+        (features=[], name="ring", default_features=true, req="^0.17", loaf="crates-io/ring", optional=true),
+        (features=[], name="time", default_features=false, req="^0.3.6", loaf="crates-io/time", optional=false),
+        (
+            features=[],
+            name="x509-parser",
+            default_features=true,
+            req="^0.18",
+            loaf="crates-io/x509-parser",
+            optional=true,
+        ),
+        (
+            features=["std", "time"],
+            name="yasna",
+            default_features=true,
+            req="^0.6",
+            loaf="crates-io/yasna",
+            optional=false,
+        ),
+        (features=[], name="zeroize", default_features=true, req="^1.2", loaf="crates-io/zeroize", optional=true),
+    ],
+)

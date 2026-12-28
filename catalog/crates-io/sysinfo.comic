@@ -1,0 +1,350 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/sysinfo", registry="crates.io", package="sysinfo"),
+    versions=[(
+        manifest="crates-io/sysinfo/0.39.6/loaf.toml",
+        facts=[],
+        archive="sha256:68973b5535fe78ee5dc802b68e918b611facfbb50794d274597159c7ca30df86",
+        upstream=(
+            version="0.39.6",
+            registry="crates-io",
+            checksum="sha256:d2071df9448915b71c4fe6d25deaf1c22f12bd234f01540b77312bb8e41361e6",
+            package="sysinfo",
+        ),
+        dependencies=[
+            (
+                "cfg(not(any(target_os = \"unknown\", target_arch = \"wasm32\")))",
+                [],
+                "libc",
+                true,
+                "^0.2.173",
+                "crates-io/libc",
+                false,
+            ),
+            (features=[], name="memchr", default_features=true, req="^2.5", loaf="crates-io/memchr", optional=true),
+            ("cfg(windows)", [], "ntapi", true, "^0.4", "crates-io/ntapi", true),
+            (
+                "cfg(any(target_os = \"macos\", target_os = \"ios\"))",
+                ["std"],
+                "objc2-core-foundation",
+                false,
+                "^0.3.2",
+                "crates-io/objc2-core-foundation",
+                true,
+            ),
+            (
+                "cfg(any(target_os = \"macos\", target_os = \"ios\"))",
+                ["libc", "std"],
+                "objc2-io-kit",
+                false,
+                "^0.3.2",
+                "crates-io/objc2-io-kit",
+                true,
+            ),
+            (
+                "cfg(target_os = \"macos\")",
+                ["CFODNode", "CFODQuery", "CFODRecord", "CFODSession", "CFOpenDirectory", "CFOpenDirectoryConstants", "objc2-core-foundation", "std"],
+                "objc2-open-directory",
+                false,
+                "^0.3.2",
+                "crates-io/objc2-open-directory",
+                true,
+            ),
+            (features=[], name="rayon", default_features=true, req="^1.8", loaf="crates-io/rayon", optional=true),
+            (
+                features=["derive"],
+                name="serde",
+                default_features=true,
+                req="^1.0.190",
+                loaf="crates-io/serde",
+                optional=true,
+            ),
+            ("cfg(windows)", [], "windows", true, ">=0.62, <0.63", "crates-io/windows", true),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/sysinfo/0.39.6/loaf.toml",
+            archive="sha256:68973b5535fe78ee5dc802b68e918b611facfbb50794d274597159c7ca30df86",
+            revision=1,
+            adopted="2026-10-07T07:43:35Z",
+            reason="",
+        )],
+        features={"apple-app-store": ["apple-sandbox"], "apple-sandbox": [], "c-interface": ["default"], "component": ["dep:windows", "windows/Win32_Foundation", "windows/Win32_Security", "windows/Win32_System_Com", "windows/Win32_System_Ole", "windows/Win32_System_Rpc", "windows/Win32_System_Variant", "windows/Win32_System_Wmi", "dep:objc2-core-foundation", "objc2-core-foundation/CFArray", "objc2-core-foundation/CFBase", "objc2-core-foundation/CFDictionary", "objc2-core-foundation/CFNumber", "objc2-core-foundation/CFString", "dep:objc2-io-kit", "objc2-io-kit/hidsystem"], "debug": ["libc/extra_traits"], "default": ["component", "disk", "network", "system", "user"], "disk": ["dep:windows", "windows/Win32_Foundation", "windows/Win32_Storage_FileSystem", "windows/Win32_Security", "windows/Win32_System_IO", "windows/Win32_System_Ioctl", "windows/Win32_System_SystemServices", "windows/Win32_System_WindowsProgramming", "dep:objc2-core-foundation", "objc2-core-foundation/CFArray", "objc2-core-foundation/CFBase", "objc2-core-foundation/CFDictionary", "objc2-core-foundation/CFError", "objc2-core-foundation/CFNumber", "objc2-core-foundation/CFString", "objc2-core-foundation/CFURL", "dep:objc2-io-kit"], "linux-netdevs": [], "linux-tmpfs": [], "multithread": ["dep:rayon"], "network": ["dep:windows", "windows/Win32_Foundation", "windows/Win32_NetworkManagement_IpHelper", "windows/Win32_NetworkManagement_Ndis", "windows/Win32_Networking_WinSock"], "serde": ["dep:serde"], "system": ["dep:windows", "windows/Win32_Foundation", "windows/Win32_System_Diagnostics_ToolHelp", "windows/Wdk_System_SystemInformation", "windows/Wdk_System_SystemServices", "windows/Wdk_System_Threading", "windows/Win32_Security_Authorization", "windows/Win32_System_Diagnostics_Debug", "windows/Win32_System_Kernel", "windows/Win32_System_Memory", "windows/Win32_System_Performance", "windows/Win32_System_Power", "windows/Win32_System_ProcessStatus", "windows/Win32_System_Registry", "windows/Win32_System_RemoteDesktop", "windows/Win32_System_SystemInformation", "windows/Win32_System_SystemServices", "windows/Win32_System_Threading", "windows/Win32_UI_Shell", "dep:ntapi", "dep:memchr", "dep:objc2-core-foundation", "objc2-core-foundation/CFBase", "objc2-core-foundation/CFData", "objc2-core-foundation/CFDictionary", "objc2-core-foundation/CFString", "dep:objc2-io-kit"], "unknown-ci": [], "user": ["dep:windows", "windows/Win32_Foundation", "windows/Win32_NetworkManagement_NetManagement", "windows/Win32_Security", "windows/Win32_Security_Authentication_Identity", "windows/Win32_Security_Authorization", "dep:objc2-core-foundation", "objc2-core-foundation/CFString", "dep:objc2-open-directory"]},
+        version="0.39.6",
+        adopted="2026-10-07T07:43:35Z",
+        keywords=["system-information", "disk", "process", "network", "cpu"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "aarch64-apple-darwin",
+                    ["component", "default", "disk", "network", "system", "user"],
+                ),
+                (
+                    archive="sha256:0d44a91ba3ccc7e4f734d71e7f34e46fece9bf1d84464011c766139b1263dd9b",
+                    payload="sha256:9c8a24d8c154e28fd36f8a42538d0e6aadf8a1eacce9edb96c983e7b129cdaba",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53636611",
+                    entry="sha256:c6969263832c7d613359c03e121d7f35e42ef83b84fd27f76ca4528c2ed3e97f",
+                    builder=Registry(),
+                    location=("0.39.6-a56ecedebdd4", "ghcr.io", "encero-systems/incan.pub/crates-io/sysinfo"),
+                    unit_identity="sha256:de17585b3ed9a1f46b2559513aad2e7de3a01fda1dffd6c602a843805c45174d",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "aarch64-apple-darwin",
+                    ["component", "default", "disk", "network", "system", "user"],
+                ),
+                (
+                    archive="sha256:98bb2a3132068f864fac15e91a3d673e3a3de3f68674c8e1cd4af29312b5e8f9",
+                    payload="sha256:9c8a24d8c154e28fd36f8a42538d0e6aadf8a1eacce9edb96c983e7b129cdaba",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54069719",
+                    entry="sha256:49b85222e10856498292b478275b6e1d85e864a4d891d1c1f41fdd19f15e724a",
+                    builder=Registry(),
+                    location=("0.39.6-9cc0e10c2af4", "ghcr.io", "encero-systems/incan.pub/crates-io/sysinfo"),
+                    unit_identity="sha256:a2eb419fe231e3563a7b43a01a2128965e91d2c81e9921f312d0df4f514567b0",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "x86_64-unknown-linux-gnu",
+                    ["component", "default", "disk", "network", "system", "user"],
+                ),
+                (
+                    archive="sha256:94d6dcc82ccb4da1a14438fc9d4f548c306c83bafd593e48ffeadbe5d04800b5",
+                    payload="sha256:399b2188c60e48ed76145c16a163fcff87ccebe56465cf9ce326dc933ee8dc51",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53675376",
+                    entry="sha256:cc798a0d155e80ea0ec50d1b548fcff1cd8f6c1dfea778ca14ee430e2d148294",
+                    builder=Registry(),
+                    location=("0.39.6-731dea7c44ce", "ghcr.io", "encero-systems/incan.pub/crates-io/sysinfo"),
+                    unit_identity="sha256:c23fa8dde9e8e07e92488dd09d0a60b15273270951a42ccab730b7b3855364e3",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["component", "default", "disk", "network", "system", "user"],
+                ),
+                (
+                    archive="sha256:385c9770561e964a123dc203dc7e8131f78820a222464474f870e725ad15f992",
+                    payload="sha256:399b2188c60e48ed76145c16a163fcff87ccebe56465cf9ce326dc933ee8dc51",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54084326",
+                    entry="sha256:671ac88dd3d254ffd4d2ea10c897b7b1a04139f8e7ad06659516615ee3694a8e",
+                    builder=Registry(),
+                    location=("0.39.6-73da3162ca5e", "ghcr.io", "encero-systems/incan.pub/crates-io/sysinfo"),
+                    unit_identity="sha256:ec09608dbb6547fdef29b2757374d5d273b93f73f74cbb64a048b127030a7dca",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:2498093fd2c4847312a1aa769420f3dd4f9beb60082191889fb235256f1a8f6a",
+                    Package,
+                    7778,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/2498093fd2c4847312a1aa769420f3dd4f9beb60082191889fb235256f1a8f6a",
+            ),
+            (
+                (
+                    "sha256:1f14f9ce70a5fdedab449bb32cd7d3f20e6e9d18c2a2b74221fc203db8684d43",
+                    Package,
+                    1083,
+                    License,
+                    "LICENSE",
+                    Text,
+                ),
+                "content/sha256/1f14f9ce70a5fdedab449bb32cd7d3f20e6e9d18c2a2b74221fc203db8684d43",
+            ),
+            (
+                (
+                    "sha256:8104d86dfe896903ab082b4f6608616488be40c00cdc9ec35751e4738bbac6ba",
+                    Package,
+                    29386,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/8104d86dfe896903ab082b4f6608616488be40c00cdc9ec35751e4738bbac6ba",
+            ),
+        ],
+        about=(
+            rust_version="1.95",
+            readme="README.md",
+            authors=["Guillaume Gomez <guillaume1.gomez@gmail.com>"],
+            homepage="",
+            description="Library to get system information such as processes, CPUs, disks, components and networks",
+            documentation="",
+            license="MIT",
+            license_file="",
+            repository="https://github.com/GuillaumeGomez/sysinfo",
+        ),
+        categories=[],
+        vcs=(commit="1bc6ed4f7d0dd03606de572a1531a165438b63ec", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2024", name="sysinfo"),
+    )],
+    name="crates-io/sysinfo",
+)

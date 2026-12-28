@@ -1,0 +1,360 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/notify", registry="crates.io", package="notify"),
+    versions=[(
+        manifest="crates-io/notify/8.2.0/loaf.toml",
+        facts=[],
+        archive="sha256:7329b9506acfc9efbe94d332cbb0ce9f9789162ebfdcdddc49d112aaee48b689",
+        upstream=(
+            version="8.2.0",
+            registry="crates-io",
+            checksum="sha256:4d3d07927151ff8575b7087f245456e549fea62edf0ec4e565a5ee50c8402bc3",
+            package="notify",
+        ),
+        dependencies=[
+            ("cfg(target_os = \"macos\")", [], "bitflags", true, "^2.7.0", "crates-io/bitflags", false),
+            (
+                features=[],
+                name="crossbeam-channel",
+                default_features=true,
+                req="^0.5.0",
+                loaf="crates-io/crossbeam-channel",
+                optional=true,
+            ),
+            (features=[], name="flume", default_features=true, req="^0.11.1", loaf="crates-io/flume", optional=true),
+            ("cfg(target_os = \"macos\")", [], "fsevent-sys", true, "^4.0.0", "crates-io/fsevent-sys", true),
+            (
+                "cfg(any(target_os = \"linux\", target_os = \"android\"))",
+                [],
+                "inotify",
+                false,
+                "^0.11.0",
+                "crates-io/inotify",
+                false,
+            ),
+            (
+                "cfg(any(target_os = \"freebsd\", target_os = \"openbsd\", target_os = \"netbsd\", target_os = \"dragonflybsd\", target_os = \"ios\"))",
+                [],
+                "kqueue",
+                true,
+                "^1.1.1",
+                "crates-io/kqueue",
+                false,
+            ),
+            ("cfg(target_os = \"macos\")", [], "kqueue", true, "^1.1.1", "crates-io/kqueue", true),
+            (features=[], name="libc", default_features=true, req="^0.2.4", loaf="crates-io/libc", optional=false),
+            (features=[], name="log", default_features=true, req="^0.4.17", loaf="crates-io/log", optional=false),
+            (
+                "cfg(any(target_os = \"freebsd\", target_os = \"openbsd\", target_os = \"netbsd\", target_os = \"dragonflybsd\", target_os = \"ios\"))",
+                ["os-ext"],
+                "mio",
+                true,
+                "^1.0",
+                "crates-io/mio",
+                false,
+            ),
+            (
+                "cfg(any(target_os = \"linux\", target_os = \"android\"))",
+                ["os-ext"],
+                "mio",
+                true,
+                "^1.0",
+                "crates-io/mio",
+                false,
+            ),
+            ("cfg(target_os = \"macos\")", ["os-ext"], "mio", true, "^1.0", "crates-io/mio", true),
+            (
+                features=[],
+                name="notify-types",
+                default_features=true,
+                req="^2.0.0",
+                loaf="crates-io/notify-types",
+                optional=false,
+            ),
+            (features=[], name="walkdir", default_features=true, req="^2.4.0", loaf="crates-io/walkdir", optional=false),
+            (
+                "cfg(windows)",
+                ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_IO", "Win32_System_Threading", "Win32_System_WindowsProgramming"],
+                "windows-sys",
+                true,
+                "^0.60.1",
+                "crates-io/windows-sys",
+                false,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/notify/8.2.0/loaf.toml",
+            archive="sha256:7329b9506acfc9efbe94d332cbb0ce9f9789162ebfdcdddc49d112aaee48b689",
+            revision=1,
+            adopted="2026-10-07T07:44:02Z",
+            reason="",
+        )],
+        features={"crossbeam-channel": ["dep:crossbeam-channel"], "default": ["macos_fsevent"], "flume": ["dep:flume"], "fsevent-sys": ["dep:fsevent-sys"], "kqueue": ["dep:kqueue"], "macos_fsevent": ["fsevent-sys"], "macos_kqueue": ["kqueue", "mio"], "mio": ["dep:mio"], "serde": ["notify-types/serde"], "serialization-compat-6": ["notify-types/serialization-compat-6"]},
+        version="8.2.0",
+        adopted="2026-10-07T07:44:02Z",
+        keywords=["events", "filesystem", "notify", "watch"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "aarch64-apple-darwin",
+                    ["default", "fsevent-sys", "macos_fsevent"],
+                ),
+                (
+                    archive="sha256:434c6eb8ab81ea2e3bb524efba5ca128ad054a2e1e5f8d8827c9525fcf67c92f",
+                    payload="sha256:9bd30b24cef0117bb4357c07f768fb93c62ce91ad31a1a35fbf987c170ce8fc9",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53637542",
+                    entry="sha256:0aad5939ffebe921f7757de62e619c84e01e278ffc35ef4287036af0f1143454",
+                    builder=Registry(),
+                    location=("8.2.0-45df77d28712", "ghcr.io", "encero-systems/incan.pub/crates-io/notify"),
+                    unit_identity="sha256:ea4c9b9fbecc1fe31945c03819ca771d69f26fec921058f086ca5172924677ea",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "aarch64-apple-darwin",
+                    ["default", "fsevent-sys", "macos_fsevent"],
+                ),
+                (
+                    archive="sha256:17399df18004d87f72966e849e6ddce6db8f127e2aa60ad887a59499b197fa94",
+                    payload="sha256:9bd30b24cef0117bb4357c07f768fb93c62ce91ad31a1a35fbf987c170ce8fc9",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54026807",
+                    entry="sha256:23a7f46762f84cc0f8369544ea5145a1907778c0ac597d429f9efca540918ae5",
+                    builder=Registry(),
+                    location=("8.2.0-c0fa5a40dc3e", "ghcr.io", "encero-systems/incan.pub/crates-io/notify"),
+                    unit_identity="sha256:f8c330410756c5d400bda28e25d09bfb41efb6d72a28e5dd3a3005616e1e196a",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "fsevent-sys", "macos_fsevent"],
+                ),
+                (
+                    archive="sha256:4c88ed6ca82fc311f378f7b79145175b3b0e69da6bf0f43ed6807e154f107c70",
+                    payload="sha256:c5f808c84cf27a99d635aa210710113a18b1ae3d4107185cc8ba208e324df92a",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674983",
+                    entry="sha256:87ced1f7eda0d3c52fcf46abde11f2e2e0b45876cd83a8212a998ae5a3feac7e",
+                    builder=Registry(),
+                    location=("8.2.0-11d6ce9977da", "ghcr.io", "encero-systems/incan.pub/crates-io/notify"),
+                    unit_identity="sha256:91d3c6ba73669bff637be866010c8d430454699656c360811e78543444a512fe",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "fsevent-sys", "macos_fsevent"],
+                ),
+                (
+                    archive="sha256:940b1ed8b08ea773e3320fc76876d51c1470ba6157c3f32f4857486f9c0af51f",
+                    payload="sha256:c5f808c84cf27a99d635aa210710113a18b1ae3d4107185cc8ba208e324df92a",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54082755",
+                    entry="sha256:36621ce6ccf959b6950af9cded2dc668e50933ce3d46cc6b3745c18fc33cc91a",
+                    builder=Registry(),
+                    location=("8.2.0-7b249a92e278", "ghcr.io", "encero-systems/incan.pub/crates-io/notify"),
+                    unit_identity="sha256:c9dadb09a768a5382b43b23e1cc08974a63201991fd8048a49a42490e5e1004e",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:cf2ca593d96e9f7bcb0461c13bad76a62f0565280288b93c2033c11b04b72b9a",
+                    Package,
+                    3789,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/cf2ca593d96e9f7bcb0461c13bad76a62f0565280288b93c2033c11b04b72b9a",
+            ),
+            (
+                (
+                    "sha256:e0456cbab4f7b5e7203e678faff37eadbdfef02e822db3b7a52a1dd9d3dc514a",
+                    Package,
+                    7007,
+                    License,
+                    "LICENSE-CC0",
+                    Text,
+                ),
+                "content/sha256/e0456cbab4f7b5e7203e678faff37eadbdfef02e822db3b7a52a1dd9d3dc514a",
+            ),
+        ],
+        about=(
+            rust_version="1.77",
+            readme="README.md",
+            authors=["Félix Saparelli <me@passcod.name>", "Daniel Faust <hessijames@gmail.com>", "Aron Heinecke <Ox0p54r36@t-online.de>"],
+            homepage="https://github.com/notify-rs/notify",
+            description="Cross-platform filesystem notification library",
+            documentation="https://docs.rs/notify",
+            license="CC0-1.0",
+            license_file="",
+            repository="https://github.com/notify-rs/notify.git",
+        ),
+        categories=["filesystem"],
+        vcs=(commit="a1d7c2d8f80786679d58ec6d5986a1d4278bc8cf", path="notify", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="notify"),
+    )],
+    name="crates-io/notify",
+)

@@ -1,0 +1,344 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/objc2", registry="crates.io", package="objc2"),
+    versions=[(
+        manifest="crates-io/objc2/0.6.5/loaf.toml",
+        facts=[
+            (
+                Harvested,
+                [],
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["alloc", "default", "std"]),
+            ),
+            (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["alloc", "std"])),
+            (
+                Harvested,
+                [],
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["alloc", "default", "std"]),
+            ),
+            (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["alloc", "std"])),
+            (
+                Harvested,
+                [],
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["alloc", "default", "std"]),
+            ),
+            (
+                Harvested,
+                [],
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["alloc", "std"]),
+            ),
+            (
+                Harvested,
+                [],
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["alloc", "default", "std"],
+                ),
+            ),
+            (
+                Harvested,
+                [],
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["alloc", "std"]),
+            ),
+        ],
+        archive="sha256:8099d271237fdd0e8b4cbdab2d9594d65dad4ad37de4dadbc3d6ce90680d6f83",
+        upstream=(
+            version="0.6.5",
+            registry="crates-io",
+            checksum="sha256:08849bbd4767dfae9457696856ae1c84fe4e0281bbe4a7abff2d0e06fb7981f8",
+            package="objc2",
+        ),
+        dependencies=[
+            (
+                features=[],
+                name="objc2-encode",
+                default_features=false,
+                req="^4.1.0",
+                loaf="crates-io/objc2-encode",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="objc2-exception-helper",
+                default_features=false,
+                req="^0.1.1",
+                loaf="crates-io/objc2-exception-helper",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="objc2-proc-macros",
+                default_features=true,
+                req="^0.2.0",
+                loaf="crates-io/objc2-proc-macros",
+                optional=true,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Registry),
+        revisions=[(
+            manifest="crates-io/objc2/0.6.5/loaf.toml",
+            archive="sha256:8099d271237fdd0e8b4cbdab2d9594d65dad4ad37de4dadbc3d6ce90680d6f83",
+            revision=1,
+            adopted="2026-10-07T07:42:52Z",
+            reason="",
+        )],
+        features={"alloc": ["objc2-encode/alloc"], "catch-all": ["exception"], "default": ["std"], "disable-encoding-assertions": [], "exception": ["dep:objc2-exception-helper"], "gnustep-1-7": ["unstable-static-class", "objc2-exception-helper?/gnustep-1-7"], "gnustep-1-8": ["gnustep-1-7", "objc2-exception-helper?/gnustep-1-8"], "gnustep-1-9": ["gnustep-1-8", "objc2-exception-helper?/gnustep-1-9"], "gnustep-2-0": ["gnustep-1-9", "objc2-exception-helper?/gnustep-2-0"], "gnustep-2-1": ["gnustep-2-0", "objc2-exception-helper?/gnustep-2-1"], "objc2-proc-macros": [], "relax-sign-encoding": [], "relax-void-encoding": [], "std": ["alloc", "objc2-encode/std"], "unstable-apple-new": [], "unstable-arbitrary-self-types": [], "unstable-autoreleasesafe": [], "unstable-coerce-pointee": [], "unstable-compiler-rt": ["gnustep-1-7"], "unstable-darwin-objc": [], "unstable-gnustep-strict-apple-compat": ["gnustep-1-7"], "unstable-objfw": [], "unstable-requires-macos": [], "unstable-static-class": ["dep:objc2-proc-macros"], "unstable-static-class-inlined": ["unstable-static-class"], "unstable-static-sel": ["dep:objc2-proc-macros"], "unstable-static-sel-inlined": ["unstable-static-sel"], "unstable-winobjc": ["gnustep-1-8"], "verify": []},
+        version="0.6.5",
+        adopted="2026-10-07T07:42:52Z",
+        keywords=["objective-c", "macos", "ios", "objc_msgSend", "objc"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["alloc", "default", "std"]),
+                (
+                    archive="sha256:e9791f5423e91fda7c7ae02d3cadbb34d0aa3830084454e74bfd20506daf6cdf",
+                    payload="sha256:197794f642af2c0ea6a0a36c3137edb756ebe0a1f22c90efdf88dc341eed4755",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53637542",
+                    entry="sha256:803a0e01234e840e86b2af6f0392cdac153dc01247b2e07c01e101f9fe508d22",
+                    builder=Registry(),
+                    location=("0.6.5-1e2c5ae91722", "ghcr.io", "encero-systems/incan.pub/crates-io/objc2"),
+                    unit_identity="sha256:0fd7b3e22626509964a55276c9341258085099e17dccf9f0ccd8758d5f057040",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["alloc", "std"]),
+                (
+                    archive="sha256:c642c6d610d733974c3648b45f2f164807c1a318afc17baf7c87fcdf8150aa1c",
+                    payload="sha256:c82313f5d3d58452d8f8f1fe7e715091ef66c1786dc53c8293aca19ab70d622e",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53621102",
+                    entry="sha256:78b30362f40402255805d295a2c9e302d20f558e4ffbe74e58d9c7425d6cdabe",
+                    builder=Registry(),
+                    location=("0.6.5-29d86a10e433", "ghcr.io", "encero-systems/incan.pub/crates-io/objc2"),
+                    unit_identity="sha256:1b0ef21881639bde6a455578efd11b98a8ec3b7c3c84f9e12510268c884cb756",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["alloc", "default", "std"]),
+                (
+                    archive="sha256:d722ffb98d7bdaf40e34efe65bc80b378c9a9beec3660a0a09c823165f5af678",
+                    payload="sha256:197794f642af2c0ea6a0a36c3137edb756ebe0a1f22c90efdf88dc341eed4755",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54026807",
+                    entry="sha256:cfc3f17bc50a3e94a047a527795a3091626ca1a14dac2cad89e73f645f6a1d7d",
+                    builder=Registry(),
+                    location=("0.6.5-994292e3ece2", "ghcr.io", "encero-systems/incan.pub/crates-io/objc2"),
+                    unit_identity="sha256:900d8df764ef39331cf396ab9a855fc8547b3d38d7282790c5a86247e9392c34",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["alloc", "std"]),
+                (
+                    archive="sha256:05c369ca32387ae45a431361cef96c85f50e62c2ceb3753d32499a8b538a617d",
+                    payload="sha256:c82313f5d3d58452d8f8f1fe7e715091ef66c1786dc53c8293aca19ab70d622e",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54023396",
+                    entry="sha256:29616eb9aba9c1aee24530ea3fcdcea454ae6dc2db9ebba98a6bf249913a7bb9",
+                    builder=Registry(),
+                    location=("0.6.5-745579687004", "ghcr.io", "encero-systems/incan.pub/crates-io/objc2"),
+                    unit_identity="sha256:de95115c970973a0d815b1d81b6ae547dbc5918b7498ab84514a194aef482216",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:5da56f1508a87b982a23e6bad2ff09b329f7fcf9181ea15eac17788f8d1c6824",
+                    Package,
+                    847,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/5da56f1508a87b982a23e6bad2ff09b329f7fcf9181ea15eac17788f8d1c6824",
+            ),
+            (
+                (
+                    "sha256:3d7dc1b2c0a275e587e692dc5b83c8b96cf8d2696a5b02f468a752b16e987001",
+                    Registry,
+                    312,
+                    LicenseNotice,
+                    "LICENSE",
+                    Text,
+                ),
+                "content/sha256/3d7dc1b2c0a275e587e692dc5b83c8b96cf8d2696a5b02f468a752b16e987001",
+            ),
+            (
+                (
+                    "sha256:e9e6a5ce0909b1f1f6737fec47bce2f4d9b813669454349188e93026da5bcfc3",
+                    Package,
+                    66562,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/e9e6a5ce0909b1f1f6737fec47bce2f4d9b813669454349188e93026da5bcfc3",
+            ),
+        ],
+        about=(
+            rust_version="1.71",
+            readme="README.md",
+            authors=["Mads Marquart <mads@marquart.dk>"],
+            homepage="",
+            description="Objective-C interface and runtime bindings",
+            documentation="",
+            license="MIT",
+            license_file="",
+            repository="https://github.com/madsmtm/objc2",
+        ),
+        categories=["external-ffi-bindings", "api-bindings", "development-tools::ffi", "os::macos-apis"],
+        vcs=(commit="d7d2fa23ceaa5e6096c923b081040e5d81b3b9df", path="crates/objc2", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=true, edition="2021", name="objc2"),
+    )],
+    name="crates-io/objc2",
+)

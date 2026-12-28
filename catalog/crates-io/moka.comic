@@ -1,0 +1,393 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/moka", registry="crates.io", package="moka"),
+    versions=[(
+        manifest="crates-io/moka/0.12.16/loaf.toml",
+        facts=[],
+        archive="sha256:dc3c82306ad4584348cbff62801c7abead3cac3a0ec3ab27d7ea18d2346cd8ac",
+        upstream=(
+            version="0.12.16",
+            registry="crates-io",
+            checksum="sha256:4293f18e7567a1caf3c584855554377025c65e0aa445344d04171f5ad63d19b9",
+            package="moka",
+        ),
+        dependencies=[
+            (
+                features=[],
+                name="async-lock",
+                default_features=true,
+                req="^3.3",
+                loaf="crates-io/async-lock",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="crossbeam-channel",
+                default_features=true,
+                req="^0.5.15",
+                loaf="crates-io/crossbeam-channel",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="crossbeam-epoch",
+                default_features=true,
+                req="^0.9.20",
+                loaf="crates-io/crossbeam-epoch",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="crossbeam-utils",
+                default_features=true,
+                req="^0.8.21",
+                loaf="crates-io/crossbeam-utils",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="equivalent",
+                default_features=true,
+                req="^1.0",
+                loaf="crates-io/equivalent",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="event-listener",
+                default_features=true,
+                req="^5.3",
+                loaf="crates-io/event-listener",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="futures-util",
+                default_features=true,
+                req="^0.3.17",
+                loaf="crates-io/futures-util",
+                optional=true,
+            ),
+            (features=[], name="log", default_features=true, req="^0.4", loaf="crates-io/log", optional=true),
+            (
+                features=[],
+                name="parking_lot",
+                default_features=true,
+                req="^0.12",
+                loaf="crates-io/parking_lot",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="portable-atomic",
+                default_features=true,
+                req="^1.6",
+                loaf="crates-io/portable-atomic",
+                optional=false,
+            ),
+            (features=[], name="quanta", default_features=true, req="^0.12.2", loaf="crates-io/quanta", optional=true),
+            (features=[], name="smallvec", default_features=true, req="^1.8", loaf="crates-io/smallvec", optional=false),
+            (features=[], name="tagptr", default_features=true, req="^0.2", loaf="crates-io/tagptr", optional=false),
+            (features=["v4"], name="uuid", default_features=true, req="^1.1", loaf="crates-io/uuid", optional=false),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/moka/0.12.16/loaf.toml",
+            archive="sha256:dc3c82306ad4584348cbff62801c7abead3cac3a0ec3ab27d7ea18d2346cd8ac",
+            revision=1,
+            adopted="2026-10-07T07:44:01Z",
+            reason="",
+        )],
+        features={"atomic64": [], "default": [], "future": ["dep:async-lock", "dep:event-listener", "dep:futures-util"], "logging": ["dep:log"], "quanta": ["dep:quanta"], "sync": [], "unstable-debug-counters": ["future"]},
+        version="0.12.16",
+        adopted="2026-10-07T07:44:01Z",
+        keywords=["cache", "concurrent"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default", "future", "sync"]),
+                (
+                    archive="sha256:c3899faa9382fda6b6d957a4cfabbd5b7fab9da3f1d414a9b6bf51312396ed29",
+                    payload="sha256:3272e583c922b8c2999172e9150845d49c6ee45b91f3376e403b30f57efdd3d9",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53978430",
+                    entry="sha256:2ebdd67a61c41d96d701cfd6cb3bfcb65b0cb74be22242c0047a3af4d61f3fd2",
+                    builder=Registry(),
+                    location=("0.12.16-6959772781c2", "ghcr.io", "encero-systems/incan.pub/crates-io/moka"),
+                    unit_identity="sha256:c7c8fcdab16029bc55146a969570eb154b1bd9fa9860c41a8c50aa2f549eb5dc",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default", "future", "sync"]),
+                (
+                    archive="sha256:b0eed5d6fb98f152ddd80d065259342d80ade760ba6365225ec2f07ad852dca7",
+                    payload="sha256:3272e583c922b8c2999172e9150845d49c6ee45b91f3376e403b30f57efdd3d9",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54026807",
+                    entry="sha256:97d1b04ff3507c3968fa654ee8f2cded138e0254854b56c0bd4eb7871cb27d6e",
+                    builder=Registry(),
+                    location=("0.12.16-6a73b9d49621", "ghcr.io", "encero-systems/incan.pub/crates-io/moka"),
+                    unit_identity="sha256:203cd501fe7addbf85e35ca06946a06259a616e6a5828571b19d151b89c3aa62",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "future", "sync"],
+                ),
+                (
+                    archive="sha256:5871caf57eebe5499f88342a73e56f8591f59c2ec2383f589fb561a3631dcf16",
+                    payload="sha256:3272e583c922b8c2999172e9150845d49c6ee45b91f3376e403b30f57efdd3d9",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53973063",
+                    entry="sha256:d021f23c5f5dc89a63ec9efbd3ac3f64d25efc4646a1488f57c07da50169fabc",
+                    builder=Registry(),
+                    location=("0.12.16-c97e4ad9108f", "ghcr.io", "encero-systems/incan.pub/crates-io/moka"),
+                    unit_identity="sha256:5a397efbeeed53a5a392102e37da6ff0c56dcad5607f324cb8fdf28c85bfa07f",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default", "sync"]),
+                (
+                    archive="sha256:523870296ef27425f8383f160f27c7d1dfade2564c93bb1961aed4b3a3dfdf35",
+                    payload="sha256:27920cdc252a51fa0e5ec5cba2f50539352dfb319ad7f75839f4e2ef7685b082",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53909670",
+                    entry="sha256:926c1656729578d7b03607db514fb2f2c81e1ba2b768ceb91deac9702bc6f920",
+                    builder=Registry(),
+                    location=("0.12.16-86819b5474fb", "ghcr.io", "encero-systems/incan.pub/crates-io/moka"),
+                    unit_identity="sha256:7a220eb393d845be105f1e82a2cb37d65a7df050bc799ebf8facb300728ba7a2",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "future", "sync"],
+                ),
+                (
+                    archive="sha256:6d0b179cffbbd600e540e9f36fd6dc30d0089fceebbf3f6f460187c56396de54",
+                    payload="sha256:3272e583c922b8c2999172e9150845d49c6ee45b91f3376e403b30f57efdd3d9",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54082755",
+                    entry="sha256:cf413d4f6cf700f20f17f43e49d10d78bf0183566cb3d007f9477d50025195a2",
+                    builder=Registry(),
+                    location=("0.12.16-34f3c158c585", "ghcr.io", "encero-systems/incan.pub/crates-io/moka"),
+                    unit_identity="sha256:23f1ce20558f6776bc4cae37eb45677e918452091f9c71be05cd649784492b52",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default", "sync"]),
+                (
+                    archive="sha256:d98ca66781f43ff64dd674e60d7472e8ff9b1e4d8df7e20ae4a7294e28c0a1e8",
+                    payload="sha256:27920cdc252a51fa0e5ec5cba2f50539352dfb319ad7f75839f4e2ef7685b082",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54080824",
+                    entry="sha256:4517eaa469686588e272af956ca78815da4b6574bcc26c7c795300390e0fd452",
+                    builder=Registry(),
+                    location=("0.12.16-9e79c6a6065c", "ghcr.io", "encero-systems/incan.pub/crates-io/moka"),
+                    unit_identity="sha256:a245e110183a0b2606b14ca49608e9ee39d0f93f07085772269ad81fd1fc48cb",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:c55b280e430cbae84483589a5c6afb5d8cc522a2f1300a8d0b58da27fbea3170",
+                    Package,
+                    23515,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/c55b280e430cbae84483589a5c6afb5d8cc522a2f1300a8d0b58da27fbea3170",
+            ),
+            (
+                (
+                    "sha256:021f4a01e58372b826203064fac216e15d51e07f7739b8ca33d4b746ec8abb3b",
+                    Package,
+                    11351,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/021f4a01e58372b826203064fac216e15d51e07f7739b8ca33d4b746ec8abb3b",
+            ),
+            (
+                (
+                    "sha256:7fe7e5e13e445074314ba0aa12ec2e71132931632876ba27b98a1020cf24eb57",
+                    Package,
+                    1078,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/7fe7e5e13e445074314ba0aa12ec2e71132931632876ba27b98a1020cf24eb57",
+            ),
+        ],
+        about=(
+            rust_version="1.71.1",
+            readme="README.md",
+            authors=[],
+            homepage="",
+            description="A fast and concurrent cache library inspired by Java Caffeine",
+            documentation="https://docs.rs/moka/",
+            license="(MIT OR Apache-2.0) AND Apache-2.0",
+            license_file="",
+            repository="https://github.com/moka-rs/moka",
+        ),
+        categories=["caching", "concurrency"],
+        vcs=(commit="a616ec19e8d4ed938caf8b2c88090331d778d5da", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="moka"),
+    )],
+    name="crates-io/moka",
+)

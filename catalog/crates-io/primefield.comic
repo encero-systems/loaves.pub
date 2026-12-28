@@ -1,0 +1,375 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/primefield", registry="crates.io", package="primefield"),
+    versions=[(
+        manifest="crates-io/primefield/0.14.0/loaf.toml",
+        facts=[],
+        archive="sha256:6274370aebcdf4305fd8b97b3a84a42e5b688280b5e0405df491e0a6529a7f99",
+        upstream=(
+            version="0.14.0",
+            registry="crates-io",
+            checksum="sha256:c555a6e4eb7d4e158fcb028c835c3b8642206ddc279b5c6b202ef9a8bdb592f4",
+            package="primefield",
+        ),
+        dependencies=[
+            (
+                features=["hybrid-array", "rand_core", "subtle"],
+                name="bigint",
+                default_features=false,
+                req="^0.7.5",
+                loaf="crates-io/crypto-bigint",
+                optional=false,
+            ),
+            (
+                features=["rand_core"],
+                name="common",
+                default_features=true,
+                req="^0.2",
+                loaf="crates-io/crypto-common",
+                optional=false,
+            ),
+            (features=[], name="ff", default_features=false, req="^0.14", loaf="crates-io/ff", optional=false),
+            (
+                features=[],
+                name="rand_core",
+                default_features=false,
+                req="^0.10",
+                loaf="crates-io/rand_core",
+                optional=false,
+            ),
+            (
+                features=["const-generics"],
+                name="subtle",
+                default_features=false,
+                req="^2.6",
+                loaf="crates-io/subtle",
+                optional=false,
+            ),
+            (features=[], name="zeroize", default_features=false, req="^1.7", loaf="crates-io/zeroize", optional=false),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/primefield/0.14.0/loaf.toml",
+            archive="sha256:6274370aebcdf4305fd8b97b3a84a42e5b688280b5e0405df491e0a6529a7f99",
+            revision=1,
+            adopted="2026-10-07T07:43:31Z",
+            reason="",
+        )],
+        features={},
+        version="0.14.0",
+        adopted="2026-10-07T07:43:31Z",
+        keywords=["crypto", "ecc", "field", "prime"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:a2b9670d4e8283e45ce51fc02798f0d848a01a5b9e5701e3898e753d21800561",
+                    payload="sha256:32d9ff7813537d05ce8943e1f14ef6ba34c83762e9b66c0f45b2394f07e621bb",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53635976",
+                    entry="sha256:9303ce1b4add9d72c553974849e7ff3fb211c2c894a9e23f6aebc6dcd1dd53cb",
+                    builder=Registry(),
+                    location=("0.14.0-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/primefield"),
+                    unit_identity="sha256:843102c9fa78d8c387bc953eb095c42adca45cb75dd7475f1c5995bb18252666",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:5862ea352534b3e33f6a8c48f0704c85b5ed7ffaaed167dbe521ebfcafc72201",
+                    payload="sha256:32d9ff7813537d05ce8943e1f14ef6ba34c83762e9b66c0f45b2394f07e621bb",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53637542",
+                    entry="sha256:cbe8bd877f5b922742192107546fe44829933f11753c8018edd88200eb58bfe6",
+                    builder=Registry(),
+                    location=("0.14.0-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/primefield"),
+                    unit_identity="sha256:c1410f2c9f05802861fc48d6041825bc0f11226cc0cbdf19b405709cc1b7d589",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:44d1923125fd5fbe4b849b7f8f10584099e2507126c67f6d1c5284a46fc02a90",
+                    payload="sha256:32d9ff7813537d05ce8943e1f14ef6ba34c83762e9b66c0f45b2394f07e621bb",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54070018",
+                    entry="sha256:169c558e91f5716077d89d2dd396f2a38d625f9d5e3c1e0c66f9ecf451c2bbb7",
+                    builder=Registry(),
+                    location=("0.14.0-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/primefield"),
+                    unit_identity="sha256:3687aca615f75ae807aa561b4b0b6b2e5f4fa3fc87059272fb1d9fd3d5891d42",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:9806379a041efd0d6567d1107fa3f841b3650cf5a68ed444378853f22a8b930f",
+                    payload="sha256:32d9ff7813537d05ce8943e1f14ef6ba34c83762e9b66c0f45b2394f07e621bb",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54070018",
+                    entry="sha256:d5d15f63038998d9b43a79e10e214627a2e7767516046acf9b9cbfe021a74d4e",
+                    builder=Registry(),
+                    location=("0.14.0-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/primefield"),
+                    unit_identity="sha256:38d4c4d62b472641a4f19ec5f96fb3b7684ef537bcabf79ae1ee492d7b1fce9f",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:12a3ff19f13624fc49df52138b47ee65f18ae8b945f5d99e4ec550de9cb8eb4c",
+                    payload="sha256:32d9ff7813537d05ce8943e1f14ef6ba34c83762e9b66c0f45b2394f07e621bb",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53910931",
+                    entry="sha256:1e12ddf87429812b31472873721bde34b514786bc673afe02bd41dfb8b1e90cd",
+                    builder=Registry(),
+                    location=("0.14.0-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/primefield"),
+                    unit_identity="sha256:043bb532c60fa9e6590b8f9a0abe85de9af355845cf001a567d340a551d0e6e7",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:79571cd6c9e9111ca3a9a25390acbda6fc629101a48eb80267e0247c61bf2605",
+                    payload="sha256:32d9ff7813537d05ce8943e1f14ef6ba34c83762e9b66c0f45b2394f07e621bb",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53910931",
+                    entry="sha256:7c389b23dd7f8ed5377bde22997cf7a96e0d9a77191a0608e73b3f34750ac0d8",
+                    builder=Registry(),
+                    location=("0.14.0-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/primefield"),
+                    unit_identity="sha256:97bcf2b5725ab0a252031cd667d91b534572b9ffe4b3d19aafd4fa576ac15455",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:6be65556c0d81929771a3b1999b692952d934f02eed4171a08ccd82acdec48d2",
+                    payload="sha256:32d9ff7813537d05ce8943e1f14ef6ba34c83762e9b66c0f45b2394f07e621bb",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54078815",
+                    entry="sha256:3ba54917448e386329727aa8997655c26f1f34807fa10e13d122d0c3f11c137c",
+                    builder=Registry(),
+                    location=("0.14.0-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/primefield"),
+                    unit_identity="sha256:902654f1853d79c1818c15a4744db249e7d5945c2e1ec9e6287e269a91be33a5",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:83f09a2c46a11bbe469e2180cd96e26e2deb89205196b1bd5329b8ad29769dfa",
+                    payload="sha256:32d9ff7813537d05ce8943e1f14ef6ba34c83762e9b66c0f45b2394f07e621bb",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54078815",
+                    entry="sha256:e30e5e003a72e5c38dafe4dd2a0af4f07aca32f01bdb961c0b919a337a51292f",
+                    builder=Registry(),
+                    location=("0.14.0-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/primefield"),
+                    unit_identity="sha256:93bf351171984e6a19e4a0d2e2105c8383e247875bb8f90f77cf6cb32dd0186a",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:c039d587e6a0063272fc43ee76b780ad5146ecd165516cf04846cc00d08e89d9",
+                    Package,
+                    2749,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/c039d587e6a0063272fc43ee76b780ad5146ecd165516cf04846cc00d08e89d9",
+            ),
+            (
+                (
+                    "sha256:a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+                    Package,
+                    10849,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+            ),
+            (
+                (
+                    "sha256:4621bda86773a67b5645bbd25cf1bf8b6820d4fcec3885b23b9ceec612007f63",
+                    Package,
+                    1070,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/4621bda86773a67b5645bbd25cf1bf8b6820d4fcec3885b23b9ceec612007f63",
+            ),
+            (
+                (
+                    "sha256:cd3f021f6ed3a35a06c2c3c93427423f2362845d29b466f0a1a5d0593ac3b0e3",
+                    Package,
+                    293,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/cd3f021f6ed3a35a06c2c3c93427423f2362845d29b466f0a1a5d0593ac3b0e3",
+            ),
+        ],
+        about=(
+            rust_version="1.85",
+            readme="README.md",
+            authors=["RustCrypto Developers"],
+            homepage="https://github.com/RustCrypto/elliptic-curves/tree/master/primefield",
+            description="Generic implementation of prime fields built on `crypto-bigint`, along with macros for writing\nfield element newtypes including ones with formally verified arithmetic using `fiat-crypto`",
+            documentation="https://docs.rs/primefield",
+            license="Apache-2.0 OR MIT",
+            license_file="",
+            repository="https://github.com/RustCrypto/elliptic-curves",
+        ),
+        categories=["cryptography", "no-std"],
+        vcs=(commit="77794648133400fea7634fcad10b4ad67e4385bf", path="primefield", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2024", name="primefield"),
+    )],
+    name="crates-io/primefield",
+)

@@ -5,10 +5,10 @@ possible intended.
 
 | Version | Adopted | License | Build facts | Compiled units | |
 |---|---|---|---|---|---|
-| [0.6.5](0.6.5/loaf.toml) | 2026-10-06 | MIT OR Apache-2.0 | 0 | 13 | [units](0.6.5/assets.json) |
+| [0.6.5](0.6.5/loaf.toml) | 2026-10-06 | MIT OR Apache-2.0 | 0 | 13 | [units](0.6.5/assets.comic) |
 | [0.6.3](0.6.3/loaf.toml) | 2026-10-06 | MIT OR Apache-2.0 | 2 | 0 |  |
 | [0.5.10](0.5.10/loaf.toml) | 2026-10-07 | MIT OR Apache-2.0 | 0 | 0 |  |
 
-Each version's Loaf carries the package's own LICENSE and README, or ones loaves.pub wrote where the package shipped none. Source archives and compiled units are on the GitHub Container Registry as `ghcr.io/encero-systems/loaves.pub/crates-io/socket2`; a client verifies them against this index: the archive by the `cksum` on its version's line in [index/crates-io/socket2](../../index/crates-io/socket2), the units by each version's `assets.json`.
+Each version's Loaf carries the package's own LICENSE and README, or ones loaves.pub wrote where the package shipped none. Source archives and compiled units are on the GitHub Container Registry as `ghcr.io/encero-systems/loaves.pub/crates-io/socket2`; a client verifies them against this index: the archive by the `cksum` of its version's record in [index/crates-io/socket2](../../index/crates-io/socket2), the units by each version's `assets.comic`.
 
 <!-- Projection of the loaves.pub event log; regenerate with `loaves-pub build`, never edit. -->

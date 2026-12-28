@@ -1,0 +1,166 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:ef5b3a43e792fb79320501610a4d30333d4d903728d258f709cf918f5d3cc8e4",
+    archive="sha256:8cad07cad1f46bd2de510ee239b2e76421859254c67d6ddf47c55c89c7111eca",
+    upstream=(
+        version="0.3.18",
+        registry="crates-io",
+        checksum="sha256:5c1cb5db39152898a79168971543b1cb5020dff7fe43c8dc468b0885f5e29df5",
+        package="unicode-bidi",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.3.18", scope="crates-io", name="unicode-bidi"),
+        at="2026-10-07T07:42:28Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["rtl", "unicode", "text", "layout", "bidi"], categories=["no-std", "encoding", "text-processing"]),
+    features={"bench_it": [], "default": ["std", "hardcoded-data"], "flame": ["dep:flame"], "flame_it": ["flame", "flamer"], "flamer": ["dep:flamer"], "hardcoded-data": [], "serde": ["dep:serde"], "smallvec": ["dep:smallvec"], "std": [], "unstable": [], "with_serde": ["serde"]},
+    documents=[
+        (
+            "sha256:20fa9fe109d08172c0d544b4cb1bbe391afd55070d18b3581833d6b711c4b599",
+            Package,
+            566,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0",
+            Package,
+            1071,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.47.0",
+        readme="README.md",
+        authors=["The Servo Project Developers"],
+        homepage="",
+        description="Implementation of the Unicode Bidirectional Algorithm",
+        documentation="https://docs.rs/unicode-bidi/",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/servo/unicode-bidi",
+    ),
+    vcs=(commit="580b9c6c68fdb689916017e61d5052be3ed349b5", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2018", name="unicode_bidi"),
+    deps=[
+        (features=[], name="flame", default_features=true, req="^0.2", loaf="crates-io/flame", optional=true),
+        (features=[], name="flamer", default_features=true, req="^0.4", loaf="crates-io/flamer", optional=true),
+        (
+            features=["derive"],
+            name="serde",
+            default_features=false,
+            req=">=0.8, <2.0",
+            loaf="crates-io/serde",
+            optional=true,
+        ),
+        (
+            features=["union"],
+            name="smallvec",
+            default_features=true,
+            req=">=1.13",
+            loaf="crates-io/smallvec",
+            optional=true,
+        ),
+    ],
+)

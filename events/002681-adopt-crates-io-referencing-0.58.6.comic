@@ -1,0 +1,186 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:db8f2da598cd55084f0a0c60a3cdfb9c7795b6eb1c6dc5073291bbc66681bbeb",
+    archive="sha256:801f04f17cdb63777735be473ec86f5a0da1ee06f827ec5881489e47bd73edd4",
+    upstream=(
+        version="0.58.6",
+        registry="crates-io",
+        checksum="sha256:558f3855529c0a7e78a48e409fa653456e55f1b167eab4109c16a255b7727e3f",
+        package="referencing",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.58.6", scope="crates-io", name="referencing"),
+        at="2026-10-07T07:45:04Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=[]),
+    features={"default": [], "retrieve-async": ["dep:async-trait", "dep:futures"]},
+    documents=[
+        (
+            "sha256:a4c6fafe753b3f3759cd92e539e0a43f26015c0fc33cfc036ef52e150cb8a153",
+            Package,
+            790,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:117829c3ca21efb132d81a44b55363d395ab8eea18526873bc828da4c0e5f038",
+            Package,
+            1075,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.85.0",
+        readme="README.md",
+        authors=["Dmitry Dygalo <dmitry@dygalo.dev>"],
+        homepage="",
+        description="An implementation-agnostic JSON reference resolution library for Rust.",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/Stranger6667/jsonschema",
+    ),
+    vcs=(commit="55ac1664384793c5d3b20745d3f9c169dfe2c06f", path="crates/jsonschema-referencing", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="referencing"),
+    deps=[
+        (features=["serde"], name="ahash", default_features=true, req="^0.8", loaf="crates-io/ahash", optional=false),
+        (
+            features=[],
+            name="async-trait",
+            default_features=true,
+            req="^0.1.86",
+            loaf="crates-io/async-trait",
+            optional=true,
+        ),
+        (
+            features=["serde"],
+            name="fluent-uri",
+            default_features=true,
+            req="^0.4.1",
+            loaf="crates-io/fluent-uri",
+            optional=false,
+        ),
+        (features=[], name="futures", default_features=true, req="^0.3.31", loaf="crates-io/futures", optional=true),
+        ("cfg(target_arch = \"wasm32\")", ["wasm_js"], "getrandom", true, "^0.3.4", "crates-io/getrandom", false),
+        (
+            features=["equivalent"],
+            name="hashbrown",
+            default_features=true,
+            req="^0.17",
+            loaf="crates-io/hashbrown",
+            optional=false,
+        ),
+        (features=[], name="itoa", default_features=true, req="^1", loaf="crates-io/itoa", optional=false),
+        (features=[], name="micromap", default_features=true, req="^0.3.0", loaf="crates-io/micromap", optional=false),
+        (
+            features=[],
+            name="parking_lot",
+            default_features=true,
+            req="^0.12.3",
+            loaf="crates-io/parking_lot",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="percent-encoding",
+            default_features=true,
+            req="^2.3.1",
+            loaf="crates-io/percent-encoding",
+            optional=false,
+        ),
+        (features=[], name="serde_json", default_features=true, req="^1", loaf="crates-io/serde_json", optional=false),
+    ],
+)

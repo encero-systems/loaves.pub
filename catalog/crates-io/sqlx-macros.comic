@@ -1,0 +1,383 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/sqlx-macros", registry="crates.io", package="sqlx-macros"),
+    versions=[(
+        manifest="crates-io/sqlx-macros/0.9.0/loaf.toml",
+        facts=[],
+        archive="sha256:8f27d99cf0f118a5d87de682c7cd844cd256717c77da91e99d47bd6f31504add",
+        upstream=(
+            version="0.9.0",
+            registry="crates-io",
+            checksum="sha256:bd2b84f2bc39a5705ef27ec785a11c934a41bbd4a24941e257927cddc26b60bf",
+            package="sqlx-macros",
+        ),
+        dependencies=[
+            (
+                features=[],
+                name="proc-macro2",
+                default_features=false,
+                req="^1.0.83",
+                loaf="crates-io/proc-macro2",
+                optional=false,
+            ),
+            (features=[], name="quote", default_features=false, req="^1.0.35", loaf="crates-io/quote", optional=false),
+            (
+                features=["any"],
+                name="sqlx-core",
+                default_features=true,
+                req="=0.9.0",
+                loaf="crates-io/sqlx-core",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="sqlx-macros-core",
+                default_features=true,
+                req="=0.9.0",
+                loaf="crates-io/sqlx-macros-core",
+                optional=false,
+            ),
+            (
+                features=["parsing", "proc-macro"],
+                name="syn",
+                default_features=false,
+                req="^2.0.87",
+                loaf="crates-io/syn",
+                optional=false,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Registry, license=Package),
+        revisions=[(
+            manifest="crates-io/sqlx-macros/0.9.0/loaf.toml",
+            archive="sha256:8f27d99cf0f118a5d87de682c7cd844cd256717c77da91e99d47bd6f31504add",
+            revision=1,
+            adopted="2026-10-07T07:44:02Z",
+            reason="",
+        )],
+        features={"_rt-async-global-executor": ["sqlx-macros-core/_rt-async-global-executor"], "_rt-async-std": ["sqlx-macros-core/_rt-async-std"], "_rt-smol": ["sqlx-macros-core/_rt-smol"], "_rt-tokio": ["sqlx-macros-core/_rt-tokio"], "_tls-native-tls": ["sqlx-macros-core/_tls-native-tls"], "_tls-rustls-aws-lc-rs": ["sqlx-macros-core/_tls-rustls-aws-lc-rs"], "_tls-rustls-ring-native-roots": ["sqlx-macros-core/_tls-rustls-ring-native-roots"], "_tls-rustls-ring-webpki": ["sqlx-macros-core/_tls-rustls-ring-webpki"], "bigdecimal": ["sqlx-macros-core/bigdecimal"], "bit-vec": ["sqlx-macros-core/bit-vec"], "chrono": ["sqlx-macros-core/chrono"], "default": [], "derive": ["sqlx-macros-core/derive"], "ipnet": ["sqlx-macros-core/ipnet"], "ipnetwork": ["sqlx-macros-core/ipnetwork"], "json": ["sqlx-macros-core/json"], "mac_address": ["sqlx-macros-core/mac_address"], "macros": ["sqlx-macros-core/macros"], "migrate": ["sqlx-macros-core/migrate"], "mysql": ["sqlx-macros-core/mysql"], "mysql-rsa": ["sqlx-macros-core/mysql-rsa"], "postgres": ["sqlx-macros-core/postgres"], "rust_decimal": ["sqlx-macros-core/rust_decimal"], "sqlite": ["sqlx-macros-core/sqlite"], "sqlite-load-extension": ["sqlx-macros-core/sqlite-load-extension"], "sqlite-unbundled": ["sqlx-macros-core/sqlite-unbundled"], "sqlx-toml": ["sqlx-macros-core/sqlx-toml"], "time": ["sqlx-macros-core/time"], "uuid": ["sqlx-macros-core/uuid"]},
+        version="0.9.0",
+        adopted="2026-10-07T07:44:02Z",
+        keywords=[],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default"]),
+                (
+                    archive="sha256:0891a27fdc161153360907bf53766b89f248cbf57d976c7501e6d629e797e31c",
+                    payload="sha256:5a21b5aaf1722ac89b6344595c084055227fb029fb912cdee3dbead89fee5c8a",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53636675",
+                    entry="sha256:d18d8eadc669227898768bf06a6df1e8bf02aae6ec6ff13f9818f039f50882aa",
+                    builder=Registry(),
+                    location=("0.9.0-b7ec5f648463", "ghcr.io", "encero-systems/incan.pub/crates-io/sqlx-macros"),
+                    unit_identity="sha256:7bac49dbd33c151fe708b3d141591fd559aca11619a7091a3bdd8a9e8a98a330",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "aarch64-apple-darwin",
+                    ["default", "derive", "json", "macros", "migrate"],
+                ),
+                (
+                    archive="sha256:8260e5a04ba2c03379d5767ce3106d9139bf8030f572c07b513c285b7df1b3b8",
+                    payload="sha256:edc0f463d5f879164d95f27bb708859fc97895505b5e29fdb5cf5213d7f63a37",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53636675",
+                    entry="sha256:ea2228db658ec0d9068f715e174e5cb8635eb8000a7163b9a629e8d899a7b659",
+                    builder=Registry(),
+                    location=("0.9.0-d218c9c7206f", "ghcr.io", "encero-systems/incan.pub/crates-io/sqlx-macros"),
+                    unit_identity="sha256:a27b232b2b27ad6591f1c6063dda16acb26620da6655d06a04ff7da3edf50fb8",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default"]),
+                (
+                    archive="sha256:4e566c9bebe9d0c02656458c66cd8364a71d877883739bb401d8db03c4c2c282",
+                    payload="sha256:5a21b5aaf1722ac89b6344595c084055227fb029fb912cdee3dbead89fee5c8a",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54069719",
+                    entry="sha256:e250dabc8d7e17dfb82e4877f21e1c119174185dc0d3d5f0b4444058afc7dedc",
+                    builder=Registry(),
+                    location=("0.9.0-99536a39c066", "ghcr.io", "encero-systems/incan.pub/crates-io/sqlx-macros"),
+                    unit_identity="sha256:be3c098de35c9f032be5d63ffa2f1be67aed34196e99353f8e37b39f868a8956",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "aarch64-apple-darwin",
+                    ["default", "derive", "json", "macros", "migrate"],
+                ),
+                (
+                    archive="sha256:09882af4725d80743c472d125bdb949a7a8c14a06fca2f4e16600b528f08d18c",
+                    payload="sha256:edc0f463d5f879164d95f27bb708859fc97895505b5e29fdb5cf5213d7f63a37",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54069719",
+                    entry="sha256:cc1e3c080f00a94f6dbb87f53ccbf3237bcbfc5f8e38f3c2129de64c80fc5fe5",
+                    builder=Registry(),
+                    location=("0.9.0-01a68b441cd9", "ghcr.io", "encero-systems/incan.pub/crates-io/sqlx-macros"),
+                    unit_identity="sha256:e4fc3139b4eaf0a27e8a066da880a8efde62551ed3d312811215900bb14b389f",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default"]),
+                (
+                    archive="sha256:04fd97e4b963dc9c55ca6a6857111e1c94f059ee4c9cb761fd49338c9aeb5a24",
+                    payload="sha256:5a21b5aaf1722ac89b6344595c084055227fb029fb912cdee3dbead89fee5c8a",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53910931",
+                    entry="sha256:724f337154e1feff8fc348a370879fa386a4c31088f2ff9eb8e260c7c5884db2",
+                    builder=Registry(),
+                    location=("0.9.0-44be31ba856f", "ghcr.io", "encero-systems/incan.pub/crates-io/sqlx-macros"),
+                    unit_identity="sha256:0d356d06a836eb053f9accd743da90edf6c5ccff07abaa5c83649023d159e042",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "derive", "json", "macros", "migrate"],
+                ),
+                (
+                    archive="sha256:7b6a3cc0f46c72d035a5d95223224d2f8abe828cb4af4606c0c84659ae9b755c",
+                    payload="sha256:edc0f463d5f879164d95f27bb708859fc97895505b5e29fdb5cf5213d7f63a37",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53910931",
+                    entry="sha256:5a8ae6dccebf5e601c93bf8821242992ba657d97f21ac61b980fa69ee916319e",
+                    builder=Registry(),
+                    location=("0.9.0-a44cfa61f9be", "ghcr.io", "encero-systems/incan.pub/crates-io/sqlx-macros"),
+                    unit_identity="sha256:9aba927c5e28fe1ab0ef3b61143d6848d1a35e3be7c397037a71a7a3d4272331",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default"]),
+                (
+                    archive="sha256:882802ab2e383460cd7cc3213298f7b46d57efec6da2c92bba609faf10ac86b8",
+                    payload="sha256:5a21b5aaf1722ac89b6344595c084055227fb029fb912cdee3dbead89fee5c8a",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54084326",
+                    entry="sha256:3ce1ff7714aab4b603feefb9a0e3d2a2cc028829cf2fd1a52957ca9eb1f3d404",
+                    builder=Registry(),
+                    location=("0.9.0-a2592874ebda", "ghcr.io", "encero-systems/incan.pub/crates-io/sqlx-macros"),
+                    unit_identity="sha256:30d3df880bfe2caa886d34df52c46541de22a3035591df890d4b05baac7664bc",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "derive", "json", "macros", "migrate"],
+                ),
+                (
+                    archive="sha256:5798b305ec7fcd33041d9cc69bc907c91ce162ce34a41a17db4f8b0a9f121389",
+                    payload="sha256:edc0f463d5f879164d95f27bb708859fc97895505b5e29fdb5cf5213d7f63a37",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54084326",
+                    entry="sha256:87f003ce7622433f9f7608c6ff98b6aa79b28c1a113801e9d955da7b94351c4c",
+                    builder=Registry(),
+                    location=("0.9.0-5c9b0a0cf6f7", "ghcr.io", "encero-systems/incan.pub/crates-io/sqlx-macros"),
+                    unit_identity="sha256:4170d83da16ec7094d76c156099a168e7395da776352dcd939d968e5fc5383e6",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:302a4185f746852a76fea6c37163e734723bc4421af3ba8b4836ceca1b6824db",
+                    Registry,
+                    429,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/302a4185f746852a76fea6c37163e734723bc4421af3ba8b4836ceca1b6824db",
+            ),
+            (
+                (
+                    "sha256:154397a08d0cb342110281129971868cd562542d0780b0d10722788cd11a1399",
+                    Package,
+                    17,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/154397a08d0cb342110281129971868cd562542d0780b0d10722788cd11a1399",
+            ),
+            (
+                (
+                    "sha256:72af89a828df52a9dcc42512ed64663b3b8d7961dd7a5586d44478eede82bc7a",
+                    Package,
+                    14,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/72af89a828df52a9dcc42512ed64663b3b8d7961dd7a5586d44478eede82bc7a",
+            ),
+        ],
+        about=(
+            rust_version="1.94.0",
+            readme="",
+            authors=["Ryan Leckey <leckey.ryan@gmail.com>", "Austin Bonander <austin.bonander@gmail.com>", "Chloe Ross <orangesnowfox@gmail.com>", "Daniel Akhterov <akhterovd@gmail.com>"],
+            homepage="",
+            description="Macros for SQLx, the rust SQL toolkit. Not intended to be used directly.",
+            documentation="",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/launchbadge/sqlx",
+        ),
+        categories=[],
+        vcs=(commit="003b698e99e024f3621b8043a2426fde5b741171", path="sqlx-macros", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=ProcMacro, build_script=false, edition="2021", name="sqlx_macros"),
+    )],
+    name="crates-io/sqlx-macros",
+)

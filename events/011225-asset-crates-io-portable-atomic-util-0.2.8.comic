@@ -1,0 +1,84 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.2.8", scope="crates-io", name="portable-atomic-util"),
+        at="2026-10-08T20:29:55Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(
+        toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+        profile=Release,
+        target="aarch64-apple-darwin",
+        features=["default"],
+    ),
+    asset=(
+        archive="sha256:9b1e742b3b6d10dd0d99cf4586890fb4bba7c9f3cbcb2f3d71eaba81eb74444b",
+        payload="sha256:9d7b76f7ea4984727d64a095faf6b3b562585e17ff551060fd951751899c839c",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/54070018",
+        entry="sha256:94691f724b0419a052b4f1368f4070a2067273542cff30f53b86b913c5a0e33a",
+        builder=Registry(),
+        location=(
+            tag="0.2.8-99536a39c066",
+            registry="ghcr.io",
+            repository="encero-systems/incan.pub/crates-io/portable-atomic-util",
+        ),
+        unit_identity="sha256:c1c851f99fa7bcb04e9d3bf145c75e553d79015b65dfd8a4eb1a0959052d2b4c",
+    ),
+)

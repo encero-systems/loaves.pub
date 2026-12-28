@@ -1,0 +1,572 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/wasip2", registry="crates.io", package="wasip2"),
+    versions=[
+        (
+            "crates-io/wasip2/2.0.1+wasi-0.2.12/loaf.toml",
+            [],
+            "sha256:83854a751c97ba39c066323a570f6f5688bbe2c44ee4c17c7505ebd6fdedc520",
+            (
+                "2.0.1+wasi-0.2.12",
+                "crates-io",
+                "sha256:89aafd4b69fb41a64cfd5d7f214cde92ab422ec4d9bcd55fcc816d3f5f49bbf3",
+                "wasip2",
+            ),
+            [
+                (
+                    features=[],
+                    name="alloc",
+                    default_features=true,
+                    req="^1.0",
+                    loaf="crates-io/rustc-std-workspace-alloc",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="core",
+                    default_features=true,
+                    req="^1.0",
+                    loaf="crates-io/rustc-std-workspace-core",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="wit-bindgen",
+                    default_features=false,
+                    req="^0.62.0",
+                    loaf="crates-io/wit-bindgen",
+                    optional=false,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/wasip2/2.0.1+wasi-0.2.12/loaf.toml",
+                archive="sha256:83854a751c97ba39c066323a570f6f5688bbe2c44ee4c17c7505ebd6fdedc520",
+                revision=1,
+                adopted="2026-10-07T07:42:30Z",
+                reason="",
+            )],
+            {"alloc": ["dep:alloc"], "bitflags": ["wit-bindgen/bitflags"], "core": ["dep:core"], "default": ["std", "bitflags"], "rustc-dep-of-std": ["core", "alloc", "wit-bindgen/rustc-dep-of-std"], "std": []},
+            "2.0.1+wasi-0.2.12",
+            "2026-10-07T07:42:30Z",
+            ["webassembly", "wasm"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["bitflags", "default", "std"],
+                    ),
+                    (
+                        archive="sha256:bc45fc3b2f3dd51c292f8f4aa92299a5386406757790332689085c462b939099",
+                        payload="sha256:9d233405074db3017cc4c343a6ad6719bc191f9f6f6eba97706eee2e052333cb",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53680597",
+                        entry="sha256:8fd021626faa585c5e1fa4530baa47db766df7e4e47ea346877bca8f97874e5f",
+                        builder=Registry(),
+                        location=("2.0.1_wasi-0.2.12-f0f4bf4b86cc", "ghcr.io", "encero-systems/incan.pub/crates-io/wasip2"),
+                        unit_identity="sha256:a47b2a6fe85be6f0244154976c3ddc342a391138fecd7f89c8582e05a48a45f8",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["bitflags", "default", "std"],
+                    ),
+                    (
+                        archive="sha256:fa33ed39888ea5b6be2f2acdc0a2637de22015a64b8a604d3338384a29b0c295",
+                        payload="sha256:9d233405074db3017cc4c343a6ad6719bc191f9f6f6eba97706eee2e052333cb",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54048029",
+                        entry="sha256:f9fb0f5faa42e8b347ea2ca3912265e058cf034a0addd8921d4b0b072222d78d",
+                        builder=Registry(),
+                        location=("2.0.1_wasi-0.2.12-2bbc9fe5ed80", "ghcr.io", "encero-systems/incan.pub/crates-io/wasip2"),
+                        unit_identity="sha256:0adc5d096d7351268080f5abdf146ddad81d1a2903c3f92077b86aafe5403b46",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["bitflags", "default", "std"],
+                    ),
+                    (
+                        archive="sha256:1b100b647ac0b1ec6221c8a30db0514e020755ddbd05415da7504b82b4e4781a",
+                        payload="sha256:9d233405074db3017cc4c343a6ad6719bc191f9f6f6eba97706eee2e052333cb",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53675925",
+                        entry="sha256:6eb2c1f2bda8b06f18ab570a7e1f801c19a5bb45ceec2fcfa70a00da3b93cf57",
+                        builder=Registry(),
+                        location=("2.0.1_wasi-0.2.12-effe4a92bc6d", "ghcr.io", "encero-systems/incan.pub/crates-io/wasip2"),
+                        unit_identity="sha256:d73e798f478cfb990f203184dfe095731ce71f3fc6740f969198aa814030b2ad",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["bitflags", "default", "std"],
+                    ),
+                    (
+                        archive="sha256:8bb319b45958f5626fdacf1c05fdc5b52ebbd12a2558f28343435b424f7726f4",
+                        payload="sha256:9d233405074db3017cc4c343a6ad6719bc191f9f6f6eba97706eee2e052333cb",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54090856",
+                        entry="sha256:ef6df2c77dabe82afc2cbc70029b1b12cbfa51907774f2af945cd8595727991a",
+                        builder=Registry(),
+                        location=("2.0.1_wasi-0.2.12-be26a3ceaa3b", "ghcr.io", "encero-systems/incan.pub/crates-io/wasip2"),
+                        unit_identity="sha256:4e51592ac56588f74903b98d278a3e09c9221c0cb59ef2d3f8e504ff8649cc6d",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:a1728680d45922d434e910078fccbea1ef436af46e1c85c67a1c65925aa08d9e",
+                        Package,
+                        2242,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/a1728680d45922d434e910078fccbea1ef436af46e1c85c67a1c65925aa08d9e",
+                ),
+                (
+                    (
+                        "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                        Package,
+                        10847,
+                        License,
+                        "LICENSE-APACHE",
+                        Text,
+                    ),
+                    "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                ),
+                (
+                    (
+                        "sha256:268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+                        Package,
+                        12243,
+                        License,
+                        "LICENSE-Apache-2.0_WITH_LLVM-exception",
+                        Text,
+                    ),
+                    "content/sha256/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+                ),
+                (
+                    (
+                        "sha256:23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+                        Package,
+                        1023,
+                        License,
+                        "LICENSE-MIT",
+                        Text,
+                    ),
+                    "content/sha256/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+                ),
+            ],
+            (
+                "1.87.0",
+                "README.md",
+                [],
+                "",
+                "WASIp2 API bindings for Rust",
+                "https://docs.rs/wasip2",
+                "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+                "",
+                "https://github.com/bytecodealliance/wasi-rs",
+            ),
+            ["no-std", "wasm"],
+            ("43007ef51303552f60fd6f1528ec5f778c33e87e", "crates/wasip2", "git"),
+            "",
+            [],
+            (Lib, false, "2021", "wasip2"),
+        ),
+        (
+            "crates-io/wasip2/1.0.4+wasi-0.2.12/loaf.toml",
+            [],
+            "sha256:a9ad75d248430f782ecb5602b5775fa864e2bbba0f5fa725bb2ac3bd21a6b14c",
+            (
+                "1.0.4+wasi-0.2.12",
+                "crates-io",
+                "sha256:b67efb37e106e55ce722a510d6b5f9c17f083e5fc79afc2badeb12cc313d9487",
+                "wasip2",
+            ),
+            [
+                (
+                    features=[],
+                    name="alloc",
+                    default_features=true,
+                    req="^1.0",
+                    loaf="crates-io/rustc-std-workspace-alloc",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="core",
+                    default_features=true,
+                    req="^1.0",
+                    loaf="crates-io/rustc-std-workspace-core",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="wit-bindgen",
+                    default_features=false,
+                    req="^0.57.1",
+                    loaf="crates-io/wit-bindgen",
+                    optional=false,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/wasip2/1.0.4+wasi-0.2.12/loaf.toml",
+                archive="sha256:a9ad75d248430f782ecb5602b5775fa864e2bbba0f5fa725bb2ac3bd21a6b14c",
+                revision=1,
+                adopted="2026-10-06T13:11:48Z",
+                reason="",
+            )],
+            {"alloc": ["dep:alloc"], "bitflags": ["wit-bindgen/bitflags"], "core": ["dep:core"], "default": ["std", "bitflags"], "rustc-dep-of-std": ["core", "alloc", "wit-bindgen/rustc-dep-of-std"], "std": []},
+            "1.0.4+wasi-0.2.12",
+            "2026-10-06T13:11:48Z",
+            ["webassembly", "wasm"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:fc5ea7160f978e1726029279354c70e38f98692135b31a98738e9fa3f9beae3f",
+                        payload="sha256:8b238abbbd507fb36e0e2c550e580fe547c6be30ed98d846977d362d0b8c9739",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53680597",
+                        entry="sha256:225bc830e09a2ef4e37c229e9b7823147da30434c35245f7798d22497442a37c",
+                        builder=Registry(),
+                        location=("1.0.4_wasi-0.2.12-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/wasip2"),
+                        unit_identity="sha256:666a4f135d77a373286aa3e6ffb25d5d0212abde24f8fb9c5507cf097e5b4ff0",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["bitflags", "default", "std"],
+                    ),
+                    (
+                        archive="sha256:73e734be4e6e7a2e27ffd45608874bd74da89560a19a64d57414e0d77f273899",
+                        payload="sha256:28d0e87e7268d7389cf30e24903906b4f7d2e41dba32fae9264eb584ff16e659",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53680597",
+                        entry="sha256:b389ff1fa5b08e914e03ffddef3109907ae2825004c6b3d9a2f7fcfd0efb84e3",
+                        builder=Registry(),
+                        location=("1.0.4_wasi-0.2.12-f0f4bf4b86cc", "ghcr.io", "encero-systems/incan.pub/crates-io/wasip2"),
+                        unit_identity="sha256:a082b1c43e4aedce5ac084fb554902ed9353ff5dc230a805111ccae159fc623d",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:3641a911f5e4b86f18724d865da1ebf8f9d177ceb2b4e44689e05faef051f6a3",
+                        payload="sha256:8b238abbbd507fb36e0e2c550e580fe547c6be30ed98d846977d362d0b8c9739",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54048029",
+                        entry="sha256:e4a29e8cbe09efa6576518c00f96baefa4786552e5e7a78b2e356f8f85b1a355",
+                        builder=Registry(),
+                        location=("1.0.4_wasi-0.2.12-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/wasip2"),
+                        unit_identity="sha256:a435093a3b08437709061cc5c2b33051bc76899a12a5786b7f22d9e4dc52d0f4",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["bitflags", "default", "std"],
+                    ),
+                    (
+                        archive="sha256:acac349f77e0180a1b5ed27e0e99153bdae5381c5077ab3b35721d1b3af57c72",
+                        payload="sha256:28d0e87e7268d7389cf30e24903906b4f7d2e41dba32fae9264eb584ff16e659",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54048029",
+                        entry="sha256:2bf12530faf99bb033dffe4c1fcb66f8788f26037318cabb2713d05a4ac107dd",
+                        builder=Registry(),
+                        location=("1.0.4_wasi-0.2.12-2bbc9fe5ed80", "ghcr.io", "encero-systems/incan.pub/crates-io/wasip2"),
+                        unit_identity="sha256:d36e4b661e48e8a0cb5228a0825493cb0d005ae6e9f690fcd8a2f09590ed6e30",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:530b4f169d6440aac73aefcd3ed1687eafce111f1ad4887e8d72f4dbab88c6ca",
+                        payload="sha256:8b238abbbd507fb36e0e2c550e580fe547c6be30ed98d846977d362d0b8c9739",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53675925",
+                        entry="sha256:75cb8fe07b8df5a6d5387ecda244261e3f5154191b178dd342d861a9c7378cd4",
+                        builder=Registry(),
+                        location=("1.0.4_wasi-0.2.12-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/wasip2"),
+                        unit_identity="sha256:3d6b24f80bb9d6b24ea83e2083689e0643e11034a339256936dbb1d18c055d62",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["bitflags", "default", "std"],
+                    ),
+                    (
+                        archive="sha256:787a971d10014e78f93190a63599a8b3ef5f797e4d76f162e667d7e340b14003",
+                        payload="sha256:28d0e87e7268d7389cf30e24903906b4f7d2e41dba32fae9264eb584ff16e659",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53675925",
+                        entry="sha256:4dfc281c17052c9d0db225c6bb74c4dcc42f31fcc71cdde489784676c48b4b4e",
+                        builder=Registry(),
+                        location=("1.0.4_wasi-0.2.12-effe4a92bc6d", "ghcr.io", "encero-systems/incan.pub/crates-io/wasip2"),
+                        unit_identity="sha256:ca9e95e04a6aee4eeb108ed0b688f9ee1fc54e3cfc7ece9e7b74b12ffa41c52c",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:38a7124286bf12e6d14497ab78d810723938ba89ca02793f92d152e4159546de",
+                        payload="sha256:8b238abbbd507fb36e0e2c550e580fe547c6be30ed98d846977d362d0b8c9739",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54090856",
+                        entry="sha256:05abd3ed175c1510af816149aa71417aca53e7868b353695eb298c82f835c7e4",
+                        builder=Registry(),
+                        location=("1.0.4_wasi-0.2.12-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/wasip2"),
+                        unit_identity="sha256:01004627c54d970507eb1cd116f877936e21fa84fbc44a29aa03f00fa321fe4b",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["bitflags", "default", "std"],
+                    ),
+                    (
+                        archive="sha256:3e2432791ce4833bc69056c171dc8381594b5945c4260da0e3eeac1648c3dd98",
+                        payload="sha256:28d0e87e7268d7389cf30e24903906b4f7d2e41dba32fae9264eb584ff16e659",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54090856",
+                        entry="sha256:e44ca4fcec80b05b5ac2058b3d2ff02bff33efebc1edc8fbb2dfb9cfc5ef52ab",
+                        builder=Registry(),
+                        location=("1.0.4_wasi-0.2.12-be26a3ceaa3b", "ghcr.io", "encero-systems/incan.pub/crates-io/wasip2"),
+                        unit_identity="sha256:e6464bfd9c40e6514f2e4248b37286d0709825144e93735ae464c2a09cbc1847",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:a1728680d45922d434e910078fccbea1ef436af46e1c85c67a1c65925aa08d9e",
+                        Package,
+                        2242,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/a1728680d45922d434e910078fccbea1ef436af46e1c85c67a1c65925aa08d9e",
+                ),
+                (
+                    (
+                        "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                        Package,
+                        10847,
+                        License,
+                        "LICENSE-APACHE",
+                        Text,
+                    ),
+                    "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                ),
+                (
+                    (
+                        "sha256:268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+                        Package,
+                        12243,
+                        License,
+                        "LICENSE-Apache-2.0_WITH_LLVM-exception",
+                        Text,
+                    ),
+                    "content/sha256/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+                ),
+                (
+                    (
+                        "sha256:23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+                        Package,
+                        1023,
+                        License,
+                        "LICENSE-MIT",
+                        Text,
+                    ),
+                    "content/sha256/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+                ),
+            ],
+            (
+                "1.87.0",
+                "README.md",
+                [],
+                "",
+                "WASIp2 API bindings for Rust",
+                "https://docs.rs/wasip2",
+                "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+                "",
+                "https://github.com/bytecodealliance/wasi-rs",
+            ),
+            ["no-std", "wasm"],
+            ("1edbc7add705b075d28436b26057ca9aa5a5a492", "crates/wasip2", "git"),
+            "",
+            [],
+            (Lib, edition="2021", name="wasip2"),
+        ),
+    ],
+    name="crates-io/wasip2",
+)

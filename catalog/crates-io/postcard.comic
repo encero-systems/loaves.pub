@@ -1,0 +1,353 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/postcard", registry="crates.io", package="postcard"),
+    versions=[(
+        manifest="crates-io/postcard/1.1.3/loaf.toml",
+        facts=[],
+        archive="sha256:2611acb43d89cfec184f4d04fcbc8ba5b46f926070b4a3c9bed67df4d2258e95",
+        upstream=(
+            version="1.1.3",
+            registry="crates-io",
+            checksum="sha256:6764c3b5dd454e283a30e6dfe78e9b31096d9e32036b5d1eaac7a6119ccb9a24",
+            package="postcard",
+        ),
+        dependencies=[
+            (features=[], name="cobs", default_features=false, req="^0.3.0", loaf="crates-io/cobs", optional=false),
+            (features=[], name="crc", default_features=true, req="^3.0.1", loaf="crates-io/crc", optional=true),
+            (features=[], name="defmt", default_features=true, req="^1", loaf="crates-io/defmt", optional=true),
+            (
+                features=[],
+                name="embedded-io-04",
+                default_features=true,
+                req="^0.4",
+                loaf="crates-io/embedded-io",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="embedded-io-06",
+                default_features=true,
+                req="^0.6",
+                loaf="crates-io/embedded-io",
+                optional=true,
+            ),
+            (
+                features=["serde"],
+                name="heapless",
+                default_features=false,
+                req="^0.7.0",
+                loaf="crates-io/heapless",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="nalgebra_v0_33",
+                default_features=false,
+                req="^0.33.0",
+                loaf="crates-io/nalgebra",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="postcard-derive",
+                default_features=true,
+                req="^0.2.0",
+                loaf="crates-io/postcard-derive",
+                optional=true,
+            ),
+            (
+                features=["derive"],
+                name="serde",
+                default_features=false,
+                req="^1.0.100",
+                loaf="crates-io/serde",
+                optional=false,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/postcard/1.1.3/loaf.toml",
+            archive="sha256:2611acb43d89cfec184f4d04fcbc8ba5b46f926070b4a3c9bed67df4d2258e95",
+            revision=1,
+            adopted="2026-10-07T07:45:05Z",
+            reason="",
+        )],
+        features={"alloc": ["serde/alloc", "embedded-io-04?/alloc", "embedded-io-06?/alloc"], "core-num-saturating": [], "crc": ["dep:crc"], "default": ["heapless-cas"], "defmt": ["dep:defmt"], "embedded-io": ["dep:embedded-io-04"], "embedded-io-04": ["dep:embedded-io-04"], "embedded-io-06": ["dep:embedded-io-06"], "experimental-derive": ["postcard-derive"], "heapless": ["dep:heapless"], "heapless-cas": ["heapless", "dep:heapless", "heapless/cas"], "nalgebra-v0_33": ["nalgebra_v0_33"], "nalgebra_v0_33": ["dep:nalgebra_v0_33"], "paste": [], "postcard-derive": ["dep:postcard-derive"], "use-crc": ["crc"], "use-defmt": ["defmt"], "use-std": ["serde/std", "alloc"]},
+        version="1.1.3",
+        adopted="2026-10-07T07:45:05Z",
+        keywords=["serde", "cobs", "framing"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "aarch64-apple-darwin",
+                    ["default", "heapless", "heapless-cas"],
+                ),
+                (
+                    archive="sha256:d4de16b704c992d30cca92fa341fd1668ef1be28fa0005228306c4e704f8d688",
+                    payload="sha256:1e0c264bc88e46eb6da2df0fd1170602984302e6d7af746422ef7605b0b5348c",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53635976",
+                    entry="sha256:c6818ec7c56a23d690f4d3b185f5db19abd73a2960d15430a4d97c4f63b08184",
+                    builder=Registry(),
+                    location=("1.1.3-1f36ed0d988a", "ghcr.io", "encero-systems/incan.pub/crates-io/postcard"),
+                    unit_identity="sha256:58538e1507e8daf318062d4ada6aa46cfe9c548258ae7e3513fb1b13e01ce0ce",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "aarch64-apple-darwin",
+                    ["default", "heapless", "heapless-cas"],
+                ),
+                (
+                    archive="sha256:f77bc1ae3583e0485abb0871fc4c88d6be803ae2c215948de92f535f9990a8a8",
+                    payload="sha256:1e0c264bc88e46eb6da2df0fd1170602984302e6d7af746422ef7605b0b5348c",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54070018",
+                    entry="sha256:772f07a4916f3280377038970a2472e4de35dc1551335ab091298423339dd642",
+                    builder=Registry(),
+                    location=("1.1.3-b8d633aadf75", "ghcr.io", "encero-systems/incan.pub/crates-io/postcard"),
+                    unit_identity="sha256:4e55b4bf927f6e3f5d1308874d498ee3c5fbe51490c603eb791bfa68f9e2b613",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "heapless", "heapless-cas"],
+                ),
+                (
+                    archive="sha256:2737872defa3159a8952449b608ebb5bb99bd80d320f136c36f518127d5453f4",
+                    payload="sha256:1e0c264bc88e46eb6da2df0fd1170602984302e6d7af746422ef7605b0b5348c",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53910931",
+                    entry="sha256:03d2ff775ae1e3a3c41d0dd6acf7b63be118b06a4a04379a6416477ab38c5c22",
+                    builder=Registry(),
+                    location=("1.1.3-8c7cd52c9d00", "ghcr.io", "encero-systems/incan.pub/crates-io/postcard"),
+                    unit_identity="sha256:bdb645d8f95f5de3aebd7824ae218c793f64758ec147ae3b1a821e6bd8c7eec1",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "heapless", "heapless-cas"],
+                ),
+                (
+                    archive="sha256:1625932b35097103327cf431a0a3fb3fbde8ae4bedfd446f626ba40cb950b778",
+                    payload="sha256:1e0c264bc88e46eb6da2df0fd1170602984302e6d7af746422ef7605b0b5348c",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54078815",
+                    entry="sha256:a4b04c54eae568a5bcb77f8238b73652de38312be32cdc9b3dd07544c0e54018",
+                    builder=Registry(),
+                    location=("1.1.3-02f012e2944a", "ghcr.io", "encero-systems/incan.pub/crates-io/postcard"),
+                    unit_identity="sha256:30a897e9858f714b1645e58e03a16767b0808f7340e0f8e0de1792d7b36c341e",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:f74dbb06448938d8926d28997d603ef6fc6c1265aebbd831cdc26d87a44436f4",
+                    Package,
+                    4530,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/f74dbb06448938d8926d28997d603ef6fc6c1265aebbd831cdc26d87a44436f4",
+            ),
+            (
+                (
+                    "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                    Package,
+                    10847,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            ),
+            (
+                (
+                    "sha256:177540cad091a40e8071db310bc3b6115c4e329a92a234609b60c154b008a888",
+                    Package,
+                    1063,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/177540cad091a40e8071db310bc3b6115c4e329a92a234609b60c154b008a888",
+            ),
+        ],
+        about=(
+            rust_version="",
+            readme="README.md",
+            authors=["James Munns <james@onevariable.com>"],
+            homepage="",
+            description="A no_std + serde compatible message library for Rust",
+            documentation="https://docs.rs/postcard/",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/jamesmunns/postcard",
+        ),
+        categories=["embedded", "no-std"],
+        vcs=(commit="718aa6a6850456017c19eeff67303c633f875736", path="source/postcard", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="postcard"),
+    )],
+    name="crates-io/postcard",
+)

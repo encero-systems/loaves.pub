@@ -1,0 +1,79 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.0.4+wasi-0.2.12", scope="crates-io", name="wasip2"),
+        at="2026-10-08T10:13:33Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)", profile=Debug, target="aarch64-apple-darwin", features=[]),
+    asset=(
+        archive="sha256:fc5ea7160f978e1726029279354c70e38f98692135b31a98738e9fa3f9beae3f",
+        payload="sha256:8b238abbbd507fb36e0e2c550e580fe547c6be30ed98d846977d362d0b8c9739",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/53680597",
+        entry="sha256:225bc830e09a2ef4e37c229e9b7823147da30434c35245f7798d22497442a37c",
+        builder=Registry(),
+        location=(
+            tag="1.0.4_wasi-0.2.12-c31b70b02bfe",
+            registry="ghcr.io",
+            repository="encero-systems/incan.pub/crates-io/wasip2",
+        ),
+        unit_identity="sha256:666a4f135d77a373286aa3e6ffb25d5d0212abde24f8fb9c5507cf097e5b4ff0",
+    ),
+)

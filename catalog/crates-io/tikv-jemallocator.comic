@@ -1,0 +1,242 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/tikv-jemallocator", registry="crates.io", package="tikv-jemallocator"),
+    versions=[(
+        manifest="crates-io/tikv-jemallocator/0.7.0/loaf.toml",
+        facts=[],
+        archive="sha256:e05998850031ea5280077912aa48850f7ec2825bec322eab978088a12a080609",
+        upstream=(
+            version="0.7.0",
+            registry="crates-io",
+            checksum="sha256:249f09e49ab1609436f34c776e84231bead18d6a955f119f939bdc1d847561bd",
+            package="tikv-jemallocator",
+        ),
+        dependencies=[
+            (features=[], name="libc", default_features=false, req="^0.2.8", loaf="crates-io/libc", optional=false),
+            (
+                features=[],
+                name="tikv-jemalloc-sys",
+                default_features=false,
+                req="^0.7.0",
+                loaf="crates-io/tikv-jemalloc-sys",
+                optional=false,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/tikv-jemallocator/0.7.0/loaf.toml",
+            archive="sha256:e05998850031ea5280077912aa48850f7ec2825bec322eab978088a12a080609",
+            revision=1,
+            adopted="2026-10-07T07:45:34Z",
+            reason="",
+        )],
+        features={"alloc_trait": [], "background_threads": ["tikv-jemalloc-sys/background_threads"], "background_threads_runtime_support": ["tikv-jemalloc-sys/background_threads_runtime_support"], "debug": ["tikv-jemalloc-sys/debug"], "default": ["background_threads_runtime_support"], "disable_cache_oblivious": ["tikv-jemalloc-sys/disable_cache_oblivious"], "disable_initial_exec_tls": ["tikv-jemalloc-sys/disable_initial_exec_tls"], "override_allocator_on_supported_platforms": ["unprefixed_malloc_on_supported_platforms", "tikv-jemalloc-sys/override_allocator_on_supported_platforms"], "profiling": ["tikv-jemalloc-sys/profiling"], "profiling_libunwind": ["tikv-jemalloc-sys/profiling_libunwind", "profiling"], "stats": ["tikv-jemalloc-sys/stats"], "unprefixed_malloc_on_supported_platforms": ["tikv-jemalloc-sys/unprefixed_malloc_on_supported_platforms"]},
+        version="0.7.0",
+        adopted="2026-10-07T07:45:34Z",
+        keywords=["allocator", "jemalloc"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[],
+        documents=[
+            (
+                (
+                    "sha256:d9b645de95292a2791be1915d985c49a71a8c0ff83c49423636d2830316e1e87",
+                    Package,
+                    3916,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/d9b645de95292a2791be1915d985c49a71a8c0ff83c49423636d2830316e1e87",
+            ),
+            (
+                (
+                    "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                    Package,
+                    10847,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            ),
+            (
+                (
+                    "sha256:378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+                    Package,
+                    1057,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+            ),
+        ],
+        about=(
+            rust_version="",
+            readme="README.md",
+            authors=["Alex Crichton <alex@alexcrichton.com>", "Gonzalo Brito Gadeschi <gonzalobg88@gmail.com>", "Simon Sapin <simon.sapin@exyr.org>", "Steven Fackler <sfackler@gmail.com>", "The TiKV Project Developers"],
+            homepage="https://github.com/tikv/jemallocator",
+            description="A Rust allocator backed by jemalloc",
+            documentation="https://docs.rs/jemallocator",
+            license="MIT/Apache-2.0",
+            license_file="",
+            repository="https://github.com/tikv/jemallocator",
+        ),
+        categories=["memory-management", "api-bindings"],
+        vcs=(commit="0e9129157d261cf6bda86d5dcd9eba94f3cd0f96", path="jemallocator", system="git", dirty=true),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2018", name="tikv_jemallocator"),
+    )],
+    name="crates-io/tikv-jemallocator",
+)

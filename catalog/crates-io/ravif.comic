@@ -1,0 +1,293 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/ravif", registry="crates.io", package="ravif"),
+    versions=[(
+        manifest="crates-io/ravif/0.13.0/loaf.toml",
+        facts=[],
+        archive="sha256:47bc243b373242530bca06109605462f542acc7c9ef3ff552525014ad159ebe3",
+        upstream=(
+            version="0.13.0",
+            registry="crates-io",
+            checksum="sha256:e52310197d971b0f5be7fe6b57530dcd27beb35c1b013f29d66c1ad73fbbcc45",
+            package="ravif",
+        ),
+        dependencies=[
+            (
+                features=[],
+                name="avif-serialize",
+                default_features=true,
+                req="^0.8.6",
+                loaf="crates-io/avif-serialize",
+                optional=false,
+            ),
+            (features=[], name="imgref", default_features=true, req="^1.12.0", loaf="crates-io/imgref", optional=false),
+            (features=[], name="loop9", default_features=true, req="^0.1.5", loaf="crates-io/loop9", optional=false),
+            (
+                features=[],
+                name="quick-error",
+                default_features=true,
+                req="^2.0.1",
+                loaf="crates-io/quick-error",
+                optional=false,
+            ),
+            ("cfg(target = \"wasm32-unknown-unknown\")", ["wasm"], "rav1e", false, "^0.8", "crates-io/rav1e", false),
+            (features=[], name="rav1e", default_features=false, req="^0.8.1", loaf="crates-io/rav1e", optional=false),
+            (features=[], name="rayon", default_features=true, req="^1.11.0", loaf="crates-io/rayon", optional=true),
+            (features=[], name="rgb", default_features=false, req="^0.8.52", loaf="crates-io/rgb", optional=false),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/ravif/0.13.0/loaf.toml",
+            archive="sha256:47bc243b373242530bca06109605462f542acc7c9ef3ff552525014ad159ebe3",
+            revision=1,
+            adopted="2026-10-07T07:43:35Z",
+            reason="",
+        )],
+        features={"asm": ["rav1e/asm"], "default": ["asm", "threading"], "threading": ["dep:rayon", "rav1e/threading"]},
+        version="0.13.0",
+        adopted="2026-10-07T07:43:35Z",
+        keywords=["avif", "convert", "av1", "rav1f", "cav1f"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["threading"]),
+                (
+                    archive="sha256:c4850a6afee43caa2c09b5daea8a1a45a7ad312980a2fc5cb37ee1671643eb64",
+                    payload="sha256:fb122c4116822b8d91326cd3e14288566fa052a1a41b7b23f83a1ae39f9e2be6",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53954876",
+                    entry="sha256:353676f4b1cc5704d14f7c6d982205cd8136ef354a85207b8724d242df07c993",
+                    builder=Registry(),
+                    location=("0.13.0-3bf139267f33", "ghcr.io", "encero-systems/incan.pub/crates-io/ravif"),
+                    unit_identity="sha256:50468dbc0060d9ab623ff1fb1317f48f9f1f8dc43e35efb721e3bec73c430646",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["threading"]),
+                (
+                    archive="sha256:aeecdc15bd0249147d1b4b2ca73cd299c468d453b6704c6da86653b2787cfc03",
+                    payload="sha256:fb122c4116822b8d91326cd3e14288566fa052a1a41b7b23f83a1ae39f9e2be6",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54025080",
+                    entry="sha256:a0cc7b67eb57a2e243571d75454f40097bd96d4c0b9a2f78fead8e014e5edf6d",
+                    builder=Registry(),
+                    location=("0.13.0-1d273c2a8917", "ghcr.io", "encero-systems/incan.pub/crates-io/ravif"),
+                    unit_identity="sha256:99546ed3623ebe903ea008ad42bb936e9ad25c7b00cfee54479296a953cdd280",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["threading"]),
+                (
+                    archive="sha256:51956c33f3926aecb80f62930d446cd38eacb8601038aafd2937d35d6bdc74b1",
+                    payload="sha256:fb122c4116822b8d91326cd3e14288566fa052a1a41b7b23f83a1ae39f9e2be6",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53950367",
+                    entry="sha256:34387e0b1128fc360973f883115774719dd4e0402aea7103a57c8478f3d5b581",
+                    builder=Registry(),
+                    location=("0.13.0-f996ad415368", "ghcr.io", "encero-systems/incan.pub/crates-io/ravif"),
+                    unit_identity="sha256:eb87378d9537dbae68a1543c90f058bdbd182bf66ebe7cf035030aeab602de43",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["threading"]),
+                (
+                    archive="sha256:2e75b921b27822a24d0eec01b019a6b6c4b23892860c3b66c22ff420c2625f0e",
+                    payload="sha256:fb122c4116822b8d91326cd3e14288566fa052a1a41b7b23f83a1ae39f9e2be6",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54080824",
+                    entry="sha256:dcf1a5b2293ad3076c36ee79573f659d7d0e281bb60c3d78bc5c62c499382455",
+                    builder=Registry(),
+                    location=("0.13.0-089a4b2dd973", "ghcr.io", "encero-systems/incan.pub/crates-io/ravif"),
+                    unit_identity="sha256:65fee57a50c605eeba346fadda1a1e640bba6ad2ed31a42959ad4113548ab9f7",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:3a049e0c53ba9f03be4946d23288dcfa889d1f8b82b5124072849d076c4a7a21",
+                    Package,
+                    474,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/3a049e0c53ba9f03be4946d23288dcfa889d1f8b82b5124072849d076c4a7a21",
+            ),
+            (
+                (
+                    "sha256:f78709143bb9643a3fd32071a371e261e14765cb69425831a4d1c586d2e72d0d",
+                    Package,
+                    1514,
+                    License,
+                    "LICENSE",
+                    Text,
+                ),
+                "content/sha256/f78709143bb9643a3fd32071a371e261e14765cb69425831a4d1c586d2e72d0d",
+            ),
+        ],
+        about=(
+            rust_version="1.85",
+            readme="README.md",
+            authors=["Kornel Lesiński <kornel@geekhood.net>"],
+            homepage="https://lib.rs/crates/ravif",
+            description="rav1e-based pure Rust library for encoding images in AVIF format (powers the `cavif` tool)",
+            documentation="",
+            license="BSD-3-Clause",
+            license_file="",
+            repository="https://github.com/kornelski/cavif-rs",
+        ),
+        categories=["multimedia::images", "multimedia::encoding"],
+        vcs=(commit="760314e5100e259468324a777d2dda84961b87ce", path="ravif", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2024", name="ravif"),
+    )],
+    name="crates-io/ravif",
+)

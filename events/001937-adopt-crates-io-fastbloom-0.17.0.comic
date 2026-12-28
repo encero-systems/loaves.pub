@@ -1,0 +1,179 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:ae1a2a0c613ec6c71a4e807fa03684476707bdf14b6e0c0190fd725514070cd2",
+    archive="sha256:15963306ef96dd17626767051b817ee643aeafcf1925a291c7426a3d5a75207d",
+    upstream=(
+        version="0.17.0",
+        registry="crates-io",
+        checksum="sha256:ef975e30683b2d965054bb0a836f8973857c4ebf6acf274fe46617cd285060d8",
+        package="fastbloom",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.17.0", scope="crates-io", name="fastbloom"),
+        at="2026-10-07T07:42:27Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(
+        keywords=["data-structures", "bloom-filter", "bloomfilter", "no_std"],
+        categories=["data-structures", "caching", "algorithms"],
+    ),
+    features={"default": ["std", "rand"], "loom": ["dep:loom"], "rand": ["std", "dep:rand"], "serde": ["dep:serde", "siphasher/serde_std", "portable-atomic/serde"], "std": ["portable-atomic/std"]},
+    documents=[
+        (
+            "sha256:c23d8480d4ae13857934a24c8384c20b2ef5c91e6b0d330711e093c0e712fbe2",
+            Package,
+            6661,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:7cde763ba32b3ec2a84eddd8beb0dcb895fd6436aeb18491ab9572a7eb8de996",
+            Package,
+            9897,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:7c86aec715e38bf01c316a69de917c1245bf9945a5dc0329eecc774cdb4f26c2",
+            Package,
+            1081,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.70",
+        readme="README.md",
+        authors=["tomtomwombat"],
+        homepage="https://github.com/tomtomwombat/fastbloom/",
+        description="The fastest Bloom filter in Rust. No accuracy compromises. Full concurrency support and compatible with any hasher.",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/tomtomwombat/fastbloom/",
+    ),
+    vcs=(commit="5bbfc14f98b4fc4cd5a124626174fdf54e0b0c3d", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="fastbloom"),
+    deps=[
+        (features=[], name="foldhash", default_features=false, req="^0.2.0", loaf="crates-io/foldhash", optional=false),
+        (features=[], name="libm", default_features=true, req="^0.2", loaf="crates-io/libm", optional=false),
+        (features=[], name="loom", default_features=true, req="^0.7.2", loaf="crates-io/loom", optional=true),
+        (
+            features=["fallback"],
+            name="portable-atomic",
+            default_features=false,
+            req="^1.13.1",
+            loaf="crates-io/portable-atomic",
+            optional=false,
+        ),
+        (features=[], name="rand", default_features=true, req="^0.9.0", loaf="crates-io/rand", optional=true),
+        (
+            features=["derive"],
+            name="serde",
+            default_features=true,
+            req="^1.0.203",
+            loaf="crates-io/serde",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="siphasher",
+            default_features=false,
+            req="^1.0.0",
+            loaf="crates-io/siphasher",
+            optional=false,
+        ),
+    ],
+)

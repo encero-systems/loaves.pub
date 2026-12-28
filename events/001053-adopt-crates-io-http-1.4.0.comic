@@ -1,0 +1,158 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:f4a24456afb7c51af552ea65b4f11c2f75d122b85e18be79e1f79c8563779bef",
+    archive="sha256:8cf30e84d5667fcf0728b8a556ce9548e050dfad49b7d434f0bfbddd2491936c",
+    upstream=(
+        version="1.4.0",
+        registry="crates-io",
+        checksum="sha256:e3ba2a386d7f85a81f119ad7498ebe444d2e22c2af0b86b069416ace48b3311a",
+        package="http",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.4.0", scope="crates-io", name="http"),
+        at="2026-10-06T13:11:42Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["http"], categories=["web-programming"]),
+    features={"default": ["std"], "std": []},
+    documents=[
+        (
+            "sha256:b5bf3d27deab5741b4563ea0c42e34c86a35ae1a67cf1f0c771c80d3b0725118",
+            Package,
+            1810,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:8bb1b50b0e5c9399ae33bd35fab2769010fa6c14e8860c729a52295d84896b7a",
+            Package,
+            10835,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:dc91f8200e4b2a1f9261035d4c18c33c246911a6c0f7b543d75347e61b249cff",
+            Package,
+            1059,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:952dd36a6ce940ceaf0a3f524b5a4a98aa6ce9e8a814035c9c84d8d2342a0bde",
+            Package,
+            9518,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.57.0",
+        readme="README.md",
+        authors=["Alex Crichton <alex@alexcrichton.com>", "Carl Lerche <me@carllerche.com>", "Sean McArthur <sean@seanmonstar.com>"],
+        homepage="",
+        description="A set of types for representing HTTP requests and responses.\n",
+        documentation="https://docs.rs/http",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/hyperium/http",
+    ),
+    vcs=(commit="b9625d83b524f7a8306883484f29a746eefc1bab", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], root="src/lib.rs", edition="2021", name="http"),
+    deps=[
+        (features=[], name="bytes", default_features=true, req="^1", loaf="crates-io/bytes", optional=false),
+        (features=[], name="itoa", default_features=true, req="^1", loaf="crates-io/itoa", optional=false),
+    ],
+)

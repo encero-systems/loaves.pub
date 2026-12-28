@@ -1,0 +1,147 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:3d14221cd7dfff2decca543e7d1034a5a5dfddf7d4649f608165d287bda4fad0",
+    archive="sha256:ac57c7b0be47fc7b658c660514be83ed4867f0440774297c0e5781903cc919b5",
+    upstream=(
+        version="1.0.1",
+        registry="crates-io",
+        checksum="sha256:cfe53a6657fd280eaa890a3bc59152892ffa3e30101319d168b781ed6529b049",
+        package="yansi",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.0.1", scope="crates-io", name="yansi"),
+        at="2026-10-07T07:43:32Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["ansi", "terminal", "color", "format", "paint"], categories=["command-line-interface"]),
+    features={"_nightly": [], "alloc": [], "default": ["std"], "detect-env": ["std"], "detect-tty": ["is-terminal", "std"], "hyperlink": ["std"], "is-terminal": ["dep:is-terminal"], "std": ["alloc"]},
+    documents=[
+        (
+            "sha256:9dc47127789cc349f5b13ae70b064449e4a17f4ee3020e6e11194f67692e9f2a",
+            Package,
+            3942,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a8410ec5312922e0edae227ae056c7ea78093092503717ae377a2be4f0d295f1",
+            Package,
+            10834,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:ce1f970284c4ab06e90671a984086692dc44da3e2b8ee86444d79b6f77bcf9e7",
+            Package,
+            1080,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.63",
+        readme="README.md",
+        authors=["Sergio Benitez <sb@sergio.bz>"],
+        homepage="",
+        description="A dead simple ANSI terminal color painting library.",
+        documentation="https://docs.rs/yansi",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/SergioBenitez/yansi",
+    ),
+    vcs=(commit="3e35184fc181fef63bc11dedb22413e821168255", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="yansi"),
+    deps=[(features=[], name="is-terminal", default_features=true, req="^0.4.11", loaf="crates-io/is-terminal", optional=true)],
+)

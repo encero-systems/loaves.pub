@@ -1,0 +1,212 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:dc4476ec0b7c04ff7f5cb0fd770fe69cbe2087de5af970ad917cc4d79743b0b6",
+    archive="sha256:691c55b3f2fcc7d17cd6846d5593b13c6379e98ec0a4c9b9b71e3cafcf398894",
+    upstream=(
+        version="2.1.2",
+        registry="crates-io",
+        checksum="sha256:020bfc02fe870ec3a66d93e677ccca0562506e5872c650f893269e08615d74ec",
+        package="icu_properties",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="2.1.2", scope="crates-io", name="icu_properties"),
+        at="2026-10-07T15:48:00Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=["internationalization"]),
+    features={"alloc": ["zerovec/alloc", "icu_collections/alloc", "serde?/alloc"], "compiled_data": ["dep:icu_properties_data", "icu_provider/baked"], "datagen": ["serde", "dep:databake", "zerovec/databake", "icu_collections/databake", "icu_locale_core/databake", "zerotrie/databake", "icu_provider/export"], "default": ["compiled_data"], "serde": ["dep:serde", "icu_locale_core/serde", "zerovec/serde", "icu_collections/serde", "icu_provider/serde", "zerotrie/serde"], "unicode_bidi": ["dep:unicode-bidi"]},
+    documents=[
+        (
+            "sha256:78fb5c330563031daba1639443167abd3275942fbdd55410986d47fa3924a583",
+            Package,
+            1996,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2",
+            Package,
+            2195,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.83",
+        readme="README.md",
+        authors=["The ICU4X Project Developers"],
+        homepage="https://icu4x.unicode.org",
+        description="Definitions for Unicode properties",
+        documentation="",
+        license="Unicode-3.0",
+        license_file="",
+        repository="https://github.com/unicode-org/icu4x",
+    ),
+    vcs=(commit="323738440f7ff810b8130b7881322466015f7fec", path="components/properties", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="icu_properties"),
+    deps=[
+        (
+            features=["derive"],
+            name="databake",
+            default_features=false,
+            req="^0.2.0",
+            loaf="crates-io/databake",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="icu_collections",
+            default_features=false,
+            req="~2.1.1",
+            loaf="crates-io/icu_collections",
+            optional=false,
+        ),
+        (
+            features=["zerovec"],
+            name="icu_locale_core",
+            default_features=false,
+            req="^2.1.1",
+            loaf="crates-io/icu_locale_core",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="icu_properties_data",
+            default_features=false,
+            req="~2.1.2",
+            loaf="crates-io/icu_properties_data",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="icu_provider",
+            default_features=false,
+            req="^2.1.1",
+            loaf="crates-io/icu_provider",
+            optional=false,
+        ),
+        (
+            features=["derive"],
+            name="serde",
+            default_features=false,
+            req="^1.0.220",
+            loaf="crates-io/serde",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="unicode-bidi",
+            default_features=false,
+            req="^0.3.11",
+            loaf="crates-io/unicode-bidi",
+            optional=true,
+        ),
+        (
+            features=["yoke", "zerofrom"],
+            name="zerotrie",
+            default_features=false,
+            req="^0.2.0",
+            loaf="crates-io/zerotrie",
+            optional=false,
+        ),
+        (
+            features=["derive", "yoke"],
+            name="zerovec",
+            default_features=false,
+            req="^0.11.3",
+            loaf="crates-io/zerovec",
+            optional=false,
+        ),
+    ],
+)

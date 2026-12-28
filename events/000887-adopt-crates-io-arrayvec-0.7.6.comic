@@ -1,0 +1,159 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:18e025548e2b3c3e23d311ac5ac833d8e1fde381e0fc8a5e29214691550cb0f4",
+    archive="sha256:aed5bacc6fd958bf8eafb86df7398505178f9fc7483530d8c5c24cd384a21d13",
+    upstream=(
+        version="0.7.6",
+        registry="crates-io",
+        checksum="sha256:7c02d123df017efcdfbd739ef81735b36c5ba83ec3c59c80a9d7ecc718f92e50",
+        package="arrayvec",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.7.6", scope="crates-io", name="arrayvec"),
+        at="2026-10-06T13:11:39Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["stack", "vector", "array", "data-structure", "no_std"], categories=["data-structures", "no-std"]),
+    features={"borsh": ["dep:borsh"], "default": ["std"], "serde": ["dep:serde"], "std": [], "zeroize": ["dep:zeroize"]},
+    documents=[
+        (
+            "sha256:2264c34c62ea4c617d72047b00749b4786dfb9dff2fac24e0320170ee0cd19c8",
+            Package,
+            958,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:4da95ec4ecb65b738d470b7d762894ad9c97da93e6cbfb18b570fc2c96f4b871",
+            Package,
+            1071,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:b6cd865fb2685cf241e61f216686c87fd78e7d4b8ba4faf03857c8a2b920eee6",
+            Package,
+            10899,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.51",
+        readme="README.md",
+        authors=["bluss"],
+        homepage="",
+        description="A vector with fixed capacity, backed by an array (it can be stored on the stack too). Implements fixed capacity ArrayVec and ArrayString.",
+        documentation="https://docs.rs/arrayvec/",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/bluss/arrayvec",
+    ),
+    vcs=(commit="0aede877fe0bfb1ba5e3c2024df8c0958d503a83", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], root="src/lib.rs", edition="2018", name="arrayvec"),
+    deps=[
+        (features=[], name="borsh", default_features=false, req="^1.2.0", loaf="crates-io/borsh", optional=true),
+        (features=[], name="serde", default_features=false, req="^1.0", loaf="crates-io/serde", optional=true),
+        (features=[], name="zeroize", default_features=false, req="^1.4", loaf="crates-io/zeroize", optional=true),
+    ],
+)

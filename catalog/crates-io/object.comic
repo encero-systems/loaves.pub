@@ -1,0 +1,977 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/object", registry="crates.io", package="object"),
+    versions=[
+        (
+            "crates-io/object/0.40.0/loaf.toml",
+            [],
+            "sha256:89824c17bdb88b6b2ea0d522dbde90f2b2abf204f45965c907c54dfff9cb2e71",
+            ("0.40.0", "crates-io", "sha256:dd229a0361b9d0d4396176e02d65897f487eebeab7caa6d443855ee152ca0b9c", "object"),
+            [
+                (
+                    features=[],
+                    name="alloc",
+                    default_features=true,
+                    req="^1.0.0",
+                    loaf="crates-io/rustc-std-workspace-alloc",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="core",
+                    default_features=true,
+                    req="^1.0.0",
+                    loaf="crates-io/rustc-std-workspace-core",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="crc32fast",
+                    default_features=false,
+                    req="^1.2",
+                    loaf="crates-io/crc32fast",
+                    optional=true,
+                ),
+                (features=[], name="flate2", default_features=true, req="^1", loaf="crates-io/flate2", optional=true),
+                (
+                    features=["default-hasher"],
+                    name="hashbrown",
+                    default_features=false,
+                    req="^0.17.0",
+                    loaf="crates-io/hashbrown",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="indexmap",
+                    default_features=false,
+                    req="^2.14",
+                    loaf="crates-io/indexmap",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="memchr",
+                    default_features=false,
+                    req="^2.4.1",
+                    loaf="crates-io/memchr",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="ruzstd",
+                    default_features=true,
+                    req="^0.9.0",
+                    loaf="crates-io/ruzstd",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="wasmparser",
+                    default_features=false,
+                    req="^0.255.0",
+                    loaf="crates-io/wasmparser",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/object/0.40.0/loaf.toml",
+                archive="sha256:89824c17bdb88b6b2ea0d522dbde90f2b2abf204f45965c907c54dfff9cb2e71",
+                revision=1,
+                adopted="2026-10-07T07:42:29Z",
+                reason="",
+            )],
+            {"all": ["read", "write", "build", "std", "compression", "names", "wasm"], "alloc": ["dep:alloc"], "archive": [], "build": ["build_core", "write_std", "elf"], "build_core": ["read_core", "write_core"], "cargo-all": [], "coff": [], "compression": ["dep:flate2", "dep:ruzstd", "std"], "core": ["dep:core"], "default": ["read", "compression"], "doc": ["all"], "elf": [], "goff": [], "macho": [], "names": [], "pe": ["coff"], "read": ["read_core", "archive", "coff", "elf", "macho", "pe", "xcoff"], "read_core": [], "rustc-dep-of-std": ["core", "alloc", "memchr/rustc-dep-of-std"], "std": ["memchr/std"], "unaligned": [], "unstable": [], "unstable-all": ["all", "unstable", "goff"], "wasm": ["dep:wasmparser"], "write": ["write_std", "coff", "elf", "macho", "pe", "xcoff"], "write_core": ["dep:crc32fast", "dep:indexmap", "dep:hashbrown"], "write_std": ["write_core", "std", "indexmap?/std", "crc32fast?/std"], "xcoff": []},
+            "0.40.0",
+            "2026-10-07T07:42:29Z",
+            ["object", "elf", "mach-o", "pe", "coff"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["archive", "coff", "compression", "default", "elf", "macho", "pe", "read", "read_core", "std", "xcoff"],
+                    ),
+                    (
+                        archive="sha256:3561db7c7d222a118b6b5f05dc5ee06542923a887589a8e2a37391f67ecaaafe",
+                        payload="sha256:0036443954f5880f13800e7b67a6230ac88d70ed35f1dad9963baa83d9ae1f6a",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53637542",
+                        entry="sha256:6076e0ef7af2b88df2f0e29d067d1525c2bd1f835d3f0b27dd4a9672ebe333e4",
+                        builder=Registry(),
+                        location=("0.40.0-7184577d5e0b", "ghcr.io", "encero-systems/incan.pub/crates-io/object"),
+                        unit_identity="sha256:1b88548266a70c502182551817e570aae46fd265c09eac9626fd25f0bcc73cd5",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["archive", "coff", "compression", "elf", "macho", "pe", "read", "read_core", "std", "xcoff"],
+                    ),
+                    (
+                        archive="sha256:9102a892af6fd98f52f1637e1c42ea1eed1b1b58f5bb92ea0adab2979929b98c",
+                        payload="sha256:f82f5ca07ec5ff5399e16986d578859cce2d8150f6ece9af5d64f729a38e4600",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53627907",
+                        entry="sha256:93a347385837219f8c207fc1ddda00bb3879f72fa69da0d9094c0853883c4b46",
+                        builder=Registry(),
+                        location=("0.40.0-5ab8495015c9", "ghcr.io", "encero-systems/incan.pub/crates-io/object"),
+                        unit_identity="sha256:ddac473ce65971f580bd576159cf41b6fa79522592a8394d5bf5fa7912c017fb",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["archive", "coff", "compression", "default", "elf", "macho", "pe", "read", "read_core", "std", "xcoff"],
+                    ),
+                    (
+                        archive="sha256:5a312c327d5e11083d757f0a813256eb1bb7e1efa58dd5226489cd7eb6fc4d59",
+                        payload="sha256:0036443954f5880f13800e7b67a6230ac88d70ed35f1dad9963baa83d9ae1f6a",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54026807",
+                        entry="sha256:4601477c4567888fb5bc7abb45c27eb2ab042f0d9538f0bf9a71d70615898ec7",
+                        builder=Registry(),
+                        location=("0.40.0-02fb9504532d", "ghcr.io", "encero-systems/incan.pub/crates-io/object"),
+                        unit_identity="sha256:f60315136a5d72e356869ede23f8e829c772a2e01151d96194b03788d77cbf03",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["archive", "coff", "compression", "elf", "macho", "pe", "read", "read_core", "std", "xcoff"],
+                    ),
+                    (
+                        archive="sha256:76942a93d520dedf156519b6b89aa2af43b539e20c7861913382ab341d8fe572",
+                        payload="sha256:f82f5ca07ec5ff5399e16986d578859cce2d8150f6ece9af5d64f729a38e4600",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54020554",
+                        entry="sha256:6f48cfce83e8278dd7889eba1749ba9d99dcf27d7841d16b652ae6ce878f165a",
+                        builder=Registry(),
+                        location=("0.40.0-7e8d53f1f9e4", "ghcr.io", "encero-systems/incan.pub/crates-io/object"),
+                        unit_identity="sha256:d9ed2e0e60be5e482ffa1b404bcbe4bb47a656a7871ecaf6e8f4c1ca7775f85b",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["archive", "coff", "compression", "default", "elf", "macho", "pe", "read", "read_core", "std", "xcoff"],
+                    ),
+                    (
+                        archive="sha256:df41875b8a98132e9582aa996ed69b07a30fc0026f21f516167aa199d9e0345b",
+                        payload="sha256:0036443954f5880f13800e7b67a6230ac88d70ed35f1dad9963baa83d9ae1f6a",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53675866",
+                        entry="sha256:104279a550fc44ff4633dd48a2b974ebbe3e11b2a3e90cb981ff753754e557d0",
+                        builder=Registry(),
+                        location=("0.40.0-e71ea1c63e67", "ghcr.io", "encero-systems/incan.pub/crates-io/object"),
+                        unit_identity="sha256:e14de82650cd57129d652376c5cf1dba07e9e7d0d7b517f33bdddec49582ee0f",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["archive", "coff", "compression", "elf", "macho", "pe", "read", "read_core", "std", "xcoff"],
+                    ),
+                    (
+                        archive="sha256:c8ce7064ff3412f1f5989d019427ad36900c9db7ecafa214dbaef62ab2c00017",
+                        payload="sha256:f82f5ca07ec5ff5399e16986d578859cce2d8150f6ece9af5d64f729a38e4600",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674753",
+                        entry="sha256:929c7065cb10c2f34d917f0489987f7297e25290307d1c3c702f46fa1650d870",
+                        builder=Registry(),
+                        location=("0.40.0-0b095bf691a8", "ghcr.io", "encero-systems/incan.pub/crates-io/object"),
+                        unit_identity="sha256:97f553cb3c19d2d0a030b7b0f5c888d7102994f22d28ce31a3e3282eb9922b5b",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["archive", "coff", "compression", "default", "elf", "macho", "pe", "read", "read_core", "std", "xcoff"],
+                    ),
+                    (
+                        archive="sha256:7610a529622d832743daddbd62d79e404f9a56f90fa762c2bcfac5eb8c741661",
+                        payload="sha256:0036443954f5880f13800e7b67a6230ac88d70ed35f1dad9963baa83d9ae1f6a",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54082755",
+                        entry="sha256:fe17de7b55879ed292a9da1d483292f4c3f646cebbe72cd169f8c67c41730b88",
+                        builder=Registry(),
+                        location=("0.40.0-b693a7541008", "ghcr.io", "encero-systems/incan.pub/crates-io/object"),
+                        unit_identity="sha256:96aceebe23ee3891cc29e68b5fe977cdacffd58d391220f2fd357329b2d9da91",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["archive", "coff", "compression", "elf", "macho", "pe", "read", "read_core", "std", "xcoff"],
+                    ),
+                    (
+                        archive="sha256:299c72e22bf14e8a388773bf57d11f77db51dda84c6c03a4e1890bfb4e58092b",
+                        payload="sha256:f82f5ca07ec5ff5399e16986d578859cce2d8150f6ece9af5d64f729a38e4600",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54075092",
+                        entry="sha256:9c56507162da40ca6217a089e10e972eef3f0ebb2b7635a4e64325176f3a83f7",
+                        builder=Registry(),
+                        location=("0.40.0-584ac27d2593", "ghcr.io", "encero-systems/incan.pub/crates-io/object"),
+                        unit_identity="sha256:7a4c3bda528eae783fc6894d2cd9a959ef4280513d429591956fca1effb189c6",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:e6c285c33bbde25c60da599abdd76b84f0909f909242eecfb7a8b320568321c3",
+                        Package,
+                        3167,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/e6c285c33bbde25c60da599abdd76b84f0909f909242eecfb7a8b320568321c3",
+                ),
+                (
+                    (
+                        "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                        Package,
+                        10847,
+                        License,
+                        "LICENSE-APACHE",
+                        Text,
+                    ),
+                    "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                ),
+                (
+                    (
+                        "sha256:0b74dfa0bcee5c420c6b7f67b4b2658f9ab8388c97b8e733975f2cecbdd668a6",
+                        Package,
+                        1064,
+                        License,
+                        "LICENSE-MIT",
+                        Text,
+                    ),
+                    "content/sha256/0b74dfa0bcee5c420c6b7f67b4b2658f9ab8388c97b8e733975f2cecbdd668a6",
+                ),
+                (
+                    (
+                        "sha256:cc283289af08d7f13058341d2c795eb1e4ff389054ad9750e72826f857a1618a",
+                        Package,
+                        57262,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/cc283289af08d7f13058341d2c795eb1e4ff389054ad9750e72826f857a1618a",
+                ),
+            ],
+            (
+                "1.85",
+                "README.md",
+                [],
+                "",
+                "A unified interface for reading and writing object file formats.",
+                "",
+                "Apache-2.0 OR MIT",
+                "",
+                "https://github.com/gimli-rs/object",
+            ),
+            [],
+            ("400e64fbcb03fddb4b1ae8aef1868976ab999acc", "", "git"),
+            "",
+            [],
+            (Lib, false, "2024", "object"),
+        ),
+        (
+            "crates-io/object/0.39.1/loaf.toml",
+            [
+                (
+                    Harvested,
+                    [],
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["archive", "coff", "elf", "macho", "pe", "read", "read_core", "std", "xcoff"],
+                    ),
+                ),
+                (
+                    Harvested,
+                    [],
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["archive", "coff", "elf", "macho", "pe", "read", "read_core", "std", "xcoff"],
+                    ),
+                ),
+                (
+                    Harvested,
+                    [],
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["archive", "coff", "elf", "macho", "pe", "read", "read_core", "std", "xcoff"],
+                    ),
+                ),
+                (
+                    Harvested,
+                    [],
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["archive", "coff", "elf", "macho", "pe", "read", "read_core", "std", "xcoff"],
+                    ),
+                ),
+            ],
+            "sha256:28d41c63d814b7462a29c21d25054b700c0903fa7a74b7bb0a6a73d17d3b17f3",
+            ("0.39.1", "crates-io", "sha256:2e5a6c098c7a3b6547378093f5cc30bc54fd361ce711e05293a5cc589562739b", "object"),
+            [
+                (
+                    features=[],
+                    name="alloc",
+                    default_features=true,
+                    req="^1.0.0",
+                    loaf="crates-io/rustc-std-workspace-alloc",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="core",
+                    default_features=true,
+                    req="^1.0.0",
+                    loaf="crates-io/rustc-std-workspace-core",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="crc32fast",
+                    default_features=false,
+                    req="^1.2",
+                    loaf="crates-io/crc32fast",
+                    optional=true,
+                ),
+                (features=[], name="flate2", default_features=true, req="^1", loaf="crates-io/flate2", optional=true),
+                (
+                    features=["default-hasher"],
+                    name="hashbrown",
+                    default_features=false,
+                    req="^0.17.0",
+                    loaf="crates-io/hashbrown",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="indexmap",
+                    default_features=false,
+                    req="^2.14",
+                    loaf="crates-io/indexmap",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="memchr",
+                    default_features=false,
+                    req="^2.4.1",
+                    loaf="crates-io/memchr",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="ruzstd",
+                    default_features=true,
+                    req="^0.8.1",
+                    loaf="crates-io/ruzstd",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="wasmparser",
+                    default_features=false,
+                    req="^0.247.0",
+                    loaf="crates-io/wasmparser",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/object/0.39.1/loaf.toml",
+                archive="sha256:28d41c63d814b7462a29c21d25054b700c0903fa7a74b7bb0a6a73d17d3b17f3",
+                revision=1,
+                adopted="2026-10-06T13:11:48Z",
+                reason="",
+            )],
+            {"all": ["read", "write", "build", "std", "compression", "wasm"], "alloc": ["dep:alloc"], "archive": [], "build": ["build_core", "write_std", "elf"], "build_core": ["read_core", "write_core"], "cargo-all": [], "coff": [], "compression": ["dep:flate2", "dep:ruzstd", "std"], "core": ["dep:core"], "default": ["read", "compression"], "doc": ["all"], "elf": [], "macho": [], "pe": ["coff"], "read": ["read_core", "archive", "coff", "elf", "macho", "pe", "xcoff"], "read_core": [], "rustc-dep-of-std": ["core", "alloc", "memchr/rustc-dep-of-std"], "std": ["memchr/std"], "unaligned": [], "unstable": [], "unstable-all": ["all", "unstable"], "wasm": ["dep:wasmparser"], "write": ["write_std", "coff", "elf", "macho", "pe", "xcoff"], "write_core": ["dep:crc32fast", "dep:indexmap", "dep:hashbrown"], "write_std": ["write_core", "std", "indexmap?/std", "crc32fast?/std"], "xcoff": []},
+            "0.39.1",
+            "2026-10-06T13:11:48Z",
+            ["object", "elf", "mach-o", "pe", "coff"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["archive", "coff", "elf", "macho", "pe", "read", "read_core", "std", "xcoff"],
+                    ),
+                    (
+                        archive="sha256:8cb88ca8782d6c0d46b3a8bd877eadc5e9057c6cec4d49b93b20182a92446119",
+                        payload="sha256:a7a5d25ae7c58b0cd81658b1e3c19c54dd733a36226b38e85a92d31fcdeb9868",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53627907",
+                        entry="sha256:1626863c9320fa3faad6d3200e4bdc1c130e3058489e59a719f4090de5680135",
+                        builder=Registry(),
+                        location=("0.39.1-971cf5629bb9", "ghcr.io", "encero-systems/incan.pub/crates-io/object"),
+                        unit_identity="sha256:4af66e419fd4daa7178d45e9d4d38c3760a4692652ca6cab8054fe063430443b",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["archive", "coff", "elf", "macho", "pe", "read", "read_core", "std", "xcoff"],
+                    ),
+                    (
+                        archive="sha256:66cdb4d709237886ba8ad767e6dfae7c04bc6cac6c321bcc3bcb896abd6e3a2d",
+                        payload="sha256:a7a5d25ae7c58b0cd81658b1e3c19c54dd733a36226b38e85a92d31fcdeb9868",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54073925",
+                        entry="sha256:94fd5401819988172452ab473caf57bf16bc8fd5808940d2e182b33b0d40cbd3",
+                        builder=Registry(),
+                        location=("0.39.1-fe93c2229e3a", "ghcr.io", "encero-systems/incan.pub/crates-io/object"),
+                        unit_identity="sha256:9541409d688f24a1d142e6efb67840d879b105a50da079f96b98f97e57fededd",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["archive", "coff", "elf", "macho", "pe", "read", "read_core", "std", "xcoff"],
+                    ),
+                    (
+                        archive="sha256:581bc8bf7b549931a0bef1e641935974c256dfe76be343653295b805eed1b9a7",
+                        payload="sha256:a7a5d25ae7c58b0cd81658b1e3c19c54dd733a36226b38e85a92d31fcdeb9868",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674753",
+                        entry="sha256:3eaa241904965b798320d92ff28fc6fbdde27d935f0f1744aad4bdf1341f7528",
+                        builder=Registry(),
+                        location=("0.39.1-63c92ffe9f86", "ghcr.io", "encero-systems/incan.pub/crates-io/object"),
+                        unit_identity="sha256:3597bb27dbf3ac152260f32044362c0e9fdbc6c8cfa62ecda90ced35d0226237",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["archive", "coff", "elf", "macho", "pe", "read", "read_core", "std", "xcoff"],
+                    ),
+                    (
+                        archive="sha256:2f64f44cf7956620e347f92d3d7dec10fc026a544df36a040ac4419d8ccb2d97",
+                        payload="sha256:a7a5d25ae7c58b0cd81658b1e3c19c54dd733a36226b38e85a92d31fcdeb9868",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080089",
+                        entry="sha256:98b26d2b3af0063e4411a863dfffcec8cef6e18ecbbdee1f310bb4f7c5159cc7",
+                        builder=Registry(),
+                        location=("0.39.1-6f35687b39c5", "ghcr.io", "encero-systems/incan.pub/crates-io/object"),
+                        unit_identity="sha256:0e3e828fde221bd36164ed25c0cdce124ac3f985d4554cb5b498a6311a16002d",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:2ab3c7e4d9d73298bd970eca9a56aaac93c48d5e44aa81b536b0f3a06f3f167a",
+                        Package,
+                        3167,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/2ab3c7e4d9d73298bd970eca9a56aaac93c48d5e44aa81b536b0f3a06f3f167a",
+                ),
+                (
+                    (
+                        "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                        Package,
+                        10847,
+                        License,
+                        "LICENSE-APACHE",
+                        Text,
+                    ),
+                    "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                ),
+                (
+                    (
+                        "sha256:0b74dfa0bcee5c420c6b7f67b4b2658f9ab8388c97b8e733975f2cecbdd668a6",
+                        Package,
+                        1064,
+                        License,
+                        "LICENSE-MIT",
+                        Text,
+                    ),
+                    "content/sha256/0b74dfa0bcee5c420c6b7f67b4b2658f9ab8388c97b8e733975f2cecbdd668a6",
+                ),
+                (
+                    (
+                        "sha256:76a4253b77417a8aa32f8615adefe654822b49dcc1c4407a10a437911123d894",
+                        Package,
+                        47278,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/76a4253b77417a8aa32f8615adefe654822b49dcc1c4407a10a437911123d894",
+                ),
+            ],
+            (
+                "1.65",
+                "README.md",
+                [],
+                "",
+                "A unified interface for reading and writing object file formats.",
+                "",
+                "Apache-2.0 OR MIT",
+                "",
+                "https://github.com/gimli-rs/object",
+            ),
+            [],
+            ("e5ffee99b041b9fe12b9b203da587fccecdd72a1", "", "git"),
+            "",
+            [],
+            (Lib, true, "2018", "object"),
+        ),
+        (
+            "crates-io/object/0.37.3/loaf.toml",
+            [
+                (
+                    Harvested,
+                    [],
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["archive", "coff", "elf", "macho", "pe", "read_core", "unaligned", "xcoff"],
+                    ),
+                ),
+                (
+                    Harvested,
+                    [],
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["coff", "elf", "macho", "pe", "read_core", "std", "unaligned", "write", "write_core", "write_std", "xcoff"],
+                    ),
+                ),
+                (
+                    Harvested,
+                    [],
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["archive", "coff", "elf", "macho", "pe", "read_core", "unaligned", "xcoff"],
+                    ),
+                ),
+                (
+                    Harvested,
+                    [],
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["archive", "coff", "elf", "macho", "pe", "read_core", "unaligned", "xcoff"],
+                    ),
+                ),
+                (
+                    Harvested,
+                    [],
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["archive", "coff", "elf", "macho", "pe", "read_core", "unaligned", "xcoff"],
+                    ),
+                ),
+            ],
+            "sha256:c81c238f56ad97dd4306d90c64685c5622b5cfaa8ebce3f2fb470c973bd02d91",
+            ("0.37.3", "crates-io", "sha256:ff76201f031d8863c38aa7f905eca4f53abbfa15f609db4277d44cd8938f33fe", "object"),
+            [
+                (
+                    features=[],
+                    name="alloc",
+                    default_features=true,
+                    req="^1.0.0",
+                    loaf="crates-io/rustc-std-workspace-alloc",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="core",
+                    default_features=true,
+                    req="^1.0.0",
+                    loaf="crates-io/rustc-std-workspace-core",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="crc32fast",
+                    default_features=false,
+                    req="^1.2",
+                    loaf="crates-io/crc32fast",
+                    optional=true,
+                ),
+                (features=[], name="flate2", default_features=true, req="^1", loaf="crates-io/flate2", optional=true),
+                (
+                    features=["default-hasher"],
+                    name="hashbrown",
+                    default_features=false,
+                    req="^0.15.0",
+                    loaf="crates-io/hashbrown",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="indexmap",
+                    default_features=false,
+                    req="^2.0",
+                    loaf="crates-io/indexmap",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="memchr",
+                    default_features=false,
+                    req="^2.4.1",
+                    loaf="crates-io/memchr",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="ruzstd",
+                    default_features=true,
+                    req="^0.8.1",
+                    loaf="crates-io/ruzstd",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="wasmparser",
+                    default_features=false,
+                    req="^0.236.0",
+                    loaf="crates-io/wasmparser",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/object/0.37.3/loaf.toml",
+                archive="sha256:c81c238f56ad97dd4306d90c64685c5622b5cfaa8ebce3f2fb470c973bd02d91",
+                revision=1,
+                adopted="2026-10-07T07:42:50Z",
+                reason="",
+            )],
+            {"all": ["read", "write", "build", "std", "compression", "wasm"], "alloc": ["dep:alloc"], "archive": [], "build": ["build_core", "write_std", "elf"], "build_core": ["read_core", "write_core"], "cargo-all": [], "coff": [], "compression": ["dep:flate2", "dep:ruzstd", "std"], "core": ["dep:core"], "default": ["read", "compression"], "doc": ["read_core", "write_std", "build_core", "std", "compression", "archive", "coff", "elf", "macho", "pe", "wasm", "xcoff"], "elf": [], "macho": [], "pe": ["coff"], "read": ["read_core", "archive", "coff", "elf", "macho", "pe", "xcoff", "unaligned"], "read_core": [], "rustc-dep-of-std": ["core", "alloc", "memchr/rustc-dep-of-std"], "std": ["memchr/std"], "unaligned": [], "unstable": [], "unstable-all": ["all", "unstable"], "wasm": ["dep:wasmparser"], "write": ["write_std", "coff", "elf", "macho", "pe", "xcoff"], "write_core": ["dep:crc32fast", "dep:indexmap", "dep:hashbrown"], "write_std": ["write_core", "std", "indexmap?/std", "crc32fast?/std"], "xcoff": []},
+            "0.37.3",
+            "2026-10-07T07:42:50Z",
+            ["object", "elf", "mach-o", "pe", "coff"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["archive", "coff", "elf", "macho", "pe", "read_core", "unaligned", "xcoff"],
+                    ),
+                    (
+                        archive="sha256:cd639b38794e9f97f298ea647b9af28b2b7454a0f7e25398d25ae1028f62971f",
+                        payload="sha256:e3864df2690f39f94cc156ab5d401ba87638980abcfd379ce701ae80caf1b000",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53621102",
+                        entry="sha256:f0bc4b0cd385dd3284a94a585b1e1c0ac4bb795cc5b720f392313d23a566f6d7",
+                        builder=Registry(),
+                        location=("0.37.3-8f215fa17892", "ghcr.io", "encero-systems/incan.pub/crates-io/object"),
+                        unit_identity="sha256:9049f752869d3953684856ecb149141cc296b5633b7a185194f59d3e639bcc90",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["archive", "coff", "elf", "macho", "pe", "read_core", "unaligned", "xcoff"],
+                    ),
+                    (
+                        archive="sha256:6100a608c869585f372042ac9d09f7a11e713d6dc06c1ed9bc3c4ac9545ebca4",
+                        payload="sha256:e3864df2690f39f94cc156ab5d401ba87638980abcfd379ce701ae80caf1b000",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54073925",
+                        entry="sha256:debbb53340973ef6f3effc0ee6104ad672d62e302b557f9e6d4679aa7130f31f",
+                        builder=Registry(),
+                        location=("0.37.3-bff71fbb4943", "ghcr.io", "encero-systems/incan.pub/crates-io/object"),
+                        unit_identity="sha256:96bdb8278a87fdbf878964b03eb1358201878c0087acc29dac817f8be8eba0a0",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["archive", "coff", "elf", "macho", "pe", "read_core", "unaligned", "xcoff"],
+                    ),
+                    (
+                        archive="sha256:bf2080f70536880bbdd897b3e92874fb02afac965560aff3c8876b6926d9ccc4",
+                        payload="sha256:e3864df2690f39f94cc156ab5d401ba87638980abcfd379ce701ae80caf1b000",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674753",
+                        entry="sha256:ba034be8af61175052614e4f36cbc20e1a4f51f10c8bae68c46b79e6bdc630bb",
+                        builder=Registry(),
+                        location=("0.37.3-8d1980014f2a", "ghcr.io", "encero-systems/incan.pub/crates-io/object"),
+                        unit_identity="sha256:15436ae7391b6d868ba7f90c42f311084988116db22580becd3b859351618638",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["archive", "coff", "elf", "macho", "pe", "read_core", "unaligned", "xcoff"],
+                    ),
+                    (
+                        archive="sha256:3c9736b72e3dfa04088e16b1d78270346ca6a42b32d37e67c1de4f81753e50e7",
+                        payload="sha256:e3864df2690f39f94cc156ab5d401ba87638980abcfd379ce701ae80caf1b000",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080089",
+                        entry="sha256:f321adce1b8ad6800bec645dbfbfad721b05cb1258634521f98ee73f9b506ba8",
+                        builder=Registry(),
+                        location=("0.37.3-73e340a5bd17", "ghcr.io", "encero-systems/incan.pub/crates-io/object"),
+                        unit_identity="sha256:f2e513b21d6b8af0b900a24864842a2db4429438626ac4319333a6f32d34adf6",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:287c6a1b30c7d64d91cdc02a7daaa7c840b97b20f999d3bd958993fb11c1a0ed",
+                        Package,
+                        2259,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/287c6a1b30c7d64d91cdc02a7daaa7c840b97b20f999d3bd958993fb11c1a0ed",
+                ),
+                (
+                    (
+                        "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                        Package,
+                        10847,
+                        License,
+                        "LICENSE-APACHE",
+                        Text,
+                    ),
+                    "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                ),
+                (
+                    (
+                        "sha256:0b74dfa0bcee5c420c6b7f67b4b2658f9ab8388c97b8e733975f2cecbdd668a6",
+                        Package,
+                        1064,
+                        License,
+                        "LICENSE-MIT",
+                        Text,
+                    ),
+                    "content/sha256/0b74dfa0bcee5c420c6b7f67b4b2658f9ab8388c97b8e733975f2cecbdd668a6",
+                ),
+                (
+                    (
+                        "sha256:3911553c97eaad230a773307ae557ccecff2e1f20dac87a3911ad4f5a22df112",
+                        Package,
+                        40328,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/3911553c97eaad230a773307ae557ccecff2e1f20dac87a3911ad4f5a22df112",
+                ),
+            ],
+            (
+                "1.65",
+                "README.md",
+                [],
+                "",
+                "A unified interface for reading and writing object file formats.",
+                "",
+                "Apache-2.0 OR MIT",
+                "",
+                "https://github.com/gimli-rs/object",
+            ),
+            [],
+            ("916c47b90e5c0bea139ca4bdfc53811f7d2c3383", "", "git"),
+            "",
+            [],
+            (Lib, true, "2018", "object"),
+        ),
+    ],
+    name="crates-io/object",
+)

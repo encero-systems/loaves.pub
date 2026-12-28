@@ -1,0 +1,398 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/matrixmultiply", registry="crates.io", package="matrixmultiply"),
+    versions=[(
+        manifest="crates-io/matrixmultiply/0.3.11/loaf.toml",
+        facts=[
+            (
+                Harvested,
+                [],
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["avx512", "default", "std"]),
+            ),
+            (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["cgemm", "std"])),
+            (
+                Harvested,
+                [],
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["avx512", "default", "std"]),
+            ),
+            (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["cgemm", "std"])),
+            (
+                Harvested,
+                [],
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["avx512", "default", "std"]),
+            ),
+            (
+                Harvested,
+                [],
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["cgemm", "std"]),
+            ),
+            (
+                Harvested,
+                [],
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["avx512", "default", "std"],
+                ),
+            ),
+            (
+                Harvested,
+                [],
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["cgemm", "std"]),
+            ),
+        ],
+        archive="sha256:7f0ed3edb89cae05046a5e47546588a0c0a6daba428fd2d16f7422bb59d28ed1",
+        upstream=(
+            version="0.3.11",
+            registry="crates-io",
+            checksum="sha256:3f607c237553f086e7043417a51df26b2eb899d3caff94e6a67592ff992fedc7",
+            package="matrixmultiply",
+        ),
+        dependencies=[
+            (features=[], name="num_cpus", default_features=true, req="^1.13", loaf="crates-io/num_cpus", optional=true),
+            (
+                features=[],
+                name="once_cell",
+                default_features=true,
+                req="^1.7",
+                loaf="crates-io/once_cell",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="rawpointer",
+                default_features=true,
+                req="^0.2",
+                loaf="crates-io/rawpointer",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="thread-tree",
+                default_features=true,
+                req="^0.3.2",
+                loaf="crates-io/thread-tree",
+                optional=true,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/matrixmultiply/0.3.11/loaf.toml",
+            archive="sha256:7f0ed3edb89cae05046a5e47546588a0c0a6daba428fd2d16f7422bb59d28ed1",
+            revision=1,
+            adopted="2026-10-07T07:44:32Z",
+            reason="",
+        )],
+        features={"avx512": [], "cgemm": [], "constconf": [], "default": ["std", "avx512"], "num_cpus": ["dep:num_cpus"], "once_cell": ["dep:once_cell"], "std": [], "thread-tree": ["dep:thread-tree"], "threading": ["thread-tree", "std", "once_cell", "num_cpus"]},
+        version="0.3.11",
+        adopted="2026-10-07T07:44:32Z",
+        keywords=["matrix", "sgemm", "dgemm"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["avx512", "default", "std"]),
+                (
+                    archive="sha256:3ec88bb158189cd5755632e72d783762a12531121f5c334cd1e1e54e3c9a414b",
+                    payload="sha256:88db10d040201d0ef1298723e243fcae6c8befce35d078fd96be981093b6cd7f",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53625310",
+                    entry="sha256:0be44e4f919aee01dabb2937938b982600c40c3a05fcec9b71c72e8113b236b8",
+                    builder=Registry(),
+                    location=("0.3.11-d5d6c313a71a", "ghcr.io", "encero-systems/incan.pub/crates-io/matrixmultiply"),
+                    unit_identity="sha256:e0dc0bd0a8ff3102112c6e435139b0aa61a986c262b5fad2a174a84e52ebaee1",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["cgemm", "std"]),
+                (
+                    archive="sha256:59ac5e5bb79e5b1de68e83a363da8b38135a83f633d2a302c5059ed392bc6f9f",
+                    payload="sha256:17e39e9c9afc006aae876c4cd7a099f07f08adf121dffcda88d937bb86cd7abd",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53625310",
+                    entry="sha256:9935bb2798696bcb0f3ba511dcd1400416d7f7c5aa40b660fa4f34500039d882",
+                    builder=Registry(),
+                    location=("0.3.11-c9ad369f694b", "ghcr.io", "encero-systems/incan.pub/crates-io/matrixmultiply"),
+                    unit_identity="sha256:d1ed6cc646ccb6cf627ca8b8c8c6634b1970c8e78c843dec5882430a7d1319f0",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["avx512", "default", "std"]),
+                (
+                    archive="sha256:29896120ccf466e78704757ae24dca4ee71fc3b39786ccb21b8163106a5d025d",
+                    payload="sha256:88db10d040201d0ef1298723e243fcae6c8befce35d078fd96be981093b6cd7f",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54026807",
+                    entry="sha256:d8c397c7e2080f6dab163ebf160f83ff8e607046e67b3cc53783e451dc558a4f",
+                    builder=Registry(),
+                    location=("0.3.11-9f7540fb4a96", "ghcr.io", "encero-systems/incan.pub/crates-io/matrixmultiply"),
+                    unit_identity="sha256:21e51ebccd42e1ba7f46742af7bf1643a256d2f277de84c55f9aa46fa04342de",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["cgemm", "std"]),
+                (
+                    archive="sha256:14cf8109688e49378b3c0d108cafa9ae09d5e6640d2ea654327cfa1af7928714",
+                    payload="sha256:17e39e9c9afc006aae876c4cd7a099f07f08adf121dffcda88d937bb86cd7abd",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54026807",
+                    entry="sha256:2fc44cebc549bbfc80d1b28da63b124dc98bbd92a12fb12ce46d4fe58eb1f8fc",
+                    builder=Registry(),
+                    location=("0.3.11-520a8716a01d", "ghcr.io", "encero-systems/incan.pub/crates-io/matrixmultiply"),
+                    unit_identity="sha256:ad5ff47b68fe125cbe016a88e3f5ec959d849d3e72a2fff0d1b3eb532e49dd55",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["avx512", "default", "std"]),
+                (
+                    archive="sha256:014f2b913b1e0cc25629b94e25a3630dae3c1a54f5ddc60fa6216fea2f3130f0",
+                    payload="sha256:88db10d040201d0ef1298723e243fcae6c8befce35d078fd96be981093b6cd7f",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53910931",
+                    entry="sha256:5495b61b9c03f68b228d035721c0e5142d8a2b82103e281aba925cda841b5a6c",
+                    builder=Registry(),
+                    location=("0.3.11-83d50a094950", "ghcr.io", "encero-systems/incan.pub/crates-io/matrixmultiply"),
+                    unit_identity="sha256:aea9371d1337ba95b86a8f15d783ed277ce4a07b383b1584adc96b0681d506c1",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["cgemm", "std"]),
+                (
+                    archive="sha256:2d31387bb08ace3c122853e09013930e5fb113a7583af0fe24f48dbde78d0df8",
+                    payload="sha256:17e39e9c9afc006aae876c4cd7a099f07f08adf121dffcda88d937bb86cd7abd",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53910931",
+                    entry="sha256:f9ea0651b556368071475fe1ed6b325bdaf56ea4ba47893ff692dc2d52e84a97",
+                    builder=Registry(),
+                    location=("0.3.11-d508c3547f91", "ghcr.io", "encero-systems/incan.pub/crates-io/matrixmultiply"),
+                    unit_identity="sha256:7ae0db7e65c3d0c7ae79b6f8f16ac715d87f51c404cf4ef0159c8e448a4e76c4",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["avx512", "default", "std"],
+                ),
+                (
+                    archive="sha256:3f4527c21aa3847ff9eebf1f3dca238136d95b340faa77f41059fd54e4cd289a",
+                    payload="sha256:88db10d040201d0ef1298723e243fcae6c8befce35d078fd96be981093b6cd7f",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54082755",
+                    entry="sha256:55615cd15d68c067f1253549766b8a1d4bba07c97d0ece0ae5a0533a9c4d3e84",
+                    builder=Registry(),
+                    location=("0.3.11-cfb7b950959f", "ghcr.io", "encero-systems/incan.pub/crates-io/matrixmultiply"),
+                    unit_identity="sha256:ee731681560cb80327e050e763e8af5bd069cce7ad1e38ab7aa15976e2ac1e0d",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["cgemm", "std"]),
+                (
+                    archive="sha256:436ec8bf11a79a7fb15b9c4c252327dadd08b339d2cceafad736e06e16e6c4d7",
+                    payload="sha256:17e39e9c9afc006aae876c4cd7a099f07f08adf121dffcda88d937bb86cd7abd",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54082755",
+                    entry="sha256:4997b84b7d75315627c8e6c9e5d79f659789f535f812c42fec57fe86a88a9528",
+                    builder=Registry(),
+                    location=("0.3.11-ef254d07054e", "ghcr.io", "encero-systems/incan.pub/crates-io/matrixmultiply"),
+                    unit_identity="sha256:6772cbf4981b6a9ffbee7f1671627fe3abcd05249d94c3da3e1d090dc764bb27",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:8aad919207b4a6f223eb7811088004cc7af64deacc1140180eb3b8e6deb0d493",
+                    Package,
+                    11520,
+                    Readme,
+                    "README.rst",
+                    Restructuredtext,
+                ),
+                "content/sha256/8aad919207b4a6f223eb7811088004cc7af64deacc1140180eb3b8e6deb0d493",
+            ),
+            (
+                (
+                    "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                    Package,
+                    10847,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            ),
+            (
+                (
+                    "sha256:792d075c7bad6dac258a44e799eb64cbf465e24d9932d27669be08c5ec957e27",
+                    Package,
+                    1159,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/792d075c7bad6dac258a44e799eb64cbf465e24d9932d27669be08c5ec957e27",
+            ),
+        ],
+        about=(
+            rust_version="1.75.0",
+            readme="",
+            authors=["bluss", "R. Janis Goldschmidt"],
+            homepage="",
+            description="General matrix multiplication for f32 and f64 matrices. Operates on matrices with general layout (they can use arbitrary row and column stride). Detects and uses SIMD features on x86/x86-64 and AArch64 transparently for higher performance. Uses a microkernel strategy, so that the implementation is easy to parallelize and optimize.\n\nSupports multithreading.",
+            documentation="https://docs.rs/matrixmultiply/",
+            license="MIT/Apache-2.0",
+            license_file="",
+            repository="https://github.com/bluss/matrixmultiply/",
+        ),
+        categories=["science"],
+        vcs=(commit="07f968c20e0df41e3fd694e9c47ef5368ec9eee1", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=true, edition="2018", name="matrixmultiply"),
+    )],
+    name="crates-io/matrixmultiply",
+)

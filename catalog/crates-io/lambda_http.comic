@@ -1,0 +1,334 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/lambda_http", registry="crates.io", package="lambda_http"),
+    versions=[(
+        manifest="crates-io/lambda_http/1.3.2/loaf.toml",
+        facts=[],
+        archive="sha256:f04f3bd6b5921e6a1e89c45a6f7f21af98a0719e546e9316c3bf1a0cc0744dbf",
+        upstream=(
+            version="1.3.2",
+            registry="crates-io",
+            checksum="sha256:f468b922ed4a28ab7a49c8e2a311e0e33c0b564877acc7db8eb5150e91e3577b",
+            package="lambda_http",
+        ),
+        dependencies=[
+            (
+                features=["alb", "apigw", "vpc_lattice"],
+                name="aws_lambda_events",
+                default_features=false,
+                req="^1.2",
+                loaf="crates-io/aws_lambda_events",
+                optional=false,
+            ),
+            (features=[], name="bytes", default_features=true, req="^1", loaf="crates-io/bytes", optional=false),
+            (
+                features=[],
+                name="encoding_rs",
+                default_features=true,
+                req="^0.8",
+                loaf="crates-io/encoding_rs",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="futures-util",
+                default_features=true,
+                req="^0.3",
+                loaf="crates-io/futures-util",
+                optional=false,
+            ),
+            (features=[], name="http", default_features=true, req="^1.0", loaf="crates-io/http", optional=false),
+            (
+                features=[],
+                name="http-body",
+                default_features=true,
+                req="^1.0",
+                loaf="crates-io/http-body",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="http-body-util",
+                default_features=true,
+                req="^0.1",
+                loaf="crates-io/http-body-util",
+                optional=false,
+            ),
+            (features=[], name="hyper", default_features=true, req="^1.0", loaf="crates-io/hyper", optional=false),
+            (
+                features=[],
+                name="lambda_runtime",
+                default_features=false,
+                req="^1.5.0",
+                loaf="crates-io/lambda_runtime",
+                optional=false,
+            ),
+            (features=[], name="mime", default_features=true, req="^0.3", loaf="crates-io/mime", optional=false),
+            (
+                features=[],
+                name="percent-encoding",
+                default_features=true,
+                req="^2.2",
+                loaf="crates-io/percent-encoding",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="pin-project-lite",
+                default_features=true,
+                req="^0.2",
+                loaf="crates-io/pin-project-lite",
+                optional=false,
+            ),
+            (
+                features=["derive"],
+                name="serde",
+                default_features=true,
+                req="^1.0",
+                loaf="crates-io/serde",
+                optional=false,
+            ),
+            (
+                features=["raw_value"],
+                name="serde_json",
+                default_features=true,
+                req="^1.0",
+                loaf="crates-io/serde_json",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="serde_urlencoded",
+                default_features=true,
+                req="^0.7",
+                loaf="crates-io/serde_urlencoded",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="tokio-stream",
+                default_features=true,
+                req="^0.1.2",
+                loaf="crates-io/tokio-stream",
+                optional=false,
+            ),
+            (features=[], name="url", default_features=true, req="^2.2", loaf="crates-io/url", optional=false),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Registry),
+        revisions=[(
+            manifest="crates-io/lambda_http/1.3.2/loaf.toml",
+            archive="sha256:f04f3bd6b5921e6a1e89c45a6f7f21af98a0719e546e9316c3bf1a0cc0744dbf",
+            revision=1,
+            adopted="2026-11-25T20:05:50Z",
+            reason="",
+        )],
+        features={"alb": [], "anyhow": ["lambda_runtime/anyhow"], "apigw_http": [], "apigw_rest": [], "apigw_websockets": [], "builders": ["aws_lambda_events/builders"], "catch-all-fields": ["aws_lambda_events/catch-all-fields"], "concurrency-tokio": ["lambda_runtime/concurrency-tokio"], "default": ["apigw_rest", "apigw_http", "apigw_websockets", "alb", "vpc_lattice", "tracing"], "eyre": ["lambda_runtime/eyre"], "miette": ["lambda_runtime/miette"], "opentelemetry": ["lambda_runtime/opentelemetry"], "pass_through": [], "tracing": ["lambda_runtime/tracing"], "vpc_lattice": []},
+        version="1.3.2",
+        adopted="2026-11-25T20:05:50Z",
+        keywords=["AWS", "Lambda", "APIGateway", "ALB", "API"],
+        yanked=false,
+        registry=(adopter="encero-systems/loaves.pub maintainers", publisher="encero-systems/loaves.pub maintainers"),
+        assets=[],
+        documents=[
+            (
+                (
+                    "sha256:547350cfe90697be4830f960ae9320489eb9e1b3ebaa7d19f6edf678dedb3079",
+                    Package,
+                    11784,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/547350cfe90697be4830f960ae9320489eb9e1b3ebaa7d19f6edf678dedb3079",
+            ),
+            (
+                (
+                    "sha256:f00366ef6d05f0ae8b49df0c74507fd58329be49c13d445c12a2d9e44bfec48a",
+                    Registry,
+                    338,
+                    LicenseNotice,
+                    "LICENSE",
+                    Text,
+                ),
+                "content/sha256/f00366ef6d05f0ae8b49df0c74507fd58329be49c13d445c12a2d9e44bfec48a",
+            ),
+            (
+                (
+                    "sha256:f981778e7a18894eda9198b1ed779e6eeb4750abbfb29048288a848423ae4fef",
+                    Package,
+                    4122,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/f981778e7a18894eda9198b1ed779e6eeb4750abbfb29048288a848423ae4fef",
+            ),
+        ],
+        about=(
+            rust_version="1.84.0",
+            readme="README.md",
+            authors=["David Calavera <dcalaver@amazon.com>", "Harold Sun <sunhua@amazon.com>"],
+            homepage="https://github.com/aws/aws-lambda-rust-runtime",
+            description="Application Load Balancer and API Gateway event types for AWS Lambda",
+            documentation="https://docs.rs/lambda_runtime",
+            license="Apache-2.0",
+            license_file="",
+            repository="https://github.com/aws/aws-lambda-rust-runtime",
+        ),
+        categories=["web-programming::http-server"],
+        vcs=(commit="7f89224ce954a0ad3998cc095e80539c3d110ab9", path="lambda-http", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="lambda_http"),
+    )],
+    name="crates-io/lambda_http",
+)

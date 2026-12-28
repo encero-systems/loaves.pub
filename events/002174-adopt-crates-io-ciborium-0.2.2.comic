@@ -1,0 +1,164 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:c18680f6913ce67d1cfcfa4a999d5e123fa4e343b0c00eb2f1b63c9b09d36367",
+    archive="sha256:07423cc0dfd9f0cb6939f3b236d0e9a93a21a569b74158db4cb5cef60ff8d9a6",
+    upstream=(
+        version="0.2.2",
+        registry="crates-io",
+        checksum="sha256:42e69ffd6f0917f5c029256a24d0161db17cea3997d185db0d35926308770f0e",
+        package="ciborium",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.2.2", scope="crates-io", name="ciborium"),
+        at="2026-10-07T07:42:52Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["cbor", "serde"], categories=["data-structures", "embedded", "encoding", "no-std", "parsing"]),
+    features={"default": ["std"], "std": ["ciborium-io/std", "serde/std"]},
+    documents=[
+        (
+            "sha256:3ed22336e9c4f8c537588fda015009ad31259876fbfa4a427d10563cc82e0058",
+            Package,
+            4468,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+            Package,
+            11357,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.58",
+        readme="README.md",
+        authors=["Nathaniel McCallum <npmccallum@profian.com>"],
+        homepage="https://github.com/enarx/ciborium",
+        description="serde implementation of CBOR using ciborium-basic",
+        documentation="",
+        license="Apache-2.0",
+        license_file="",
+        repository="https://github.com/enarx/ciborium",
+    ),
+    vcs=(commit="fdf3ec5c53256000f8e12f06c361ca18026a8d99", path="ciborium", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="ciborium"),
+    deps=[
+        (
+            features=["alloc"],
+            name="ciborium-io",
+            default_features=true,
+            req="^0.2.2",
+            loaf="crates-io/ciborium-io",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="ciborium-ll",
+            default_features=true,
+            req="^0.2.2",
+            loaf="crates-io/ciborium-ll",
+            optional=false,
+        ),
+        (
+            features=["alloc", "derive"],
+            name="serde",
+            default_features=false,
+            req="^1.0.100",
+            loaf="crates-io/serde",
+            optional=false,
+        ),
+    ],
+)

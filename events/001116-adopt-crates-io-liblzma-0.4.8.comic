@@ -1,0 +1,157 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:d6ff82591e2c585a4c04f5c9a2d551d00c9dd73e7a498eb1b48f5e629df96f4f",
+    archive="sha256:29c63e9bf3237b263800d5cbb26d384f1ea395308ca57abdcdd372325531f1bf",
+    upstream=(
+        version="0.4.8",
+        registry="crates-io",
+        checksum="sha256:2fe0a34ca854fd4f20c07f696fc8675aec78f87d88d29f5e10257a7490a1b2e1",
+        package="liblzma",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.4.8", scope="crates-io", name="liblzma"),
+        at="2026-10-06T13:11:44Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["lzma", "xz", "encoding", "wasm"], categories=["compression", "api-bindings"]),
+    features={"bindgen": ["liblzma-sys/bindgen"], "default": ["bindgen"], "fat-lto": ["liblzma-sys/fat-lto"], "num_cpus": ["dep:num_cpus"], "parallel": ["liblzma-sys/parallel", "num_cpus"], "static": ["liblzma-sys/static"], "thin-lto": ["liblzma-sys/thin-lto"], "uncheck_liblzma_version": ["liblzma-sys/uncheck_liblzma_version"], "wasm": ["liblzma-sys/wasm"]},
+    documents=[
+        (
+            "sha256:3f50aacb3e302b8be3897387a5cac8b557277314515ad078ff0c6cb810f9708b",
+            Package,
+            1772,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:a90e2da47bdc152cfb89e1fb09972143056c417ddbf86122babc83d0a8ad81d1",
+            Package,
+            1102,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.60",
+        readme="README.md",
+        authors=["Alex Crichton <alex@alexcrichton.com>", "Portable-Network-Archive Developers"],
+        homepage="https://github.com/portable-network-archive/liblzma-rs",
+        description="Rust bindings to liblzma providing Read/Write streams as well as low-level\nin-memory encoding/decoding. forked from xz2.\n",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/portable-network-archive/liblzma-rs",
+    ),
+    vcs=(commit="67e5e8ec99ab3ba93561f76b411fc7037fb154dc", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], root="src/lib.rs", edition="2021", name="liblzma"),
+    deps=[
+        (
+            features=[],
+            name="liblzma-sys",
+            default_features=false,
+            req="^0.4.8",
+            loaf="crates-io/liblzma-sys",
+            optional=false,
+        ),
+        (features=[], name="num_cpus", default_features=true, req="^1.16.0", loaf="crates-io/num_cpus", optional=true),
+    ],
+)

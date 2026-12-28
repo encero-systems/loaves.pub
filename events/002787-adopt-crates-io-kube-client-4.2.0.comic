@@ -1,0 +1,337 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:4e90b2e1539bcffad631f152f0fb1d43d6b38e447e27bc2fd7fd92009e6440e5",
+    archive="sha256:6b3372e70e6c58132a11354980c059d5c47eedeb941997e8dc340d975aeddc23",
+    upstream=(
+        version="4.2.0",
+        registry="crates-io",
+        checksum="sha256:31e940a73033a7c5c7918b5ece7851d84571b58be25e937198da37fa13f116d3",
+        package="kube-client",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="4.2.0", scope="crates-io", name="kube-client"),
+        at="2026-10-07T07:45:36Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Registry),
+    taxonomy=(
+        keywords=["kubernetes", "client"],
+        categories=["web-programming::http-client", "network-programming", "api-bindings"],
+    ),
+    features={"__non_core": ["tracing", "serde-saphyr", "base64"], "admission": ["kube-core/admission"], "aws-lc-rs": ["hyper-rustls?/aws-lc-rs"], "base64": ["dep:base64"], "bytes": ["dep:bytes"], "client": ["config", "__non_core", "hyper", "hyper-util", "http-body", "http-body-util", "tower", "tower-http", "hyper-timeout", "jiff", "jsonpath-rust", "bytes", "futures", "tokio", "tokio-util", "either"], "config": ["__non_core", "pem"], "default": ["client", "ring"], "either": ["dep:either"], "form_urlencoded": ["dep:form_urlencoded"], "futures": ["dep:futures"], "gzip": ["client", "dep:tower-http", "tower-http/decompression-gzip"], "http-body": ["dep:http-body"], "http-body-util": ["dep:http-body-util"], "http-proxy": ["dep:hyper-util", "hyper-util/client-proxy"], "hyper": ["dep:hyper"], "hyper-openssl": ["dep:hyper-openssl"], "hyper-rustls": ["dep:hyper-rustls"], "hyper-timeout": ["dep:hyper-timeout"], "hyper-util": ["dep:hyper-util"], "hyper-util-tracing": ["dep:hyper-util", "hyper-util/tracing"], "jiff": ["dep:jiff"], "jsonpatch": ["kube-core/jsonpatch"], "jsonpath-rust": ["dep:jsonpath-rust"], "kubelet-debug": ["ws", "kube-core/kubelet-debug"], "oauth": ["client", "tame-oauth"], "oidc": ["client", "form_urlencoded"], "openssl": ["dep:openssl"], "openssl-tls": ["openssl", "hyper-openssl"], "pem": ["dep:pem"], "ring": ["hyper-rustls?/ring"], "rustls": ["dep:rustls"], "rustls-tls": ["rustls", "hyper-rustls", "dep:rustls-platform-verifier"], "serde-saphyr": ["dep:serde-saphyr"], "socks5": ["dep:hyper-util", "hyper-util/client-proxy"], "tame-oauth": ["dep:tame-oauth"], "tokio": ["dep:tokio"], "tokio-tungstenite": ["dep:tokio-tungstenite"], "tokio-util": ["dep:tokio-util"], "tower": ["dep:tower"], "tower-http": ["dep:tower-http"], "tracing": ["dep:tracing"], "unstable-client": [], "webpki-roots": ["dep:hyper-rustls", "hyper-rustls/webpki-roots"], "ws": ["client", "tokio-tungstenite", "kube-core/ws", "dep:tokio", "tokio/macros"]},
+    documents=[
+        (
+            "sha256:5ad7386257c598ba2bfb874eefe5e53c918c94343f828238d2c58b95903e8bfe",
+            Package,
+            1005,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:6b1c7e82a0cda21534d7948b0136012c70aa5255ca9cc39288e958569a144f06",
+            Registry,
+            337,
+            LicenseNotice,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.89.0",
+        readme="README.md",
+        authors=["clux <sszynrae@gmail.com>", "Natalie Klestrup Röijezon <nat@nullable.se>", "kazk <kazk.dev@gmail.com>"],
+        homepage="",
+        description="Kubernetes client",
+        documentation="",
+        license="Apache-2.0",
+        license_file="",
+        repository="https://github.com/kube-rs/kube",
+    ),
+    vcs=(commit="526f1f2cfa996ed0e92510feabb2d2327df5e49f", path="kube-client", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2024", name="kube_client"),
+    deps=[
+        (features=[], name="base64", default_features=true, req="^0.22.1", loaf="crates-io/base64", optional=true),
+        (features=[], name="bytes", default_features=true, req="^1.9.0", loaf="crates-io/bytes", optional=true),
+        (features=[], name="either", default_features=true, req="^1.6.1", loaf="crates-io/either", optional=true),
+        (
+            features=[],
+            name="form_urlencoded",
+            default_features=true,
+            req="^1.2.0",
+            loaf="crates-io/form_urlencoded",
+            optional=true,
+        ),
+        (
+            features=["std"],
+            name="futures",
+            default_features=false,
+            req="^0.3.17",
+            loaf="crates-io/futures",
+            optional=true,
+        ),
+        (features=[], name="http", default_features=true, req="^1.1.0", loaf="crates-io/http", optional=false),
+        (features=[], name="http-body", default_features=true, req="^1.0.1", loaf="crates-io/http-body", optional=true),
+        (
+            features=[],
+            name="http-body-util",
+            default_features=true,
+            req="^0.1.2",
+            loaf="crates-io/http-body-util",
+            optional=true,
+        ),
+        (
+            features=["client", "http1"],
+            name="hyper",
+            default_features=true,
+            req="^1.6.0",
+            loaf="crates-io/hyper",
+            optional=true,
+        ),
+        (
+            features=["client-legacy", "tokio"],
+            name="hyper-openssl",
+            default_features=true,
+            req="^0.10.2",
+            loaf="crates-io/hyper-openssl",
+            optional=true,
+        ),
+        (
+            features=["http1", "logging", "native-tokio", "tls12"],
+            name="hyper-rustls",
+            default_features=false,
+            req="^0.27.1",
+            loaf="crates-io/hyper-rustls",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="hyper-timeout",
+            default_features=true,
+            req="^0.5.1",
+            loaf="crates-io/hyper-timeout",
+            optional=true,
+        ),
+        (
+            features=["client", "client-legacy", "http1", "tokio"],
+            name="hyper-util",
+            default_features=true,
+            req="^0.1.16",
+            loaf="crates-io/hyper-util",
+            optional=true,
+        ),
+        (
+            features=["serde", "std"],
+            name="jiff",
+            default_features=false,
+            req="^0.2.16",
+            loaf="crates-io/jiff",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="jsonpath-rust",
+            default_features=true,
+            req="^1",
+            loaf="crates-io/jsonpath-rust",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="k8s-openapi",
+            default_features=false,
+            req="^0.28.0",
+            loaf="crates-io/k8s-openapi",
+            optional=false,
+        ),
+        (features=[], name="kube-core", default_features=true, req="=4.2.0", loaf="crates-io/kube-core", optional=false),
+        (features=[], name="openssl", default_features=true, req="^0.10.61", loaf="crates-io/openssl", optional=true),
+        (features=[], name="pem", default_features=true, req="^3.0.1", loaf="crates-io/pem", optional=true),
+        (features=[], name="rustls", default_features=false, req="^0.23.27", loaf="crates-io/rustls", optional=true),
+        (
+            features=[],
+            name="rustls-platform-verifier",
+            default_features=true,
+            req="^0.7.0",
+            loaf="crates-io/rustls-platform-verifier",
+            optional=true,
+        ),
+        (features=[], name="secrecy", default_features=true, req="^0.10.2", loaf="crates-io/secrecy", optional=false),
+        (
+            features=["derive"],
+            name="serde",
+            default_features=true,
+            req="^1.0.221",
+            loaf="crates-io/serde",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="serde-saphyr",
+            default_features=true,
+            req="^0.0.29",
+            loaf="crates-io/serde-saphyr",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="serde_json",
+            default_features=true,
+            req="^1.0.127",
+            loaf="crates-io/serde_json",
+            optional=false,
+        ),
+        (
+            features=["gcp"],
+            name="tame-oauth",
+            default_features=true,
+            req="^0.10.0",
+            loaf="crates-io/tame-oauth",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="thiserror",
+            default_features=true,
+            req="^2.0.15",
+            loaf="crates-io/thiserror",
+            optional=false,
+        ),
+        (
+            features=["rt", "signal", "sync", "time"],
+            name="tokio",
+            default_features=true,
+            req="^1.35",
+            loaf="crates-io/tokio",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="tokio-tungstenite",
+            default_features=true,
+            req="^0.29.0",
+            loaf="crates-io/tokio-tungstenite",
+            optional=true,
+        ),
+        (
+            features=["codec", "io"],
+            name="tokio-util",
+            default_features=true,
+            req="^0.7.0",
+            loaf="crates-io/tokio-util",
+            optional=true,
+        ),
+        (
+            features=["buffer", "filter", "retry", "util"],
+            name="tower",
+            default_features=true,
+            req="^0.5.1",
+            loaf="crates-io/tower",
+            optional=true,
+        ),
+        (
+            features=["auth", "map-response-body", "trace", "util"],
+            name="tower-http",
+            default_features=true,
+            req="^0.6.4",
+            loaf="crates-io/tower-http",
+            optional=true,
+        ),
+        (
+            features=["log"],
+            name="tracing",
+            default_features=true,
+            req="^0.1.36",
+            loaf="crates-io/tracing",
+            optional=true,
+        ),
+    ],
+)

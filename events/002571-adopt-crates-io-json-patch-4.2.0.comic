@@ -1,0 +1,168 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:8ded00e967c9711cb748a26cf5ba243cb344f2698c72b16abf816ca14e2ce660",
+    archive="sha256:4df8bb920c12bc3b7c37385dc29e19e051bc242cf4bedfc5170d898acb023eb8",
+    upstream=(
+        version="4.2.0",
+        registry="crates-io",
+        checksum="sha256:7421438de105a0827e44fadd05377727847d717c80ce29a229f85fd04c427b72",
+        package="json-patch",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="4.2.0", scope="crates-io", name="json-patch"),
+        at="2026-10-07T07:44:32Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["json", "json-patch"], categories=[]),
+    features={"default": ["diff"], "diff": [], "schemars": ["dep:schemars"], "utoipa": ["dep:utoipa"]},
+    documents=[
+        (
+            "sha256:d365aa7166ef9b36b072c4974728a8ee1678d4f38fbf1cb1697a2d02a4c85d17",
+            Package,
+            2430,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+            Package,
+            11357,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:87f7527b1066337751f7f4d717089bf514ff8f7ee7d66c4c5b891b09e744ec11",
+            Package,
+            1068,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["Ivan Dubrov <dubrov.ivan@gmail.com>"],
+        homepage="",
+        description="RFC 6902, JavaScript Object Notation (JSON) Patch",
+        documentation="",
+        license="MIT/Apache-2.0",
+        license_file="",
+        repository="https://github.com/idubrov/json-patch",
+    ),
+    vcs=(commit="1b0f707f9f4aad1009f0364f6ca73c5e88cdd85c", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="json_patch"),
+    deps=[
+        (features=[], name="jsonptr", default_features=true, req="^0.7.1", loaf="crates-io/jsonptr", optional=false),
+        (features=[], name="schemars", default_features=true, req="^1.0.4", loaf="crates-io/schemars", optional=true),
+        (
+            features=["derive"],
+            name="serde",
+            default_features=true,
+            req="^1.0.159",
+            loaf="crates-io/serde",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="serde_json",
+            default_features=true,
+            req="^1.0.95",
+            loaf="crates-io/serde_json",
+            optional=false,
+        ),
+        (features=[], name="thiserror", default_features=true, req="^2", loaf="crates-io/thiserror", optional=false),
+        (features=[], name="utoipa", default_features=true, req="^5", loaf="crates-io/utoipa", optional=true),
+    ],
+)

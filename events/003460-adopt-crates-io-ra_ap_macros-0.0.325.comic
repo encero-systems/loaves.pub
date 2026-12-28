@@ -1,0 +1,151 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:d44f5ab553888f9c05ab43290321b80839dba1d010b32cbc12ddd14865fbe397",
+    archive="sha256:c36e128095e3af3f95e47b6f7134c6fba2d5a64d240ca993e01d119495258458",
+    upstream=(
+        version="0.0.325",
+        registry="crates-io",
+        checksum="sha256:b1f611701d2a92baf6fe5cf4902ba5d7bef7abc397edf4b4af1e278174f33afb",
+        package="ra_ap_macros",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.0.325", scope="crates-io", name="ra_ap_macros"),
+        at="2026-10-07T15:47:57Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Registry, license=Registry),
+    taxonomy=(keywords=[], categories=[]),
+    features={},
+    documents=[
+        (
+            "sha256:2c9209ff31a8a69e8aa4f6b37e32614cb54e687556f87876f8125b99798522f5",
+            Registry,
+            404,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:dd0611e4ed64bade9bad903b8d78ce8ba47d7cffe8d30e27d7b0d6885636ee39",
+            Registry,
+            351,
+            LicenseNotice,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.91",
+        readme="",
+        authors=["rust-analyzer team"],
+        homepage="",
+        description="Proc macros for rust-analyzer.",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/rust-lang/rust-analyzer",
+    ),
+    vcs=(commit="b42b63f390a4dab14e6efa34a70e67f5b087cc62", path="crates/macros", system="git", dirty=true),
+    rust_facet=(kind=ProcMacro, inputs=[], build_script=false, root="src/lib.rs", edition="2024", name="ra_ap_macros"),
+    deps=[
+        (features=[], name="proc-macro2", default_features=true, req="^1", loaf="crates-io/proc-macro2", optional=false),
+        (features=[], name="quote", default_features=true, req="^1", loaf="crates-io/quote", optional=false),
+        (features=[], name="syn", default_features=true, req="^2.0.9", loaf="crates-io/syn", optional=false),
+        (
+            features=[],
+            name="synstructure",
+            default_features=true,
+            req="^0.13.0",
+            loaf="crates-io/synstructure",
+            optional=false,
+        ),
+    ],
+)

@@ -1,0 +1,316 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/clap_complete", registry="crates.io", package="clap_complete"),
+    versions=[(
+        manifest="crates-io/clap_complete/4.6.11/loaf.toml",
+        facts=[],
+        archive="sha256:cf6893599531b93e1d789cbcd5489c2c3eaa521c20fceacd7efd7ecad681e217",
+        upstream=(
+            version="4.6.11",
+            registry="crates-io",
+            checksum="sha256:037e2a1a92236d0aff7e845093f64661d6df4c02c9fcc61a60e9e1d736fa392f",
+            package="clap_complete",
+        ),
+        dependencies=[
+            (features=["std"], name="clap", default_features=false, req="^4.6.6", loaf="crates-io/clap", optional=false),
+            (
+                features=[],
+                name="clap_lex",
+                default_features=true,
+                req="^1.0.0",
+                loaf="crates-io/clap_lex",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="completest",
+                default_features=true,
+                req="^1.1.0",
+                loaf="crates-io/completest",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="completest-pty",
+                default_features=true,
+                req="^1.1.0",
+                loaf="crates-io/completest-pty",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="is_executable",
+                default_features=true,
+                req="^1.0.5",
+                loaf="crates-io/is_executable",
+                optional=true,
+            ),
+            (features=[], name="shlex", default_features=true, req="^2.0.0", loaf="crates-io/shlex", optional=true),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/clap_complete/4.6.11/loaf.toml",
+            archive="sha256:cf6893599531b93e1d789cbcd5489c2c3eaa521c20fceacd7efd7ecad681e217",
+            revision=1,
+            adopted="2026-10-07T07:43:29Z",
+            reason="",
+        )],
+        features={"debug": ["clap/debug"], "default": [], "unstable-doc": ["unstable-dynamic"], "unstable-dynamic": ["dep:clap_lex", "dep:shlex", "dep:is_executable", "clap/unstable-ext"], "unstable-shell-tests": ["dep:completest", "dep:completest-pty"]},
+        version="4.6.11",
+        adopted="2026-10-07T07:43:29Z",
+        keywords=["clap", "cli", "completion", "bash"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default"]),
+                (
+                    archive="sha256:9278d9c8124df1a599fe9aad3e29e0f2b44796abddc484da0a701409baf096a9",
+                    payload="sha256:683e0cf413fccec09cab04b4c57b7b7009952b247c585945c7936a798a2ffe50",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53621102",
+                    entry="sha256:f88ab6a2ae925d99e9779b05d1f524e303e0d4cd4ea041131b190deef7d3a89e",
+                    builder=Registry(),
+                    location=("4.6.11-b7ec5f648463", "ghcr.io", "encero-systems/incan.pub/crates-io/clap_complete"),
+                    unit_identity="sha256:7863e317c03a81b6294ee6d6b9cb79a8a377c778456342ecdd6984788c79f270",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default"]),
+                (
+                    archive="sha256:d1a2e52e99a7c974a17fe469721c61b5e99d607f12ca454de6efacbef186738f",
+                    payload="sha256:683e0cf413fccec09cab04b4c57b7b7009952b247c585945c7936a798a2ffe50",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54023396",
+                    entry="sha256:b99c2b164d9800f2c906ab5ab239ee8fed0cd8c9e25095a0dde351bfa08e38ec",
+                    builder=Registry(),
+                    location=("4.6.11-99536a39c066", "ghcr.io", "encero-systems/incan.pub/crates-io/clap_complete"),
+                    unit_identity="sha256:d7a30271571121200afd77a954c924aaca7a8efb5b9deac0177d15308c7b7beb",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default"]),
+                (
+                    archive="sha256:c5a43e0d79bb484b17b6eded573b3bb9503b08bd4d90a1019b489d8ba014b13b",
+                    payload="sha256:683e0cf413fccec09cab04b4c57b7b7009952b247c585945c7936a798a2ffe50",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674722",
+                    entry="sha256:223e6f85d3dc4d958d1422b024695f68bf41d31d3a8eea11a995d44e7a3624a9",
+                    builder=Registry(),
+                    location=("4.6.11-44be31ba856f", "ghcr.io", "encero-systems/incan.pub/crates-io/clap_complete"),
+                    unit_identity="sha256:57e693ee181fd3f30058f96087a545ef11597fb9e90fe14bccb6b2fb798457d0",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default"]),
+                (
+                    archive="sha256:bb1981d14f3fab9bb230217e8bc9d08669643dbc58795cc7bf7f34aad516a6f2",
+                    payload="sha256:683e0cf413fccec09cab04b4c57b7b7009952b247c585945c7936a798a2ffe50",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54076720",
+                    entry="sha256:25e67aee1a63542547ad5843d4896bb5e373c9307317c41aa8552d1b7dd56669",
+                    builder=Registry(),
+                    location=("4.6.11-a2592874ebda", "ghcr.io", "encero-systems/incan.pub/crates-io/clap_complete"),
+                    unit_identity="sha256:14d9c806533e47fc25daf8dda191b940778b6079bf5d8bc366299013390d03fe",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:aefbf8ac143e8d868733d29fb289e35b6923a89265fd3f008118fac779a1f268",
+                    Package,
+                    1225,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/aefbf8ac143e8d868733d29fb289e35b6923a89265fd3f008118fac779a1f268",
+            ),
+            (
+                (
+                    "sha256:249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe",
+                    Package,
+                    11349,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/249fdb6694467dd615b259f7ddde07be3f8ae5a72cecebb0e24f6629af4215fe",
+            ),
+            (
+                (
+                    "sha256:6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6",
+                    Package,
+                    1062,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/6efb0476a1cc085077ed49357026d8c173bf33017278ef440f222fb9cbcb66e6",
+            ),
+        ],
+        about=(
+            rust_version="1.85",
+            readme="README.md",
+            authors=[],
+            homepage="",
+            description="Generate shell completion scripts for your clap::Command",
+            documentation="",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/clap-rs/clap",
+        ),
+        categories=["command-line-interface"],
+        vcs=(commit="2cb76fdf385396f86f37af49784504da560b6e47", path="clap_complete", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2024", name="clap_complete"),
+    )],
+    name="crates-io/clap_complete",
+)

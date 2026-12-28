@@ -1,0 +1,413 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/winapi", registry="crates.io", package="winapi"),
+    versions=[(
+        manifest="crates-io/winapi/0.3.9/loaf.toml",
+        facts=[
+            (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", [])),
+            (
+                Harvested,
+                [],
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "aarch64-apple-darwin",
+                    ["cfg", "evntrace", "in6addr", "inaddr", "minwinbase", "ntsecapi", "windef", "winioctl"],
+                ),
+            ),
+            (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", [])),
+            (
+                Harvested,
+                [],
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "aarch64-apple-darwin",
+                    ["cfg", "evntrace", "in6addr", "inaddr", "minwinbase", "ntsecapi", "windef", "winioctl"],
+                ),
+            ),
+            (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", [])),
+            (
+                Harvested,
+                [],
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "x86_64-unknown-linux-gnu",
+                    ["cfg", "evntrace", "in6addr", "inaddr", "minwinbase", "ntsecapi", "windef", "winioctl"],
+                ),
+            ),
+            (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", [])),
+            (
+                Harvested,
+                [],
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["cfg", "evntrace", "in6addr", "inaddr", "minwinbase", "ntsecapi", "windef", "winioctl"],
+                ),
+            ),
+        ],
+        archive="sha256:5a5d68f823802fafff03940c43be6d5fdef001db49e5ff3f69678d13be2eca41",
+        upstream=(
+            version="0.3.9",
+            registry="crates-io",
+            checksum="sha256:5c839a674fcd7a98952e593242ea400abe93992746761e38641405d28b00f419",
+            package="winapi",
+        ),
+        dependencies=[
+            (
+                "i686-pc-windows-gnu",
+                [],
+                "winapi-i686-pc-windows-gnu",
+                true,
+                "^0.4",
+                "crates-io/winapi-i686-pc-windows-gnu",
+                false,
+            ),
+            (
+                "x86_64-pc-windows-gnu",
+                [],
+                "winapi-x86_64-pc-windows-gnu",
+                true,
+                "^0.4",
+                "crates-io/winapi-x86_64-pc-windows-gnu",
+                false,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/winapi/0.3.9/loaf.toml",
+            archive="sha256:5a5d68f823802fafff03940c43be6d5fdef001db49e5ff3f69678d13be2eca41",
+            revision=1,
+            adopted="2026-10-06T13:11:43Z",
+            reason="",
+        )],
+        features={"accctrl": [], "aclapi": [], "activation": [], "adhoc": [], "appmgmt": [], "audioclient": [], "audiosessiontypes": [], "avrt": [], "basetsd": [], "bcrypt": [], "bits": [], "bits10_1": [], "bits1_5": [], "bits2_0": [], "bits2_5": [], "bits3_0": [], "bits4_0": [], "bits5_0": [], "bitscfg": [], "bitsmsg": [], "bluetoothapis": [], "bluetoothleapis": [], "bthdef": [], "bthioctl": [], "bthledef": [], "bthsdpdef": [], "bugcodes": [], "cderr": [], "cfg": [], "cfgmgr32": [], "cguid": [], "combaseapi": [], "coml2api": [], "commapi": [], "commctrl": [], "commdlg": [], "commoncontrols": [], "consoleapi": [], "corecrt": [], "corsym": [], "d2d1": [], "d2d1_1": [], "d2d1_2": [], "d2d1_3": [], "d2d1effectauthor": [], "d2d1effects": [], "d2d1effects_1": [], "d2d1effects_2": [], "d2d1svg": [], "d2dbasetypes": [], "d3d": [], "d3d10": [], "d3d10_1": [], "d3d10_1shader": [], "d3d10effect": [], "d3d10misc": [], "d3d10sdklayers": [], "d3d10shader": [], "d3d11": [], "d3d11_1": [], "d3d11_2": [], "d3d11_3": [], "d3d11_4": [], "d3d11on12": [], "d3d11sdklayers": [], "d3d11shader": [], "d3d11tokenizedprogramformat": [], "d3d12": [], "d3d12sdklayers": [], "d3d12shader": [], "d3d9": [], "d3d9caps": [], "d3d9types": [], "d3dcommon": [], "d3dcompiler": [], "d3dcsx": [], "d3dkmdt": [], "d3dkmthk": [], "d3dukmdt": [], "d3dx10core": [], "d3dx10math": [], "d3dx10mesh": [], "datetimeapi": [], "davclnt": [], "dbghelp": [], "dbt": [], "dcommon": [], "dcomp": [], "dcompanimation": [], "dcomptypes": [], "dde": [], "ddraw": [], "ddrawi": [], "ddrawint": [], "debug": ["impl-debug"], "debugapi": [], "devguid": [], "devicetopology": [], "devpkey": [], "devpropdef": [], "dinput": [], "dinputd": [], "dispex": [], "dmksctl": [], "dmusicc": [], "docobj": [], "documenttarget": [], "dot1x": [], "dpa_dsa": [], "dpapi": [], "dsgetdc": [], "dsound": [], "dsrole": [], "dvp": [], "dwmapi": [], "dwrite": [], "dwrite_1": [], "dwrite_2": [], "dwrite_3": [], "dxdiag": [], "dxfile": [], "dxgi": [], "dxgi1_2": [], "dxgi1_3": [], "dxgi1_4": [], "dxgi1_5": [], "dxgi1_6": [], "dxgidebug": [], "dxgiformat": [], "dxgitype": [], "dxva2api": [], "dxvahd": [], "eaptypes": [], "enclaveapi": [], "endpointvolume": [], "errhandlingapi": [], "everything": [], "evntcons": [], "evntprov": [], "evntrace": [], "excpt": [], "exdisp": [], "fibersapi": [], "fileapi": [], "functiondiscoverykeys_devpkey": [], "gl-gl": [], "guiddef": [], "handleapi": [], "heapapi": [], "hidclass": [], "hidpi": [], "hidsdi": [], "hidusage": [], "highlevelmonitorconfigurationapi": [], "hstring": [], "http": [], "ifdef": [], "ifmib": [], "imm": [], "impl-debug": [], "impl-default": [], "in6addr": [], "inaddr": [], "inspectable": [], "interlockedapi": [], "intsafe": [], "ioapiset": [], "ipexport": [], "iphlpapi": [], "ipifcons": [], "ipmib": [], "iprtrmib": [], "iptypes": [], "jobapi": [], "jobapi2": [], "knownfolders": [], "ks": [], "ksmedia": [], "ktmtypes": [], "ktmw32": [], "l2cmn": [], "libloaderapi": [], "limits": [], "lmaccess": [], "lmalert": [], "lmapibuf": [], "lmat": [], "lmcons": [], "lmdfs": [], "lmerrlog": [], "lmjoin": [], "lmmsg": [], "lmremutl": [], "lmrepl": [], "lmserver": [], "lmshare": [], "lmstats": [], "lmsvc": [], "lmuse": [], "lmwksta": [], "lowlevelmonitorconfigurationapi": [], "lsalookup": [], "memoryapi": [], "minschannel": [], "minwinbase": [], "minwindef": [], "mmdeviceapi": [], "mmeapi": [], "mmreg": [], "mmsystem": [], "mprapidef": [], "msaatext": [], "mscat": [], "mschapp": [], "mssip": [], "mstcpip": [], "mswsock": [], "mswsockdef": [], "namedpipeapi": [], "namespaceapi": [], "nb30": [], "ncrypt": [], "netioapi": [], "nldef": [], "ntddndis": [], "ntddscsi": [], "ntddser": [], "ntdef": [], "ntlsa": [], "ntsecapi": [], "ntstatus": [], "oaidl": [], "objbase": [], "objidl": [], "objidlbase": [], "ocidl": [], "ole2": [], "oleauto": [], "olectl": [], "oleidl": [], "opmapi": [], "pdh": [], "perflib": [], "physicalmonitorenumerationapi": [], "playsoundapi": [], "portabledevice": [], "portabledeviceapi": [], "portabledevicetypes": [], "powerbase": [], "powersetting": [], "powrprof": [], "processenv": [], "processsnapshot": [], "processthreadsapi": [], "processtopologyapi": [], "profileapi": [], "propidl": [], "propkey": [], "propkeydef": [], "propsys": [], "prsht": [], "psapi": [], "qos": [], "realtimeapiset": [], "reason": [], "restartmanager": [], "restrictederrorinfo": [], "rmxfguid": [], "roapi": [], "robuffer": [], "roerrorapi": [], "rpc": [], "rpcdce": [], "rpcndr": [], "rtinfo": [], "sapi": [], "sapi51": [], "sapi53": [], "sapiddk": [], "sapiddk51": [], "schannel": [], "sddl": [], "securityappcontainer": [], "securitybaseapi": [], "servprov": [], "setupapi": [], "shellapi": [], "shellscalingapi": [], "shlobj": [], "shobjidl": [], "shobjidl_core": [], "shtypes": [], "softpub": [], "spapidef": [], "spellcheck": [], "sporder": [], "sql": [], "sqlext": [], "sqltypes": [], "sqlucode": [], "sspi": [], "std": [], "stralign": [], "stringapiset": [], "strmif": [], "subauth": [], "synchapi": [], "sysinfoapi": [], "systemtopologyapi": [], "taskschd": [], "tcpestats": [], "tcpmib": [], "textstor": [], "threadpoolapiset": [], "threadpoollegacyapiset": [], "timeapi": [], "timezoneapi": [], "tlhelp32": [], "transportsettingcommon": [], "tvout": [], "udpmib": [], "unknwnbase": [], "urlhist": [], "urlmon": [], "usb": [], "usbioctl": [], "usbiodef": [], "usbscan": [], "usbspec": [], "userenv": [], "usp10": [], "utilapiset": [], "uxtheme": [], "vadefs": [], "vcruntime": [], "vsbackup": [], "vss": [], "vsserror": [], "vswriter": [], "wbemads": [], "wbemcli": [], "wbemdisp": [], "wbemprov": [], "wbemtran": [], "wct": [], "werapi": [], "winbase": [], "wincodec": [], "wincodecsdk": [], "wincon": [], "wincontypes": [], "wincred": [], "wincrypt": [], "windef": [], "windot11": [], "windowsceip": [], "windowsx": [], "winefs": [], "winerror": [], "winevt": [], "wingdi": [], "winhttp": [], "wininet": [], "winineti": [], "winioctl": [], "winnetwk": [], "winnls": [], "winnt": [], "winreg": [], "winsafer": [], "winscard": [], "winsmcrd": [], "winsock2": [], "winspool": [], "winstring": [], "winsvc": [], "wintrust": [], "winusb": [], "winusbio": [], "winuser": [], "winver": [], "wlanapi": [], "wlanihv": [], "wlanihvtypes": [], "wlantypes": [], "wlclient": [], "wmistr": [], "wnnc": [], "wow64apiset": [], "wpdmtpextensions": [], "ws2bth": [], "ws2def": [], "ws2ipdef": [], "ws2spi": [], "ws2tcpip": [], "wtsapi32": [], "wtypes": [], "wtypesbase": [], "xinput": []},
+        version="0.3.9",
+        adopted="2026-10-06T13:11:43Z",
+        keywords=["windows", "ffi", "win32", "com", "directx"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:20eaf911533326c8b44690a36c86b7a3ea39167ab08b17b2200ed7ca55ed36a8",
+                    payload="sha256:a7081509d2aa10e75d9988fa079df3779ff0ee2fa02205349c7ab4762b1546fd",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53680597",
+                    entry="sha256:69a2f43580336bbc42b6b727eebd78207a8f45180780d1cbbbe08cbacde9bee9",
+                    builder=Registry(),
+                    location=("0.3.9-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/winapi"),
+                    unit_identity="sha256:a8b2f4ffc9d469f94f1286fe90cf610de05a9d2bdbe7d55763d549bf7215fcea",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "aarch64-apple-darwin",
+                    ["cfg", "evntrace", "in6addr", "inaddr", "minwinbase", "ntsecapi", "windef", "winioctl"],
+                ),
+                (
+                    archive="sha256:8d1c6b4f877138e697bb3af5e6bfb3017be176f0d2e8dc7b8c07ee1327b0d4d1",
+                    payload="sha256:5c1ed70987a57c83601daf9cc4f9542ede4e9b66ca30f0e60d31a17f7111b59b",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53637542",
+                    entry="sha256:b40db413cf83287ef174cbef40625af7373973a6e7439f1717af13226c048cfd",
+                    builder=Registry(),
+                    location=("0.3.9-b687c62c640f", "ghcr.io", "encero-systems/incan.pub/crates-io/winapi"),
+                    unit_identity="sha256:bb94eff3f35983508938835b25550f3bce7ee5565fee99ef4d641980aff7f14b",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:6473fd086c84c60c8f86a665ec6f3c42cf4448d041b10f5b2e335127e813d722",
+                    payload="sha256:a7081509d2aa10e75d9988fa079df3779ff0ee2fa02205349c7ab4762b1546fd",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54048029",
+                    entry="sha256:4a0e1848a5af0ba28977649275896592b86f470d3124772209b12ca32ed2d5a7",
+                    builder=Registry(),
+                    location=("0.3.9-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/winapi"),
+                    unit_identity="sha256:a281ee1830d5cee7cbd345f4d71a0ebf57e8cf6bda2cc144ffc8b871586c4f0e",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "aarch64-apple-darwin",
+                    ["cfg", "evntrace", "in6addr", "inaddr", "minwinbase", "ntsecapi", "windef", "winioctl"],
+                ),
+                (
+                    archive="sha256:4729140386e0714e0f8e6f5eca2304c881c9256b8393ec29d36e89a7ec4870e0",
+                    payload="sha256:5c1ed70987a57c83601daf9cc4f9542ede4e9b66ca30f0e60d31a17f7111b59b",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54026807",
+                    entry="sha256:a50a32627cc8d8768651edebee715a3ededb98019ea6d4743a459980d0d56956",
+                    builder=Registry(),
+                    location=("0.3.9-a0cd0096770f", "ghcr.io", "encero-systems/incan.pub/crates-io/winapi"),
+                    unit_identity="sha256:48015b0c33b6cbb8f6f0fa234ee65bf431d75b77b5323a83d6d0170af4614fae",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:85f0bd83fa3cd491088001403f9419d286f642a2c463e993dbb0cd2a6d70bdef",
+                    payload="sha256:a7081509d2aa10e75d9988fa079df3779ff0ee2fa02205349c7ab4762b1546fd",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53675925",
+                    entry="sha256:a87a8828652c46536f71b73011e69b7c323ea9fa638ebd0de5aedf230831454e",
+                    builder=Registry(),
+                    location=("0.3.9-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/winapi"),
+                    unit_identity="sha256:14d26d772460f3bd28a0c5c2a7688d55809dde1567bf4277b501b63debe2b2d7",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "x86_64-unknown-linux-gnu",
+                    ["cfg", "evntrace", "in6addr", "inaddr", "minwinbase", "ntsecapi", "windef", "winioctl"],
+                ),
+                (
+                    archive="sha256:c4c7be0238cdb0d0f2b5ea0ef5cb035b8a721d90fd7c0f43a6a9228a3c3cd9a2",
+                    payload="sha256:5c1ed70987a57c83601daf9cc4f9542ede4e9b66ca30f0e60d31a17f7111b59b",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674983",
+                    entry="sha256:8c8fbee37190128237208b3880a3f062642c445e2f52bbe40306ade62a15163d",
+                    builder=Registry(),
+                    location=("0.3.9-4010c2a98c79", "ghcr.io", "encero-systems/incan.pub/crates-io/winapi"),
+                    unit_identity="sha256:509d993ca6d761f858e4935e1d6bd95aa51afc5995a23657526ea66fc8746c7a",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:005858f5881a406ad681781404fc7a9ee5d338819cabad951a47b3dc49a228ab",
+                    payload="sha256:a7081509d2aa10e75d9988fa079df3779ff0ee2fa02205349c7ab4762b1546fd",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54090856",
+                    entry="sha256:11b7728fface1131e57a5567f936699858f747d2c61a80ca86e2ad2e30b00e46",
+                    builder=Registry(),
+                    location=("0.3.9-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/winapi"),
+                    unit_identity="sha256:486dc22432bff67c7cc8714ff8122e271c36ba3b69cf94a61fbecd18d70c430b",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["cfg", "evntrace", "in6addr", "inaddr", "minwinbase", "ntsecapi", "windef", "winioctl"],
+                ),
+                (
+                    archive="sha256:d93fdb2d02b377427daf7b87762ab2ef507aab74eff3d23e045f4cbf2b1cdb83",
+                    payload="sha256:5c1ed70987a57c83601daf9cc4f9542ede4e9b66ca30f0e60d31a17f7111b59b",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54082755",
+                    entry="sha256:40b08e4ef4b1a0c7a45084c6d10f187cb57c093d0d77f7993438447a50a85aa5",
+                    builder=Registry(),
+                    location=("0.3.9-7b4b8d912b30", "ghcr.io", "encero-systems/incan.pub/crates-io/winapi"),
+                    unit_identity="sha256:21b041c109eb3325f3660c13b47249218357f01a30f7cab2c83997e7d048ba6f",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:00b1b016c128806ebf40e8648cbbf984baffc2eb90160fa47293fb4d4835c3f0",
+                    Package,
+                    4768,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/00b1b016c128806ebf40e8648cbbf984baffc2eb90160fa47293fb4d4835c3f0",
+            ),
+            (
+                (
+                    "sha256:b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+                    Package,
+                    11357,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+            ),
+            (
+                (
+                    "sha256:ce7bc3499fee93d5022ef430d5e4201e79a6d9154f3974e42f41349f0569e09b",
+                    Package,
+                    1073,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/ce7bc3499fee93d5022ef430d5e4201e79a6d9154f3974e42f41349f0569e09b",
+            ),
+        ],
+        about=(
+            rust_version="",
+            readme="README.md",
+            authors=["Peter Atashian <retep998@gmail.com>"],
+            homepage="",
+            description="Raw FFI bindings for all of Windows API.",
+            documentation="https://docs.rs/winapi/",
+            license="MIT/Apache-2.0",
+            license_file="",
+            repository="https://github.com/retep998/winapi-rs",
+        ),
+        categories=["external-ffi-bindings", "no-std", "os::windows-apis"],
+        vcs=(commit="796a8e6c2971dc2ff1bcff166e6671284f9b5b6b", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=true, edition="2015", name="winapi"),
+    )],
+    name="crates-io/winapi",
+)

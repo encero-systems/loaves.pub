@@ -1,0 +1,80 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.14.1", scope="crates-io", name="elliptic-curve"),
+        at="2026-10-08T20:31:05Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(
+        toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+        profile=Release,
+        target="aarch64-apple-darwin",
+        features=["alloc", "arithmetic", "digest", "ff", "getrandom", "group", "pem", "pkcs8", "sec1", "std"],
+    ),
+    asset=(
+        archive="sha256:e20cc3b9654abb62b249949e329a1b6e391aa180407bbf1843a23625e5c20f19",
+        payload="sha256:9ac5e6e5f9fbe014c34bd3651e55b8e0d0092749cb6954495b39d6f8c9f6f181",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/54070018",
+        entry="sha256:e6f0f86c547090f59acb7f94ceaad9b1ead850b0c95fe5d8d5e05bd0500c8613",
+        builder=Registry(),
+        location=(tag="0.14.1-0ae7eaf3fdea", registry="ghcr.io", repository="encero-systems/incan.pub/crates-io/elliptic-curve"),
+        unit_identity="sha256:8ebb5a4e82d6016cf70fc247bac768a89107e1d827814de4e053f803145fc2cc",
+    ),
+)

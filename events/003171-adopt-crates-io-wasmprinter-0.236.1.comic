@@ -1,0 +1,150 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:06c5b35b8162c48b53ebc3bea5b96b5d5c7d49f889c232fa4341073a1c0604a6",
+    archive="sha256:cb70b98862bf0b46faf059a2a8466917919b29f76c3a8c5343db6d14ae7ff779",
+    upstream=(
+        version="0.236.1",
+        registry="crates-io",
+        checksum="sha256:2df225df06a6df15b46e3f73ca066ff92c2e023670969f7d50ce7d5e695abbb1",
+        package="wasmprinter",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.236.1", scope="crates-io", name="wasmprinter"),
+        at="2026-10-07T13:18:13Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Registry),
+    taxonomy=(keywords=[], categories=[]),
+    features={"component-model": ["wasmparser/component-model"], "default": ["component-model", "validate"], "validate": ["wasmparser/validate", "wasmparser/features"]},
+    documents=[
+        (
+            "sha256:48d1c591f6cd903f0cff20adecfd73f1822b3e5102afa38945a7f4309f78bf41",
+            Package,
+            1533,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:d13289a0115fd9b4e8b994ab0905d4731351796250e0d1f6c8340941c182dbea",
+            Registry,
+            382,
+            LicenseNotice,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.76.0",
+        readme="README.md",
+        authors=["Alex Crichton <alex@alexcrichton.com>"],
+        homepage="https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasmprinter",
+        description="Rust converter from the WebAssembly binary format to the text format.\n",
+        documentation="https://docs.rs/wasmprinter",
+        license="Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+        license_file="",
+        repository="https://github.com/bytecodealliance/wasm-tools/tree/main/crates/wasmprinter",
+    ),
+    vcs=(commit="9dd8df4fdc53597af7534b6a4d4c11d9065690d3", path="crates/wasmprinter", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="wasmprinter"),
+    deps=[
+        (features=[], name="anyhow", default_features=true, req="^1.0.58", loaf="crates-io/anyhow", optional=false),
+        (features=[], name="termcolor", default_features=true, req="^1.2.0", loaf="crates-io/termcolor", optional=false),
+        (
+            features=["simd", "std"],
+            name="wasmparser",
+            default_features=false,
+            req="^0.236.1",
+            loaf="crates-io/wasmparser",
+            optional=false,
+        ),
+    ],
+)

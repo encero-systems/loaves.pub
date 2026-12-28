@@ -1,0 +1,158 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:a8484660013eca33180a2026e91bf131ded461dc05b13fdfa11268ce950366ff",
+    archive="sha256:28003d294689d8c76c3955f2e379a54eec8bf845b48df3e86a952c769be532f3",
+    upstream=(
+        version="3.0.4",
+        registry="crates-io",
+        checksum="sha256:af43fadb8a98512d547e37b4e92e0ced13e205c061b87b4623eff01d918d6968",
+        package="futures-timer",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="3.0.4", scope="crates-io", name="futures-timer"),
+        at="2026-10-07T07:43:30Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=[]),
+    features={"gloo-timers": ["dep:gloo-timers"], "send_wrapper": ["dep:send_wrapper"], "wasm-bindgen": ["gloo-timers", "send_wrapper"]},
+    documents=[
+        (
+            "sha256:9ae787fe955a4fbfab5b65b686a4f686425155cff6ae66d8a02aa6dadd143c70",
+            Package,
+            2383,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+            Package,
+            1057,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:afdba22e5829a855cbf72c0f9255be84200542d72bf7d510429dfd965e9043cc",
+            Package,
+            488,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["Alex Crichton <alex@alexcrichton.com>"],
+        homepage="https://github.com/async-rs/futures-timer",
+        description="Timeouts for futures.\n",
+        documentation="https://docs.rs/futures-timer",
+        license="MIT/Apache-2.0",
+        license_file="",
+        repository="https://github.com/async-rs/futures-timer",
+    ),
+    vcs=(commit="e21263eaae16da236a541f4e76c11c7773b704d7", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2018", name="futures_timer"),
+    deps=[
+        ("cfg(target_arch = \"wasm32\")", ["futures"], "gloo-timers", true, "^0.4.0", "crates-io/gloo-timers", true),
+        ("cfg(target_arch = \"wasm32\")", [], "send_wrapper", true, "^0.6.0", "crates-io/send_wrapper", true),
+    ],
+)

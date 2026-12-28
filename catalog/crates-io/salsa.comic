@@ -1,0 +1,687 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/salsa", registry="crates.io", package="salsa"),
+    versions=[
+        (
+            "crates-io/salsa/0.28.6/loaf.toml",
+            [],
+            "sha256:96b32fb4b71d47869fffa53198ca3efc14b31445dfaf9684934980c101820c19",
+            ("0.28.6", "crates-io", "sha256:71bb6122eeb456512d11ce279cbe1eb5f6e2a23f7082ef5f2fb1ad72e9c85533", "salsa"),
+            [
+                (
+                    features=[],
+                    name="boxcar",
+                    default_features=true,
+                    req="^0.2.14",
+                    loaf="crates-io/boxcar",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="compact_str",
+                    default_features=true,
+                    req="^0.10",
+                    loaf="crates-io/compact_str",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="crossbeam-queue",
+                    default_features=true,
+                    req="^0.3.12",
+                    loaf="crates-io/crossbeam-queue",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="crossbeam-utils",
+                    default_features=true,
+                    req="^0.8.21",
+                    loaf="crates-io/crossbeam-utils",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="erased-serde",
+                    default_features=true,
+                    req="^0.4.6",
+                    loaf="crates-io/erased-serde",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="hashbrown",
+                    default_features=true,
+                    req="^0.17",
+                    loaf="crates-io/hashbrown",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="hashlink",
+                    default_features=true,
+                    req="^0.12",
+                    loaf="crates-io/hashlink",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="indexmap",
+                    default_features=true,
+                    req="^2",
+                    loaf="crates-io/indexmap",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="intrusive-collections",
+                    default_features=true,
+                    req="^0.10.1",
+                    loaf="crates-io/intrusive-collections",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="inventory",
+                    default_features=true,
+                    req="^0.3.24",
+                    loaf="crates-io/inventory",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="ordermap",
+                    default_features=true,
+                    req="^1",
+                    loaf="crates-io/ordermap",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="parking_lot",
+                    default_features=true,
+                    req="^0.13",
+                    loaf="crates-io/parking_lot",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="portable-atomic",
+                    default_features=true,
+                    req="^1",
+                    loaf="crates-io/portable-atomic",
+                    optional=false,
+                ),
+                (features=[], name="rayon", default_features=true, req="^1.10.0", loaf="crates-io/rayon", optional=true),
+                (
+                    features=[],
+                    name="rustc-hash",
+                    default_features=true,
+                    req="^2",
+                    loaf="crates-io/rustc-hash",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="salsa-macro-rules",
+                    default_features=true,
+                    req="^0.28.6",
+                    loaf="crates-io/salsa-macro-rules",
+                    optional=false,
+                ),
+                ("cfg(false)", [], "salsa-macros", true, "=0.28.6", "crates-io/salsa-macros", false),
+                (
+                    features=[],
+                    name="salsa-macros",
+                    default_features=true,
+                    req="^0.28.6",
+                    loaf="crates-io/salsa-macros",
+                    optional=true,
+                ),
+                (
+                    features=["derive"],
+                    name="serde",
+                    default_features=true,
+                    req="^1.0.219",
+                    loaf="crates-io/serde",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="shuttle",
+                    default_features=true,
+                    req="^0.9.1",
+                    loaf="crates-io/shuttle",
+                    optional=true,
+                ),
+                (
+                    features=["const_new"],
+                    name="smallvec",
+                    default_features=true,
+                    req="^1",
+                    loaf="crates-io/smallvec",
+                    optional=false,
+                ),
+                (
+                    features=["const_new"],
+                    name="thin-vec",
+                    default_features=true,
+                    req="^0.2.15",
+                    loaf="crates-io/thin-vec",
+                    optional=false,
+                ),
+                (
+                    features=["std"],
+                    name="tracing",
+                    default_features=false,
+                    req="^0.1",
+                    loaf="crates-io/tracing",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="triomphe",
+                    default_features=true,
+                    req="^0.1",
+                    loaf="crates-io/triomphe",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/salsa/0.28.6/loaf.toml",
+                archive="sha256:96b32fb4b71d47869fffa53198ca3efc14b31445dfaf9684934980c101820c19",
+                revision=1,
+                adopted="2026-11-25T20:05:53Z",
+                reason="",
+            )],
+            {"accumulator": ["salsa-macro-rules/accumulator"], "compact_str": ["dep:compact_str"], "default": ["salsa_unstable", "rayon", "macros", "inventory", "accumulator"], "detailed-trace": [], "inventory": ["dep:inventory"], "macros": ["dep:salsa-macros"], "ordermap": ["dep:ordermap"], "persistence": ["dep:serde", "dep:erased-serde", "dep:salsa-macros", "salsa-macros/persistence", "thin-vec/serde"], "rayon": ["dep:rayon"], "salsa_unstable": [], "shuttle": ["dep:shuttle"], "triomphe": ["dep:triomphe"]},
+            "0.28.6",
+            "2026-11-25T20:05:53Z",
+            [],
+            false,
+            ("encero-systems/loaves.pub maintainers", "encero-systems/loaves.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:50c7e890c43b6f0dd2e16a35bac2cb6ac942c828ea50f604b8b4500d8994e444",
+                        Package,
+                        2352,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/50c7e890c43b6f0dd2e16a35bac2cb6ac942c828ea50f604b8b4500d8994e444",
+                ),
+                (
+                    (
+                        "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                        Package,
+                        10847,
+                        License,
+                        "LICENSE-APACHE",
+                        Text,
+                    ),
+                    "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                ),
+                (
+                    (
+                        "sha256:23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+                        Package,
+                        1023,
+                        License,
+                        "LICENSE-MIT",
+                        Text,
+                    ),
+                    "content/sha256/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+                ),
+                (
+                    (
+                        "sha256:69562dd976f0baae0572509fa38bcc2ec7ee85adbc27c4a5950b3eda61a9aa64",
+                        Package,
+                        42030,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/69562dd976f0baae0572509fa38bcc2ec7ee85adbc27c4a5950b3eda61a9aa64",
+                ),
+            ],
+            (
+                "1.95",
+                "README.md",
+                ["Salsa developers"],
+                "",
+                "A generic framework for on-demand, incrementalized computation (experimental)",
+                "",
+                "Apache-2.0 OR MIT",
+                "",
+                "https://github.com/salsa-rs/salsa",
+            ),
+            [],
+            ("6ce831784e8809fadeea6a892837f21368e54c24", "", "git"),
+            "",
+            [],
+            (Lib, false, "2024", "salsa"),
+        ),
+        (
+            "crates-io/salsa/0.25.2/loaf.toml",
+            [],
+            "sha256:f7a6f64e6c62e10d56a4929ff6729a254544a4fd0435bd3632ad6183a882347a",
+            ("0.25.2", "crates-io", "sha256:e2e2aa2fca57727371eeafc975acc8e6f4c52f8166a78035543f6ee1c74c2dcc", "salsa"),
+            [
+                (
+                    features=[],
+                    name="boxcar",
+                    default_features=true,
+                    req="^0.2.13",
+                    loaf="crates-io/boxcar",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="compact_str",
+                    default_features=true,
+                    req="^0.9",
+                    loaf="crates-io/compact_str",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="crossbeam-queue",
+                    default_features=true,
+                    req="^0.3.12",
+                    loaf="crates-io/crossbeam-queue",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="crossbeam-utils",
+                    default_features=true,
+                    req="^0.8.21",
+                    loaf="crates-io/crossbeam-utils",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="erased-serde",
+                    default_features=true,
+                    req="^0.4.6",
+                    loaf="crates-io/erased-serde",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="hashbrown",
+                    default_features=true,
+                    req="^0.15",
+                    loaf="crates-io/hashbrown",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="hashlink",
+                    default_features=true,
+                    req="^0.10",
+                    loaf="crates-io/hashlink",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="indexmap",
+                    default_features=true,
+                    req="^2",
+                    loaf="crates-io/indexmap",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="intrusive-collections",
+                    default_features=true,
+                    req="^0.9.7",
+                    loaf="crates-io/intrusive-collections",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="inventory",
+                    default_features=true,
+                    req="^0.3.20",
+                    loaf="crates-io/inventory",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="ordermap",
+                    default_features=true,
+                    req="^1.0.0",
+                    loaf="crates-io/ordermap",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="parking_lot",
+                    default_features=true,
+                    req="^0.12",
+                    loaf="crates-io/parking_lot",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="portable-atomic",
+                    default_features=true,
+                    req="^1",
+                    loaf="crates-io/portable-atomic",
+                    optional=false,
+                ),
+                (features=[], name="rayon", default_features=true, req="^1.10.0", loaf="crates-io/rayon", optional=true),
+                (
+                    features=[],
+                    name="rustc-hash",
+                    default_features=true,
+                    req="^2",
+                    loaf="crates-io/rustc-hash",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="salsa-macro-rules",
+                    default_features=true,
+                    req="^0.25.2",
+                    loaf="crates-io/salsa-macro-rules",
+                    optional=false,
+                ),
+                ("cfg(any())", [], "salsa-macros", true, "=0.25.2", "crates-io/salsa-macros", false),
+                (
+                    features=[],
+                    name="salsa-macros",
+                    default_features=true,
+                    req="^0.25.2",
+                    loaf="crates-io/salsa-macros",
+                    optional=true,
+                ),
+                (
+                    features=["derive"],
+                    name="serde",
+                    default_features=true,
+                    req="^1.0.219",
+                    loaf="crates-io/serde",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="shuttle",
+                    default_features=true,
+                    req="^0.8.1",
+                    loaf="crates-io/shuttle",
+                    optional=true,
+                ),
+                (
+                    features=["const_new"],
+                    name="smallvec",
+                    default_features=true,
+                    req="^1",
+                    loaf="crates-io/smallvec",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="thin-vec",
+                    default_features=true,
+                    req="^0.2.14",
+                    loaf="crates-io/thin-vec",
+                    optional=false,
+                ),
+                (
+                    features=["std"],
+                    name="tracing",
+                    default_features=false,
+                    req="^0.1",
+                    loaf="crates-io/tracing",
+                    optional=false,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/salsa/0.25.2/loaf.toml",
+                archive="sha256:f7a6f64e6c62e10d56a4929ff6729a254544a4fd0435bd3632ad6183a882347a",
+                revision=1,
+                adopted="2026-10-07T15:48:00Z",
+                reason="",
+            )],
+            {"accumulator": ["salsa-macro-rules/accumulator"], "compact_str": ["dep:compact_str"], "default": ["salsa_unstable", "rayon", "macros", "inventory", "accumulator"], "inventory": ["dep:inventory"], "macros": ["dep:salsa-macros"], "ordermap": ["dep:ordermap"], "persistence": ["dep:serde", "dep:erased-serde", "dep:salsa-macros", "salsa-macros/persistence", "thin-vec/serde"], "rayon": ["dep:rayon"], "salsa_unstable": [], "shuttle": ["dep:shuttle"]},
+            "0.25.2",
+            "2026-10-07T15:48:00Z",
+            [],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:9c3a5f3cf22167b235541f110fc86073bcf0e38d3ed3e386c3e983a24c3a707a",
+                        Package,
+                        2420,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/9c3a5f3cf22167b235541f110fc86073bcf0e38d3ed3e386c3e983a24c3a707a",
+                ),
+                (
+                    (
+                        "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                        Package,
+                        10847,
+                        License,
+                        "LICENSE-APACHE",
+                        Text,
+                    ),
+                    "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                ),
+                (
+                    (
+                        "sha256:23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+                        Package,
+                        1023,
+                        License,
+                        "LICENSE-MIT",
+                        Text,
+                    ),
+                    "content/sha256/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+                ),
+                (
+                    (
+                        "sha256:6c85318d685720c74d3de52090159e040605e322aeef6251ce5a3bde66e552ea",
+                        Package,
+                        23996,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/6c85318d685720c74d3de52090159e040605e322aeef6251ce5a3bde66e552ea",
+                ),
+                (
+                    (
+                        "sha256:7cffe91d720355b27e07bc7bf68f2c3e44b447a32ab7fa03edbf96d3d17adef7",
+                        Package,
+                        651,
+                        Changelog,
+                        "RELEASES.md",
+                        Markdown,
+                    ),
+                    "content/sha256/7cffe91d720355b27e07bc7bf68f2c3e44b447a32ab7fa03edbf96d3d17adef7",
+                ),
+            ],
+            (
+                "1.85",
+                "README.md",
+                ["Salsa developers"],
+                "",
+                "A generic framework for on-demand, incrementalized computation (experimental)",
+                "",
+                "Apache-2.0 OR MIT",
+                "",
+                "https://github.com/salsa-rs/salsa",
+            ),
+            [],
+            ("e72b228b4cb86541d3bba58288f375118dabae37", "", "git"),
+            "",
+            [],
+            (Lib, false, "2021", "salsa"),
+        ),
+    ],
+    name="crates-io/salsa",
+)

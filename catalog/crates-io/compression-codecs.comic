@@ -1,0 +1,564 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/compression-codecs", registry="crates.io", package="compression-codecs"),
+    versions=[
+        (
+            "crates-io/compression-codecs/0.4.45/loaf.toml",
+            [],
+            "sha256:2ab54fe6894fc6df60c7d04dc12680cb7a1f018bbdf8b10852f4ee582be1c8b3",
+            (
+                "0.4.45",
+                "crates-io",
+                "sha256:98fc98460ba0ad5317075d3632b8dfc45d0be8c4a49347c2a38272019717614a",
+                "compression-codecs",
+            ),
+            [
+                (features=[], name="brotli", default_features=true, req="^9", loaf="crates-io/brotli", optional=true),
+                (features=[], name="bzip2", default_features=true, req="^0.6.1", loaf="crates-io/bzip2", optional=true),
+                (
+                    features=[],
+                    name="compression-core",
+                    default_features=true,
+                    req="^0.4.33",
+                    loaf="crates-io/compression-core",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="deflate64",
+                    default_features=true,
+                    req="^0.1.10",
+                    loaf="crates-io/deflate64",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="flate2",
+                    default_features=true,
+                    req="^1.1.4",
+                    loaf="crates-io/flate2",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="liblzma",
+                    default_features=true,
+                    req="^0.4.5",
+                    loaf="crates-io/liblzma",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="libzstd",
+                    default_features=false,
+                    req="^0.14.0",
+                    loaf="crates-io/zstd",
+                    optional=true,
+                ),
+                (features=[], name="lz4", default_features=true, req="^1.28.1", loaf="crates-io/lz4", optional=true),
+                (
+                    features=["compression", "decompression", "std"],
+                    name="mbrotli",
+                    default_features=false,
+                    req="^0.5.3",
+                    loaf="crates-io/mbrotli",
+                    optional=true,
+                ),
+                (features=[], name="memchr", default_features=true, req="^2", loaf="crates-io/memchr", optional=true),
+                (
+                    features=[],
+                    name="zstd-safe",
+                    default_features=false,
+                    req="^8",
+                    loaf="crates-io/zstd-safe",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/compression-codecs/0.4.45/loaf.toml",
+                archive="sha256:2ab54fe6894fc6df60c7d04dc12680cb7a1f018bbdf8b10852f4ee582be1c8b3",
+                revision=1,
+                adopted="2026-10-06T13:11:42Z",
+                reason="",
+            )],
+            {"all-algorithms": ["brotli", "bzip2", "deflate", "gzip", "lz4", "lzma", "xz-parallel", "xz", "zlib", "zstd", "deflate64"], "brotli": ["dep:brotli"], "brotli-mbrotli": ["dep:mbrotli"], "bzip2": ["dep:bzip2"], "deflate": ["flate2"], "deflate64": ["dep:deflate64"], "flate2": ["dep:flate2"], "gzip": ["flate2", "memchr"], "libzstd": ["dep:libzstd"], "lz4": ["dep:lz4"], "lzma": ["dep:liblzma"], "memchr": ["dep:memchr"], "xz": ["lzma"], "xz-parallel": ["xz", "dep:liblzma", "liblzma/parallel"], "xz2": ["xz"], "zlib": ["flate2"], "zstd": ["libzstd", "zstd-safe"], "zstd-safe": ["dep:zstd-safe"], "zstdmt": ["zstd", "dep:zstd-safe", "zstd-safe/zstdmt"]},
+            "0.4.45",
+            "2026-10-06T13:11:42Z",
+            [],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:253e9bfca3f4e3b0c521f7f92d53785c3978e753b23a75592753e438d47caf7d",
+                        payload="sha256:a7dff3d2bff6fb5bf7e216503921e10e979374491eef7498d59d1ec986054bff",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53621102",
+                        entry="sha256:06eb445674fa356058f7d05b3d54ebeacd09f70c1d78a6eec48609a2c5c9f9c8",
+                        builder=Registry(),
+                        location=("0.4.45-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/compression-codecs"),
+                        unit_identity="sha256:53c3ca1111ac3f81f1753f7732f62cd36b5615ed5c33971a8fdeede443f8c2c8",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:a27ac5b4084c4eb40ed6901cf5b86ef74909c54c45c337b910ad50b70f0da1b7",
+                        payload="sha256:a7dff3d2bff6fb5bf7e216503921e10e979374491eef7498d59d1ec986054bff",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53627907",
+                        entry="sha256:fda9b78acfca2865fe3b2e0bd6f511a0ec997eea4c3d718925ab56b7e017d828",
+                        builder=Registry(),
+                        location=("0.4.45-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/compression-codecs"),
+                        unit_identity="sha256:97e438c79b74a11d521f44e00df173e39bb4fff326aa0b6085d4afc3e6b85d46",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:ce29d24e45198951926d16238efa69df8bf60283a3fed6c307dc1760bf2fa998",
+                        payload="sha256:a7dff3d2bff6fb5bf7e216503921e10e979374491eef7498d59d1ec986054bff",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54023396",
+                        entry="sha256:236155a3d47cfa0c3f33e5af6530e2bb68bda95733851ae98bcc1fd6eb2a41cc",
+                        builder=Registry(),
+                        location=("0.4.45-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/compression-codecs"),
+                        unit_identity="sha256:d9d6902663f9627c34de1e0d158c575aaf2db6db209fe67b0590f1490acf5250",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:e9d3a6da4cc8472268ab3546858d28afbb90485318277b7cd0b612eacaa4e220",
+                        payload="sha256:a7dff3d2bff6fb5bf7e216503921e10e979374491eef7498d59d1ec986054bff",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54073925",
+                        entry="sha256:7f82ea573cc62fc84e6c2f1253a48f0773e07d3bbde5459968e0326102018157",
+                        builder=Registry(),
+                        location=("0.4.45-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/compression-codecs"),
+                        unit_identity="sha256:e2710c8b78dcff1b3e3cc5915d4cbe8b500c93e529253d1b2ec6f282ed081f3b",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:3b87ea0877bc1058cfc554e7e9aacb02bf6f315b5ebf1d1670fd12aca1ac7517",
+                        payload="sha256:a7dff3d2bff6fb5bf7e216503921e10e979374491eef7498d59d1ec986054bff",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674722",
+                        entry="sha256:6748b51c4620d7ac5fa8470e86e882f3e2299e1b365cb8596f2e9877683711f8",
+                        builder=Registry(),
+                        location=("0.4.45-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/compression-codecs"),
+                        unit_identity="sha256:7d8c0845cbc5a4e985465f78f9a7d9987c58491648d3e85317144930100538d2",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:8ad5a832f933688e6a93cf04879a7201a4190ba1f44521e710f24e138a8569b3",
+                        payload="sha256:a7dff3d2bff6fb5bf7e216503921e10e979374491eef7498d59d1ec986054bff",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674753",
+                        entry="sha256:515168c38bec6280b2e32cf1397dac7c87b49db2bd415ad6167bf775a542fa44",
+                        builder=Registry(),
+                        location=("0.4.45-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/compression-codecs"),
+                        unit_identity="sha256:f35ab7fffb34a06b74f5a5d996c1cfacecf38f55149b250dea00f6138d01335d",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:843986e91750e535f1b99a05240cf86f22b8f217c1ec1d15c4e6f4cc30a65892",
+                        payload="sha256:a7dff3d2bff6fb5bf7e216503921e10e979374491eef7498d59d1ec986054bff",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080089",
+                        entry="sha256:0ba0fcc299a12767096ea591a9b7df285e4a7bb370cec8c583b07fc8e0b46bc0",
+                        builder=Registry(),
+                        location=("0.4.45-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/compression-codecs"),
+                        unit_identity="sha256:223dbf675c52c574d1c7a73cc4babaafc9ddfc39190b51a7b321e2e8d6d8cf43",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:11c0de806baa47a8d1defa5e8688faec2e19df1a680a4d1adaf3f64824c531fe",
+                        payload="sha256:a7dff3d2bff6fb5bf7e216503921e10e979374491eef7498d59d1ec986054bff",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54076720",
+                        entry="sha256:4bd3c27e24626d9126b74005913bfe0d0fbfa33b1226ff709552b1fdab41f685",
+                        builder=Registry(),
+                        location=("0.4.45-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/compression-codecs"),
+                        unit_identity="sha256:3eb7b4cd634ac07250403f86b19d28707c265faf77bb6ff3753a3503848a28db",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:5a7f048730d9cadc4d3ba7d4e635a28b4681e8e7bee276d914cc088855fdc4e0",
+                        Package,
+                        2823,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/5a7f048730d9cadc4d3ba7d4e635a28b4681e8e7bee276d914cc088855fdc4e0",
+                ),
+                (
+                    (
+                        "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                        Package,
+                        10847,
+                        License,
+                        "LICENSE-APACHE",
+                        Text,
+                    ),
+                    "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                ),
+                (
+                    (
+                        "sha256:88d1e3160df48926ad3310a8ec5699b502889565908f1be7e77cd21282c7a709",
+                        Package,
+                        1091,
+                        License,
+                        "LICENSE-MIT",
+                        Text,
+                    ),
+                    "content/sha256/88d1e3160df48926ad3310a8ec5699b502889565908f1be7e77cd21282c7a709",
+                ),
+                (
+                    (
+                        "sha256:584ab1fc8f0b66d16d4dd1f499f7e7439f0f6e9b7553cde5989617db14f8aa91",
+                        Package,
+                        6191,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/584ab1fc8f0b66d16d4dd1f499f7e7439f0f6e9b7553cde5989617db14f8aa91",
+                ),
+            ],
+            (
+                "1.83",
+                "README.md",
+                ["Wim Looman <wim@nemo157.com>", "Allen Bui <fairingrey@gmail.com>"],
+                "",
+                "Adaptors for various compression algorithms.",
+                "",
+                "MIT OR Apache-2.0",
+                "",
+                "https://github.com/Nullus157/async-compression",
+            ),
+            ["compression", "asynchronous"],
+            ("964d1aba649490ac1b61064fc9e0b42daaf30f07", "crates/compression-codecs", "git"),
+            "",
+            [],
+            (Lib, false, "2018", "compression_codecs"),
+        ),
+        (
+            "crates-io/compression-codecs/0.4.44/loaf.toml",
+            [(
+                status=Harvested,
+                owners=[],
+                binding=(
+                    toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    profile=Release,
+                    target="aarch64-apple-darwin",
+                    features=["bzip2", "flate2", "gzip", "libzstd", "lzma", "memchr", "xz", "zstd", "zstd-safe"],
+                ),
+            )],
+            "sha256:e6904f0a689aa600f59b277e63aef1a5ed70e0cbde1382507bb0b0c44db90357",
+            (
+                "0.4.44",
+                "crates-io",
+                "sha256:5f018b36ac50598f7bfb0aa6094281e253e6b3cbc507a69652d2fb963a326d8d",
+                "compression-codecs",
+            ),
+            [
+                (features=[], name="brotli", default_features=true, req="^8", loaf="crates-io/brotli", optional=true),
+                (features=[], name="bzip2", default_features=true, req="^0.6.1", loaf="crates-io/bzip2", optional=true),
+                (
+                    features=[],
+                    name="compression-core",
+                    default_features=true,
+                    req="^0.4.33",
+                    loaf="crates-io/compression-core",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="deflate64",
+                    default_features=true,
+                    req="^0.1.10",
+                    loaf="crates-io/deflate64",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="flate2",
+                    default_features=true,
+                    req="^1.1.4",
+                    loaf="crates-io/flate2",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="liblzma",
+                    default_features=true,
+                    req="^0.4.5",
+                    loaf="crates-io/liblzma",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="libzstd",
+                    default_features=false,
+                    req="^0.14.0",
+                    loaf="crates-io/zstd",
+                    optional=true,
+                ),
+                (features=[], name="lz4", default_features=true, req="^1.28.1", loaf="crates-io/lz4", optional=true),
+                (
+                    features=["compression", "decompression", "std"],
+                    name="mbrotli",
+                    default_features=false,
+                    req="^0.5.3",
+                    loaf="crates-io/mbrotli",
+                    optional=true,
+                ),
+                (features=[], name="memchr", default_features=true, req="^2", loaf="crates-io/memchr", optional=true),
+                (
+                    features=[],
+                    name="zstd-safe",
+                    default_features=false,
+                    req="^8",
+                    loaf="crates-io/zstd-safe",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/compression-codecs/0.4.44/loaf.toml",
+                archive="sha256:e6904f0a689aa600f59b277e63aef1a5ed70e0cbde1382507bb0b0c44db90357",
+                revision=1,
+                adopted="2026-10-06T13:11:42Z",
+                reason="",
+            )],
+            {"all-algorithms": ["brotli", "bzip2", "deflate", "gzip", "lz4", "lzma", "xz-parallel", "xz", "zlib", "zstd", "deflate64"], "brotli": ["dep:brotli"], "brotli-mbrotli": ["dep:mbrotli"], "bzip2": ["dep:bzip2"], "deflate": ["flate2"], "deflate64": ["dep:deflate64"], "flate2": ["dep:flate2"], "gzip": ["flate2", "memchr"], "libzstd": ["dep:libzstd"], "lz4": ["dep:lz4"], "lzma": ["dep:liblzma"], "memchr": ["dep:memchr"], "xz": ["lzma"], "xz-parallel": ["xz", "dep:liblzma", "liblzma/parallel"], "xz2": ["xz"], "zlib": ["flate2"], "zstd": ["libzstd", "zstd-safe"], "zstd-safe": ["dep:zstd-safe"], "zstdmt": ["zstd", "dep:zstd-safe", "zstd-safe/zstdmt"]},
+            "0.4.44",
+            "2026-10-06T13:11:42Z",
+            [],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:5a7f048730d9cadc4d3ba7d4e635a28b4681e8e7bee276d914cc088855fdc4e0",
+                        Package,
+                        2823,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/5a7f048730d9cadc4d3ba7d4e635a28b4681e8e7bee276d914cc088855fdc4e0",
+                ),
+                (
+                    (
+                        "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                        Package,
+                        10847,
+                        License,
+                        "LICENSE-APACHE",
+                        Text,
+                    ),
+                    "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                ),
+                (
+                    (
+                        "sha256:88d1e3160df48926ad3310a8ec5699b502889565908f1be7e77cd21282c7a709",
+                        Package,
+                        1091,
+                        License,
+                        "LICENSE-MIT",
+                        Text,
+                    ),
+                    "content/sha256/88d1e3160df48926ad3310a8ec5699b502889565908f1be7e77cd21282c7a709",
+                ),
+                (
+                    (
+                        "sha256:1b644238a725d19d1cedaebc50d702bef787aa86ab8fd14ac243e2d2ea8c2a47",
+                        Package,
+                        5926,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/1b644238a725d19d1cedaebc50d702bef787aa86ab8fd14ac243e2d2ea8c2a47",
+                ),
+            ],
+            (
+                "1.83",
+                "README.md",
+                ["Wim Looman <wim@nemo157.com>", "Allen Bui <fairingrey@gmail.com>"],
+                "",
+                "Adaptors for various compression algorithms.",
+                "",
+                "MIT OR Apache-2.0",
+                "",
+                "https://github.com/Nullus157/async-compression",
+            ),
+            ["compression", "asynchronous"],
+            ("7246ebd079849b0ef7f8e4365546d0d6e2d07771", "crates/compression-codecs", "git"),
+            "",
+            [],
+            (Lib, false, "2018", "compression_codecs"),
+        ),
+    ],
+    name="crates-io/compression-codecs",
+)

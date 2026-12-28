@@ -4,9 +4,9 @@ The crates.io package [brotli-decompressor](https://crates.io/crates/brotli-deco
 
 | Version | Adopted | License | Build facts | Compiled units | |
 |---|---|---|---|---|---|
-| [6.0.1](6.0.1/loaf.toml) | 2026-10-07 | BSD-3-Clause/MIT | 0 | 8 | [units](6.0.1/assets.json) |
+| [6.0.1](6.0.1/loaf.toml) | 2026-10-07 | BSD-3-Clause/MIT | 0 | 8 | [units](6.0.1/assets.comic) |
 | [5.0.3](5.0.3/loaf.toml) | 2026-10-06 | BSD-3-Clause/MIT | 1 | 0 |  |
 
-Each version's Loaf carries the package's own LICENSE and README, or ones loaves.pub wrote where the package shipped none. Source archives and compiled units are on the GitHub Container Registry as `ghcr.io/encero-systems/loaves.pub/crates-io/brotli-decompressor`; a client verifies them against this index: the archive by the `cksum` on its version's line in [index/crates-io/brotli-decompressor](../../index/crates-io/brotli-decompressor), the units by each version's `assets.json`.
+Each version's Loaf carries the package's own LICENSE and README, or ones loaves.pub wrote where the package shipped none. Source archives and compiled units are on the GitHub Container Registry as `ghcr.io/encero-systems/loaves.pub/crates-io/brotli-decompressor`; a client verifies them against this index: the archive by the `cksum` of its version's record in [index/crates-io/brotli-decompressor](../../index/crates-io/brotli-decompressor), the units by each version's `assets.comic`.
 
 <!-- Projection of the loaves.pub event log; regenerate with `loaves-pub build`, never edit. -->

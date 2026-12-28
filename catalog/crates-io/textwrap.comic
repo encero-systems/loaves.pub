@@ -1,0 +1,335 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/textwrap", registry="crates.io", package="textwrap"),
+    versions=[(
+        manifest="crates-io/textwrap/0.16.4/loaf.toml",
+        facts=[],
+        archive="sha256:714aab009b7fdb7655232f5661cff5b33140968cc55b949b3792cc2f9f43b111",
+        upstream=(
+            version="0.16.4",
+            registry="crates-io",
+            checksum="sha256:6ecfad6c3abc80a577f2b91c1e412ee57e7a060d430b553c1b0c940974ebcd49",
+            package="textwrap",
+        ),
+        dependencies=[
+            (
+                features=["embed_en-us"],
+                name="hyphenation",
+                default_features=true,
+                req="^0.8.4",
+                loaf="crates-io/hyphenation",
+                optional=true,
+            ),
+            (
+                features=["compiled_data"],
+                name="icu_segmenter",
+                default_features=false,
+                req="^2.3.0",
+                loaf="crates-io/icu_segmenter",
+                optional=true,
+            ),
+            (features=[], name="smawk", default_features=true, req="^0.3.2", loaf="crates-io/smawk", optional=true),
+            (
+                features=[],
+                name="terminal_size",
+                default_features=true,
+                req="^0.4.0",
+                loaf="crates-io/terminal_size",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="unicode-width",
+                default_features=false,
+                req="^0.2.0",
+                loaf="crates-io/unicode-width",
+                optional=true,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/textwrap/0.16.4/loaf.toml",
+            archive="sha256:714aab009b7fdb7655232f5661cff5b33140968cc55b949b3792cc2f9f43b111",
+            revision=1,
+            adopted="2026-10-07T07:43:35Z",
+            reason="",
+        )],
+        features={"default": ["std", "unicode-linebreak", "unicode-width", "smawk"], "hyphenation": ["std", "dep:hyphenation"], "icu_segmenter": ["dep:icu_segmenter"], "smawk": ["std", "dep:smawk"], "std": ["unicode-width?/default"], "terminal_size": ["std", "dep:terminal_size"], "unicode-linebreak": ["std", "icu_segmenter"], "unicode-linebreak-complex": ["unicode-linebreak", "dep:icu_segmenter", "icu_segmenter/auto"], "unicode-width": ["dep:unicode-width"]},
+        version="0.16.4",
+        adopted="2026-10-07T07:43:35Z",
+        keywords=["text", "formatting", "wrap", "typesetting", "hyphenation"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "aarch64-apple-darwin",
+                    ["default", "icu_segmenter", "smawk", "std", "unicode-linebreak", "unicode-width"],
+                ),
+                (
+                    archive="sha256:8fe535b85163dab5e703b6c7b532373fdf7f8007b721332af4c2b469e52e49b3",
+                    payload="sha256:af7934b2d50a2814889cda237ab81c75969d3b439d316520aa3c3ca665b7f5f2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53636611",
+                    entry="sha256:315f3514ee7b8eed017f937d12bbc2b297f164302bee2ab013d20933a000c717",
+                    builder=Registry(),
+                    location=("0.16.4-39b6899e1a4e", "ghcr.io", "encero-systems/incan.pub/crates-io/textwrap"),
+                    unit_identity="sha256:a8a7218bffadae0a4a1270364c425b93fcf97cd4bd42bc27d8e6a193ecf02414",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "aarch64-apple-darwin",
+                    ["default", "icu_segmenter", "smawk", "std", "unicode-linebreak", "unicode-width"],
+                ),
+                (
+                    archive="sha256:6adfdab9cb51e1af924e18720e7040038ce027b9d7edf7816eca496f995a5c82",
+                    payload="sha256:af7934b2d50a2814889cda237ab81c75969d3b439d316520aa3c3ca665b7f5f2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54069719",
+                    entry="sha256:6ba5b8b7020c4b671cff1fd6257c0b5372bab1a90a9c0b65234492fca4d3e07c",
+                    builder=Registry(),
+                    location=("0.16.4-78c0eae5cf25", "ghcr.io", "encero-systems/incan.pub/crates-io/textwrap"),
+                    unit_identity="sha256:945b17a34ce618066c01ceaaa853c7304ae2b6f29a85ccf4f39b33705de2dd4d",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "icu_segmenter", "smawk", "std", "unicode-linebreak", "unicode-width"],
+                ),
+                (
+                    archive="sha256:86d88e1e24c5a41b1534a0093d56750a75348617fbaed20a98cb62541cebd79a",
+                    payload="sha256:af7934b2d50a2814889cda237ab81c75969d3b439d316520aa3c3ca665b7f5f2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53675376",
+                    entry="sha256:b14dcf0bed62ccbd02ca95c64376ed2f1d0661315e5ff39900f81e073e8c2c71",
+                    builder=Registry(),
+                    location=("0.16.4-06e9370f40c7", "ghcr.io", "encero-systems/incan.pub/crates-io/textwrap"),
+                    unit_identity="sha256:60091cb466426a7db01443298590f2362cfb737d10fb694156c766003ceb239a",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["default", "icu_segmenter", "smawk", "std", "unicode-linebreak", "unicode-width"],
+                ),
+                (
+                    archive="sha256:767b6883adf2594f1b26f8ed074a79564a986cc251d30885e07066a011cece47",
+                    payload="sha256:af7934b2d50a2814889cda237ab81c75969d3b439d316520aa3c3ca665b7f5f2",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54084326",
+                    entry="sha256:1da45b2921cd21daf6d2a95da4c9be9511f23c4e0a9750239680d92adf92494c",
+                    builder=Registry(),
+                    location=("0.16.4-52c16680c135", "ghcr.io", "encero-systems/incan.pub/crates-io/textwrap"),
+                    unit_identity="sha256:6b901f548e6e8a9b6606c0e6df92bb7b46464f7bd27fcc91050a35a441d40583",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:93e53a0dc961edcffa14fcd118236a672dc66f3747c4ab35e2cfae4b06770f56",
+                    Package,
+                    6313,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/93e53a0dc961edcffa14fcd118236a672dc66f3747c4ab35e2cfae4b06770f56",
+            ),
+            (
+                (
+                    "sha256:ce93600c49fbb3e14df32efe752264644f6a2f8e08a735ba981725799e5309ef",
+                    Package,
+                    1071,
+                    License,
+                    "LICENSE",
+                    Text,
+                ),
+                "content/sha256/ce93600c49fbb3e14df32efe752264644f6a2f8e08a735ba981725799e5309ef",
+            ),
+            (
+                (
+                    "sha256:10c194e29a05aabefc4f2868f22cee38883966a545cf4cdcefca63e39b386fc7",
+                    Package,
+                    24818,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/10c194e29a05aabefc4f2868f22cee38883966a545cf4cdcefca63e39b386fc7",
+            ),
+        ],
+        about=(
+            rust_version="1.88",
+            readme="README.md",
+            authors=[],
+            homepage="",
+            description="Library for word wrapping, indenting, and dedenting strings. Has optional support for Unicode and emojis as well as machine hyphenation.",
+            documentation="https://docs.rs/textwrap/",
+            license="MIT",
+            license_file="",
+            repository="https://github.com/mgeisler/textwrap",
+        ),
+        categories=["text-processing", "command-line-interface"],
+        vcs=(commit="5246c6367058468f5813abb47a48dcc138e2a5d5", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="textwrap"),
+    )],
+    name="crates-io/textwrap",
+)

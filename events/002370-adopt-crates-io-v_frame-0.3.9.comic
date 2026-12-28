@@ -1,0 +1,161 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:b53fa390787f7533cbd9f35ad807e9d3a80e9c94d72d31ad4f6cd686d69fa1aa",
+    archive="sha256:4f78ba2e7f11888429ec088249acf12d5b9bc1d1491f2e3c1ecf9d90ec89c7d0",
+    upstream=(
+        version="0.3.9",
+        registry="crates-io",
+        checksum="sha256:666b7727c8875d6ab5db9533418d7c764233ac9c0cff1d469aec8fa127597be2",
+        package="v_frame",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.3.9", scope="crates-io", name="v_frame"),
+        at="2026-10-07T07:43:35Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=[]),
+    features={"profiling": ["dep:profiling"], "serde": ["dep:serde"], "serialize": ["serde", "aligned-vec/serde"], "tracing": ["profiling", "dep:tracing", "dep:profiling", "profiling/profile-with-tracing"]},
+    documents=[
+        (
+            "sha256:08b4c9b0d20b49767ab7f5c8bdfb6304b69be80c97172af2c5e7a49d3350bd23",
+            Package,
+            721,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:02b80951ce6c1dd25d7278977222a91b2f61a883ca272b0238c52a60a03ae90a",
+            Package,
+            1332,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:b5cf70fef7729f6cf06521643ba5ff2d77184792141a3424c54a81e1edc8f9e5",
+            Package,
+            834,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.80.0",
+        readme="README.md",
+        authors=["Luca Barbato <lu_zero@gentoo.org>"],
+        homepage="",
+        description="Video Frame data structures, originally part of rav1e",
+        documentation="",
+        license="BSD-2-Clause",
+        license_file="",
+        repository="https://github.com/rust-av/v_frame",
+    ),
+    vcs=(commit="e01ef7d4fbde65ca4daaf8bf8d93eee17a1703cc", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="v_frame"),
+    deps=[
+        (
+            features=[],
+            name="aligned-vec",
+            default_features=true,
+            req=">=0.5.0, <0.7",
+            loaf="crates-io/aligned-vec",
+            optional=false,
+        ),
+        (features=[], name="num-traits", default_features=true, req="^0.2", loaf="crates-io/num-traits", optional=false),
+        (features=[], name="profiling", default_features=true, req="^1", loaf="crates-io/profiling", optional=true),
+        (features=["derive"], name="serde", default_features=true, req="^1.0", loaf="crates-io/serde", optional=true),
+        (features=[], name="tracing", default_features=true, req="^0.1.40", loaf="crates-io/tracing", optional=true),
+        ("wasm32-unknown-unknown", [], "wasm-bindgen", true, "^0.2", "crates-io/wasm-bindgen", false),
+    ],
+)

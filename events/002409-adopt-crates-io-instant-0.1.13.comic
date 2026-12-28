@@ -1,0 +1,185 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:d5fc39e721eb173e3f7e8d450db21d7cbf5a269537d0f8cb62646a244c3738c7",
+    archive="sha256:b4f88bbd9d92b4223b266503625428b210e93a74220aadb55252237083676fbf",
+    upstream=(
+        version="0.1.13",
+        registry="crates-io",
+        checksum="sha256:e0242819d153cba4b4b05a5a8f2a7e9bbf97b6055b2a002b395c96b5ff3c0222",
+        package="instant",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.1.13", scope="crates-io", name="instant"),
+        at="2026-10-07T07:43:59Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["time", "wasm"], categories=[]),
+    features={"inaccurate": [], "js-sys": ["dep:js-sys"], "now": [], "stdweb": ["dep:stdweb"], "wasm-bindgen": ["js-sys", "wasm-bindgen_rs", "web-sys"], "wasm-bindgen_rs": ["dep:wasm-bindgen_rs"], "web-sys": ["dep:web-sys"]},
+    documents=[
+        (
+            "sha256:1d2f0bd8f8caf7b692b67959aa94f5708ddc1250d777929816d54c9a226ba079",
+            Package,
+            4113,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:2510d4cde8c4e13d8c54b9fe2a9d144daf567ec8d02832f1454e7ca2d58cdda6",
+            Package,
+            1520,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:bb587c08dd9b1f04cba934a241a99655f9d7e38bc70e4d45feca95efa09bd799",
+            Package,
+            298,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["sebcrozet <developer@crozet.re>"],
+        homepage="",
+        description="Unmaintained, consider using web-time instead - A partial replacement for std::time::Instant that works on WASM to.",
+        documentation="",
+        license="BSD-3-Clause",
+        license_file="",
+        repository="https://github.com/sebcrozet/instant",
+    ),
+    vcs=(commit="7bd13f51f5c930239fddc0476a837870fb239ed7", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2018", name="instant"),
+    deps=[
+        (features=[], name="cfg-if", default_features=true, req="^1.0", loaf="crates-io/cfg-if", optional=false),
+        ("asmjs-unknown-emscripten", [], "js-sys", true, "^0.3", "crates-io/js-sys", true),
+        ("wasm32-unknown-emscripten", [], "js-sys", true, "^0.3", "crates-io/js-sys", true),
+        ("wasm32-unknown-unknown", [], "js-sys", true, "^0.3", "crates-io/js-sys", true),
+        ("asmjs-unknown-emscripten", [], "stdweb", true, "^0.4", "crates-io/stdweb", true),
+        ("wasm32-unknown-emscripten", [], "stdweb", true, "^0.4", "crates-io/stdweb", true),
+        ("wasm32-unknown-unknown", [], "stdweb", true, "^0.4", "crates-io/stdweb", true),
+        ("asmjs-unknown-emscripten", [], "wasm-bindgen_rs", true, "^0.2", "crates-io/wasm-bindgen", true),
+        ("wasm32-unknown-emscripten", [], "wasm-bindgen_rs", true, "^0.2", "crates-io/wasm-bindgen", true),
+        ("wasm32-unknown-unknown", [], "wasm-bindgen_rs", true, "^0.2", "crates-io/wasm-bindgen", true),
+        (
+            "asmjs-unknown-emscripten",
+            ["Performance", "PerformanceTiming", "Window"],
+            "web-sys",
+            true,
+            "^0.3",
+            "crates-io/web-sys",
+            true,
+        ),
+        (
+            "wasm32-unknown-emscripten",
+            ["Performance", "PerformanceTiming", "Window"],
+            "web-sys",
+            true,
+            "^0.3",
+            "crates-io/web-sys",
+            true,
+        ),
+        (
+            "wasm32-unknown-unknown",
+            ["Performance", "PerformanceTiming", "Window"],
+            "web-sys",
+            true,
+            "^0.3",
+            "crates-io/web-sys",
+            true,
+        ),
+    ],
+)

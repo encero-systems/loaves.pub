@@ -1,0 +1,882 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/parquet", registry="crates.io", package="parquet"),
+    versions=[
+        (
+            "crates-io/parquet/59.3.3/loaf.toml",
+            [],
+            "sha256:216359c43ecc36519f5c1de35a6a1f6273f3383ff42e9d7e40dcd95fa033e3fe",
+            (
+                "59.3.3",
+                "crates-io",
+                "sha256:20033034bc38d6bbb14518717e115cceed4bce3f2425232034a6f6be91877425",
+                "parquet",
+            ),
+            [
+                (
+                    "cfg(target_arch = \"wasm32\")",
+                    ["compile-time-rng"],
+                    "ahash",
+                    false,
+                    "^0.8",
+                    "crates-io/ahash",
+                    false,
+                ),
+                (
+                    "cfg(not(target_arch = \"wasm32\"))",
+                    ["runtime-rng"],
+                    "ahash",
+                    false,
+                    "^0.8",
+                    "crates-io/ahash",
+                    false,
+                ),
+                (
+                    features=[],
+                    name="arrow-array",
+                    default_features=true,
+                    req="^59.3.3",
+                    loaf="crates-io/arrow-array",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="arrow-buffer",
+                    default_features=true,
+                    req="^59.3.3",
+                    loaf="crates-io/arrow-buffer",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="arrow-csv",
+                    default_features=true,
+                    req="^59.3.3",
+                    loaf="crates-io/arrow-csv",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="arrow-data",
+                    default_features=true,
+                    req="^59.3.3",
+                    loaf="crates-io/arrow-data",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="arrow-ipc",
+                    default_features=true,
+                    req="^59.3.3",
+                    loaf="crates-io/arrow-ipc",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="arrow-schema",
+                    default_features=true,
+                    req="^59.3.3",
+                    loaf="crates-io/arrow-schema",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="arrow-select",
+                    default_features=true,
+                    req="^59.3.3",
+                    loaf="crates-io/arrow-select",
+                    optional=true,
+                ),
+                (
+                    features=["std"],
+                    name="base64",
+                    default_features=false,
+                    req="^0.23",
+                    loaf="crates-io/base64",
+                    optional=true,
+                ),
+                (
+                    features=["std"],
+                    name="brotli",
+                    default_features=false,
+                    req="^8.0",
+                    loaf="crates-io/brotli",
+                    optional=true,
+                ),
+                (
+                    features=["std"],
+                    name="bytes",
+                    default_features=false,
+                    req="^1.1",
+                    loaf="crates-io/bytes",
+                    optional=false,
+                ),
+                (
+                    features=["clock"],
+                    name="chrono",
+                    default_features=false,
+                    req="^0.4.40",
+                    loaf="crates-io/chrono",
+                    optional=false,
+                ),
+                (
+                    features=["derive", "env", "error-context", "help", "std", "usage"],
+                    name="clap",
+                    default_features=false,
+                    req="^4.1",
+                    loaf="crates-io/clap",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="crc32fast",
+                    default_features=false,
+                    req="^1.4.2",
+                    loaf="crates-io/crc32fast",
+                    optional=true,
+                ),
+                (features=[], name="flate2", default_features=false, req="^1.1", loaf="crates-io/flate2", optional=true),
+                (
+                    features=["std"],
+                    name="futures",
+                    default_features=false,
+                    req="^0.3",
+                    loaf="crates-io/futures",
+                    optional=true,
+                ),
+                (
+                    features=["num-traits"],
+                    name="half",
+                    default_features=false,
+                    req="^2.1",
+                    loaf="crates-io/half",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="hashbrown",
+                    default_features=false,
+                    req="^0.17",
+                    loaf="crates-io/hashbrown",
+                    optional=false,
+                ),
+                (
+                    features=["frame", "std"],
+                    name="lz4_flex",
+                    default_features=false,
+                    req="^0.14",
+                    loaf="crates-io/lz4_flex",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="num-bigint",
+                    default_features=false,
+                    req="^0.5",
+                    loaf="crates-io/num-bigint",
+                    optional=false,
+                ),
+                (
+                    features=["std"],
+                    name="num-integer",
+                    default_features=false,
+                    req="^0.1.46",
+                    loaf="crates-io/num-integer",
+                    optional=false,
+                ),
+                (
+                    features=["std"],
+                    name="num-traits",
+                    default_features=false,
+                    req="^0.2.19",
+                    loaf="crates-io/num-traits",
+                    optional=false,
+                ),
+                (
+                    features=["tokio"],
+                    name="object_store",
+                    default_features=false,
+                    req="^0.13.2",
+                    loaf="crates-io/object_store",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="parquet-geospatial",
+                    default_features=true,
+                    req="^59.3.3",
+                    loaf="crates-io/parquet-geospatial",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="parquet-variant",
+                    default_features=true,
+                    req="^59.3.3",
+                    loaf="crates-io/parquet-variant",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="parquet-variant-compute",
+                    default_features=true,
+                    req="^59.3.3",
+                    loaf="crates-io/parquet-variant-compute",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="parquet-variant-json",
+                    default_features=true,
+                    req="^59.3.3",
+                    loaf="crates-io/parquet-variant-json",
+                    optional=true,
+                ),
+                (
+                    "cfg(target_arch = \"wasm32\")",
+                    ["std", "wasm32_unknown_unknown_js"],
+                    "ring",
+                    false,
+                    "^0.17",
+                    "crates-io/ring",
+                    true,
+                ),
+                (
+                    features=["std"],
+                    name="ring",
+                    default_features=false,
+                    req="^0.17",
+                    loaf="crates-io/ring",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="seq-macro",
+                    default_features=false,
+                    req="^0.3",
+                    loaf="crates-io/seq-macro",
+                    optional=false,
+                ),
+                (
+                    features=["derive"],
+                    name="serde",
+                    default_features=false,
+                    req="^1.0",
+                    loaf="crates-io/serde",
+                    optional=true,
+                ),
+                (
+                    features=["std"],
+                    name="serde_json",
+                    default_features=false,
+                    req="^1.0",
+                    loaf="crates-io/serde_json",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="simdutf8",
+                    default_features=false,
+                    req="^0.1.5",
+                    loaf="crates-io/simdutf8",
+                    optional=true,
+                ),
+                (features=[], name="snap", default_features=false, req="^1.0", loaf="crates-io/snap", optional=true),
+                (
+                    features=["io-util", "macros", "rt"],
+                    name="tokio",
+                    default_features=false,
+                    req="^1.0",
+                    loaf="crates-io/tokio",
+                    optional=true,
+                ),
+                (
+                    features=["xxhash64"],
+                    name="twox-hash",
+                    default_features=false,
+                    req="^2.0",
+                    loaf="crates-io/twox-hash",
+                    optional=false,
+                ),
+                (features=[], name="zstd", default_features=false, req="^0.13", loaf="crates-io/zstd", optional=true),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/parquet/59.3.3/loaf.toml",
+                archive="sha256:216359c43ecc36519f5c1de35a6a1f6273f3383ff42e9d7e40dcd95fa033e3fe",
+                revision=1,
+                adopted="2026-11-25T20:06:00Z",
+                reason="",
+            )],
+            {"arrow": ["base64", "arrow-array", "arrow-buffer", "arrow-data", "arrow-schema", "arrow-select", "arrow-ipc"], "arrow-array": ["dep:arrow-array"], "arrow-buffer": ["dep:arrow-buffer"], "arrow-csv": ["dep:arrow-csv"], "arrow-data": ["dep:arrow-data"], "arrow-ipc": ["dep:arrow-ipc"], "arrow-schema": ["dep:arrow-schema"], "arrow-select": ["dep:arrow-select"], "arrow_canonical_extension_types": ["arrow-schema?/canonical_extension_types"], "async": ["futures", "tokio"], "base64": ["dep:base64"], "brotli": ["dep:brotli"], "clap": ["dep:clap"], "cli": ["json", "base64", "clap", "arrow-csv", "serde"], "crc": ["dep:crc32fast"], "default": ["arrow", "snap", "brotli", "flate2-zlib-rs", "lz4", "zstd", "base64", "simdutf8"], "encryption": ["dep:ring"], "experimental": ["variant_experimental"], "flate2": ["dep:flate2"], "flate2-rust_backend": ["dep:flate2", "flate2/rust_backend"], "flate2-rust_backened": ["flate2-rust_backend"], "flate2-zlib-rs": ["dep:flate2", "flate2/zlib-rs"], "futures": ["dep:futures"], "geospatial": ["parquet-geospatial"], "json": ["serde_json", "base64"], "lz4": ["lz4_flex"], "lz4_flex": ["dep:lz4_flex"], "object_store": ["dep:object_store", "async"], "parquet-geospatial": ["dep:parquet-geospatial"], "parquet-variant": ["dep:parquet-variant"], "parquet-variant-compute": ["dep:parquet-variant-compute"], "parquet-variant-json": ["dep:parquet-variant-json"], "serde": ["dep:serde"], "serde_json": ["dep:serde_json"], "simdutf8": ["dep:simdutf8"], "snap": ["dep:snap"], "test_common": [], "tokio": ["dep:tokio"], "variant_experimental": ["arrow", "parquet-variant", "parquet-variant-json", "parquet-variant-compute"], "zstd": ["dep:zstd"]},
+            "59.3.3",
+            "2026-11-25T20:06:00Z",
+            ["arrow", "parquet", "hadoop"],
+            false,
+            ("encero-systems/loaves.pub maintainers", "encero-systems/loaves.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:b13e919fe8af687cbcbd7a257886a21103d8484376916bbea6785fe17a67a96d",
+                        Package,
+                        4455,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/b13e919fe8af687cbcbd7a257886a21103d8484376916bbea6785fe17a67a96d",
+                ),
+                (
+                    (
+                        "sha256:03548525ec3706de58e48ef6e3c455582557a0ad3b54a2da9a3819add35dfb72",
+                        Package,
+                        11577,
+                        License,
+                        "LICENSE.txt",
+                        Text,
+                    ),
+                    "content/sha256/03548525ec3706de58e48ef6e3c455582557a0ad3b54a2da9a3819add35dfb72",
+                ),
+            ],
+            (
+                "1.85",
+                "README.md",
+                ["Apache Arrow <dev@arrow.apache.org>"],
+                "",
+                "Apache Parquet implementation in Rust",
+                "",
+                "Apache-2.0",
+                "",
+                "https://github.com/apache/arrow-rs",
+            ),
+            [],
+            yank_reason="",
+            advisory_notes=[],
+            rust_facet=(Lib, false, "2024", "parquet"),
+        ),
+        (
+            "crates-io/parquet/58.4.0/loaf.toml",
+            [(
+                status=Harvested,
+                owners=[],
+                binding=(
+                    toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    profile=Release,
+                    target="aarch64-apple-darwin",
+                    features=["arrow", "arrow-array", "arrow-buffer", "arrow-data", "arrow-ipc", "arrow-schema", "arrow-select", "async", "base64", "brotli", "default", "flate2", "flate2-zlib-rs", "futures", "lz4", "lz4_flex", "object_store", "simdutf8", "snap", "tokio", "zstd"],
+                ),
+            )],
+            "sha256:3ccea1b198cabbefe68aacb808271675aeb33d48c7029cce527b2822b1e71fda",
+            (
+                "58.4.0",
+                "crates-io",
+                "sha256:d298093b2dec60289dce0684c986d0f7679e9dd15771c2c65406e1aaf604a704",
+                "parquet",
+            ),
+            [
+                (
+                    "cfg(target_arch = \"wasm32\")",
+                    ["compile-time-rng"],
+                    "ahash",
+                    false,
+                    "^0.8",
+                    "crates-io/ahash",
+                    false,
+                ),
+                (
+                    "cfg(not(target_arch = \"wasm32\"))",
+                    ["runtime-rng"],
+                    "ahash",
+                    false,
+                    "^0.8",
+                    "crates-io/ahash",
+                    false,
+                ),
+                (
+                    features=[],
+                    name="arrow-array",
+                    default_features=true,
+                    req="^58.4.0",
+                    loaf="crates-io/arrow-array",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="arrow-buffer",
+                    default_features=true,
+                    req="^58.4.0",
+                    loaf="crates-io/arrow-buffer",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="arrow-csv",
+                    default_features=true,
+                    req="^58.4.0",
+                    loaf="crates-io/arrow-csv",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="arrow-data",
+                    default_features=true,
+                    req="^58.4.0",
+                    loaf="crates-io/arrow-data",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="arrow-ipc",
+                    default_features=true,
+                    req="^58.4.0",
+                    loaf="crates-io/arrow-ipc",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="arrow-schema",
+                    default_features=true,
+                    req="^58.4.0",
+                    loaf="crates-io/arrow-schema",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="arrow-select",
+                    default_features=true,
+                    req="^58.4.0",
+                    loaf="crates-io/arrow-select",
+                    optional=true,
+                ),
+                (
+                    features=["std"],
+                    name="base64",
+                    default_features=false,
+                    req="^0.22",
+                    loaf="crates-io/base64",
+                    optional=true,
+                ),
+                (
+                    features=["std"],
+                    name="brotli",
+                    default_features=false,
+                    req="^8.0",
+                    loaf="crates-io/brotli",
+                    optional=true,
+                ),
+                (
+                    features=["std"],
+                    name="bytes",
+                    default_features=false,
+                    req="^1.1",
+                    loaf="crates-io/bytes",
+                    optional=false,
+                ),
+                (
+                    features=["clock"],
+                    name="chrono",
+                    default_features=false,
+                    req="^0.4.40",
+                    loaf="crates-io/chrono",
+                    optional=false,
+                ),
+                (
+                    features=["derive", "env", "error-context", "help", "std", "usage"],
+                    name="clap",
+                    default_features=false,
+                    req="^4.1",
+                    loaf="crates-io/clap",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="crc32fast",
+                    default_features=false,
+                    req="^1.4.2",
+                    loaf="crates-io/crc32fast",
+                    optional=true,
+                ),
+                (features=[], name="flate2", default_features=false, req="^1.1", loaf="crates-io/flate2", optional=true),
+                (
+                    features=["std"],
+                    name="futures",
+                    default_features=false,
+                    req="^0.3",
+                    loaf="crates-io/futures",
+                    optional=true,
+                ),
+                (
+                    features=["num-traits"],
+                    name="half",
+                    default_features=false,
+                    req="^2.1",
+                    loaf="crates-io/half",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="hashbrown",
+                    default_features=false,
+                    req="^0.17",
+                    loaf="crates-io/hashbrown",
+                    optional=false,
+                ),
+                (
+                    features=["frame", "std"],
+                    name="lz4_flex",
+                    default_features=false,
+                    req="^0.13",
+                    loaf="crates-io/lz4_flex",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="num-bigint",
+                    default_features=false,
+                    req="^0.4",
+                    loaf="crates-io/num-bigint",
+                    optional=false,
+                ),
+                (
+                    features=["std"],
+                    name="num-integer",
+                    default_features=false,
+                    req="^0.1.46",
+                    loaf="crates-io/num-integer",
+                    optional=false,
+                ),
+                (
+                    features=["std"],
+                    name="num-traits",
+                    default_features=false,
+                    req="^0.2.19",
+                    loaf="crates-io/num-traits",
+                    optional=false,
+                ),
+                (
+                    features=["tokio"],
+                    name="object_store",
+                    default_features=false,
+                    req="^0.13.2",
+                    loaf="crates-io/object_store",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="parquet-geospatial",
+                    default_features=true,
+                    req="^58.4.0",
+                    loaf="crates-io/parquet-geospatial",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="parquet-variant",
+                    default_features=true,
+                    req="^58.4.0",
+                    loaf="crates-io/parquet-variant",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="parquet-variant-compute",
+                    default_features=true,
+                    req="^58.4.0",
+                    loaf="crates-io/parquet-variant-compute",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="parquet-variant-json",
+                    default_features=true,
+                    req="^58.4.0",
+                    loaf="crates-io/parquet-variant-json",
+                    optional=true,
+                ),
+                (features=[], name="paste", default_features=true, req="^1.0", loaf="crates-io/paste", optional=false),
+                (
+                    "cfg(target_arch = \"wasm32\")",
+                    ["std", "wasm32_unknown_unknown_js"],
+                    "ring",
+                    false,
+                    "^0.17",
+                    "crates-io/ring",
+                    true,
+                ),
+                (
+                    features=["std"],
+                    name="ring",
+                    default_features=false,
+                    req="^0.17",
+                    loaf="crates-io/ring",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="seq-macro",
+                    default_features=false,
+                    req="^0.3",
+                    loaf="crates-io/seq-macro",
+                    optional=false,
+                ),
+                (
+                    features=["derive"],
+                    name="serde",
+                    default_features=false,
+                    req="^1.0",
+                    loaf="crates-io/serde",
+                    optional=true,
+                ),
+                (
+                    features=["std"],
+                    name="serde_json",
+                    default_features=false,
+                    req="^1.0",
+                    loaf="crates-io/serde_json",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="simdutf8",
+                    default_features=false,
+                    req="^0.1.5",
+                    loaf="crates-io/simdutf8",
+                    optional=true,
+                ),
+                (features=[], name="snap", default_features=false, req="^1.0", loaf="crates-io/snap", optional=true),
+                (
+                    features=[],
+                    name="thrift",
+                    default_features=false,
+                    req="^0.17",
+                    loaf="crates-io/thrift",
+                    optional=false,
+                ),
+                (
+                    features=["io-util", "macros", "rt"],
+                    name="tokio",
+                    default_features=false,
+                    req="^1.0",
+                    loaf="crates-io/tokio",
+                    optional=true,
+                ),
+                (
+                    features=["xxhash64"],
+                    name="twox-hash",
+                    default_features=false,
+                    req="^2.0",
+                    loaf="crates-io/twox-hash",
+                    optional=false,
+                ),
+                (features=[], name="zstd", default_features=false, req="^0.13", loaf="crates-io/zstd", optional=true),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/parquet/58.4.0/loaf.toml",
+                archive="sha256:3ccea1b198cabbefe68aacb808271675aeb33d48c7029cce527b2822b1e71fda",
+                revision=1,
+                adopted="2026-10-06T13:11:49Z",
+                reason="",
+            )],
+            {"arrow": ["base64", "arrow-array", "arrow-buffer", "arrow-data", "arrow-schema", "arrow-select", "arrow-ipc"], "arrow-array": ["dep:arrow-array"], "arrow-buffer": ["dep:arrow-buffer"], "arrow-csv": ["dep:arrow-csv"], "arrow-data": ["dep:arrow-data"], "arrow-ipc": ["dep:arrow-ipc"], "arrow-schema": ["dep:arrow-schema"], "arrow-select": ["dep:arrow-select"], "arrow_canonical_extension_types": ["arrow-schema?/canonical_extension_types"], "async": ["futures", "tokio"], "base64": ["dep:base64"], "brotli": ["dep:brotli"], "clap": ["dep:clap"], "cli": ["json", "base64", "clap", "arrow-csv", "serde"], "crc": ["dep:crc32fast"], "default": ["arrow", "snap", "brotli", "flate2-zlib-rs", "lz4", "zstd", "base64", "simdutf8"], "encryption": ["dep:ring"], "experimental": ["variant_experimental"], "flate2": ["dep:flate2"], "flate2-rust_backened": ["dep:flate2", "flate2/rust_backend"], "flate2-zlib-rs": ["dep:flate2", "flate2/zlib-rs"], "futures": ["dep:futures"], "geospatial": ["parquet-geospatial"], "json": ["serde_json", "base64"], "lz4": ["lz4_flex"], "lz4_flex": ["dep:lz4_flex"], "object_store": ["dep:object_store", "async"], "parquet-geospatial": ["dep:parquet-geospatial"], "parquet-variant": ["dep:parquet-variant"], "parquet-variant-compute": ["dep:parquet-variant-compute"], "parquet-variant-json": ["dep:parquet-variant-json"], "serde": ["dep:serde"], "serde_json": ["dep:serde_json"], "simdutf8": ["dep:simdutf8"], "snap": ["dep:snap"], "test_common": [], "tokio": ["dep:tokio"], "variant_experimental": ["arrow", "parquet-variant", "parquet-variant-json", "parquet-variant-compute"], "zstd": ["dep:zstd"]},
+            "58.4.0",
+            "2026-10-06T13:11:49Z",
+            ["arrow", "parquet", "hadoop"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:b13e919fe8af687cbcbd7a257886a21103d8484376916bbea6785fe17a67a96d",
+                        Package,
+                        4455,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/b13e919fe8af687cbcbd7a257886a21103d8484376916bbea6785fe17a67a96d",
+                ),
+                (
+                    (
+                        "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+                        Package,
+                        11358,
+                        License,
+                        "LICENSE.txt",
+                        Text,
+                    ),
+                    "content/sha256/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+                ),
+            ],
+            (
+                "1.85",
+                "README.md",
+                ["Apache Arrow <dev@arrow.apache.org>"],
+                "https://github.com/apache/arrow-rs",
+                "Apache Parquet implementation in Rust",
+                "",
+                "Apache-2.0",
+                "",
+                "https://github.com/apache/arrow-rs",
+            ),
+            [],
+            yank_reason="",
+            advisory_notes=[],
+            rust_facet=(Lib, false, "2024", "parquet"),
+        ),
+    ],
+    name="crates-io/parquet",
+)

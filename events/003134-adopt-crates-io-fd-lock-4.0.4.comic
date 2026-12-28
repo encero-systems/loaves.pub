@@ -1,0 +1,162 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:d24edef60edf8a3a04eed8d3cf1b7fded97ea90aef67180c20a331047a594318",
+    archive="sha256:816d9b82e21437234f10a9fafaf5061db4aff7ce1675f550ab0faccad0de3f38",
+    upstream=(
+        version="4.0.4",
+        registry="crates-io",
+        checksum="sha256:0ce92ff622d6dadf7349484f42c93271a0d49b7cc4d466a936405bacbe10aa78",
+        package="fd-lock",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="4.0.4", scope="crates-io", name="fd-lock"),
+        at="2026-10-07T13:18:11Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(
+        keywords=["file", "fd", "lock", "windows", "unix"],
+        categories=["filesystem", "os", "os::macos-apis", "os::unix-apis", "os::windows-apis"],
+    ),
+    features={},
+    documents=[
+        (
+            "sha256:ede6ce06722fa6bc718ef44ba9605ef1ff4f0d13551dfb648f889c2d08826f01",
+            Package,
+            2534,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:b00ec75cd7ef2a62ff1f26c0ddafbc508282d15dce149506f983ce6c8e7a4876",
+            Package,
+            10757,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:ce688e08d0454a032063ff701c4e88051ed89f0c5c9c391cbe58e4099769ae5d",
+            Package,
+            1079,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["Yoshua Wuyts <yoshuawuyts@gmail.com>"],
+        homepage="",
+        description="Advisory cross-platform lock on a file using a file descriptor to it.",
+        documentation="https://docs.rs/fd-lock",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/yoshuawuyts/fd-lock",
+    ),
+    vcs=(commit="af18798c1790003815a8180fb1929c0a7da1f512", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="fd_lock"),
+    deps=[
+        (features=[], name="cfg-if", default_features=true, req="^1.0.0", loaf="crates-io/cfg-if", optional=false),
+        ("cfg(unix)", ["fs"], "rustix", true, "^1.0.0", "crates-io/rustix", false),
+        (
+            "cfg(windows)",
+            ["Win32_Foundation", "Win32_Storage_FileSystem", "Win32_System_IO"],
+            "windows-sys",
+            true,
+            ">=0.52.0, <0.60.0",
+            "crates-io/windows-sys",
+            false,
+        ),
+    ],
+)

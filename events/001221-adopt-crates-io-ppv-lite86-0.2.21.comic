@@ -1,0 +1,162 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:76f0110416dcfa62a903d0c7d05e963357c6020f94f0fe951d6af105e43d319b",
+    archive="sha256:4f9cf7186bea1a1864c51f0a3504bbff81c6e7998a4cbcff47f1d96e0a358e97",
+    upstream=(
+        version="0.2.21",
+        registry="crates-io",
+        checksum="sha256:85eae3c4ed2f50dcfe72643da4befc30deadb458a9b590d720cde2f2b1e97da9",
+        package="ppv-lite86",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.2.21", scope="crates-io", name="ppv-lite86"),
+        at="2026-10-06T13:11:46Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Registry, license=Package),
+    taxonomy=(keywords=["crypto", "simd", "x86"], categories=["cryptography", "no-std"]),
+    features={"default": ["std"], "no_simd": [], "simd": [], "std": []},
+    documents=[
+        (
+            "sha256:f3b1188f94945fa69302afcdcf567cc61b86cd91d71bc5dd0ad8ae7bdcce8194",
+            Registry,
+            431,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:0218327e7a480793ffdd4eb792379a9709e5c135c7ba267f709d6f6d4d70af0a",
+            Package,
+            10854,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:4cada0bd02ea3692eee6f16400d86c6508bbd3bafb2b65fed0419f36d4f83e8f",
+            Package,
+            1076,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:0bd1d2bdb4a940a0d867a782644eb007e79611be0a8d74d4ba106e83597716df",
+            Package,
+            443,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.61",
+        readme="",
+        authors=["The CryptoCorrosion Contributors"],
+        homepage="",
+        description="Cross-platform cryptography-oriented low-level SIMD library.",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/cryptocorrosion/cryptocorrosion",
+    ),
+    vcs=(commit="000a6cd6bbcb0b091381dc5f8fe6d6efa480b818", path="utils-simd/ppv-lite86", system="git"),
+    rust_facet=(kind=Lib, inputs=[], root="src/lib.rs", edition="2021", name="ppv_lite86"),
+    deps=[(
+        features=["simd"],
+        name="zerocopy",
+        default_features=true,
+        req="^0.8.23",
+        loaf="crates-io/zerocopy",
+        optional=false,
+    )],
+)

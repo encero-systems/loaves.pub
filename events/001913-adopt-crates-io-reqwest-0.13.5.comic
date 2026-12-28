@@ -1,0 +1,511 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:1f3dab5c322a568f7ab6822d189c20cd505813db0ceef35f5c701670dffb149c",
+    archive="sha256:06f78355d0024fd8707518e0ce50647f8384b6a00f693c37d161898ca6a23117",
+    upstream=(
+        version="0.13.5",
+        registry="crates-io",
+        checksum="sha256:16a1cfa75cc186dd73d5818e510e042e40927bccc9c236b061cea97e1eb08029",
+        package="reqwest",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.13.5", scope="crates-io", name="reqwest"),
+        at="2026-10-07T07:41:59Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["http", "request", "client"], categories=["web-programming::http-client", "wasm"]),
+    features={"__native-tls": ["dep:hyper-tls", "dep:native-tls-crate", "__tls", "dep:tokio-native-tls"], "__native-tls-alpn": ["native-tls-crate?/alpn", "hyper-tls?/alpn"], "__rustls": ["dep:hyper-rustls", "dep:tokio-rustls", "dep:rustls", "__tls"], "__rustls-aws-lc-rs": ["hyper-rustls?/aws-lc-rs", "tokio-rustls?/aws-lc-rs", "rustls?/aws-lc-rs", "quinn?/rustls-aws-lc-rs"], "__tls": ["dep:rustls-pki-types", "tokio/io-util"], "blocking": ["dep:futures-channel", "futures-channel?/sink", "dep:futures-util", "futures-util?/io", "futures-util?/sink", "tokio/sync"], "brotli": ["tower-http/decompression-br"], "charset": ["dep:encoding_rs", "dep:mime"], "cookies": ["dep:cookie_crate", "dep:cookie_store"], "default": ["default-tls", "charset", "http2", "system-proxy"], "default-tls": ["rustls"], "deflate": ["tower-http/decompression-deflate"], "form": ["dep:serde", "dep:serde_urlencoded"], "gzip": ["tower-http/decompression-gzip"], "hickory-dns": ["dep:hickory-resolver", "dep:once_cell"], "http2": ["dep:h2", "hyper/http2", "hyper-util/http2", "hyper-rustls?/http2"], "http3": ["rustls", "dep:h3", "dep:h3-quinn", "dep:quinn", "tokio/macros"], "json": ["dep:serde", "dep:serde_json"], "multipart": ["dep:mime_guess", "dep:futures-util"], "native-tls": ["__native-tls", "__native-tls-alpn"], "native-tls-no-alpn": ["__native-tls"], "native-tls-vendored": ["__native-tls", "native-tls-crate?/vendored", "__native-tls-alpn"], "native-tls-vendored-no-alpn": ["__native-tls", "native-tls-crate?/vendored"], "query": ["dep:serde", "dep:serde_urlencoded"], "rustls": ["__rustls-aws-lc-rs", "dep:rustls-platform-verifier", "__rustls"], "rustls-no-provider": ["dep:rustls-platform-verifier", "__rustls"], "socks": [], "stream": ["tokio/fs", "dep:futures-util", "dep:tokio-util", "dep:wasm-streams"], "system-proxy": ["hyper-util/client-proxy-system"], "zstd": ["tower-http/decompression-zstd"]},
+    documents=[
+        (
+            "sha256:d353552b3feae9e57c7a8ce10be9b6d22bd6df5268602cd2e01f21c345a8cd5c",
+            Package,
+            2456,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:751963a8b88c0e3a9f27e98933079fbcf09b9998b2c13ac49c2e4d58444520d6",
+            Package,
+            10833,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:dd87e27dfbaa888cb77ea34592648a7743636b8dce07e49543bddda0fcfc73bc",
+            Package,
+            1063,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.85.0",
+        readme="README.md",
+        authors=["Sean McArthur <sean@seanmonstar.com>"],
+        homepage="",
+        description="higher level HTTP client library",
+        documentation="https://docs.rs/reqwest",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/seanmonstar/reqwest",
+    ),
+    vcs=(commit="de55373434f07f42926599dbb5a88550d8e55112", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="reqwest"),
+    deps=[
+        (features=[], name="base64", default_features=true, req="^0.23", loaf="crates-io/base64", optional=false),
+        (features=[], name="bytes", default_features=true, req="^1.2", loaf="crates-io/bytes", optional=false),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            [],
+            "cookie_crate",
+            true,
+            "^0.18.0",
+            "crates-io/cookie",
+            true,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            [],
+            "cookie_store",
+            true,
+            "^0.22.0",
+            "crates-io/cookie_store",
+            true,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            [],
+            "encoding_rs",
+            true,
+            "^0.8",
+            "crates-io/encoding_rs",
+            true,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            [],
+            "futures-channel",
+            true,
+            "^0.3",
+            "crates-io/futures-channel",
+            true,
+        ),
+        (
+            features=[],
+            name="futures-core",
+            default_features=false,
+            req="^0.3.28",
+            loaf="crates-io/futures-core",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="futures-util",
+            default_features=false,
+            req="^0.3.28",
+            loaf="crates-io/futures-util",
+            optional=true,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            [],
+            "h2",
+            true,
+            "^0.4",
+            "crates-io/h2",
+            true,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            [],
+            "h3",
+            true,
+            "^0.0.8",
+            "crates-io/h3",
+            true,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            [],
+            "h3-quinn",
+            true,
+            "^0.0.10",
+            "crates-io/h3-quinn",
+            true,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            ["tokio"],
+            "hickory-resolver",
+            true,
+            "^0.26",
+            "crates-io/hickory-resolver",
+            true,
+        ),
+        (features=[], name="http", default_features=true, req="^1.1", loaf="crates-io/http", optional=false),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            [],
+            "http-body",
+            true,
+            "^1",
+            "crates-io/http-body",
+            false,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            [],
+            "http-body-util",
+            true,
+            "^0.1.2",
+            "crates-io/http-body-util",
+            false,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            ["client", "http1"],
+            "hyper",
+            true,
+            "^1.1",
+            "crates-io/hyper",
+            false,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            ["http1", "tls12"],
+            "hyper-rustls",
+            false,
+            "^0.27.0",
+            "crates-io/hyper-rustls",
+            true,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            [],
+            "hyper-tls",
+            true,
+            "^0.6",
+            "crates-io/hyper-tls",
+            true,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            ["client", "client-legacy", "client-proxy", "http1", "tokio"],
+            "hyper-util",
+            true,
+            "^0.1.12",
+            "crates-io/hyper-util",
+            false,
+        ),
+        (
+            "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\")))",
+            [],
+            "js-sys",
+            true,
+            "^0.3.77",
+            "crates-io/js-sys",
+            false,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            [],
+            "log",
+            true,
+            "^0.4.17",
+            "crates-io/log",
+            false,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            [],
+            "mime",
+            true,
+            "^0.3.16",
+            "crates-io/mime",
+            true,
+        ),
+        (features=[], name="mime_guess", default_features=false, req="^2.0", loaf="crates-io/mime_guess", optional=true),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            [],
+            "native-tls-crate",
+            true,
+            "^0.2.16",
+            "crates-io/native-tls",
+            true,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            [],
+            "once_cell",
+            true,
+            "^1.18",
+            "crates-io/once_cell",
+            true,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            [],
+            "percent-encoding",
+            true,
+            "^2.3",
+            "crates-io/percent-encoding",
+            false,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            [],
+            "pin-project-lite",
+            true,
+            "^0.2.11",
+            "crates-io/pin-project-lite",
+            false,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            ["runtime-tokio"],
+            "quinn",
+            false,
+            "^0.11.1",
+            "crates-io/quinn",
+            true,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            ["std", "tls12"],
+            "rustls",
+            false,
+            "^0.23.4",
+            "crates-io/rustls",
+            true,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            ["std"],
+            "rustls-pki-types",
+            true,
+            "^1.9.0",
+            "crates-io/rustls-pki-types",
+            true,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            [],
+            "rustls-platform-verifier",
+            true,
+            ">=0.6.0, <0.8.0",
+            "crates-io/rustls-platform-verifier",
+            true,
+        ),
+        (features=[], name="serde", default_features=true, req="^1.0", loaf="crates-io/serde", optional=true),
+        (features=[], name="serde_json", default_features=true, req="^1.0", loaf="crates-io/serde_json", optional=true),
+        (
+            features=[],
+            name="serde_urlencoded",
+            default_features=true,
+            req="^0.7.1",
+            loaf="crates-io/serde_urlencoded",
+            optional=true,
+        ),
+        (
+            features=["futures"],
+            name="sync_wrapper",
+            default_features=true,
+            req="^1.0",
+            loaf="crates-io/sync_wrapper",
+            optional=false,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            ["net", "time"],
+            "tokio",
+            false,
+            "^1.0",
+            "crates-io/tokio",
+            false,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            [],
+            "tokio-native-tls",
+            true,
+            "^0.3.0",
+            "crates-io/tokio-native-tls",
+            true,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            ["tls12"],
+            "tokio-rustls",
+            false,
+            "^0.26",
+            "crates-io/tokio-rustls",
+            true,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            ["io"],
+            "tokio-util",
+            false,
+            "^0.7.9",
+            "crates-io/tokio-util",
+            true,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            ["retry", "timeout", "util"],
+            "tower",
+            false,
+            "^0.5.2",
+            "crates-io/tower",
+            false,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            ["follow-redirect"],
+            "tower-http",
+            false,
+            "^0.6.8",
+            "crates-io/tower-http",
+            false,
+        ),
+        (
+            "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+            [],
+            "tower-service",
+            true,
+            "^0.3",
+            "crates-io/tower-service",
+            false,
+        ),
+        (features=[], name="url", default_features=true, req="^2.4", loaf="crates-io/url", optional=false),
+        (
+            "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\")))",
+            [],
+            "wasm-bindgen",
+            true,
+            "^0.2.89",
+            "crates-io/wasm-bindgen",
+            false,
+        ),
+        (
+            "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\")))",
+            [],
+            "wasm-bindgen-futures",
+            true,
+            "^0.4.18",
+            "crates-io/wasm-bindgen-futures",
+            false,
+        ),
+        (
+            "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\")))",
+            [],
+            "wasm-streams",
+            true,
+            "^0.5",
+            "crates-io/wasm-streams",
+            true,
+        ),
+        (
+            "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\")))",
+            ["AbortController", "AbortSignal", "Blob", "BlobPropertyBag", "File", "FormData", "Headers", "ReadableStream", "ReferrerPolicy", "Request", "RequestCache", "RequestCredentials", "RequestInit", "RequestMode", "Response", "ServiceWorkerGlobalScope", "Window"],
+            "web-sys",
+            true,
+            "^0.3.28",
+            "crates-io/web-sys",
+            false,
+        ),
+    ],
+)

@@ -1,0 +1,165 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:e18fab1bfb376c7e77073451030e7a86fda6228b17e71dbfd395cf7f432f2190",
+    archive="sha256:066afa563e14528987e1f672ea241bce04fd52e03af59a1467dc43b7c39edbd1",
+    upstream=(
+        version="0.8.1",
+        registry="crates-io",
+        checksum="sha256:662effc7698e08ea324d3acccf8d9d7f7bf79b9785e270a174ea36e56900c91d",
+        package="rand_xoshiro",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.8.1", scope="crates-io", name="rand_xoshiro"),
+        at="2026-10-07T07:44:31Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["random", "rng"], categories=["algorithms"]),
+    features={"serde": ["dep:serde"]},
+    documents=[
+        (
+            "sha256:59e1ecf45fded42d8847e35f3f6afd9487ad199ad79bb36f0292084d854370ce",
+            Package,
+            1277,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+            Package,
+            9723,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:31edd94ac845052712d8044ae23c09a451227b522e8215ab4ea4f1ce4741b160",
+            Package,
+            1074,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:95e761ddd3d7e59b864af804d08e9565b0494b908bdc6b88e4099db8e676b70d",
+            Package,
+            2683,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="README.md",
+        authors=["The Rand Project Developers"],
+        homepage="https://rust-random.github.io/book",
+        description="Xoshiro, xoroshiro and splitmix64 random number generators",
+        documentation="https://docs.rs/rand_xoshiro",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/rust-random/rngs",
+    ),
+    vcs=(commit="be9aa09cdfec726ccbc3acc7a01a59629ee46760", path="rand_xoshiro", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2024", name="rand_xoshiro"),
+    deps=[
+        (
+            features=[],
+            name="rand_core",
+            default_features=true,
+            req="^0.10.0",
+            loaf="crates-io/rand_core",
+            optional=false,
+        ),
+        (features=["derive"], name="serde", default_features=true, req="^1", loaf="crates-io/serde", optional=true),
+    ],
+)

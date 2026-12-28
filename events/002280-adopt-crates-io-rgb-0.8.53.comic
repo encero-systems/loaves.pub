@@ -1,0 +1,150 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:6421e8145d469a0ac37f7b8f5c5f48d13ce5f1884c68e6bda868c7b95f788ebf",
+    archive="sha256:694ade8cbbfc59a07257226a930c8f4539d81a099cae5e3f63b7087f4bcb528e",
+    upstream=(
+        version="0.8.53",
+        registry="crates-io",
+        checksum="sha256:47b34b781b31e5d73e9fbc8689c70551fd1ade9a19e3e28cfec8580a79290cc4",
+        package="rgb",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.8.53", scope="crates-io", name="rgb"),
+        at="2026-10-07T07:43:31Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["rgb", "rgba", "bgra", "pixel", "color"], categories=["graphics", "rust-patterns", "multimedia::images"]),
+    features={"argb": [], "as-bytes": ["bytemuck"], "bytemuck": ["dep:bytemuck"], "checked_fns": [], "default": ["as-bytes", "argb", "grb"], "defmt-03": ["dep:defmt"], "grb": [], "serde": ["dep:serde"], "unstable-experimental": []},
+    documents=[
+        (
+            "sha256:b69a452a62f1d85cc25581feca75d9b3fc154d48cafdc248c8df5b8049ed2c8c",
+            Package,
+            4136,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:457b464bc0fba8a3d67d2458569104f5611869f0c1563a1a12d9c51a0bca9261",
+            Package,
+            1063,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.64",
+        readme="README.md",
+        authors=["Kornel Lesiński <kornel@geekhood.net>", "James Forster <james.forsterer@gmail.com>"],
+        homepage="https://lib.rs/crates/rgb",
+        description="`struct RGB/RGBA/etc.` for sharing pixels between crates + convenience methods for color manipulation.\nAllows no-copy high-level interoperability. Also adds common convenience methods and implements standard Rust traits to make `RGB`/`RGBA` pixels and slices first-class Rust objects.",
+        documentation="https://docs.rs/rgb",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/kornelski/rust-rgb",
+    ),
+    vcs=(commit="f453adedbbd1a672c654239b0eb0576de606d7d2", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="rgb"),
+    deps=[
+        (features=[], name="bytemuck", default_features=true, req="^1.16", loaf="crates-io/bytemuck", optional=true),
+        (features=[], name="defmt", default_features=true, req="^0.3.8", loaf="crates-io/defmt", optional=true),
+        (
+            features=["derive"],
+            name="serde",
+            default_features=false,
+            req="^1.0.200",
+            loaf="crates-io/serde",
+            optional=true,
+        ),
+    ],
+)

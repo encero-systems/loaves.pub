@@ -1,0 +1,159 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:355ee85291b7971c21f006de57ed8ec9db5d7990804d6ec67cb68688c9e9c409",
+    archive="sha256:d7f2bf2365b3163089b178e1c948da881a28a730558f92f301f04b8946a7cd0a",
+    upstream=(
+        version="0.56.0",
+        registry="crates-io",
+        checksum="sha256:7d6f32a0ff4a9f6f01231eb2059cc85479330739333e0e58cadf03b6af2cca10",
+        package="winreg",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.56.0", scope="crates-io", name="winreg"),
+        at="2026-10-07T07:44:01Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["Windows", "WinSDK", "Registry"], categories=["api-bindings", "os::windows-apis"]),
+    features={"chrono": ["dep:chrono"], "serde": ["dep:serde"], "serialization-serde": ["transactions", "serde"], "transactions": []},
+    documents=[
+        (
+            "sha256:087ee2b97892c5793f4fdbfeb0462a9c05be408f88456eb4e1a105fe29e98640",
+            Package,
+            7966,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:ea021d8c6383c84d19c15ce90d3b1602cf448fdcc0bf3772c98e43c7bf1bf1d1",
+            Package,
+            1055,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:22a12c83ef1555dcb67f029aceaf9ab65dd9604f2ed2f6011006706e13c8d734",
+            Package,
+            8601,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.60",
+        readme="README.md",
+        authors=["Igor Shaula <gentoo90@gmail.com>"],
+        homepage="",
+        description="Rust bindings to MS Windows Registry API",
+        documentation="https://docs.rs/winreg",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/gentoo90/winreg-rs",
+    ),
+    vcs=(commit="d14c8bd6758810ec679533ac4dc7b0420f598d23", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="winreg"),
+    deps=[
+        (features=[], name="cfg-if", default_features=true, req="^1.0", loaf="crates-io/cfg-if", optional=false),
+        (features=[], name="chrono", default_features=true, req="^0.4.6", loaf="crates-io/chrono", optional=true),
+        (features=[], name="serde", default_features=true, req="^1", loaf="crates-io/serde", optional=true),
+        (
+            features=["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_Debug", "Win32_System_Registry", "Win32_System_Time"],
+            name="windows-sys",
+            default_features=true,
+            req=">=0.59, <=0.61",
+            loaf="crates-io/windows-sys",
+            optional=false,
+        ),
+    ],
+)

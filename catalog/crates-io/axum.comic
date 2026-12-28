@@ -1,0 +1,888 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/axum", registry="crates.io", package="axum"),
+    versions=[
+        (
+            "crates-io/axum/0.8.9/loaf.toml",
+            [],
+            "sha256:6d23bb2e007f856315d678ab5bc36d8ae8f80623f69cd06e16c6b857646e58cf",
+            ("0.8.9", "crates-io", "sha256:31b698c5f9a010f6573133b09e0de5408834d0c82f8d7475a89fc1867a71cd90", "axum"),
+            [
+                (
+                    features=[],
+                    name="axum-core",
+                    default_features=true,
+                    req="^0.5.5",
+                    loaf="crates-io/axum-core",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="axum-macros",
+                    default_features=true,
+                    req="^0.5.1",
+                    loaf="crates-io/axum-macros",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="base64",
+                    default_features=true,
+                    req="^0.22.1",
+                    loaf="crates-io/base64",
+                    optional=true,
+                ),
+                (features=[], name="bytes", default_features=true, req="^1.0", loaf="crates-io/bytes", optional=false),
+                (
+                    features=[],
+                    name="form_urlencoded",
+                    default_features=true,
+                    req="^1.1.0",
+                    loaf="crates-io/form_urlencoded",
+                    optional=true,
+                ),
+                (
+                    features=["alloc"],
+                    name="futures-util",
+                    default_features=false,
+                    req="^0.3",
+                    loaf="crates-io/futures-util",
+                    optional=false,
+                ),
+                (features=[], name="http", default_features=true, req="^1.0.0", loaf="crates-io/http", optional=false),
+                (
+                    features=[],
+                    name="http-body",
+                    default_features=true,
+                    req="^1.0.0",
+                    loaf="crates-io/http-body",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="http-body-util",
+                    default_features=true,
+                    req="^0.1.0",
+                    loaf="crates-io/http-body-util",
+                    optional=false,
+                ),
+                (features=[], name="hyper", default_features=true, req="^1.1.0", loaf="crates-io/hyper", optional=true),
+                (
+                    features=["server", "service", "tokio"],
+                    name="hyper-util",
+                    default_features=true,
+                    req="^0.1.3",
+                    loaf="crates-io/hyper-util",
+                    optional=true,
+                ),
+                (features=[], name="itoa", default_features=true, req="^1.0.5", loaf="crates-io/itoa", optional=false),
+                (
+                    features=[],
+                    name="matchit",
+                    default_features=true,
+                    req="=0.8.4",
+                    loaf="crates-io/matchit",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="memchr",
+                    default_features=true,
+                    req="^2.4.1",
+                    loaf="crates-io/memchr",
+                    optional=false,
+                ),
+                (features=[], name="mime", default_features=true, req="^0.3.16", loaf="crates-io/mime", optional=false),
+                (
+                    features=[],
+                    name="multer",
+                    default_features=true,
+                    req="^3.0.0",
+                    loaf="crates-io/multer",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="percent-encoding",
+                    default_features=true,
+                    req="^2.1",
+                    loaf="crates-io/percent-encoding",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="pin-project-lite",
+                    default_features=true,
+                    req="^0.2.7",
+                    loaf="crates-io/pin-project-lite",
+                    optional=false,
+                ),
+                (
+                    features=["json", "multipart", "stream"],
+                    name="reqwest",
+                    default_features=false,
+                    req="^0.12",
+                    loaf="crates-io/reqwest",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="serde",
+                    default_features=true,
+                    req="^1.0.211",
+                    loaf="crates-io/serde",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="serde_core",
+                    default_features=true,
+                    req="^1.0.221",
+                    loaf="crates-io/serde_core",
+                    optional=false,
+                ),
+                (
+                    features=["raw_value"],
+                    name="serde_json",
+                    default_features=true,
+                    req="^1.0",
+                    loaf="crates-io/serde_json",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="serde_path_to_error",
+                    default_features=true,
+                    req="^0.1.8",
+                    loaf="crates-io/serde_path_to_error",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="serde_urlencoded",
+                    default_features=true,
+                    req="^0.7",
+                    loaf="crates-io/serde_urlencoded",
+                    optional=true,
+                ),
+                (features=[], name="sha1", default_features=true, req="^0.10", loaf="crates-io/sha1", optional=true),
+                (
+                    features=[],
+                    name="sync_wrapper",
+                    default_features=true,
+                    req="^1.0.0",
+                    loaf="crates-io/sync_wrapper",
+                    optional=false,
+                ),
+                (
+                    features=["time"],
+                    name="tokio",
+                    default_features=true,
+                    req="^1.44",
+                    loaf="crates-io/tokio",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="tokio-tungstenite",
+                    default_features=true,
+                    req="^0.29.0",
+                    loaf="crates-io/tokio-tungstenite",
+                    optional=true,
+                ),
+                (
+                    features=["util"],
+                    name="tower",
+                    default_features=false,
+                    req="^0.5.2",
+                    loaf="crates-io/tower",
+                    optional=false,
+                ),
+                (
+                    features=["add-extension", "auth", "catch-panic", "compression-br", "compression-deflate", "compression-gzip", "cors", "decompression-br", "decompression-deflate", "decompression-gzip", "follow-redirect", "fs", "limit", "map-request-body", "map-response-body", "metrics", "normalize-path", "propagate-header", "redirect", "request-id", "sensitive-headers", "set-header", "set-status", "timeout", "trace", "util", "validate-request"],
+                    name="tower-http",
+                    default_features=true,
+                    req="^0.6.8",
+                    loaf="crates-io/tower-http",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="tower-layer",
+                    default_features=true,
+                    req="^0.3.2",
+                    loaf="crates-io/tower-layer",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="tower-service",
+                    default_features=true,
+                    req="^0.3",
+                    loaf="crates-io/tower-service",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="tracing",
+                    default_features=false,
+                    req="^0.1",
+                    loaf="crates-io/tracing",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/axum/0.8.9/loaf.toml",
+                archive="sha256:6d23bb2e007f856315d678ab5bc36d8ae8f80623f69cd06e16c6b857646e58cf",
+                revision=1,
+                adopted="2026-10-07T07:42:26Z",
+                reason="",
+            )],
+            {"__private": ["tokio", "http1", "dep:reqwest"], "__private_docs": ["axum-core/__private_docs", "tower/full", "dep:serde", "dep:tower-http"], "default": ["form", "http1", "json", "matched-path", "original-uri", "query", "tokio", "tower-log", "tracing"], "form": ["dep:form_urlencoded", "dep:serde_urlencoded", "dep:serde_path_to_error"], "http1": ["dep:hyper", "hyper?/http1", "hyper-util?/http1"], "http2": ["dep:hyper", "hyper?/http2", "hyper-util?/http2"], "json": ["dep:serde_json", "dep:serde_path_to_error"], "macros": ["dep:axum-macros"], "matched-path": [], "multipart": ["dep:multer"], "original-uri": [], "query": ["dep:form_urlencoded", "dep:serde_urlencoded", "dep:serde_path_to_error"], "tokio": ["dep:hyper-util", "dep:tokio", "tokio/net", "tokio/rt", "tower/make", "tokio/macros"], "tower-log": ["tower/log"], "tracing": ["dep:tracing", "axum-core/tracing"], "ws": ["dep:hyper", "tokio", "dep:tokio-tungstenite", "dep:sha1", "dep:base64"]},
+            "0.8.9",
+            "2026-10-07T07:42:26Z",
+            ["http", "web", "routing"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:37f0e5fc97b44620b43fef0e8dfc33812b169f9fbfddb44921bcc0ef668b2a0e",
+                        payload="sha256:c19704cefe8fb55945e906072d327384bc2982e50bd5052333b3085bc70c0d96",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53636611",
+                        entry="sha256:8719077b6b2288817d9312704edd316871ac90c81c912562195709f19c06d165",
+                        builder=Registry(),
+                        location=("0.8.9-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/axum"),
+                        unit_identity="sha256:91e4011a1cf8e2370d2a22339257ae9e549e1c773784fdb7b4979ad5df27f8fd",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["default", "form", "http1", "json", "matched-path", "original-uri", "query", "tokio", "tower-log", "tracing"],
+                    ),
+                    (
+                        archive="sha256:939cef12ae2a52ca01f7b6ba91e3ee37c1f50113fbe46d07426fb05959535d3b",
+                        payload="sha256:b39595bcadb740f2ad5463ebe41fbcd8f8fc63ac635fc4d0daf0caf317e9c946",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53621102",
+                        entry="sha256:f35289c6c5ac1fb13652cb4cf493a95f4573f918616767da510baa5e0b1c123d",
+                        builder=Registry(),
+                        location=("0.8.9-879aa4246032", "ghcr.io", "encero-systems/incan.pub/crates-io/axum"),
+                        unit_identity="sha256:362487a0edbaaeec6fda01b68678cc9fd803045eb0f4691a947e0661a044b67c",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:4b52b69d6babba6bb1c8e861b95a1be285348acc971b46b44dfae313b9d364f5",
+                        payload="sha256:c19704cefe8fb55945e906072d327384bc2982e50bd5052333b3085bc70c0d96",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54069719",
+                        entry="sha256:d9fb7c0fe2d9963eb6073a719865d248faf8165037e9ffcb0631d0e3eb035c39",
+                        builder=Registry(),
+                        location=("0.8.9-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/axum"),
+                        unit_identity="sha256:ed78bceb8f4d3164ae99028c1bf4bf769982282b7fdf45f8177dfa80315d5c5e",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["default", "form", "http1", "json", "matched-path", "original-uri", "query", "tokio", "tower-log", "tracing"],
+                    ),
+                    (
+                        archive="sha256:529b2dd15a29781163488f48a1306399c1a7c91ec9fb9238bbb29d7b201cbd77",
+                        payload="sha256:b39595bcadb740f2ad5463ebe41fbcd8f8fc63ac635fc4d0daf0caf317e9c946",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54073925",
+                        entry="sha256:51cb69190c1d0cf40c5481224da1680f013e9ba980c64e7a16c16d019bb8febe",
+                        builder=Registry(),
+                        location=("0.8.9-10d4ccc3c1c9", "ghcr.io", "encero-systems/incan.pub/crates-io/axum"),
+                        unit_identity="sha256:0f3fc640eb773f491ecc3f57edda40a360865ffb1e69299e254acdd1aa87ae9c",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:f79a31b3c6edb77285c1fc2faede448fe4e31c2da85a0a0ee991749437eb7863",
+                        payload="sha256:c19704cefe8fb55945e906072d327384bc2982e50bd5052333b3085bc70c0d96",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53675376",
+                        entry="sha256:b62eecb7e04adaf8df571315c96b1fc1dd953da2af8ef836a9431a7ec59974bc",
+                        builder=Registry(),
+                        location=("0.8.9-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/axum"),
+                        unit_identity="sha256:cf9c5a8bf5024f776cdd7f38007fc50be62f4435a61b7456208b1701f8e4ec76",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["default", "form", "http1", "json", "matched-path", "original-uri", "query", "tokio", "tower-log", "tracing"],
+                    ),
+                    (
+                        archive="sha256:a7d6a117c767f9de17d7b315369bade4991dff8a3b69c060a146c7a1fd776a57",
+                        payload="sha256:b39595bcadb740f2ad5463ebe41fbcd8f8fc63ac635fc4d0daf0caf317e9c946",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674753",
+                        entry="sha256:28624eb00bbd8b25526a0b94d6f11a5c4dfbfbc227890cdf9d6c4c415eaad826",
+                        builder=Registry(),
+                        location=("0.8.9-0795a3668b44", "ghcr.io", "encero-systems/incan.pub/crates-io/axum"),
+                        unit_identity="sha256:47f31ecc5a12aa332406faeb4f2d940a0ff27e57d9cea53c44877d4c828d8289",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:9fed170357b95f092d97c67ef38923d681066efd8fbfc23b57b20ad0385bee1c",
+                        payload="sha256:c19704cefe8fb55945e906072d327384bc2982e50bd5052333b3085bc70c0d96",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54084326",
+                        entry="sha256:d41b5f5c5db00bc0773a9c2fe42b9b2340293222aa7f0a136c08ef5e0196071f",
+                        builder=Registry(),
+                        location=("0.8.9-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/axum"),
+                        unit_identity="sha256:eaf5854851e2b1e6e8d4f7e9fd81b7d4f1d6a37d8e6ba2ea36098410e00eff86",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["default", "form", "http1", "json", "matched-path", "original-uri", "query", "tokio", "tower-log", "tracing"],
+                    ),
+                    (
+                        archive="sha256:880fc36cddecbdbafcb143eac643d30a86a8dd1ff912b0638241097e9163a954",
+                        payload="sha256:b39595bcadb740f2ad5463ebe41fbcd8f8fc63ac635fc4d0daf0caf317e9c946",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080089",
+                        entry="sha256:1e6a18b384f049f457c6aa5da0394c7857f129ae53dc9a664843030deb40dbb1",
+                        builder=Registry(),
+                        location=("0.8.9-6062f9a5cbab", "ghcr.io", "encero-systems/incan.pub/crates-io/axum"),
+                        unit_identity="sha256:e9e4acfdfe9d99150c5cf64b569a53df3cf9de7c8f49db0ce84ab275115c76dc",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:0e8950436ad984d610e7cf1db354b634767f698b8352de247ad9156594c44218",
+                        Package,
+                        5346,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/0e8950436ad984d610e7cf1db354b634767f698b8352de247ad9156594c44218",
+                ),
+                (
+                    (
+                        "sha256:6a13bc24a100a6812f053879ec51b126b103af7cda6dbf48c4188722da44da9f",
+                        Package,
+                        1061,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/6a13bc24a100a6812f053879ec51b126b103af7cda6dbf48c4188722da44da9f",
+                ),
+                (
+                    (
+                        "sha256:3226641ee081e76ef9d0591bc080f9b3881846354ffaaf2aad9018bd662df6b5",
+                        Package,
+                        99818,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/3226641ee081e76ef9d0591bc080f9b3881846354ffaaf2aad9018bd662df6b5",
+                ),
+            ],
+            (
+                "1.80",
+                "README.md",
+                [],
+                "https://github.com/tokio-rs/axum",
+                "HTTP routing and request handling library that focuses on ergonomics and modularity",
+                "",
+                "MIT",
+                "",
+                "https://github.com/tokio-rs/axum",
+            ),
+            ["asynchronous", "network-programming", "web-programming::http-server"],
+            ("c59208c86fded335cd85e388030ad59347b0e5ae", "axum", "git"),
+            "",
+            [],
+            (Lib, false, "2021", "axum"),
+        ),
+        (
+            "crates-io/axum/0.8.8/loaf.toml",
+            [
+                (
+                    Harvested,
+                    [],
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["default", "form", "http1", "json", "matched-path", "original-uri", "query", "tokio", "tower-log", "tracing"],
+                    ),
+                ),
+                (
+                    Harvested,
+                    [],
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["default", "form", "http1", "json", "matched-path", "original-uri", "query", "tokio", "tower-log", "tracing"],
+                    ),
+                ),
+            ],
+            "sha256:bbca8ec28778734226110490554a47e2be246e4141636a208193193f6e76ff43",
+            ("0.8.8", "crates-io", "sha256:8b52af3cb4058c895d37317bb27508dccc8e5f2d39454016b297bf4a400597b8", "axum"),
+            [
+                (
+                    features=[],
+                    name="axum-core",
+                    default_features=true,
+                    req="^0.5.5",
+                    loaf="crates-io/axum-core",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="axum-macros",
+                    default_features=true,
+                    req="^0.5.0",
+                    loaf="crates-io/axum-macros",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="base64",
+                    default_features=true,
+                    req="^0.22.1",
+                    loaf="crates-io/base64",
+                    optional=true,
+                ),
+                (features=[], name="bytes", default_features=true, req="^1.0", loaf="crates-io/bytes", optional=false),
+                (
+                    features=[],
+                    name="form_urlencoded",
+                    default_features=true,
+                    req="^1.1.0",
+                    loaf="crates-io/form_urlencoded",
+                    optional=true,
+                ),
+                (
+                    features=["alloc"],
+                    name="futures-util",
+                    default_features=false,
+                    req="^0.3",
+                    loaf="crates-io/futures-util",
+                    optional=false,
+                ),
+                (features=[], name="http", default_features=true, req="^1.0.0", loaf="crates-io/http", optional=false),
+                (
+                    features=[],
+                    name="http-body",
+                    default_features=true,
+                    req="^1.0.0",
+                    loaf="crates-io/http-body",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="http-body-util",
+                    default_features=true,
+                    req="^0.1.0",
+                    loaf="crates-io/http-body-util",
+                    optional=false,
+                ),
+                (features=[], name="hyper", default_features=true, req="^1.1.0", loaf="crates-io/hyper", optional=true),
+                (
+                    features=["server", "service", "tokio"],
+                    name="hyper-util",
+                    default_features=true,
+                    req="^0.1.3",
+                    loaf="crates-io/hyper-util",
+                    optional=true,
+                ),
+                (features=[], name="itoa", default_features=true, req="^1.0.5", loaf="crates-io/itoa", optional=false),
+                (
+                    features=[],
+                    name="matchit",
+                    default_features=true,
+                    req="=0.8.4",
+                    loaf="crates-io/matchit",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="memchr",
+                    default_features=true,
+                    req="^2.4.1",
+                    loaf="crates-io/memchr",
+                    optional=false,
+                ),
+                (features=[], name="mime", default_features=true, req="^0.3.16", loaf="crates-io/mime", optional=false),
+                (
+                    features=[],
+                    name="multer",
+                    default_features=true,
+                    req="^3.0.0",
+                    loaf="crates-io/multer",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="percent-encoding",
+                    default_features=true,
+                    req="^2.1",
+                    loaf="crates-io/percent-encoding",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="pin-project-lite",
+                    default_features=true,
+                    req="^0.2.7",
+                    loaf="crates-io/pin-project-lite",
+                    optional=false,
+                ),
+                (
+                    features=["json", "multipart", "stream"],
+                    name="reqwest",
+                    default_features=false,
+                    req="^0.12",
+                    loaf="crates-io/reqwest",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="serde",
+                    default_features=true,
+                    req="^1.0.211",
+                    loaf="crates-io/serde",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="serde_core",
+                    default_features=true,
+                    req="^1.0.221",
+                    loaf="crates-io/serde_core",
+                    optional=false,
+                ),
+                (
+                    features=["raw_value"],
+                    name="serde_json",
+                    default_features=true,
+                    req="^1.0",
+                    loaf="crates-io/serde_json",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="serde_path_to_error",
+                    default_features=true,
+                    req="^0.1.8",
+                    loaf="crates-io/serde_path_to_error",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="serde_urlencoded",
+                    default_features=true,
+                    req="^0.7",
+                    loaf="crates-io/serde_urlencoded",
+                    optional=true,
+                ),
+                (features=[], name="sha1", default_features=true, req="^0.10", loaf="crates-io/sha1", optional=true),
+                (
+                    features=[],
+                    name="sync_wrapper",
+                    default_features=true,
+                    req="^1.0.0",
+                    loaf="crates-io/sync_wrapper",
+                    optional=false,
+                ),
+                (
+                    features=["time"],
+                    name="tokio",
+                    default_features=true,
+                    req="^1.44",
+                    loaf="crates-io/tokio",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="tokio-tungstenite",
+                    default_features=true,
+                    req="^0.28.0",
+                    loaf="crates-io/tokio-tungstenite",
+                    optional=true,
+                ),
+                (
+                    features=["util"],
+                    name="tower",
+                    default_features=false,
+                    req="^0.5.2",
+                    loaf="crates-io/tower",
+                    optional=false,
+                ),
+                (
+                    features=["add-extension", "auth", "catch-panic", "compression-br", "compression-deflate", "compression-gzip", "cors", "decompression-br", "decompression-deflate", "decompression-gzip", "follow-redirect", "fs", "limit", "map-request-body", "map-response-body", "metrics", "normalize-path", "propagate-header", "redirect", "request-id", "sensitive-headers", "set-header", "set-status", "timeout", "trace", "util", "validate-request"],
+                    name="tower-http",
+                    default_features=true,
+                    req="^0.6.0",
+                    loaf="crates-io/tower-http",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="tower-layer",
+                    default_features=true,
+                    req="^0.3.2",
+                    loaf="crates-io/tower-layer",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="tower-service",
+                    default_features=true,
+                    req="^0.3",
+                    loaf="crates-io/tower-service",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="tracing",
+                    default_features=false,
+                    req="^0.1",
+                    loaf="crates-io/tracing",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/axum/0.8.8/loaf.toml",
+                archive="sha256:bbca8ec28778734226110490554a47e2be246e4141636a208193193f6e76ff43",
+                revision=1,
+                adopted="2026-10-06T13:11:47Z",
+                reason="",
+            )],
+            {"__private": ["tokio", "http1", "dep:reqwest"], "__private_docs": ["axum-core/__private_docs", "tower/full", "dep:serde", "dep:tower-http"], "default": ["form", "http1", "json", "matched-path", "original-uri", "query", "tokio", "tower-log", "tracing"], "form": ["dep:form_urlencoded", "dep:serde_urlencoded", "dep:serde_path_to_error"], "http1": ["dep:hyper", "hyper?/http1", "hyper-util?/http1"], "http2": ["dep:hyper", "hyper?/http2", "hyper-util?/http2"], "json": ["dep:serde_json", "dep:serde_path_to_error"], "macros": ["dep:axum-macros"], "matched-path": [], "multipart": ["dep:multer"], "original-uri": [], "query": ["dep:form_urlencoded", "dep:serde_urlencoded", "dep:serde_path_to_error"], "tokio": ["dep:hyper-util", "dep:tokio", "tokio/net", "tokio/rt", "tower/make", "tokio/macros"], "tower-log": ["tower/log"], "tracing": ["dep:tracing", "axum-core/tracing"], "ws": ["dep:hyper", "tokio", "dep:tokio-tungstenite", "dep:sha1", "dep:base64"]},
+            "0.8.8",
+            "2026-10-06T13:11:47Z",
+            ["http", "web", "framework"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:3c2c14c1d4c53f91d20424e70b784e7cd3d77e3ec433b7b5cc9de9c93477ec35",
+                        Package,
+                        5317,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/3c2c14c1d4c53f91d20424e70b784e7cd3d77e3ec433b7b5cc9de9c93477ec35",
+                ),
+                (
+                    (
+                        "sha256:6a13bc24a100a6812f053879ec51b126b103af7cda6dbf48c4188722da44da9f",
+                        Package,
+                        1061,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/6a13bc24a100a6812f053879ec51b126b103af7cda6dbf48c4188722da44da9f",
+                ),
+                (
+                    (
+                        "sha256:d71c0e02fa9d12438dc726f05c8849b7aa0edd7df6b9c9b85d475c645c0192b6",
+                        Package,
+                        99239,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/d71c0e02fa9d12438dc726f05c8849b7aa0edd7df6b9c9b85d475c645c0192b6",
+                ),
+            ],
+            (
+                "1.78",
+                "README.md",
+                [],
+                "https://github.com/tokio-rs/axum",
+                "Web framework that focuses on ergonomics and modularity",
+                "",
+                "MIT",
+                "",
+                "https://github.com/tokio-rs/axum",
+            ),
+            ["asynchronous", "network-programming", "web-programming::http-server"],
+            ("d07863f97d2649c414d2cdd162d1a10750e29a25", "axum", "git"),
+            "",
+            [],
+            (Lib, false, "2021", "axum"),
+        ),
+    ],
+    name="crates-io/axum",
+)

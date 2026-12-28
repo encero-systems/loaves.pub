@@ -1,0 +1,173 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:4c64aec6eafbb38fb10ae591a560e30e89862ae64654fe882d75732345db0492",
+    archive="sha256:01288f35249e75e82feecb2f0efddb5b1275b26ecbce4deb8227c49ad3ad0622",
+    upstream=(
+        version="9.0.0",
+        registry="crates-io",
+        checksum="sha256:f8b851b75c23ca7873623d612fe49bd1989aeb03d08fb9432187eb253d3d4c6b",
+        package="brotli",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="9.0.0", scope="crates-io", name="brotli"),
+        at="2026-10-07T07:42:53Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["brotli", "decompression", "lz77", "huffman", "nostd"], categories=["compression", "no-std"]),
+    features={"alloc-stdlib": ["dep:alloc-stdlib"], "benchmark": ["brotli-decompressor/benchmark"], "billing": [], "default": ["std"], "disable-timer": ["brotli-decompressor/disable-timer"], "disallow_large_window_size": [], "external-literal-probability": [], "ffi-api": ["brotli-decompressor/ffi-api"], "float64": [], "floating_point_context_mixing": [], "no-stdlib-ffi-binding": [], "pass-through-ffi-panics": [], "portable-float": [], "safe": [], "seccomp": ["alloc-no-stdlib/unsafe", "brotli-decompressor/seccomp"], "sha2": ["dep:sha2"], "simd": [], "std": ["alloc-stdlib", "brotli-decompressor/std"], "validation": ["sha2"], "vector_scratch_space": []},
+    documents=[
+        (
+            "sha256:2973b41b01a2a428eedf2dc958d15e7961f95c3c37cc2cb2f3058b2d354eb562",
+            Package,
+            20021,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+            Package,
+            1483,
+            License,
+            "LICENSE.BSD-3-Clause",
+            Text,
+        ),
+        (
+            "sha256:3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
+            Package,
+            1084,
+            License,
+            "LICENSE.MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.59.0",
+        readme="README.md",
+        authors=["Daniel Reiter Horn <danielrh@dropbox.com>", "The Brotli Authors"],
+        homepage="https://github.com/dropbox/rust-brotli",
+        description="A brotli compressor and decompressor that with an interface avoiding the rust stdlib. This makes it suitable for embedded devices and kernels. It is designed with a pluggable allocator so that the standard lib's allocator may be employed. The default build also includes a stdlib allocator and stream interface. Disable this with --features=no-stdlib. All included code is safe.",
+        documentation="https://docs.rs/brotli/",
+        license="BSD-3-Clause AND MIT",
+        license_file="",
+        repository="https://github.com/dropbox/rust-brotli",
+    ),
+    vcs=(commit="a51b65e75f68e3485be12bc816118e523e95647d", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2015", name="brotli"),
+    deps=[
+        (
+            features=[],
+            name="alloc-no-stdlib",
+            default_features=true,
+            req=">=3.0.0, <4.0.0",
+            loaf="crates-io/alloc-no-stdlib",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="alloc-stdlib",
+            default_features=true,
+            req=">=0.3.0, <0.4",
+            loaf="crates-io/alloc-stdlib",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="brotli-decompressor",
+            default_features=false,
+            req="~6.0",
+            loaf="crates-io/brotli-decompressor",
+            optional=false,
+        ),
+        (features=[], name="sha2", default_features=true, req="~0.10", loaf="crates-io/sha2", optional=true),
+    ],
+)

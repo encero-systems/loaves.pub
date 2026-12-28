@@ -1,0 +1,80 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.0.6", scope="crates-io", name="lexical-core"),
+        at="2026-10-08T20:26:30Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(
+        toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+        profile=Release,
+        target="aarch64-apple-darwin",
+        features=["lexical-parse-float", "lexical-parse-integer", "lexical-write-float", "lexical-write-integer", "parse-floats", "parse-integers", "write-floats", "write-integers"],
+    ),
+    asset=(
+        archive="sha256:ec26d7ab7948f52d588fe0059fad94c58de65270852b498bb8cee7f56d9edd92",
+        payload="sha256:12cbdbde37366b2cb48f5ea30ecec89ad6a63fb11d4308095dd3d7f012f90ce2",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/54073925",
+        entry="sha256:c0db4c45681f9a3fbd07ba60fd18a3f6687a0157e844df8ca5d3a4ebaa278f55",
+        builder=Registry(),
+        location=(tag="1.0.6-2f0effdae57c", registry="ghcr.io", repository="encero-systems/incan.pub/crates-io/lexical-core"),
+        unit_identity="sha256:b7a3e743b37c280a850748565f499f4016eb98f38926ce87ad758439b0cdb3bb",
+    ),
+)

@@ -1,0 +1,310 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/metrics", registry="crates.io", package="metrics"),
+    versions=[(
+        manifest="crates-io/metrics/0.24.6/loaf.toml",
+        facts=[],
+        archive="sha256:a58b32934bd10ea7da1f93b35479a023c7e0e23380628dfc7e8a8ed21bfde2d9",
+        upstream=(
+            version="0.24.6",
+            registry="crates-io",
+            checksum="sha256:89550ee9f79e88fef3119de263694973a8adb26c21d75322164fb8c493039fe2",
+            package="metrics",
+        ),
+        dependencies=[
+            (
+                "cfg(target_pointer_width = \"32\")",
+                ["fallback"],
+                "portable-atomic",
+                false,
+                "^1",
+                "crates-io/portable-atomic",
+                false,
+            ),
+            (
+                features=[],
+                name="rapidhash",
+                default_features=false,
+                req="^4.4.1",
+                loaf="crates-io/rapidhash",
+                optional=false,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/metrics/0.24.6/loaf.toml",
+            archive="sha256:a58b32934bd10ea7da1f93b35479a023c7e0e23380628dfc7e8a8ed21bfde2d9",
+            revision=1,
+            adopted="2026-10-07T07:45:34Z",
+            reason="",
+        )],
+        features={},
+        version="0.24.6",
+        adopted="2026-10-07T07:45:34Z",
+        keywords=["metrics", "facade"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:c83ae89908a5a3968f404beb9b13b50b78f1ade754f4dfb427ae36c77ec4eec5",
+                    payload="sha256:c3ae78cdf2f843af26ddebf76df8f1f9283584ed2655bf62a8155bfd9c8849f3",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53625310",
+                    entry="sha256:8bf5aade669628a7dbb1821afd4e5a2723427d907aeeb43fd25fc8a4c132ba61",
+                    builder=Registry(),
+                    location=("0.24.6-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/metrics"),
+                    unit_identity="sha256:b7241576ec3eb74c2f143ed9b32b04ebd45dd7f374e790b279306d30aae1ff73",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:69ae5a05d2af2b82c44fab7a47b38d933152ad6208bb0c0d912acf19274dc13b",
+                    payload="sha256:c3ae78cdf2f843af26ddebf76df8f1f9283584ed2655bf62a8155bfd9c8849f3",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54026807",
+                    entry="sha256:8ebe77d9a6fdf7270a4340e4aa4f04676c92cc656ffedc9c6b158030f8fe04d2",
+                    builder=Registry(),
+                    location=("0.24.6-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/metrics"),
+                    unit_identity="sha256:916e0913e67b36d4156b123be620397200382dd8f947e284b203ab02bcc8b67d",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:75034dca6de59f037514b0feac71c9e554fcbdc6a83b487f8cc2da108a5189c4",
+                    payload="sha256:c3ae78cdf2f843af26ddebf76df8f1f9283584ed2655bf62a8155bfd9c8849f3",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674983",
+                    entry="sha256:c986b6da613aca13e0c2917bd121cdf4a303d3ed56fed0017406469ec09887f6",
+                    builder=Registry(),
+                    location=("0.24.6-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/metrics"),
+                    unit_identity="sha256:06a2fe89ee2d336501736cf056e20edd7bc03210d2aae5e95a02040dd111dbf8",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:f7ef9811c1a37daca676616275e44f3eff5f80391aaa4f9478b50636b64f55c5",
+                    payload="sha256:c3ae78cdf2f843af26ddebf76df8f1f9283584ed2655bf62a8155bfd9c8849f3",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54082755",
+                    entry="sha256:dd66064c4bb4293817099f3f296b2970a4d38e288eb74de1a92d9f0d4516247e",
+                    builder=Registry(),
+                    location=("0.24.6-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/metrics"),
+                    unit_identity="sha256:da88811977255971fc11da7270529e7b525e9f9d61762abe7a189b4f32a5cca0",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:f7421982f6e138481bc12cc0e8a1866c7e11f45184c388765a9173ac2afc2668",
+                    Package,
+                    1153,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/f7421982f6e138481bc12cc0e8a1866c7e11f45184c388765a9173ac2afc2668",
+            ),
+            (
+                (
+                    "sha256:efab6bad93b11c2a2bbecbd303e0844de04bbf9c7c3db9bdf4fc7ecc980c37e4",
+                    Package,
+                    1064,
+                    License,
+                    "LICENSE",
+                    Text,
+                ),
+                "content/sha256/efab6bad93b11c2a2bbecbd303e0844de04bbf9c7c3db9bdf4fc7ecc980c37e4",
+            ),
+            (
+                (
+                    "sha256:ab4e743619efb77dfa73e0fc0f5b73b952ecff294ff4cad8662c2e91b9b90c9e",
+                    Package,
+                    13671,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/ab4e743619efb77dfa73e0fc0f5b73b952ecff294ff4cad8662c2e91b9b90c9e",
+            ),
+            (
+                (
+                    "sha256:b49c6e46303d4e4838c34eb0a72fbfa4cba170fd5ba7f8644d8c570cd1f960af",
+                    Package,
+                    15004,
+                    Changelog,
+                    "RELEASES.md",
+                    Markdown,
+                ),
+                "content/sha256/b49c6e46303d4e4838c34eb0a72fbfa4cba170fd5ba7f8644d8c570cd1f960af",
+            ),
+        ],
+        about=(
+            rust_version="1.71.1",
+            readme="README.md",
+            authors=["Toby Lawrence <toby@nuclearfurnace.com>"],
+            homepage="https://github.com/metrics-rs/metrics",
+            description="A lightweight metrics facade.",
+            documentation="https://docs.rs/metrics",
+            license="MIT",
+            license_file="",
+            repository="https://github.com/metrics-rs/metrics",
+        ),
+        categories=["development-tools::debugging"],
+        vcs=(commit="23cc597488f119a2d54b0ffd4a0d7d1a50651b76", path="metrics", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2018", name="metrics"),
+    )],
+    name="crates-io/metrics",
+)

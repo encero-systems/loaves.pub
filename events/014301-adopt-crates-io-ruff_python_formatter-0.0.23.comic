@@ -1,0 +1,312 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:538709643e146ffc783fdad4f68fb35712fd3a5357a31bb401548dd1cea812b1",
+    archive="sha256:cf1dcdbfc65e176402250303f39dcfd164484b6b44d83b91d22bfa489a4182b6",
+    upstream=(
+        version="0.0.23",
+        registry="crates-io",
+        checksum="sha256:a87c6bb64b246341f28220ee9899a7e49ae70536b21ccf3e5c1586d1b39bd94b",
+        package="ruff_python_formatter",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.0.23", scope="crates-io", name="ruff_python_formatter"),
+        at="2026-11-25T20:06:01Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Registry),
+    taxonomy=(keywords=[], categories=[]),
+    features={"default": ["serde"], "schemars": ["dep:schemars", "dep:serde_json", "ruff_formatter/schemars"], "serde": ["dep:serde", "ruff_formatter/serde", "ruff_source_file/serde", "ruff_python_ast/serde"]},
+    tool="1",
+    documents=[
+        (
+            "sha256:33a59f88a22531d2a407492a211b51e805b7fc3ca1c813e3e77ee8552db591b9",
+            Package,
+            2125,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:0cb3074a3a61384097ed9d5f483446a5b75cbe93a90a8770363c7f3585c4bcea",
+            Registry,
+            363,
+            LicenseNotice,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.98",
+        readme="README.md",
+        authors=["Charlie Marsh <charlie.r.marsh@gmail.com>"],
+        homepage="https://docs.astral.sh/ruff",
+        description="This is an internal component crate of Ruff",
+        documentation="https://docs.astral.sh/ruff",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/astral-sh/ruff",
+    ),
+    vcs=(commit="a7ba68b4919e56b6af949a42b2da38fe4eec67a9", path="crates/ruff_python_formatter", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2024", name="ruff_python_formatter"),
+    deps=[
+        (
+            features=["std"],
+            name="anyhow",
+            default_features=false,
+            req="^1.0.80",
+            loaf="crates-io/anyhow",
+            optional=false,
+        ),
+        (
+            features=["color", "derive", "error-context", "help", "std", "suggestions", "usage"],
+            name="clap",
+            default_features=false,
+            req="^4.5.3",
+            loaf="crates-io/clap",
+            optional=false,
+        ),
+        (features=[], name="countme", default_features=false, req="^3.0.1", loaf="crates-io/countme", optional=false),
+        (
+            features=["use_std"],
+            name="itertools",
+            default_features=false,
+            req="^0.15.0",
+            loaf="crates-io/itertools",
+            optional=false,
+        ),
+        (features=["std"], name="memchr", default_features=false, req="^2.7.1", loaf="crates-io/memchr", optional=false),
+        (
+            features=["perf", "std", "unicode"],
+            name="regex",
+            default_features=false,
+            req="^1.10.2",
+            loaf="crates-io/regex",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="ruff_cache",
+            default_features=true,
+            req="^0.0.23",
+            loaf="crates-io/ruff_cache",
+            optional=false,
+        ),
+        (features=[], name="ruff_db", default_features=false, req="^0.0.23", loaf="crates-io/ruff_db", optional=false),
+        (
+            features=[],
+            name="ruff_formatter",
+            default_features=true,
+            req="^0.0.23",
+            loaf="crates-io/ruff_formatter",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="ruff_macros",
+            default_features=true,
+            req="^0.0.23",
+            loaf="crates-io/ruff_macros",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="ruff_python_ast",
+            default_features=true,
+            req="^0.0.23",
+            loaf="crates-io/ruff_python_ast",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="ruff_python_parser",
+            default_features=true,
+            req="^0.0.23",
+            loaf="crates-io/ruff_python_parser",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="ruff_python_trivia",
+            default_features=true,
+            req="^0.0.23",
+            loaf="crates-io/ruff_python_trivia",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="ruff_source_file",
+            default_features=true,
+            req="^0.0.23",
+            loaf="crates-io/ruff_source_file",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="ruff_text_size",
+            default_features=true,
+            req="^0.0.23",
+            loaf="crates-io/ruff_text_size",
+            optional=false,
+        ),
+        (
+            features=["std"],
+            name="rustc-hash",
+            default_features=false,
+            req="^2.0.0",
+            loaf="crates-io/rustc-hash",
+            optional=false,
+        ),
+        (
+            features=["compact_str", "inventory", "macros", "salsa_unstable"],
+            name="salsa",
+            default_features=false,
+            req="^0.28.5",
+            loaf="crates-io/salsa",
+            optional=false,
+        ),
+        (
+            features=["derive", "std"],
+            name="schemars",
+            default_features=false,
+            req="^1.0.4",
+            loaf="crates-io/schemars",
+            optional=true,
+        ),
+        (
+            features=["derive", "std"],
+            name="serde",
+            default_features=false,
+            req="^1.0.197",
+            loaf="crates-io/serde",
+            optional=true,
+        ),
+        (
+            features=["std"],
+            name="serde_json",
+            default_features=false,
+            req="^1.0.113",
+            loaf="crates-io/serde_json",
+            optional=true,
+        ),
+        (
+            features=["const_generics", "const_new", "union"],
+            name="smallvec",
+            default_features=false,
+            req="^1.13.2",
+            loaf="crates-io/smallvec",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="static_assertions",
+            default_features=false,
+            req="^1.1.0",
+            loaf="crates-io/static_assertions",
+            optional=false,
+        ),
+        (
+            features=["std"],
+            name="thiserror",
+            default_features=false,
+            req="^2.0.0",
+            loaf="crates-io/thiserror",
+            optional=false,
+        ),
+        (
+            features=["attributes", "std"],
+            name="tracing",
+            default_features=false,
+            req="^0.1.40",
+            loaf="crates-io/tracing",
+            optional=false,
+        ),
+    ],
+)

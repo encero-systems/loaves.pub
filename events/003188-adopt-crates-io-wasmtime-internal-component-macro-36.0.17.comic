@@ -1,0 +1,189 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:520aa48d65ec43ad4b632ca29d16304c90bbe0006584f6046d018a03778802a6",
+    archive="sha256:fca33b2c417f3bef3525c6c9794bacdc6e7a3520805d3a58f1dd5e2bcb7f6a42",
+    upstream=(
+        version="36.0.17",
+        registry="crates-io",
+        checksum="sha256:58a583042faa9a8eff244df16b0aaefe536a667aa7b77a0b335fb2cd7811945b",
+        package="wasmtime-internal-component-macro",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="36.0.17", scope="crates-io", name="wasmtime-internal-component-macro"),
+        at="2026-10-07T13:18:14Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Registry, license=Registry),
+    taxonomy=(keywords=["webassembly", "wasm"], categories=["wasm"]),
+    features={"async": ["wasmtime-wit-bindgen/async"], "component-model-async": ["async", "wasmtime-wit-bindgen/component-model-async"]},
+    documents=[
+        (
+            "sha256:8e81d7b27c90114dde0546bda1a89516a8a2dce0beb0f729c670ab3009fe7abe",
+            Registry,
+            528,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:7d666eb76cab1246b3445c899212d9c43aebc8f14a702f161f972b16a5836b95",
+            Registry,
+            427,
+            LicenseNotice,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.86.0",
+        readme="",
+        authors=["The Wasmtime Project Developers"],
+        homepage="",
+        description="INTERNAL: Macros for deriving component interface types from Rust types",
+        documentation="https://docs.rs/wasmtime-component-macro/",
+        license="Apache-2.0 WITH LLVM-exception",
+        license_file="",
+        repository="https://github.com/bytecodealliance/wasmtime",
+    ),
+    vcs=(commit="5cbcb3944d300349cdb1d9da268dc142d8227ff4", path="crates/component-macro", system="git"),
+    rust_facet=(
+        kind=ProcMacro,
+        inputs=[],
+        build_script=true,
+        root="src/lib.rs",
+        edition="2024",
+        name="wasmtime_internal_component_macro",
+    ),
+    deps=[
+        (features=[], name="anyhow", default_features=false, req="^1.0.93", loaf="crates-io/anyhow", optional=false),
+        (
+            features=[],
+            name="proc-macro2",
+            default_features=true,
+            req="^1.0",
+            loaf="crates-io/proc-macro2",
+            optional=false,
+        ),
+        (features=[], name="quote", default_features=true, req="^1.0", loaf="crates-io/quote", optional=false),
+        (
+            features=["extra-traits"],
+            name="syn",
+            default_features=true,
+            req="^2.0.25",
+            loaf="crates-io/syn",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="wasmtime-component-util",
+            default_features=true,
+            req="=36.0.17",
+            loaf="crates-io/wasmtime-internal-component-util",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="wasmtime-wit-bindgen",
+            default_features=true,
+            req="=36.0.17",
+            loaf="crates-io/wasmtime-internal-wit-bindgen",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="wit-parser",
+            default_features=true,
+            req="^0.236.0",
+            loaf="crates-io/wit-parser",
+            optional=false,
+        ),
+    ],
+)

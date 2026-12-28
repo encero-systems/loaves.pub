@@ -1,0 +1,567 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/wasmtime", registry="crates.io", package="wasmtime"),
+    versions=[(
+        manifest="crates-io/wasmtime/36.0.17/loaf.toml",
+        facts=[(
+            status=Harvested,
+            owners=["sha256:e0d2598f3189d2ff4a17c787e9645214bd22613a2f72baaa7d37daa1342c5673"],
+            binding=(
+                toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                profile=Debug,
+                target="aarch64-apple-darwin",
+                features=["async", "component-model", "cranelift", "once_cell", "runtime", "std", "wasmtime-jit-icache-coherence"],
+            ),
+        )],
+        archive="sha256:69b02e971022cfa027d9947cbeab5ba484dd536d064c8fc22e4e187a6e790782",
+        upstream=(
+            version="36.0.17",
+            registry="crates-io",
+            checksum="sha256:0707f327a5821aa76c254fa661bd582d6e209c3176b6cca1d87484b2338d2dbb",
+            package="wasmtime",
+        ),
+        dependencies=[
+            (
+                features=[],
+                name="addr2line",
+                default_features=false,
+                req="^0.25.0",
+                loaf="crates-io/addr2line",
+                optional=true,
+            ),
+            (features=[], name="anyhow", default_features=false, req="^1.0.93", loaf="crates-io/anyhow", optional=false),
+            (
+                features=[],
+                name="async-trait",
+                default_features=true,
+                req="^0.1.71",
+                loaf="crates-io/async-trait",
+                optional=true,
+            ),
+            (features=[], name="bitflags", default_features=true, req="^2.0", loaf="crates-io/bitflags", optional=false),
+            (
+                features=[],
+                name="bumpalo",
+                default_features=true,
+                req="^3.11.0",
+                loaf="crates-io/bumpalo",
+                optional=false,
+            ),
+            (features=[], name="bytes", default_features=false, req="^1.4", loaf="crates-io/bytes", optional=true),
+            (features=[], name="cfg-if", default_features=true, req="^1.0", loaf="crates-io/cfg-if", optional=false),
+            (
+                features=[],
+                name="encoding_rs",
+                default_features=true,
+                req="^0.8.31",
+                loaf="crates-io/encoding_rs",
+                optional=true,
+            ),
+            (
+                features=["alloc"],
+                name="futures",
+                default_features=false,
+                req="^0.3.27",
+                loaf="crates-io/futures",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="fxprof-processed-profile",
+                default_features=true,
+                req="^0.6.0",
+                loaf="crates-io/fxprof-processed-profile",
+                optional=true,
+            ),
+            (
+                features=["read"],
+                name="gimli",
+                default_features=false,
+                req="^0.32.0",
+                loaf="crates-io/gimli",
+                optional=true,
+            ),
+            (
+                features=["default-hasher"],
+                name="hashbrown",
+                default_features=false,
+                req="^0.15",
+                loaf="crates-io/hashbrown",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="indexmap",
+                default_features=false,
+                req="^2.0.0",
+                loaf="crates-io/indexmap",
+                optional=false,
+            ),
+            (
+                "cfg(all(target_arch = \"x86_64\", target_os = \"linux\"))",
+                [],
+                "ittapi",
+                true,
+                "^0.4.0",
+                "crates-io/ittapi",
+                true,
+            ),
+            (
+                "cfg(all(target_arch = \"x86_64\", target_os = \"macos\"))",
+                [],
+                "ittapi",
+                true,
+                "^0.4.0",
+                "crates-io/ittapi",
+                true,
+            ),
+            (
+                "cfg(all(target_arch = \"x86_64\", target_os = \"windows\"))",
+                [],
+                "ittapi",
+                true,
+                "^0.4.0",
+                "crates-io/ittapi",
+                true,
+            ),
+            (features=[], name="libc", default_features=true, req="^0.2.112", loaf="crates-io/libc", optional=false),
+            (features=[], name="log", default_features=false, req="^0.4.27", loaf="crates-io/log", optional=false),
+            ("cfg(target_vendor = \"apple\")", [], "mach2", true, "^0.4.2", "crates-io/mach2", true),
+            ("cfg(target_os = \"linux\")", [], "memfd", true, "^0.6.2", "crates-io/memfd", true),
+            (
+                features=["elf", "read_core", "unaligned"],
+                name="object",
+                default_features=false,
+                req="^0.37.0",
+                loaf="crates-io/object",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="once_cell",
+                default_features=true,
+                req="^1.12.0",
+                loaf="crates-io/once_cell",
+                optional=true,
+            ),
+            (
+                features=["alloc"],
+                name="postcard",
+                default_features=false,
+                req="^1.0.8",
+                loaf="crates-io/postcard",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="pulley-interpreter",
+                default_features=true,
+                req="=36.0.17",
+                loaf="crates-io/pulley-interpreter",
+                optional=false,
+            ),
+            (features=[], name="rayon", default_features=true, req="^1.0", loaf="crates-io/rayon", optional=true),
+            ("cfg(unix)", ["mm", "param"], "rustix", true, "^1.0.3", "crates-io/rustix", true),
+            (features=[], name="semver", default_features=false, req="^1.0.17", loaf="crates-io/semver", optional=true),
+            (
+                features=["alloc"],
+                name="serde",
+                default_features=false,
+                req="^1.0.215",
+                loaf="crates-io/serde",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="serde_derive",
+                default_features=true,
+                req="^1.0.188",
+                loaf="crates-io/serde_derive",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="serde_json",
+                default_features=true,
+                req="^1.0.80",
+                loaf="crates-io/serde_json",
+                optional=true,
+            ),
+            (
+                features=["union"],
+                name="smallvec",
+                default_features=true,
+                req="^1.6.1",
+                loaf="crates-io/smallvec",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="target-lexicon",
+                default_features=true,
+                req="^0.13.0",
+                loaf="crates-io/target-lexicon",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="wasm-encoder",
+                default_features=true,
+                req="^0.236.0",
+                loaf="crates-io/wasm-encoder",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="wasm-wave",
+                default_features=true,
+                req="^0.236.0",
+                loaf="crates-io/wasm-wave",
+                optional=true,
+            ),
+            (
+                features=["simd"],
+                name="wasmparser",
+                default_features=false,
+                req="^0.236.0",
+                loaf="crates-io/wasmparser",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="wasmtime-asm-macros",
+                default_features=true,
+                req="=36.0.17",
+                loaf="crates-io/wasmtime-internal-asm-macros",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="wasmtime-cache",
+                default_features=true,
+                req="=36.0.17",
+                loaf="crates-io/wasmtime-internal-cache",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="wasmtime-component-macro",
+                default_features=true,
+                req="=36.0.17",
+                loaf="crates-io/wasmtime-internal-component-macro",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="wasmtime-component-util",
+                default_features=true,
+                req="=36.0.17",
+                loaf="crates-io/wasmtime-internal-component-util",
+                optional=true,
+            ),
+            (
+                features=["pulley"],
+                name="wasmtime-cranelift",
+                default_features=true,
+                req="=36.0.17",
+                loaf="crates-io/wasmtime-internal-cranelift",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="wasmtime-environ",
+                default_features=true,
+                req="=36.0.17",
+                loaf="crates-io/wasmtime-environ",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="wasmtime-fiber",
+                default_features=true,
+                req="=36.0.17",
+                loaf="crates-io/wasmtime-internal-fiber",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="wasmtime-jit-debug",
+                default_features=true,
+                req="=36.0.17",
+                loaf="crates-io/wasmtime-internal-jit-debug",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="wasmtime-jit-icache-coherence",
+                default_features=true,
+                req="=36.0.17",
+                loaf="crates-io/wasmtime-internal-jit-icache-coherence",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="wasmtime-math",
+                default_features=true,
+                req="=36.0.17",
+                loaf="crates-io/wasmtime-internal-math",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="wasmtime-slab",
+                default_features=true,
+                req="=36.0.17",
+                loaf="crates-io/wasmtime-internal-slab",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="wasmtime-unwinder",
+                default_features=true,
+                req="=36.0.17",
+                loaf="crates-io/wasmtime-internal-unwinder",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="wasmtime-versioned-export-macros",
+                default_features=true,
+                req="=36.0.17",
+                loaf="crates-io/wasmtime-internal-versioned-export-macros",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="wasmtime-winch",
+                default_features=true,
+                req="=36.0.17",
+                loaf="crates-io/wasmtime-internal-winch",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="wasmtime-wmemcheck",
+                default_features=true,
+                req="=36.0.17",
+                loaf="crates-io/wasmtime-internal-wmemcheck",
+                optional=true,
+            ),
+            (features=[], name="wat", default_features=true, req="^1.236.0", loaf="crates-io/wat", optional=true),
+            (
+                "cfg(target_os = \"windows\")",
+                ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Diagnostics_Debug", "Win32_System_Kernel", "Win32_System_Memory", "Win32_System_SystemInformation"],
+                "windows-sys",
+                true,
+                "^0.60.0",
+                "crates-io/windows-sys",
+                true,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/wasmtime/36.0.17/loaf.toml",
+            archive="sha256:69b02e971022cfa027d9947cbeab5ba484dd536d064c8fc22e4e187a6e790782",
+            revision=1,
+            adopted="2026-10-07T13:18:14Z",
+            reason="",
+        )],
+        features={"addr2line": ["dep:addr2line", "dep:gimli", "std"], "all-arch": ["wasmtime-cranelift?/all-arch", "wasmtime-winch?/all-arch", "pulley"], "async": ["dep:wasmtime-fiber", "dep:async-trait", "wasmtime-component-macro?/async", "runtime"], "cache": ["dep:wasmtime-cache", "std"], "call-hook": [], "component-model": ["wasmtime-environ/component-model", "wasmtime-cranelift?/component-model", "wasmtime-winch?/component-model", "dep:wasmtime-component-macro", "dep:wasmtime-component-util", "dep:encoding_rs", "dep:semver"], "component-model-async": ["async", "component-model", "std", "wasmtime-component-macro?/component-model-async", "dep:futures", "futures/std"], "component-model-async-bytes": ["component-model-async", "dep:bytes"], "coredump": ["dep:wasm-encoder", "runtime", "std"], "cranelift": ["dep:wasmtime-cranelift", "std", "dep:wasmtime-unwinder", "wasmtime-unwinder/cranelift"], "custom-native-signals": [], "custom-virtual-memory": [], "debug-builtins": ["dep:wasmtime-jit-debug", "wasmtime-jit-debug/gdb_jit_int"], "default": ["async", "cache", "gc", "gc-drc", "gc-null", "wat", "profiling", "parallel-compilation", "cranelift", "pooling-allocator", "demangle", "addr2line", "coredump", "debug-builtins", "runtime", "component-model", "threads", "stack-switching", "std"], "demangle": ["wasmtime-environ/demangle", "std"], "gc": ["wasmtime-environ/gc", "wasmtime-cranelift?/gc", "wasmtime-winch?/gc"], "gc-drc": ["gc", "wasmtime-environ/gc-drc", "wasmtime-cranelift?/gc-drc", "wasmtime-winch?/gc-drc"], "gc-null": ["gc", "wasmtime-environ/gc-null", "wasmtime-cranelift?/gc-null", "wasmtime-winch?/gc-null"], "incremental-cache": ["wasmtime-cranelift?/incremental-cache", "std"], "memory-protection-keys": ["pooling-allocator"], "once_cell": ["dep:once_cell"], "parallel-compilation": ["dep:rayon", "std"], "pooling-allocator": ["runtime", "std"], "profile-pulley": ["pulley", "profiling", "pulley-interpreter/profile"], "profiling": ["dep:fxprof-processed-profile", "dep:ittapi", "dep:rustix", "rustix/thread", "dep:serde_json", "std", "dep:wasmtime-jit-debug", "wasmtime-jit-debug/perf_jitdump"], "pulley": [], "reexport-wasmparser": [], "runtime": ["dep:smallvec", "dep:mach2", "dep:memfd", "dep:wasmtime-asm-macros", "dep:wasmtime-slab", "dep:windows-sys", "pulley-interpreter/interp", "dep:wasmtime-unwinder"], "stack-switching": ["runtime", "std", "wasmtime-environ/stack-switching", "wasmtime-cranelift?/stack-switching", "wasmtime-winch?/stack-switching"], "std": ["postcard/use-std", "wasmtime-environ/std", "object/std", "once_cell", "wasmtime-fiber?/std", "pulley-interpreter/std", "wasmtime-math/std", "addr2line?/std", "dep:rustix", "wasmtime-jit-icache-coherence", "wasmtime-jit-debug?/std"], "threads": ["wasmtime-cranelift?/threads", "wasmtime-winch?/threads", "std"], "trace-log": ["wasmtime-cranelift?/trace-log"], "wasmtime-jit-debug": ["dep:wasmtime-jit-debug"], "wasmtime-jit-icache-coherence": ["dep:wasmtime-jit-icache-coherence"], "wat": ["dep:wat"], "wave": ["dep:wasm-wave", "component-model"], "winch": ["dep:wasmtime-winch", "std"], "wmemcheck": ["dep:wasmtime-wmemcheck", "wasmtime-cranelift?/wmemcheck", "wasmtime-winch?/wmemcheck", "wasmtime-environ/wmemcheck", "std"]},
+        version="36.0.17",
+        adopted="2026-10-07T13:18:14Z",
+        keywords=[],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[],
+        documents=[
+            (
+                (
+                    "sha256:83046b540342ffe52e8dc1b85f7da36ef0a10c04461c2f3ad4b07391623fd434",
+                    Package,
+                    5141,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/83046b540342ffe52e8dc1b85f7da36ef0a10c04461c2f3ad4b07391623fd434",
+            ),
+            (
+                (
+                    "sha256:268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+                    Package,
+                    12243,
+                    License,
+                    "LICENSE",
+                    Text,
+                ),
+                "content/sha256/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+            ),
+        ],
+        about=(
+            rust_version="1.86.0",
+            readme="README.md",
+            authors=["The Wasmtime Project Developers"],
+            homepage="",
+            description="High-level API to expose the Wasmtime runtime",
+            documentation="https://docs.rs/wasmtime",
+            license="Apache-2.0 WITH LLVM-exception",
+            license_file="",
+            repository="https://github.com/bytecodealliance/wasmtime",
+        ),
+        categories=[],
+        vcs=(commit="5cbcb3944d300349cdb1d9da268dc142d8227ff4", path="crates/wasmtime", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=true, edition="2024", name="wasmtime"),
+    )],
+    name="crates-io/wasmtime",
+)

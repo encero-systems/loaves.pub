@@ -1,0 +1,541 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/datafusion-execution", registry="crates.io", package="datafusion-execution"),
+    versions=[
+        (
+            "crates-io/datafusion-execution/55.3.0/loaf.toml",
+            [],
+            "sha256:6c14fbcbab2ffd77154615eeae4512c240a42ef6ffd68444296a09041dafed37",
+            (
+                "55.3.0",
+                "crates-io",
+                "sha256:455e88f3950cf924483d9c0a5cf58387935b1c42ecba9958a56be27773800eb5",
+                "datafusion-execution",
+            ),
+            [
+                (
+                    features=["chrono-tz", "prettyprint"],
+                    name="arrow",
+                    default_features=true,
+                    req="^59.2.0",
+                    loaf="crates-io/arrow",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="arrow-buffer",
+                    default_features=false,
+                    req="^59.2.0",
+                    loaf="crates-io/arrow-buffer",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="async-trait",
+                    default_features=true,
+                    req="^0.1.89",
+                    loaf="crates-io/async-trait",
+                    optional=false,
+                ),
+                (features=[], name="bytes", default_features=true, req="^1.11", loaf="crates-io/bytes", optional=false),
+                (
+                    features=[],
+                    name="dashmap",
+                    default_features=true,
+                    req="^6.2.1",
+                    loaf="crates-io/dashmap",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-common",
+                    default_features=false,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-common",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-expr",
+                    default_features=false,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-expr",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-physical-expr-common",
+                    default_features=false,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-physical-expr-common",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="futures",
+                    default_features=true,
+                    req="^0.3",
+                    loaf="crates-io/futures",
+                    optional=false,
+                ),
+                (features=[], name="log", default_features=true, req="^0.4", loaf="crates-io/log", optional=false),
+                (
+                    features=["fs"],
+                    name="object_store",
+                    default_features=false,
+                    req="^0.13.2",
+                    loaf="crates-io/object_store",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="parking_lot",
+                    default_features=true,
+                    req="^0.12",
+                    loaf="crates-io/parking_lot",
+                    optional=false,
+                ),
+                (
+                    features=["arrow", "async", "object_store"],
+                    name="parquet",
+                    default_features=false,
+                    req="^59.2.0",
+                    loaf="crates-io/parquet",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="pin-project-lite",
+                    default_features=true,
+                    req="^0.2.7",
+                    loaf="crates-io/pin-project-lite",
+                    optional=false,
+                ),
+                (features=[], name="rand", default_features=true, req="^0.9", loaf="crates-io/rand", optional=false),
+                (
+                    features=[],
+                    name="tempfile",
+                    default_features=true,
+                    req="^3",
+                    loaf="crates-io/tempfile",
+                    optional=false,
+                ),
+                (
+                    "cfg(not(target_arch = \"wasm32\"))",
+                    ["fs", "macros", "rt", "sync"],
+                    "tokio",
+                    true,
+                    "^1.52",
+                    "crates-io/tokio",
+                    false,
+                ),
+                (
+                    features=["macros", "rt", "sync"],
+                    name="tokio",
+                    default_features=true,
+                    req="^1.52",
+                    loaf="crates-io/tokio",
+                    optional=false,
+                ),
+                (
+                    features=["io"],
+                    name="tokio-util",
+                    default_features=true,
+                    req="^0.7",
+                    loaf="crates-io/tokio-util",
+                    optional=false,
+                ),
+                (features=[], name="url", default_features=true, req="^2.5.7", loaf="crates-io/url", optional=false),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/datafusion-execution/55.3.0/loaf.toml",
+                archive="sha256:6c14fbcbab2ffd77154615eeae4512c240a42ef6ffd68444296a09041dafed37",
+                revision=1,
+                adopted="2026-11-25T20:06:03Z",
+                reason="",
+            )],
+            {"arrow_buffer_pool": ["arrow-buffer/pool"], "default": ["sql"], "parquet": ["dep:parquet"], "parquet_encryption": ["dep:parquet", "parquet/encryption"], "sql": []},
+            "55.3.0",
+            "2026-11-25T20:06:03Z",
+            ["arrow", "query", "sql"],
+            false,
+            ("encero-systems/loaves.pub maintainers", "encero-systems/loaves.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:cd9d353b459b6afd7cc2c328905db083ed0f1084895869100fb221d451c954ab",
+                        Package,
+                        1432,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/cd9d353b459b6afd7cc2c328905db083ed0f1084895869100fb221d451c954ab",
+                ),
+                (
+                    (
+                        "sha256:232588dc9ad2096eb589a4f46bd58aafc3b57a38b146196c3d38dec884359888",
+                        Package,
+                        11645,
+                        License,
+                        "LICENSE.txt",
+                        Text,
+                    ),
+                    "content/sha256/232588dc9ad2096eb589a4f46bd58aafc3b57a38b146196c3d38dec884359888",
+                ),
+            ],
+            (
+                "1.94.0",
+                "README.md",
+                ["Apache DataFusion <dev@datafusion.apache.org>"],
+                "https://datafusion.apache.org",
+                "Execution configuration support for DataFusion query engine",
+                "",
+                "Apache-2.0",
+                "",
+                "https://github.com/apache/datafusion",
+            ),
+            [],
+            yank_reason="",
+            advisory_notes=[],
+            rust_facet=(Lib, false, "2024", "datafusion_execution"),
+        ),
+        (
+            "crates-io/datafusion-execution/53.1.0/loaf.toml",
+            [(
+                status=Harvested,
+                owners=[],
+                binding=(
+                    toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    profile=Release,
+                    target="aarch64-apple-darwin",
+                    features=[],
+                ),
+            )],
+            "sha256:b6ac6826a6c4b7447fc2f8b120eb370cc73dc8747b4e012416c33a8f7a873386",
+            (
+                "53.1.0",
+                "crates-io",
+                "sha256:c03c7fbdaefcca4ef6ffe425a5fc2325763bfb426599bb0bf4536466efabe709",
+                "datafusion-execution",
+            ),
+            [
+                (
+                    features=["chrono-tz", "prettyprint"],
+                    name="arrow",
+                    default_features=true,
+                    req="^58.0.0",
+                    loaf="crates-io/arrow",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="arrow-buffer",
+                    default_features=false,
+                    req="^58.0.0",
+                    loaf="crates-io/arrow-buffer",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="async-trait",
+                    default_features=true,
+                    req="^0.1.89",
+                    loaf="crates-io/async-trait",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="chrono",
+                    default_features=false,
+                    req="^0.4.44",
+                    loaf="crates-io/chrono",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="dashmap",
+                    default_features=true,
+                    req="^6.0.1",
+                    loaf="crates-io/dashmap",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-common",
+                    default_features=false,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-common",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-expr",
+                    default_features=false,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-expr",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-physical-expr-common",
+                    default_features=false,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-physical-expr-common",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="futures",
+                    default_features=true,
+                    req="^0.3",
+                    loaf="crates-io/futures",
+                    optional=false,
+                ),
+                (features=[], name="log", default_features=true, req="^0.4", loaf="crates-io/log", optional=false),
+                (
+                    features=["fs"],
+                    name="object_store",
+                    default_features=false,
+                    req="^0.13.1",
+                    loaf="crates-io/object_store",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="parking_lot",
+                    default_features=true,
+                    req="^0.12",
+                    loaf="crates-io/parking_lot",
+                    optional=false,
+                ),
+                (
+                    features=["arrow", "async", "object_store"],
+                    name="parquet",
+                    default_features=false,
+                    req="^58.0.0",
+                    loaf="crates-io/parquet",
+                    optional=true,
+                ),
+                (features=[], name="rand", default_features=true, req="^0.9", loaf="crates-io/rand", optional=false),
+                (
+                    features=[],
+                    name="tempfile",
+                    default_features=true,
+                    req="^3",
+                    loaf="crates-io/tempfile",
+                    optional=false,
+                ),
+                (features=[], name="url", default_features=true, req="^2.5.7", loaf="crates-io/url", optional=false),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/datafusion-execution/53.1.0/loaf.toml",
+                archive="sha256:b6ac6826a6c4b7447fc2f8b120eb370cc73dc8747b4e012416c33a8f7a873386",
+                revision=1,
+                adopted="2026-10-06T13:11:49Z",
+                reason="",
+            )],
+            {"arrow_buffer_pool": ["arrow-buffer/pool"], "default": ["sql"], "parquet": ["dep:parquet"], "parquet_encryption": ["dep:parquet", "parquet/encryption"], "sql": []},
+            "53.1.0",
+            "2026-10-06T13:11:49Z",
+            ["arrow", "query", "sql"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:cd9d353b459b6afd7cc2c328905db083ed0f1084895869100fb221d451c954ab",
+                        Package,
+                        1432,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/cd9d353b459b6afd7cc2c328905db083ed0f1084895869100fb221d451c954ab",
+                ),
+                (
+                    (
+                        "sha256:232588dc9ad2096eb589a4f46bd58aafc3b57a38b146196c3d38dec884359888",
+                        Package,
+                        11645,
+                        License,
+                        "LICENSE.txt",
+                        Text,
+                    ),
+                    "content/sha256/232588dc9ad2096eb589a4f46bd58aafc3b57a38b146196c3d38dec884359888",
+                ),
+            ],
+            (
+                "1.88.0",
+                "README.md",
+                ["Apache DataFusion <dev@datafusion.apache.org>"],
+                "https://datafusion.apache.org",
+                "Execution configuration support for DataFusion query engine",
+                "",
+                "Apache-2.0",
+                "",
+                "https://github.com/apache/datafusion",
+            ),
+            [],
+            yank_reason="",
+            advisory_notes=[],
+            rust_facet=(Lib, false, "2024", "datafusion_execution"),
+        ),
+    ],
+    name="crates-io/datafusion-execution",
+)

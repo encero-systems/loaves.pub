@@ -1,0 +1,462 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/fragile", registry="crates.io", package="fragile"),
+    versions=[
+        (
+            "crates-io/fragile/3.0.0/loaf.toml",
+            [],
+            "sha256:ccf7dcac36bcc27b17f6c090166e6baa3b28c5075f35bfed98ea64aeb8d9499b",
+            ("3.0.0", "crates-io", "sha256:fdb2ef9571de3fe79fb6b3b7f0567ddcce6b6c9cefdbc76af63895cf97b54649", "fragile"),
+            [
+                (
+                    features=[],
+                    name="futures-core",
+                    default_features=true,
+                    req="^0.3.11",
+                    loaf="crates-io/futures-core",
+                    optional=true,
+                ),
+                (features=[], name="slab", default_features=true, req="^0.4.5", loaf="crates-io/slab", optional=true),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/fragile/3.0.0/loaf.toml",
+                archive="sha256:ccf7dcac36bcc27b17f6c090166e6baa3b28c5075f35bfed98ea64aeb8d9499b",
+                revision=1,
+                adopted="2026-10-07T07:45:02Z",
+                reason="",
+            )],
+            {"default": ["stream"], "future": [], "futures-core": ["dep:futures-core"], "slab": ["dep:slab"], "stream": ["future", "futures-core"]},
+            "3.0.0",
+            "2026-10-07T07:45:02Z",
+            ["send", "cell", "non-send", "send-wrapper", "failure"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["default", "future", "futures-core", "stream"],
+                    ),
+                    (
+                        archive="sha256:d024f7f7f7c5ab05c9810e64663ba1bedb53c282f1feab28d34073dd8bb4476a",
+                        payload="sha256:bc42f1c660faadfa71aed8d56e94325296873935b45d84a174388a2f72a52c00",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53621604",
+                        entry="sha256:47b5403724b2eecd155b0e8cd3127acf40442161d2556d21a30eb35450870dda",
+                        builder=Registry(),
+                        location=("3.0.0-e7fd5fa5febf", "ghcr.io", "encero-systems/incan.pub/crates-io/fragile"),
+                        unit_identity="sha256:dbf6280ead9dffceef4536c5293a6979a34e47f43c9ded98eae99fff22ee72f7",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["default", "future", "futures-core", "stream"],
+                    ),
+                    (
+                        archive="sha256:3e57df28467138e941f70ac357d863cf3deffcd91ef1955d460ee56ca25d2b17",
+                        payload="sha256:bc42f1c660faadfa71aed8d56e94325296873935b45d84a174388a2f72a52c00",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54041797",
+                        entry="sha256:2e403cfd87bdc82b929147f509110082786db1c17b35d3a0b1987f6a53f86244",
+                        builder=Registry(),
+                        location=("3.0.0-a85844d3231a", "ghcr.io", "encero-systems/incan.pub/crates-io/fragile"),
+                        unit_identity="sha256:d6c13c5bab1cc8c2f8c92aa0656b50c51b2753fbe35f96ae8ec021369318013b",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["default", "future", "futures-core", "stream"],
+                    ),
+                    (
+                        archive="sha256:a7d3e90574cd8120b628b3789f44b0c81e71a34f84b15340f161364f0461cba3",
+                        payload="sha256:bc42f1c660faadfa71aed8d56e94325296873935b45d84a174388a2f72a52c00",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674850",
+                        entry="sha256:9c27e8ea1eb7d1e0be02a8e0a0e1006786234abf9bcfcb422ec81a02d4e91aa7",
+                        builder=Registry(),
+                        location=("3.0.0-11b0a202988b", "ghcr.io", "encero-systems/incan.pub/crates-io/fragile"),
+                        unit_identity="sha256:625d0eeb80e85c72a553927486d7493f8a4110758eefc5cd41c5a3b3c5bd221e",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["default", "future", "futures-core", "stream"],
+                    ),
+                    (
+                        archive="sha256:6b1a3e7391c817d9a5f7921205961499a6ab2dc095301c2e76399fa2e6f73fed",
+                        payload="sha256:bc42f1c660faadfa71aed8d56e94325296873935b45d84a174388a2f72a52c00",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54078384",
+                        entry="sha256:5d342152ffa40d486a3533565d6e7f956055b2c220d197e5db47a1ee4e8b7669",
+                        builder=Registry(),
+                        location=("3.0.0-9599584cfb00", "ghcr.io", "encero-systems/incan.pub/crates-io/fragile"),
+                        unit_identity="sha256:2e86b349fe6ace9525a636a2fd03746174d70f3ec8d01c11322600f83d6742f4",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:8f308ff78804cc3fb6e8afc70a408c0c6735b45c3cbaf5fafd0c13917e004b04",
+                        Package,
+                        1555,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/8f308ff78804cc3fb6e8afc70a408c0c6735b45c3cbaf5fafd0c13917e004b04",
+                ),
+                (
+                    (
+                        "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+                        Package,
+                        11358,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+                ),
+                (
+                    (
+                        "sha256:b385b92bc36dedff82c61d396ba3dc64ee307aca83903defa6a4469b3bf14aa3",
+                        Package,
+                        3220,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/b385b92bc36dedff82c61d396ba3dc64ee307aca83903defa6a4469b3bf14aa3",
+                ),
+            ],
+            (
+                "1.56.0",
+                "README.md",
+                ["Armin Ronacher <armin.ronacher@active-4.com>"],
+                "https://github.com/mitsuhiko/fragile",
+                "Provides wrapper types for sending non-send values to other threads.",
+                "",
+                "Apache-2.0",
+                "",
+                "https://github.com/mitsuhiko/fragile",
+            ),
+            [],
+            ("d5aa305dd574a196543b8cdf40d88f3c4aad767c", "", "git"),
+            "",
+            [],
+            (Lib, false, "2018", "fragile"),
+        ),
+        (
+            "crates-io/fragile/2.1.0/loaf.toml",
+            [],
+            "sha256:d808175f9397731477bf3a6164c8cbd25e66e55336bb106e8827463a31132a9f",
+            ("2.1.0", "crates-io", "sha256:8878864ba14bb86e818a412bfd6f18f9eabd4ec0f008a28e8f7eb61db532fcf9", "fragile"),
+            [
+                (
+                    features=[],
+                    name="futures-core",
+                    default_features=true,
+                    req="^0.3.11",
+                    loaf="crates-io/futures-core",
+                    optional=true,
+                ),
+                (features=[], name="slab", default_features=true, req="^0.4.5", loaf="crates-io/slab", optional=true),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/fragile/2.1.0/loaf.toml",
+                archive="sha256:d808175f9397731477bf3a6164c8cbd25e66e55336bb106e8827463a31132a9f",
+                revision=1,
+                adopted="2026-10-07T07:44:30Z",
+                reason="",
+            )],
+            {"default": ["stream"], "future": [], "futures-core": ["dep:futures-core"], "slab": ["dep:slab"], "stream": ["future", "futures-core"]},
+            "2.1.0",
+            "2026-10-07T07:44:30Z",
+            ["send", "cell", "non-send", "send-wrapper", "failure"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["default", "future", "futures-core", "stream"],
+                    ),
+                    (
+                        archive="sha256:9e03a748f38921787e6c8095447d2b3de71f99e32b5544eb96f1d2631b0bc384",
+                        payload="sha256:799c3303f88ad05c3a83ecc1270cbca77d327ecae4c876867725544f15d19dbe",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53625310",
+                        entry="sha256:0c569c954d3cd54ed10a814034d712fce691a2300f6ac3cd125946377881f42c",
+                        builder=Registry(),
+                        location=("2.1.0-e7fd5fa5febf", "ghcr.io", "encero-systems/incan.pub/crates-io/fragile"),
+                        unit_identity="sha256:9599a072a525af6d51b567b75741595f7a3efb067e91a865746603f45904649a",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["default", "future", "futures-core", "stream"],
+                    ),
+                    (
+                        archive="sha256:b096c1728b88ce55c93ac57ae45be09b698d0b7a51c0f646e48756910cf985e2",
+                        payload="sha256:799c3303f88ad05c3a83ecc1270cbca77d327ecae4c876867725544f15d19dbe",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54026807",
+                        entry="sha256:2d78258e8bffa2837f69ffa5cd60a003dae493c59d9c9e3977a69a96524fbfcf",
+                        builder=Registry(),
+                        location=("2.1.0-a85844d3231a", "ghcr.io", "encero-systems/incan.pub/crates-io/fragile"),
+                        unit_identity="sha256:6fe354bb47ea02fd1f58ad250900270ca19e0a0a665871efa06b7c5e2cdf089c",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["default", "future", "futures-core", "stream"],
+                    ),
+                    (
+                        archive="sha256:e8bd7707c91dd64abe5e26420d7011b5800f90de2fb5a46d8abcec3bf119bc2d",
+                        payload="sha256:799c3303f88ad05c3a83ecc1270cbca77d327ecae4c876867725544f15d19dbe",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674983",
+                        entry="sha256:06a8aac38370b473373974c1949c5c5a502344440f94cc3a676aff7b3067f48c",
+                        builder=Registry(),
+                        location=("2.1.0-11b0a202988b", "ghcr.io", "encero-systems/incan.pub/crates-io/fragile"),
+                        unit_identity="sha256:6038c5dcba3875e16a6c812bb5333d9842314ea706485efdca2975fed95994c2",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["default", "future", "futures-core", "stream"],
+                    ),
+                    (
+                        archive="sha256:9fb60befe2283a6558119779bdfbb7b5785d197a97c98137b0f450c7367542c1",
+                        payload="sha256:799c3303f88ad05c3a83ecc1270cbca77d327ecae4c876867725544f15d19dbe",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54082755",
+                        entry="sha256:45eebcf858e358c8b09d93839376662e0bc807281eeda6309acdc62656370f96",
+                        builder=Registry(),
+                        location=("2.1.0-9599584cfb00", "ghcr.io", "encero-systems/incan.pub/crates-io/fragile"),
+                        unit_identity="sha256:4b9c6d861c94fc26741665863c715bf63b01351ca7f28ed810be44586e2cc087",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:cbef115d809440c8d60060f518d29ffd39149eefdf3a01e8d9f88a089e8f2c71",
+                        Package,
+                        1463,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/cbef115d809440c8d60060f518d29ffd39149eefdf3a01e8d9f88a089e8f2c71",
+                ),
+                (
+                    (
+                        "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+                        Package,
+                        11358,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+                ),
+                (
+                    (
+                        "sha256:ad1b3a00e9cf0e133b22754017bc88614ff2173325fc3a33c1be4c617c0a9a0d",
+                        Package,
+                        1561,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/ad1b3a00e9cf0e133b22754017bc88614ff2173325fc3a33c1be4c617c0a9a0d",
+                ),
+            ],
+            (
+                "1.56.0",
+                "README.md",
+                ["Armin Ronacher <armin.ronacher@active-4.com>"],
+                "https://github.com/mitsuhiko/fragile",
+                "Provides wrapper types for sending non-send values to other threads.",
+                "",
+                "Apache-2.0",
+                "",
+                "https://github.com/mitsuhiko/fragile",
+            ),
+            [],
+            ("99e2b8442145d34adb685649e5b7325ecbd7687c", "", "git"),
+            "",
+            [],
+            (Lib, false, "2018", "fragile"),
+        ),
+    ],
+    name="crates-io/fragile",
+)

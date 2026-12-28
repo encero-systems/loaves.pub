@@ -1,0 +1,84 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.19.0", scope="crates-io", name="aws-smithy-runtime-api"),
+        at="2026-10-08T21:05:59Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(
+        toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+        profile=Release,
+        target="x86_64-unknown-linux-gnu",
+        features=["client", "default", "http-1x"],
+    ),
+    asset=(
+        archive="sha256:e19d068327f74e2ef5eb44d4be741aad187b42636a12f2d638282c6d8ee33d5e",
+        payload="sha256:6aa45efcfe0680abc59de8f7ffe50065a73cc7204640aa8e69caac4498d69c82",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/54080089",
+        entry="sha256:1ccbec67a120d650e94eb151414dc56699e4ae254249154a614a3e61af063e02",
+        builder=Registry(),
+        location=(
+            tag="1.19.0-ff8985c35529",
+            registry="ghcr.io",
+            repository="encero-systems/incan.pub/crates-io/aws-smithy-runtime-api",
+        ),
+        unit_identity="sha256:13103f2cdad501f3784677a75a05527a92ec27e4dcdc3eec085b3cfbf2dfe6f9",
+    ),
+)

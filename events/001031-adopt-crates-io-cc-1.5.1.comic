@@ -1,0 +1,174 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:4fe84c0e67599a5827b255d47c297623f1f7c9964587908f53740421fff57c9a",
+    archive="sha256:0e028261cfd2db427003f271c6164e516ad6b676906ee5a9fc8c3256c72f4973",
+    upstream=(
+        version="1.5.1",
+        registry="crates-io",
+        checksum="sha256:f360145194ee8e21db5ee7f3fcd4fe52210864c75c985dae33218202c8bbe040",
+        package="cc",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.5.1", scope="crates-io", name="cc"),
+        at="2026-10-06T13:11:42Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["build-dependencies"], categories=["development-tools::build-utils"]),
+    features={"jobserver": [], "parallel": ["dep:jobserver", "dep:libc"]},
+    documents=[
+        (
+            "sha256:cc952a506dc726eed3e128d47d62defbac4470bbb0e465f6a043ae8bf0c96d19",
+            Package,
+            1062,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+            Package,
+            1057,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:1403530c4cfbda014c13fbecd3996569b7549242af9efc3548d9213e772c02ae",
+            Package,
+            45394,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.65.0",
+        readme="README.md",
+        authors=[],
+        homepage="https://github.com/rust-lang/cc-rs",
+        description="A build-time dependency for Cargo build scripts to assist in invoking the native\nC compiler to compile native C code into a static archive to be linked into Rust\ncode.\n",
+        documentation="https://docs.rs/cc",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/rust-lang/cc-rs",
+    ),
+    vcs=(commit="d279cdda99af5bf0eec594ee0626218fa91052ab", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], root="src/lib.rs", edition="2021", name="cc"),
+    deps=[
+        (
+            features=[],
+            name="find-msvc-tools",
+            default_features=true,
+            req="^0.1.14",
+            loaf="crates-io/find-msvc-tools",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="jobserver",
+            default_features=false,
+            req="^0.1.32",
+            loaf="crates-io/jobserver",
+            optional=true,
+        ),
+        ("cfg(unix)", [], "libc", false, "^0.2.168", "crates-io/libc", true),
+        (features=[], name="shlex", default_features=true, req="^2.0.1", loaf="crates-io/shlex", optional=false),
+    ],
+)

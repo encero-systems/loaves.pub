@@ -1,0 +1,515 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/bumpalo", registry="crates.io", package="bumpalo"),
+    versions=[
+        (
+            "crates-io/bumpalo/3.20.3/loaf.toml",
+            [],
+            "sha256:786295bbbb8429ff08cd783225b76c5b03aabc49c49f8a91cb245d19d0f689d9",
+            (
+                "3.20.3",
+                "crates-io",
+                "sha256:72f5acc6cb2ba439de613abc23857ec3d78374d8ed5ac84e9d11336e87da8649",
+                "bumpalo",
+            ),
+            [
+                (
+                    features=[],
+                    name="allocator-api2",
+                    default_features=false,
+                    req="^0.2.8",
+                    loaf="crates-io/allocator-api2",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="serde",
+                    default_features=true,
+                    req="^1.0.171",
+                    loaf="crates-io/serde",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/bumpalo/3.20.3/loaf.toml",
+                archive="sha256:786295bbbb8429ff08cd783225b76c5b03aabc49c49f8a91cb245d19d0f689d9",
+                revision=1,
+                adopted="2026-10-06T13:11:39Z",
+                reason="",
+            )],
+            {"allocator-api2": ["dep:allocator-api2"], "allocator_api": [], "bench_allocator_api": ["allocator_api"], "boxed": [], "collections": [], "default": [], "serde": ["dep:serde"], "std": []},
+            "3.20.3",
+            "2026-10-06T13:11:39Z",
+            ["arena", "bump", "allocator"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default"]),
+                    (
+                        archive="sha256:8374812f1b07a3582edd459721d5d615beed267b65d088ff62021b3c759c1e3d",
+                        payload="sha256:9866e7c93e3d38015d5e3e7249eeb1420b6529a1ee0550ea7f72419cb75cb539",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53621102",
+                        entry="sha256:b0f0de8571dda656fcf2e35908e838e62dc407478aa3e9d446c525ab0fc286b7",
+                        builder=Registry(),
+                        location=("3.20.3-b7ec5f648463", "ghcr.io", "encero-systems/incan.pub/crates-io/bumpalo"),
+                        unit_identity="sha256:72f6ed118f13be230c4fff820a7377ed0e55dc28014eb5b120e4e282fa0b34ce",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default"]),
+                    (
+                        archive="sha256:08841b641b62183bd88dfb02ee50d87a2e109cbe53f24201e00feb798d7ef8d6",
+                        payload="sha256:9866e7c93e3d38015d5e3e7249eeb1420b6529a1ee0550ea7f72419cb75cb539",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53680597",
+                        entry="sha256:349512b4d638896823e54442506b1092a0db62fa0ca5899fdb22568d04cd4428",
+                        builder=Registry(),
+                        location=("3.20.3-b7ec5f648463", "ghcr.io", "encero-systems/incan.pub/crates-io/bumpalo"),
+                        unit_identity="sha256:acc13d63887a4599f18d60c80b64375db1d6380973d552d7c44206539a124e5f",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default"]),
+                    (
+                        archive="sha256:56a372b8e45f7b6e75a412d8958b43205160cef1310d14bc11c5abdc8f800bac",
+                        payload="sha256:f2c422b920ef703066bb3da9ea379493e90f50936edaecbca7063070660cd52d",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53954876",
+                        entry="sha256:3dfdc029a5ad7983d5c747b2306a8152960e247cc90eedad4f15633ad1e1dab6",
+                        builder=Registry(),
+                        location=("3.20.3-b7ec5f648463", "ghcr.io", "encero-systems/incan.pub/crates-io/bumpalo"),
+                        unit_identity="sha256:bb289c2896582f9b1fa296bf9611c1021982f5f3870e7d4630deeaa731a7ed3a",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default"]),
+                    (
+                        archive="sha256:1955a7ab7b51fe426b8a55abdeb04f341f6e1069afaf0a9395f7dfcbdb0a1c13",
+                        payload="sha256:f2c422b920ef703066bb3da9ea379493e90f50936edaecbca7063070660cd52d",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54025080",
+                        entry="sha256:9df3956bd2a6d1ef5a70cf524cd99cd4aed638f91662d970fb658e240b809694",
+                        builder=Registry(),
+                        location=("3.20.3-99536a39c066", "ghcr.io", "encero-systems/incan.pub/crates-io/bumpalo"),
+                        unit_identity="sha256:1bf0205f4ef2898db910af58e3700c057c9ca35bd883f782da377f5f50518348",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default"]),
+                    (
+                        archive="sha256:33708c3fcec213b9207690b49191d0f31f2ca7eba002e7d0bc98544882407122",
+                        payload="sha256:9866e7c93e3d38015d5e3e7249eeb1420b6529a1ee0550ea7f72419cb75cb539",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54048029",
+                        entry="sha256:7733881024147fded5932ea7f9cae3bcf4be5fcd2ba0c1aa2dbd39a248558f0b",
+                        builder=Registry(),
+                        location=("3.20.3-99536a39c066", "ghcr.io", "encero-systems/incan.pub/crates-io/bumpalo"),
+                        unit_identity="sha256:5d365b4d13262a94d38eb4830ccbaf7da01a20b9c913c56ea0d56380f5ae9982",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default"]),
+                    (
+                        archive="sha256:d4a5bed73ea73b5e90fffe6bd031ec20b4039790b38ff785f7a6f15012bea688",
+                        payload="sha256:9866e7c93e3d38015d5e3e7249eeb1420b6529a1ee0550ea7f72419cb75cb539",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54023396",
+                        entry="sha256:ac9a8782dc7790c193486a5a83219d3bcb6c236903d513d572ccc418b8111acc",
+                        builder=Registry(),
+                        location=("3.20.3-99536a39c066", "ghcr.io", "encero-systems/incan.pub/crates-io/bumpalo"),
+                        unit_identity="sha256:b29b765025162dd5147c6d97f39dc68936dc74648c6e7c45c3f8f7d4c6c7586b",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default"]),
+                    (
+                        archive="sha256:8fe859f8e43aefce30fd2a5f004adcb4d475eaf12abac28f1e3d5100d6c81612",
+                        payload="sha256:f2c422b920ef703066bb3da9ea379493e90f50936edaecbca7063070660cd52d",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53950367",
+                        entry="sha256:9293e2976b832a8950139ff615b6956294240af1925a4b7973b7e4c310c11b1a",
+                        builder=Registry(),
+                        location=("3.20.3-44be31ba856f", "ghcr.io", "encero-systems/incan.pub/crates-io/bumpalo"),
+                        unit_identity="sha256:a471e366ca75f8bfbd2889d5eb9b946ffec1f7e888b6adc5631551d47ade9143",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default"]),
+                    (
+                        archive="sha256:28cfd5fc06e9720953495000dcdd43d2c766f1fa630ce696d66acedcaf4f1e7b",
+                        payload="sha256:9866e7c93e3d38015d5e3e7249eeb1420b6529a1ee0550ea7f72419cb75cb539",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53675925",
+                        entry="sha256:5a0e68becec9ec292e62ef4ab52867ef9a370f5a0e2c81b9070557bd2e638087",
+                        builder=Registry(),
+                        location=("3.20.3-44be31ba856f", "ghcr.io", "encero-systems/incan.pub/crates-io/bumpalo"),
+                        unit_identity="sha256:c06d57a37ae36f882236ca663891e90bfaf09a5cc567f4b3b4aef93bd81bc639",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default"]),
+                    (
+                        archive="sha256:3e644c4c12c72985aa19f2f1b93a9658dc3731872f377b52272687c7ba16532f",
+                        payload="sha256:9866e7c93e3d38015d5e3e7249eeb1420b6529a1ee0550ea7f72419cb75cb539",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674753",
+                        entry="sha256:78a29b79a3cd9abe23df4b9c31d013076e0d4be2d29e53217a769fc32377fdfe",
+                        builder=Registry(),
+                        location=("3.20.3-44be31ba856f", "ghcr.io", "encero-systems/incan.pub/crates-io/bumpalo"),
+                        unit_identity="sha256:fc00326cc3ff9ff6deddba11a5b7f80b0b325efcb3f15696f459643ddc226818",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default"]),
+                    (
+                        archive="sha256:0194f55a94af7a8cec2881d9c225bb8148f936d048ea30d0c380768fb96745a3",
+                        payload="sha256:9866e7c93e3d38015d5e3e7249eeb1420b6529a1ee0550ea7f72419cb75cb539",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54076720",
+                        entry="sha256:59d9d3716f3305a13c24c4b32f665c824ea4433c210a0739a9b7f3d70b3fbdf9",
+                        builder=Registry(),
+                        location=("3.20.3-a2592874ebda", "ghcr.io", "encero-systems/incan.pub/crates-io/bumpalo"),
+                        unit_identity="sha256:172bc906936dc7cdb218c7a44aa187c8dd98f9ceffb6673a5d8f4a05284f49b1",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default"]),
+                    (
+                        archive="sha256:794a9faf1bd0af0bd443fe08aefce03869701a4cf3b335f4a9c6c84d8245b689",
+                        payload="sha256:f2c422b920ef703066bb3da9ea379493e90f50936edaecbca7063070660cd52d",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080824",
+                        entry="sha256:1d1c45fecb351349f640cec3607448e22603b31c94044917f83e92db1b6e1e80",
+                        builder=Registry(),
+                        location=("3.20.3-a2592874ebda", "ghcr.io", "encero-systems/incan.pub/crates-io/bumpalo"),
+                        unit_identity="sha256:65ecdd4e1ca69e2be502415891dfdefbb2df164ff70f520cb4c4918e3f4639c4",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default"]),
+                    (
+                        archive="sha256:a92c9efc6244006d66be4126cc2e952de915c6b8ec624b3d4db6309477954422",
+                        payload="sha256:9866e7c93e3d38015d5e3e7249eeb1420b6529a1ee0550ea7f72419cb75cb539",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54090856",
+                        entry="sha256:54f056296571ddce460e01deecd1199921407fd80837131228d546ac9eea9c9f",
+                        builder=Registry(),
+                        location=("3.20.3-a2592874ebda", "ghcr.io", "encero-systems/incan.pub/crates-io/bumpalo"),
+                        unit_identity="sha256:b82d298a1e4028fb36ff8d5244ed287d142e1c91fed7217a7ed621c47c2c3773",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:050b1853333be74aa06088e47f5d53bc18840319d4dd256760d3d860e5e52879",
+                        Package,
+                        8207,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/050b1853333be74aa06088e47f5d53bc18840319d4dd256760d3d860e5e52879",
+                ),
+                (
+                    (
+                        "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                        Package,
+                        10847,
+                        License,
+                        "LICENSE-APACHE",
+                        Text,
+                    ),
+                    "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                ),
+                (
+                    (
+                        "sha256:65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee",
+                        Package,
+                        1059,
+                        License,
+                        "LICENSE-MIT",
+                        Text,
+                    ),
+                    "content/sha256/65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee",
+                ),
+                (
+                    (
+                        "sha256:ea0358e7d2ca93b2a6f0a1cd192bb671a5bec93bf43c593df341f7dc213cbf06",
+                        Package,
+                        27270,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/ea0358e7d2ca93b2a6f0a1cd192bb671a5bec93bf43c593df341f7dc213cbf06",
+                ),
+            ],
+            (
+                "1.71.1",
+                "README.md",
+                ["Nick Fitzgerald <fitzgen@gmail.com>"],
+                "",
+                "A fast bump allocation arena for Rust.",
+                "https://docs.rs/bumpalo",
+                "MIT OR Apache-2.0",
+                "",
+                "https://github.com/fitzgen/bumpalo",
+            ),
+            ["memory-management", "rust-patterns", "no-std"],
+            ("84654ace6be4444da3ff102a0a0af3b38c4df4fb", "", "git"),
+            "",
+            [],
+            (Lib, edition="2021", name="bumpalo"),
+        ),
+        (
+            "crates-io/bumpalo/3.20.2/loaf.toml",
+            [],
+            "sha256:3b8b68a16a0fc4c35814903b1f0c0296bb6ee8cba9f5fedb9ede570fe2992a75",
+            (
+                "3.20.2",
+                "crates-io",
+                "sha256:5d20789868f4b01b2f2caec9f5c4e0213b41e3e5702a50157d699ae31ced2fcb",
+                "bumpalo",
+            ),
+            [
+                (
+                    features=[],
+                    name="allocator-api2",
+                    default_features=false,
+                    req="^0.2.8",
+                    loaf="crates-io/allocator-api2",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="serde",
+                    default_features=true,
+                    req="^1.0.171",
+                    loaf="crates-io/serde",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/bumpalo/3.20.2/loaf.toml",
+                archive="sha256:3b8b68a16a0fc4c35814903b1f0c0296bb6ee8cba9f5fedb9ede570fe2992a75",
+                revision=1,
+                adopted="2026-10-07T15:47:53Z",
+                reason="",
+            )],
+            {"allocator-api2": ["dep:allocator-api2"], "allocator_api": [], "bench_allocator_api": ["allocator_api"], "boxed": [], "collections": [], "default": [], "serde": ["dep:serde"], "std": []},
+            "3.20.2",
+            "2026-10-07T15:47:53Z",
+            [],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:050b1853333be74aa06088e47f5d53bc18840319d4dd256760d3d860e5e52879",
+                        Package,
+                        8207,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/050b1853333be74aa06088e47f5d53bc18840319d4dd256760d3d860e5e52879",
+                ),
+                (
+                    (
+                        "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                        Package,
+                        10847,
+                        License,
+                        "LICENSE-APACHE",
+                        Text,
+                    ),
+                    "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                ),
+                (
+                    (
+                        "sha256:65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee",
+                        Package,
+                        1059,
+                        License,
+                        "LICENSE-MIT",
+                        Text,
+                    ),
+                    "content/sha256/65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee",
+                ),
+                (
+                    (
+                        "sha256:6b4984917b525372cc892936e1d44d2461965c3fa2a1a6a3d4472550422921b8",
+                        Package,
+                        26791,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/6b4984917b525372cc892936e1d44d2461965c3fa2a1a6a3d4472550422921b8",
+                ),
+            ],
+            (
+                "1.71.1",
+                "README.md",
+                ["Nick Fitzgerald <fitzgen@gmail.com>"],
+                "",
+                "A fast bump allocation arena for Rust.",
+                "https://docs.rs/bumpalo",
+                "MIT OR Apache-2.0",
+                "",
+                "https://github.com/fitzgen/bumpalo",
+            ),
+            ["memory-management", "rust-patterns", "no-std"],
+            ("1aad072f93d8a4cf5885446ead554927c7c94f9c", "", "git"),
+            "",
+            [],
+            (Lib, false, "2021", "bumpalo"),
+        ),
+    ],
+    name="crates-io/bumpalo",
+)

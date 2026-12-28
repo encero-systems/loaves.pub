@@ -1,0 +1,358 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/sqlx-sqlite", registry="crates.io", package="sqlx-sqlite"),
+    versions=[(
+        manifest="crates-io/sqlx-sqlite/0.9.0/loaf.toml",
+        facts=[],
+        archive="sha256:59bafc855b138db672deb8c884e36d60ad99ac24a960cbf19d99b12d0739556b",
+        upstream=(
+            version="0.9.0",
+            registry="crates-io",
+            checksum="sha256:488e99c397a62007e4229aec669a179816339afc6d2620ca6fa420dbee2e982c",
+            package="sqlx-sqlite",
+        ),
+        dependencies=[
+            (features=[], name="atoi", default_features=true, req="^2.0", loaf="crates-io/atoi", optional=false),
+            (
+                features=["clock", "std"],
+                name="chrono",
+                default_features=false,
+                req="^0.4.34",
+                loaf="crates-io/chrono",
+                optional=true,
+            ),
+            (
+                features=["async"],
+                name="flume",
+                default_features=false,
+                req="^0.12.0",
+                loaf="crates-io/flume",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="form_urlencoded",
+                default_features=true,
+                req="^1.2.2",
+                loaf="crates-io/form_urlencoded",
+                optional=false,
+            ),
+            (
+                features=["alloc", "sink", "std"],
+                name="futures-channel",
+                default_features=false,
+                req="^0.3.32",
+                loaf="crates-io/futures-channel",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="futures-core",
+                default_features=false,
+                req="^0.3.32",
+                loaf="crates-io/futures-core",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="futures-executor",
+                default_features=true,
+                req="^0.3.32",
+                loaf="crates-io/futures-executor",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="futures-intrusive",
+                default_features=true,
+                req="^0.5.0",
+                loaf="crates-io/futures-intrusive",
+                optional=false,
+            ),
+            (
+                features=["alloc", "sink"],
+                name="futures-util",
+                default_features=false,
+                req="^0.3.32",
+                loaf="crates-io/futures-util",
+                optional=false,
+            ),
+            (
+                features=["pkg-config", "vcpkg"],
+                name="libsqlite3-sys",
+                default_features=false,
+                req=">=0.30.1, <0.38.0",
+                loaf="crates-io/libsqlite3-sys",
+                optional=false,
+            ),
+            (features=[], name="log", default_features=true, req="^0.4.18", loaf="crates-io/log", optional=false),
+            (
+                features=[],
+                name="percent-encoding",
+                default_features=true,
+                req="^2.3.0",
+                loaf="crates-io/percent-encoding",
+                optional=false,
+            ),
+            (features=[], name="regex", default_features=true, req="^1.6.0", loaf="crates-io/regex", optional=true),
+            (
+                features=["derive"],
+                name="serde",
+                default_features=true,
+                req="^1.0.219",
+                loaf="crates-io/serde",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="sqlx-core",
+                default_features=true,
+                req="=0.9.0",
+                loaf="crates-io/sqlx-core",
+                optional=false,
+            ),
+            (
+                features=["std"],
+                name="thiserror",
+                default_features=false,
+                req="^2.0.18",
+                loaf="crates-io/thiserror",
+                optional=false,
+            ),
+            (
+                features=["formatting", "macros", "parsing"],
+                name="time",
+                default_features=true,
+                req="^0.3.47",
+                loaf="crates-io/time",
+                optional=true,
+            ),
+            (
+                features=["log"],
+                name="tracing",
+                default_features=true,
+                req="^0.1.37",
+                loaf="crates-io/tracing",
+                optional=false,
+            ),
+            (features=[], name="url", default_features=true, req="^2.2.2", loaf="crates-io/url", optional=false),
+            (features=[], name="uuid", default_features=true, req="^1.12.1", loaf="crates-io/uuid", optional=true),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Registry, license=Package),
+        revisions=[(
+            manifest="crates-io/sqlx-sqlite/0.9.0/loaf.toml",
+            archive="sha256:59bafc855b138db672deb8c884e36d60ad99ac24a960cbf19d99b12d0739556b",
+            revision=1,
+            adopted="2026-10-07T07:44:02Z",
+            reason="",
+        )],
+        features={"_unstable-all-sqlite-features": ["deserialize", "load-extension", "preupdate-hook", "unlock-notify"], "_unstable-all-types": ["json", "chrono", "time", "uuid"], "_unstable-docs": ["bundled", "any", "_unstable-all-types", "_unstable-all-sqlite-features"], "any": ["sqlx-core/any"], "bigdecimal": [], "bundled": ["libsqlite3-sys/bundled"], "chrono": ["dep:chrono", "sqlx-core/chrono"], "deserialize": [], "json": ["sqlx-core/json", "serde"], "load-extension": [], "migrate": ["sqlx-core/migrate"], "offline": ["sqlx-core/offline", "serde"], "preupdate-hook": ["libsqlite3-sys/preupdate_hook"], "regexp": ["dep:regex"], "rust_decimal": [], "serde": ["dep:serde"], "sqlx-toml": ["sqlx-core/sqlx-toml"], "time": ["dep:time", "sqlx-core/time"], "unbundled": ["libsqlite3-sys/buildtime_bindgen"], "unlock-notify": ["libsqlite3-sys/unlock_notify"], "uuid": ["dep:uuid", "sqlx-core/uuid"]},
+        version="0.9.0",
+        adopted="2026-10-07T07:44:02Z",
+        keywords=[],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[],
+        documents=[
+            (
+                (
+                    "sha256:393ba70f6a3b7ef4cb2e3fa25130ab5a45d42c6d85060b1ca299e6d071fd723b",
+                    Registry,
+                    436,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/393ba70f6a3b7ef4cb2e3fa25130ab5a45d42c6d85060b1ca299e6d071fd723b",
+            ),
+            (
+                (
+                    "sha256:154397a08d0cb342110281129971868cd562542d0780b0d10722788cd11a1399",
+                    Package,
+                    17,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/154397a08d0cb342110281129971868cd562542d0780b0d10722788cd11a1399",
+            ),
+            (
+                (
+                    "sha256:72af89a828df52a9dcc42512ed64663b3b8d7961dd7a5586d44478eede82bc7a",
+                    Package,
+                    14,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/72af89a828df52a9dcc42512ed64663b3b8d7961dd7a5586d44478eede82bc7a",
+            ),
+        ],
+        about=(
+            rust_version="1.94.0",
+            readme="",
+            authors=["Ryan Leckey <leckey.ryan@gmail.com>", "Austin Bonander <austin.bonander@gmail.com>", "Chloe Ross <orangesnowfox@gmail.com>", "Daniel Akhterov <akhterovd@gmail.com>"],
+            homepage="",
+            description="SQLite driver implementation for SQLx. Not for direct use; see the `sqlx` crate for details.",
+            documentation="https://docs.rs/sqlx",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/launchbadge/sqlx",
+        ),
+        categories=[],
+        vcs=(commit="003b698e99e024f3621b8043a2426fde5b741171", path="sqlx-sqlite", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="sqlx_sqlite"),
+    )],
+    name="crates-io/sqlx-sqlite",
+)

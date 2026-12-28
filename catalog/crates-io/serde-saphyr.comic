@@ -1,0 +1,320 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/serde-saphyr", registry="crates.io", package="serde-saphyr"),
+    versions=[(
+        manifest="crates-io/serde-saphyr/0.0.29/loaf.toml",
+        facts=[],
+        archive="sha256:89920517992ae874c0926b9bd518fad056f3f5a022a0448833f68a52117ec2d9",
+        upstream=(
+            version="0.0.29",
+            registry="crates-io",
+            checksum="sha256:7bd22781911de0ca6debda95f073c8f18bec65d1a94f1fa9573f3102e514cea4",
+            package="serde-saphyr",
+        ),
+        dependencies=[
+            (features=[], name="ahash", default_features=true, req="^0.8", loaf="crates-io/ahash", optional=true),
+            (
+                features=[],
+                name="annotate-snippets",
+                default_features=true,
+                req="^0.12",
+                loaf="crates-io/annotate-snippets",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="base64",
+                default_features=true,
+                req=">=0.21.0, <=0.22.1",
+                loaf="crates-io/base64",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="encoding_rs_io",
+                default_features=true,
+                req="^0.1",
+                loaf="crates-io/encoding_rs_io",
+                optional=true,
+            ),
+            (features=[], name="figment", default_features=true, req="^0.10", loaf="crates-io/figment", optional=true),
+            (features=[], name="figment2", default_features=true, req="^0.11", loaf="crates-io/figment2", optional=true),
+            (
+                features=["derive"],
+                name="garde",
+                default_features=true,
+                req=">=0.19.0, <0.24",
+                loaf="crates-io/garde",
+                optional=true,
+            ),
+            ("cfg(target_arch = \"wasm32\")", ["wasm_js"], "getrandom", true, "^0.3", "crates-io/getrandom", false),
+            (
+                features=[],
+                name="granit-parser",
+                default_features=true,
+                req="^0.0.7",
+                loaf="crates-io/granit-parser",
+                optional=true,
+            ),
+            (features=["fancy"], name="miette", default_features=true, req="^7", loaf="crates-io/miette", optional=true),
+            (
+                features=[],
+                name="nohash-hasher",
+                default_features=true,
+                req="^0.2",
+                loaf="crates-io/nohash-hasher",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="num-traits",
+                default_features=true,
+                req=">=0.2.0, <=0.2.19",
+                loaf="crates-io/num-traits",
+                optional=true,
+            ),
+            (features=["derive"], name="serde", default_features=false, req="^1", loaf="crates-io/serde", optional=true),
+            (
+                features=[],
+                name="serde_core",
+                default_features=true,
+                req="^1",
+                loaf="crates-io/serde_core",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="smallvec",
+                default_features=true,
+                req=">=1.0.0, <1.16.0",
+                loaf="crates-io/smallvec",
+                optional=true,
+            ),
+            (
+                features=["derive"],
+                name="validator",
+                default_features=true,
+                req=">=0.11, <0.21",
+                loaf="crates-io/validator",
+                optional=true,
+            ),
+            (features=[], name="zmij", default_features=true, req="^1.0", loaf="crates-io/zmij", optional=true),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/serde-saphyr/0.0.29/loaf.toml",
+            archive="sha256:89920517992ae874c0926b9bd518fad056f3f5a022a0448833f68a52117ec2d9",
+            revision=1,
+            adopted="2026-10-07T07:45:35Z",
+            reason="",
+        )],
+        features={"default": ["serialize", "deserialize"], "deserialize": ["dep:num-traits", "dep:annotate-snippets", "dep:granit-parser", "dep:smallvec", "dep:encoding_rs_io", "dep:ahash"], "figment": ["dep:figment", "deserialize"], "figment2": ["dep:figment2", "deserialize"], "garde": ["dep:garde", "deserialize"], "huge_documents": [], "include": ["deserialize"], "include_fs": ["include"], "miette": ["dep:miette", "deserialize"], "properties": ["deserialize"], "robotics": ["deserialize"], "serde_derived_types": ["dep:serde"], "serialize": ["dep:base64", "dep:num-traits", "dep:zmij", "dep:nohash-hasher"], "validator": ["dep:validator", "deserialize"]},
+        version="0.0.29",
+        adopted="2026-10-07T07:45:35Z",
+        keywords=["yaml", "serde", "config", "ros", "wasm"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[],
+        documents=[
+            (
+                (
+                    "sha256:45368166c152c7690813ee6a5dc9678e377d8a5e584a8e370012456d4a3ff484",
+                    Package,
+                    47253,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/45368166c152c7690813ee6a5dc9678e377d8a5e584a8e370012456d4a3ff484",
+            ),
+            (
+                (
+                    "sha256:62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+                    Package,
+                    9723,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+            ),
+            (
+                (
+                    "sha256:23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+                    Package,
+                    1023,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+            ),
+        ],
+        about=(
+            rust_version="",
+            readme="README.md",
+            authors=[],
+            homepage="",
+            description="YAML (de)serializer for Serde, emphasizing panic-free parsing, fast builds and good error reporting. Supports properties, comments, include",
+            documentation="https://docs.rs/serde-saphyr/latest/serde-saphyr/",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/bourumir-wyngs/serde-saphyr",
+        ),
+        categories=["encoding", "parser-implementations", "config", "command-line-utilities"],
+        vcs=(commit="f23c28ce14fdfc0c254867468222e51267853b35", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2024", name="serde_saphyr"),
+    )],
+    name="crates-io/serde-saphyr",
+)

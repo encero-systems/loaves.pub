@@ -1,0 +1,180 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:6573e327c0db25e7601c8f3aea706676975bd780e276a8f3c51500aaae47d512",
+    archive="sha256:727661cb721d17898dd171fa1a04917e4cb4480d39fa12ccb07407ec218c171f",
+    upstream=(
+        version="0.7.3",
+        registry="crates-io",
+        checksum="sha256:d3e97a565f76233a6003f9f5c54be1d9c5bdfa3eccfb189469f11ec4901c47dc",
+        package="sec1",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.7.3", scope="crates-io", name="sec1"),
+        at="2026-10-07T08:35:29Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(
+        keywords=["crypto", "key", "elliptic-curve", "secg"],
+        categories=["cryptography", "data-structures", "encoding", "no-std", "parser-implementations"],
+    ),
+    features={"alloc": ["der?/alloc", "pkcs8?/alloc", "zeroize?/alloc"], "default": ["der", "point"], "der": ["dep:der", "zeroize"], "pem": ["alloc", "dep:der", "der/pem", "dep:pkcs8", "pkcs8/pem"], "pkcs8": ["dep:pkcs8"], "point": ["dep:base16ct", "dep:generic-array"], "serde": ["dep:serdect"], "std": ["alloc", "der?/std"], "subtle": ["dep:subtle"], "zeroize": ["dep:zeroize", "der?/zeroize"]},
+    documents=[
+        (
+            "sha256:f4cb78d53d52f2a44d2336e4c3dc29f10f62f2636f6db0757e0b6edb94d6e52b",
+            Package,
+            2032,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a9040321c3712d8fd0b09cf52b17445de04a23a10165049ae187cd39e5c86be5",
+            Package,
+            10849,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:4a883ecc3bb1010faed542bf63d53e530fea5e5e12cf676aed588784298ba929",
+            Package,
+            1082,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:2b3e288a2da4733e1286829facc55fef0466ec25dd896079855d7cb930ce624b",
+            Package,
+            2863,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.65",
+        readme="README.md",
+        authors=["RustCrypto Developers"],
+        homepage="",
+        description="Pure Rust implementation of SEC1: Elliptic Curve Cryptography encoding formats\nincluding ASN.1 DER-serialized private keys as well as the\nElliptic-Curve-Point-to-Octet-String encoding\n",
+        documentation="",
+        license="Apache-2.0 OR MIT",
+        license_file="",
+        repository="https://github.com/RustCrypto/formats/tree/master/sec1",
+    ),
+    vcs=(commit="c07eecfb9565ae5268ae484f9d6f5e913959c301", path="sec1", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="sec1"),
+    deps=[
+        (features=[], name="base16ct", default_features=false, req="^0.2", loaf="crates-io/base16ct", optional=true),
+        (features=["oid"], name="der", default_features=true, req="^0.7", loaf="crates-io/der", optional=true),
+        (
+            features=[],
+            name="generic-array",
+            default_features=false,
+            req="^0.14.7",
+            loaf="crates-io/generic-array",
+            optional=true,
+        ),
+        (features=[], name="pkcs8", default_features=false, req="^0.10", loaf="crates-io/pkcs8", optional=true),
+        (
+            features=["alloc"],
+            name="serdect",
+            default_features=false,
+            req="^0.2",
+            loaf="crates-io/serdect",
+            optional=true,
+        ),
+        (features=[], name="subtle", default_features=false, req="^2", loaf="crates-io/subtle", optional=true),
+        (features=[], name="zeroize", default_features=false, req="^1", loaf="crates-io/zeroize", optional=true),
+    ],
+)

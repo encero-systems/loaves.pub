@@ -1,0 +1,165 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:221cc261cbb7b9bb2ea278838f7e92198d95d9d7ae1d737875d63fa39daa6260",
+    archive="sha256:f567da8e437bb3efcd5e1f274241d6d11bdca73e4ae866b1665694f28b2e87a2",
+    upstream=(
+        version="0.5.1",
+        registry="crates-io",
+        checksum="sha256:7aa268c23bfbbd2c4363b9cd302a4f504fb2a9dfe7e3451d66f35dd392e20aca",
+        package="axum-macros",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.5.1", scope="crates-io", name="axum-macros"),
+        at="2026-10-07T07:45:01Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["axum"], categories=["asynchronous", "network-programming", "web-programming"]),
+    features={"__private": ["syn/visit-mut"], "default": []},
+    documents=[
+        (
+            "sha256:9b466bba95f10b2b9ffd9ccdfd668507279a70bbf1d9fcbcea2475272ba0d409",
+            Package,
+            1449,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:2c417b11aaf663ec7cbc8c8127afd748bfbb4de78df864395866897daaca71fa",
+            Package,
+            1057,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:6c6dfce4b35ada5daa4229a96f5d20de0d72127847fb3f670af6352506a438db",
+            Package,
+            7284,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.80",
+        readme="README.md",
+        authors=[],
+        homepage="https://github.com/tokio-rs/axum",
+        description="Macros for axum",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/tokio-rs/axum",
+    ),
+    vcs=(commit="c59208c86fded335cd85e388030ad59347b0e5ae", path="axum-macros", system="git"),
+    rust_facet=(kind=ProcMacro, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="axum_macros"),
+    deps=[
+        (
+            features=[],
+            name="proc-macro2",
+            default_features=true,
+            req="^1.0",
+            loaf="crates-io/proc-macro2",
+            optional=false,
+        ),
+        (features=[], name="quote", default_features=true, req="^1.0", loaf="crates-io/quote", optional=false),
+        (
+            features=["extra-traits", "full", "parsing"],
+            name="syn",
+            default_features=true,
+            req="^2.0",
+            loaf="crates-io/syn",
+            optional=false,
+        ),
+    ],
+)

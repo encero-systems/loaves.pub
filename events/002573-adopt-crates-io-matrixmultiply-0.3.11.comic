@@ -1,0 +1,159 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:14f02dbe974804d7b025a3cf9a6f81332b00009aacff6c8dd36900ad98a3787b",
+    archive="sha256:7f0ed3edb89cae05046a5e47546588a0c0a6daba428fd2d16f7422bb59d28ed1",
+    upstream=(
+        version="0.3.11",
+        registry="crates-io",
+        checksum="sha256:3f607c237553f086e7043417a51df26b2eb899d3caff94e6a67592ff992fedc7",
+        package="matrixmultiply",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.3.11", scope="crates-io", name="matrixmultiply"),
+        at="2026-10-07T07:44:32Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["matrix", "sgemm", "dgemm"], categories=["science"]),
+    features={"avx512": [], "cgemm": [], "constconf": [], "default": ["std", "avx512"], "num_cpus": ["dep:num_cpus"], "once_cell": ["dep:once_cell"], "std": [], "thread-tree": ["dep:thread-tree"], "threading": ["thread-tree", "std", "once_cell", "num_cpus"]},
+    documents=[
+        (
+            "sha256:8aad919207b4a6f223eb7811088004cc7af64deacc1140180eb3b8e6deb0d493",
+            Package,
+            11520,
+            Readme,
+            "README.rst",
+            Restructuredtext,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:792d075c7bad6dac258a44e799eb64cbf465e24d9932d27669be08c5ec957e27",
+            Package,
+            1159,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.75.0",
+        readme="",
+        authors=["bluss", "R. Janis Goldschmidt"],
+        homepage="",
+        description="General matrix multiplication for f32 and f64 matrices. Operates on matrices with general layout (they can use arbitrary row and column stride). Detects and uses SIMD features on x86/x86-64 and AArch64 transparently for higher performance. Uses a microkernel strategy, so that the implementation is easy to parallelize and optimize.\n\nSupports multithreading.",
+        documentation="https://docs.rs/matrixmultiply/",
+        license="MIT/Apache-2.0",
+        license_file="",
+        repository="https://github.com/bluss/matrixmultiply/",
+    ),
+    vcs=(commit="07f968c20e0df41e3fd694e9c47ef5368ec9eee1", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=true, root="src/lib.rs", edition="2018", name="matrixmultiply"),
+    deps=[
+        (features=[], name="num_cpus", default_features=true, req="^1.13", loaf="crates-io/num_cpus", optional=true),
+        (features=[], name="once_cell", default_features=true, req="^1.7", loaf="crates-io/once_cell", optional=true),
+        (features=[], name="rawpointer", default_features=true, req="^0.2", loaf="crates-io/rawpointer", optional=false),
+        (
+            features=[],
+            name="thread-tree",
+            default_features=true,
+            req="^0.3.2",
+            loaf="crates-io/thread-tree",
+            optional=true,
+        ),
+    ],
+)

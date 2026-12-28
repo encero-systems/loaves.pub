@@ -1,0 +1,394 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/fax", registry="crates.io", package="fax"),
+    versions=[
+        (
+            "crates-io/fax/0.3.0/loaf.toml",
+            [],
+            "sha256:9a26e7ff2b58115a0dc631089b8fa4cfd44d0e8aef897307440fafff3c46f49f",
+            ("0.3.0", "crates-io", "sha256:70ed8646f3993cad0585c6669ffba6f7e5440a0bfb0a1f16600cae33ce7cf307", "fax"),
+            [(
+                features=[],
+                name="fax_derive",
+                default_features=true,
+                req="^0.2.0",
+                loaf="crates-io/fax_derive",
+                optional=true,
+            )],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/fax/0.3.0/loaf.toml",
+                archive="sha256:9a26e7ff2b58115a0dc631089b8fa4cfd44d0e8aef897307440fafff3c46f49f",
+                revision=1,
+                adopted="2026-10-07T07:44:30Z",
+                reason="",
+            )],
+            {"debug": [], "generate_bitmaps": ["dep:fax_derive"]},
+            "0.3.0",
+            "2026-10-07T07:44:30Z",
+            ["CCITT", "fax", "CCITTFaxDecode"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:ec3308c7a7f11aa33914ae13cc2e8b90ea8bf5ad8be5e852d8ef14118acbb414",
+                        payload="sha256:17f8a0def5bc8d438e07ce5bd9b96b2dbfd813c1bc2cee544d8c01c07f95691e",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53621604",
+                        entry="sha256:77634dcbf66c9bbe9d7153b926b142cac48e71194ec6c216374481a2ee1a2859",
+                        builder=Registry(),
+                        location=("0.3.0-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/fax"),
+                        unit_identity="sha256:4d1b88c0f35569b876e69f3b2ca80356d9c04c7aab87bed0b2abf3800fb487e7",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:f98454a47d8ea70ee333957b40ecbf4b7df7e95256e2492c1b79b9b9cf9f8874",
+                        payload="sha256:17f8a0def5bc8d438e07ce5bd9b96b2dbfd813c1bc2cee544d8c01c07f95691e",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54041797",
+                        entry="sha256:852b18faaa9c40639fc46aaeeb97574384c97c957265ce3b77cbb8d2fada3e38",
+                        builder=Registry(),
+                        location=("0.3.0-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/fax"),
+                        unit_identity="sha256:6158ac42a1a62850e65f376e2bae5990cf6d07b0cf57e62956221e2b16b01525",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:7ac3f31e7dd4aa1bd3a22d92e15cd3cd87f1e7fb4c0f2d53718ce85375d71f80",
+                        payload="sha256:17f8a0def5bc8d438e07ce5bd9b96b2dbfd813c1bc2cee544d8c01c07f95691e",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674850",
+                        entry="sha256:94c7dd949ad985f4ea9172c5e59133e2c10c800a809d186ebf8f336a1f381a91",
+                        builder=Registry(),
+                        location=("0.3.0-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/fax"),
+                        unit_identity="sha256:cec8dff5d356eb2b7ce7b4bc2ad07e68c78e07c1629e4f92e813a005470fd42e",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:9772af622cbd547a34c975a7c61305dad651512b44ba35752738b57c2f203188",
+                        payload="sha256:17f8a0def5bc8d438e07ce5bd9b96b2dbfd813c1bc2cee544d8c01c07f95691e",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54078384",
+                        entry="sha256:bfdc1dbdef50915c32b865a5d8e35e2d7389beda4abe239495f8c9fc6760651b",
+                        builder=Registry(),
+                        location=("0.3.0-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/fax"),
+                        unit_identity="sha256:15e5ed0c636c9b46ffe73f5231aafa19cc37bd7e16ed539837cbcddb5ea6e05e",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:c79f0c2a08d8b13daaaf45be481e80b12d1818c3feb91ba89e8967fe9e3a2d84",
+                        Package,
+                        235,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/c79f0c2a08d8b13daaaf45be481e80b12d1818c3feb91ba89e8967fe9e3a2d84",
+                ),
+                (
+                    (
+                        "sha256:7101390b4c8edd752f4c0de47f35d61b44d9cf0ee8dd032115e25644e277cfff",
+                        Package,
+                        1075,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/7101390b4c8edd752f4c0de47f35d61b44d9cf0ee8dd032115e25644e277cfff",
+                ),
+            ],
+            (
+                "1.71",
+                "README.md",
+                ["Sebastian K <s3bk@protonmail.com>"],
+                "",
+                "Decoder and Encoder for CCITT Group 3 and 4 bi-level image encodings used by fax machines TIFF and PDF.",
+                "",
+                "MIT",
+                "",
+                "https://github.com/pdf-rs/fax",
+            ),
+            [],
+            ("8f26f4f63a54fb93529ffdedd9b5a584c3ed01af", "", "git"),
+            "",
+            [],
+            (Lib, false, "2018", "fax"),
+        ),
+        (
+            "crates-io/fax/0.2.7/loaf.toml",
+            [],
+            "sha256:48aa4f183df9168b151b07aa9f8cd6bba94987515944ff12bc6b236b03c6b9f1",
+            ("0.2.7", "crates-io", "sha256:caf1079563223d5d59d83c85886a56e586cfd5c1a26292e971a0fa266531ac5a", "fax"),
+            [(
+                features=[],
+                name="fax_derive",
+                default_features=true,
+                req="^0.2.0",
+                loaf="crates-io/fax_derive",
+                optional=true,
+            )],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/fax/0.2.7/loaf.toml",
+                archive="sha256:48aa4f183df9168b151b07aa9f8cd6bba94987515944ff12bc6b236b03c6b9f1",
+                revision=1,
+                adopted="2026-10-07T07:43:30Z",
+                reason="",
+            )],
+            {"debug": [], "generate_bitmaps": ["dep:fax_derive"]},
+            "0.2.7",
+            "2026-10-07T07:43:30Z",
+            ["CCITT", "fax", "CCITTFaxDecode"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:4ae08cc45df0a83a82cead2db6957609be9c7948c78ca6032d7ea7e55478b170",
+                        payload="sha256:32cfec3c0e1cab303d246d6fe287dae70d8aaec5bb0005d7f5f16ab0e56052ad",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53636611",
+                        entry="sha256:81bb606837ec0264295c5f9b4d3b64e58022d258ddca8d6dbb6db0dacd90f7ca",
+                        builder=Registry(),
+                        location=("0.2.7-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/fax"),
+                        unit_identity="sha256:51ab860c76bf54d7208a94c2bb33986171f60c745d4f3b910adef0cc7c6af500",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:aae257da93fbeae25f7e38c03246b42f8b655417df99ff439071435ad450eee4",
+                        payload="sha256:32cfec3c0e1cab303d246d6fe287dae70d8aaec5bb0005d7f5f16ab0e56052ad",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54025080",
+                        entry="sha256:94ec53013b4df36b0f45a8d2f63eff9addfd798b61ff1d2c70ecf5a50191ab84",
+                        builder=Registry(),
+                        location=("0.2.7-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/fax"),
+                        unit_identity="sha256:ffe2630de9db10f477f97bf0eb2fc093ed39f57babda88daa2a5b6d57238907d",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:d85ee0c46116af5c3d2ea35b7ea7d2e03e91a99a1affda36731b6a0b3224a761",
+                        payload="sha256:32cfec3c0e1cab303d246d6fe287dae70d8aaec5bb0005d7f5f16ab0e56052ad",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53675376",
+                        entry="sha256:66d68b72e3e48b70596721ad04643ac233f882e747e6a499d022fa623da16b2c",
+                        builder=Registry(),
+                        location=("0.2.7-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/fax"),
+                        unit_identity="sha256:cb94df2f82556f547a8be93ff850a1685fd23a0e488bbc46142cec325aea95cb",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:8f2e86b627492750f7787eabd677edef552269ad95d6a6076fd494d06f5610bc",
+                        payload="sha256:32cfec3c0e1cab303d246d6fe287dae70d8aaec5bb0005d7f5f16ab0e56052ad",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080824",
+                        entry="sha256:8e6bca2e32974eef7228a7d11847b0d67d124333257ddced65853976efc13850",
+                        builder=Registry(),
+                        location=("0.2.7-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/fax"),
+                        unit_identity="sha256:523385357f0764bd039fa0ae7f817062745726af5347d1d679c256195939d97e",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:c79f0c2a08d8b13daaaf45be481e80b12d1818c3feb91ba89e8967fe9e3a2d84",
+                        Package,
+                        235,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/c79f0c2a08d8b13daaaf45be481e80b12d1818c3feb91ba89e8967fe9e3a2d84",
+                ),
+                (
+                    (
+                        "sha256:7101390b4c8edd752f4c0de47f35d61b44d9cf0ee8dd032115e25644e277cfff",
+                        Package,
+                        1075,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/7101390b4c8edd752f4c0de47f35d61b44d9cf0ee8dd032115e25644e277cfff",
+                ),
+            ],
+            (
+                "1.71",
+                "README.md",
+                ["Sebastian K <s3bk@protonmail.com>"],
+                "",
+                "Decoder and Encoder for CCITT Group 3 and 4 bi-level image encodings used by fax machines TIFF and PDF.",
+                "",
+                "MIT",
+                "",
+                "https://github.com/pdf-rs/fax",
+            ),
+            [],
+            ("ac2a4b2237d98830ea1fd37c7d280eec0e87c1d8", "", "git"),
+            "",
+            [],
+            (Lib, false, "2018", "fax"),
+        ),
+    ],
+    name="crates-io/fax",
+)

@@ -1,0 +1,168 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:f9b37c59a66de4d4e21ee04353004d93db61b1253fcc150e8030c84ee45b12e2",
+    archive="sha256:af864526b3b0b5dfead55b5e1b0511586b9aa8588ca9544db00f8205a5a1e525",
+    upstream=(
+        version="0.0.325",
+        registry="crates-io",
+        checksum="sha256:a9298b8d1bb31def05b1f396df44ed8d608a7826ea2f9f5e3ff5244eef20fb71",
+        package="ra_ap_profile",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.0.325", scope="crates-io", name="ra_ap_profile"),
+        at="2026-10-07T15:48:01Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Registry, license=Registry),
+    taxonomy=(keywords=[], categories=[]),
+    features={"cpu_profiler": [], "jemalloc": ["jemalloc-ctl"], "jemalloc-ctl": ["dep:jemalloc-ctl"]},
+    documents=[
+        (
+            "sha256:93aed256f891eb87ba98d2ca00c7382e1363e9138e7a56e1a33770b069ac9ebf",
+            Registry,
+            428,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:7bf40ee21a41a17b1b6bdb167a2818720d8a31dc4f201d50e5fd136db1b26804",
+            Registry,
+            354,
+            LicenseNotice,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.91",
+        readme="",
+        authors=["rust-analyzer team"],
+        homepage="",
+        description="A collection of tools for profiling rust-analyzer.",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/rust-lang/rust-analyzer",
+    ),
+    vcs=(commit="b42b63f390a4dab14e6efa34a70e67f5b087cc62", path="crates/profile", system="git", dirty=true),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2024", name="ra_ap_profile"),
+    deps=[
+        (features=[], name="cfg-if", default_features=true, req="^1.0.1", loaf="crates-io/cfg-if", optional=false),
+        (
+            features=[],
+            name="jemalloc-ctl",
+            default_features=true,
+            req="^0.5.4",
+            loaf="crates-io/tikv-jemalloc-ctl",
+            optional=true,
+        ),
+        ("cfg(all(target_os = \"linux\", target_env = \"gnu\"))", [], "libc", true, "^0.2.172", "crates-io/libc", false),
+        (
+            "cfg(all(target_os = \"linux\", not(target_env = \"ohos\")))",
+            [],
+            "perf-event",
+            true,
+            "=0.4.7",
+            "crates-io/perf-event",
+            false,
+        ),
+        (
+            "cfg(windows)",
+            ["Win32_System_ProcessStatus", "Win32_System_Threading"],
+            "windows-sys",
+            true,
+            "^0.60",
+            "crates-io/windows-sys",
+            false,
+        ),
+    ],
+)

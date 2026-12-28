@@ -1,0 +1,155 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:91ec99bcec34b1bb5aad6bda388499ab1276d994baf03126a71cb0985b7b05d2",
+    archive="sha256:b39829b1fb54ee16869a764e27afa7905571c57f678ddd73ca1386bae2ba9adb",
+    upstream=(
+        version="0.9.12",
+        registry="crates-io",
+        checksum="sha256:2621685985a2ebf1c516881c026032ac7deafcda1a2c9b7850dc81e3dfcb64c1",
+        package="parking_lot_core",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.9.12", scope="crates-io", name="parking_lot_core"),
+        at="2026-10-06T13:11:44Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Registry, license=Package),
+    taxonomy=(keywords=["mutex", "condvar", "rwlock", "once", "thread"], categories=["concurrency"]),
+    features={"backtrace": ["dep:backtrace"], "deadlock_detection": ["petgraph", "backtrace"], "nightly": [], "petgraph": ["dep:petgraph"]},
+    documents=[
+        (
+            "sha256:826a80da838ad900d0dd8a448d740b3aa1ed14b49194afd3483aec5d63918511",
+            Registry,
+            446,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:c9a75f18b9ab2927829a208fc6aa2cf4e63b8420887ba29cdb265d6619ae82d5",
+            Package,
+            1071,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.71.0",
+        readme="",
+        authors=["Amanieu d'Antras <amanieu@gmail.com>"],
+        homepage="",
+        description="An advanced API for creating custom synchronization primitives.",
+        documentation="",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/Amanieu/parking_lot",
+    ),
+    vcs=(commit="d7828fff7b5d6327ae608e82db45f888b344449a", path="core", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=true, root="src/lib.rs", edition="2021", name="parking_lot_core"),
+    deps=[
+        (features=[], name="backtrace", default_features=true, req="^0.3.60", loaf="crates-io/backtrace", optional=true),
+        (features=[], name="cfg-if", default_features=true, req="^1.0.0", loaf="crates-io/cfg-if", optional=false),
+        ("cfg(unix)", [], "libc", true, "^0.2.95", "crates-io/libc", false),
+        (features=[], name="petgraph", default_features=true, req="^0.6.0", loaf="crates-io/petgraph", optional=true),
+        ("cfg(target_os = \"redox\")", [], "redox_syscall", true, "^0.5", "crates-io/redox_syscall", false),
+        (features=[], name="smallvec", default_features=true, req="^1.6.1", loaf="crates-io/smallvec", optional=false),
+        ("cfg(windows)", [], "windows-link", true, "^0.2.0", "crates-io/windows-link", false),
+    ],
+)

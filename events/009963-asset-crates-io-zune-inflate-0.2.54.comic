@@ -1,0 +1,80 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.2.54", scope="crates-io", name="zune-inflate"),
+        at="2026-10-08T19:55:57Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(
+        toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+        profile=Release,
+        target="aarch64-apple-darwin",
+        features=["simd-adler32", "zlib"],
+    ),
+    asset=(
+        archive="sha256:cc59f2a75a7d6785d35f5d296a7a20614e09ca68c97ac64736c2dc63d7bec069",
+        payload="sha256:5f80fa0358a9ce655983e104630897d9d78746a0f7ae9423dbf99d9ac5fcc5a7",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/54025080",
+        entry="sha256:370fa701cddf43321863fe53a42e9a6fe258bdf1af71edac7b1df9d30173822d",
+        builder=Registry(),
+        location=(tag="0.2.54-e379a4b29b97", registry="ghcr.io", repository="encero-systems/incan.pub/crates-io/zune-inflate"),
+        unit_identity="sha256:0d0cdff77bb6998156fef4a9eb2c6ff6558cbc991dd4447639f94fe3bc5c84b2",
+    ),
+)

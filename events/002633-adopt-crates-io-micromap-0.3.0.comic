@@ -1,0 +1,139 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:3a87e48a692c7075482f923a6ed5b8284c7874ff25546dd234ac1546a5e38fb7",
+    archive="sha256:2511ae13f214ce2822078fd49f282bace0d8a50ac6aa2b54715f88f0f67767c0",
+    upstream=(
+        version="0.3.0",
+        registry="crates-io",
+        checksum="sha256:c2a86d3146ed3995b5913c414f6664344b9617457320782e64f0bb44afd49d74",
+        package="micromap",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.3.0", scope="crates-io", name="micromap"),
+        at="2026-10-07T07:45:02Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["memory", "map"], categories=["data-structures", "memory-management"]),
+    features={"default": [], "serde": ["dep:serde"], "std": []},
+    documents=[
+        (
+            "sha256:918835417927283791121df00218aee8e7cb0a143ecb013508ea7b25bb889b5b",
+            Package,
+            6674,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:9387c2d197e2370a740ca457dae1662c56de56b811ee4862024343961307f9bf",
+            Package,
+            1065,
+            License,
+            "LICENSE.txt",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.79",
+        readme="README.md",
+        authors=[],
+        homepage="https://github.com/yegor256/micromap",
+        description="The fastest alternative to HashMap, for maps smaller than 20 keys",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/yegor256/micromap",
+    ),
+    vcs=(commit="72d6d2b26678b6e41d2bc94d215e619b94a4fa75", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="micromap"),
+    deps=[(features=[], name="serde", default_features=false, req="^1.0.228", loaf="crates-io/serde", optional=true)],
+)

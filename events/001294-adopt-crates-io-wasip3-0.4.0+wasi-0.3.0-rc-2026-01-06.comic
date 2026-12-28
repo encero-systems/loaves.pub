@@ -1,0 +1,152 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:2bf4baf3dbd4f74cc449dc4f7de484e88078e6e8d957fd167ecd57f611622411",
+    archive="sha256:25d742e0781b0f0e43e12c9d16ac96d214c3d786a53b9d92c4e605a8057bfca6",
+    upstream=(
+        version="0.4.0+wasi-0.3.0-rc-2026-01-06",
+        registry="crates-io",
+        checksum="sha256:5428f8bf88ea5ddc08faddef2ac4a67e390b88186c703ce6dbd955e1c145aca5",
+        package="wasip3",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.4.0+wasi-0.3.0-rc-2026-01-06", scope="crates-io", name="wasip3"),
+        at="2026-10-06T13:11:48Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Registry),
+    taxonomy=(keywords=["webassembly", "wasm"], categories=["no-std", "wasm"]),
+    features={"http-compat": ["dep:bytes", "dep:http-body", "dep:http", "dep:thiserror", "wit-bindgen/async-spawn"]},
+    documents=[
+        (
+            "sha256:325b35fceb296aef996435dc7d68537af56fa1983012a9e170630ac78ce0334e",
+            Package,
+            1983,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:7b6192d2fde712a126c7d4fa088271780e3d12bc9a6eebe47e15dc6c6c2851d6",
+            Registry,
+            413,
+            LicenseNotice,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.87.0",
+        readme="README.md",
+        authors=[],
+        homepage="",
+        description="WASIp3 API bindings for Rust",
+        documentation="https://docs.rs/wasip3",
+        license="Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+        license_file="",
+        repository="https://github.com/bytecodealliance/wasi-rs",
+    ),
+    vcs=(commit="06ce201370fcde0d1b0d47cac8ecb1b0b312c9f9", path="crates/wasip3", system="git"),
+    rust_facet=(kind=Lib, inputs=[], root="src/lib.rs", edition="2021", name="wasip3"),
+    deps=[
+        (features=[], name="bytes", default_features=true, req="^1.10.1", loaf="crates-io/bytes", optional=true),
+        (features=[], name="http", default_features=true, req="^1.3.1", loaf="crates-io/http", optional=true),
+        (features=[], name="http-body", default_features=true, req="^1.0.1", loaf="crates-io/http-body", optional=true),
+        (features=[], name="thiserror", default_features=true, req="^2.0.17", loaf="crates-io/thiserror", optional=true),
+        (
+            features=["async"],
+            name="wit-bindgen",
+            default_features=false,
+            req="^0.51.0",
+            loaf="crates-io/wit-bindgen",
+            optional=false,
+        ),
+    ],
+)

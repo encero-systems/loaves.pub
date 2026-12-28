@@ -1,0 +1,166 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:c18ea61cb4f1b9a832b88fbfed3d21a1ca6e86ab8ec4bc500b49c6b4a8d2dd2b",
+    archive="sha256:474db0aa9b613c5af692f5505555be43a6f91c02c7869d23bccb2469f34c633f",
+    upstream=(
+        version="0.9.2",
+        registry="crates-io",
+        checksum="sha256:287f59010008f0d7cf5e3b03196d666c1acc46c8d3e9cf34c28a1a7157601e72",
+        package="snafu-derive",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.9.2", scope="crates-io", name="snafu-derive"),
+        at="2026-10-07T07:45:34Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Registry, license=Package),
+    taxonomy=(keywords=[], categories=[]),
+    features={"unstable-provider-api": []},
+    documents=[
+        (
+            "sha256:bc0d1e8057d4a7f935058345649da04d000f2354f256b30bfa3c641862933e02",
+            Registry,
+            383,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:53231f493e357180e66a7f5c5c6e5027726976bc5dbb75abcff37b4710fe0133",
+            Package,
+            10834,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:7003375a1162b7510d6f053c4a505a0771bbc38d674c4d0687ff6063c000b175",
+            Package,
+            1058,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.65",
+        readme="",
+        authors=["Jake Goulding <jake.goulding@gmail.com>"],
+        homepage="",
+        description="An ergonomic error handling library",
+        documentation="https://docs.rs/snafu",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/shepmaster/snafu",
+    ),
+    vcs=(commit="d6b22be7e31fdd308bfe637349263781edcaac29", path="snafu-derive", system="git"),
+    rust_facet=(kind=ProcMacro, inputs=[], build_script=false, root="src/lib.rs", edition="2018", name="snafu_derive"),
+    deps=[
+        (features=[], name="heck", default_features=false, req=">=0.4, <0.6", loaf="crates-io/heck", optional=false),
+        (
+            features=[],
+            name="proc-macro2",
+            default_features=false,
+            req="^1.0.52",
+            loaf="crates-io/proc-macro2",
+            optional=false,
+        ),
+        (features=[], name="quote", default_features=false, req="^1.0.25", loaf="crates-io/quote", optional=false),
+        (
+            features=["clone-impls", "derive", "full", "parsing", "printing", "proc-macro", "visit-mut"],
+            name="syn",
+            default_features=false,
+            req="^2.0",
+            loaf="crates-io/syn",
+            optional=false,
+        ),
+    ],
+)

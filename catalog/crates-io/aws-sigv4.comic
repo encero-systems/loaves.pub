@@ -1,0 +1,652 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/aws-sigv4", registry="crates.io", package="aws-sigv4"),
+    versions=[
+        (
+            "crates-io/aws-sigv4/1.6.6/loaf.toml",
+            [],
+            "sha256:5558137011117fd914017bee498c031c8c3507711d1e330b5ea8975ff807ec59",
+            (
+                "1.6.6",
+                "crates-io",
+                "sha256:6c5aa04c533733a77879294f1854c27b3715cc50ea71756d1f6a958702b1a9fb",
+                "aws-sigv4",
+            ),
+            [
+                (
+                    features=[],
+                    name="aws-credential-types",
+                    default_features=true,
+                    req="^1.3.1",
+                    loaf="crates-io/aws-credential-types",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="aws-smithy-eventstream",
+                    default_features=true,
+                    req="^0.61.6",
+                    loaf="crates-io/aws-smithy-eventstream",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="aws-smithy-http",
+                    default_features=true,
+                    req="^0.64.3",
+                    loaf="crates-io/aws-smithy-http",
+                    optional=false,
+                ),
+                (
+                    features=["client"],
+                    name="aws-smithy-runtime-api",
+                    default_features=true,
+                    req="^1.22.0",
+                    loaf="crates-io/aws-smithy-runtime-api",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="aws-smithy-types",
+                    default_features=true,
+                    req="^1.9.4",
+                    loaf="crates-io/aws-smithy-types",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="bytes",
+                    default_features=true,
+                    req="^1.11.1",
+                    loaf="crates-io/bytes",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="crypto-bigint",
+                    default_features=true,
+                    req="^0.7.10",
+                    loaf="crates-io/crypto-bigint",
+                    optional=true,
+                ),
+                (features=[], name="ecdsa", default_features=true, req="^0.17.0", loaf="crates-io/ecdsa", optional=true),
+                (
+                    features=[],
+                    name="form_urlencoded",
+                    default_features=true,
+                    req="^1.2.1",
+                    loaf="crates-io/form_urlencoded",
+                    optional=true,
+                ),
+                (features=[], name="hex", default_features=true, req="^0.4.3", loaf="crates-io/hex", optional=false),
+                (features=[], name="hmac", default_features=true, req="^0.13", loaf="crates-io/hmac", optional=false),
+                (features=[], name="http", default_features=true, req="^1.3.1", loaf="crates-io/http", optional=true),
+                (features=[], name="http0", default_features=true, req="^0.2.12", loaf="crates-io/http", optional=true),
+                (
+                    features=["ecdsa"],
+                    name="p256",
+                    default_features=true,
+                    req="^0.14.0",
+                    loaf="crates-io/p256",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="percent-encoding",
+                    default_features=true,
+                    req="^2.3.1",
+                    loaf="crates-io/percent-encoding",
+                    optional=true,
+                ),
+                (features=[], name="sha2", default_features=true, req="^0.11", loaf="crates-io/sha2", optional=false),
+                (
+                    features=[],
+                    name="subtle",
+                    default_features=true,
+                    req="^2.6.0",
+                    loaf="crates-io/subtle",
+                    optional=true,
+                ),
+                (features=[], name="time", default_features=true, req="^0.3.35", loaf="crates-io/time", optional=false),
+                (
+                    features=[],
+                    name="tracing",
+                    default_features=true,
+                    req="^0.1.44",
+                    loaf="crates-io/tracing",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="zeroize",
+                    default_features=true,
+                    req="^1.8.0",
+                    loaf="crates-io/zeroize",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/aws-sigv4/1.6.6/loaf.toml",
+                archive="sha256:5558137011117fd914017bee498c031c8c3507711d1e330b5ea8975ff807ec59",
+                revision=1,
+                adopted="2026-11-25T20:05:52Z",
+                reason="",
+            )],
+            {"default": ["sign-http", "http1"], "http0-compat": ["dep:http0"], "http1": ["dep:http"], "sign-eventstream": ["dep:aws-smithy-eventstream"], "sign-http": ["dep:percent-encoding", "dep:form_urlencoded"], "sigv4a": ["dep:p256", "dep:ecdsa", "dep:crypto-bigint", "dep:subtle", "dep:zeroize"]},
+            "1.6.6",
+            "2026-11-25T20:05:52Z",
+            [],
+            false,
+            ("encero-systems/loaves.pub maintainers", "encero-systems/loaves.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:0b5e3c2a880583c13c9357324a7445f9c8053487e6805de1eb7f5bd4327d50a1",
+                        Package,
+                        330,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/0b5e3c2a880583c13c9357324a7445f9c8053487e6805de1eb7f5bd4327d50a1",
+                ),
+                (
+                    (
+                        "sha256:09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b",
+                        Package,
+                        10142,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b",
+                ),
+            ],
+            (
+                "1.94.1",
+                "README.md",
+                ["AWS Rust SDK Team <aws-sdk-rust@amazon.com>", "David Barsky <me@davidbarsky.com>"],
+                "",
+                "SigV4 signer for HTTP requests and Event Stream messages.",
+                "",
+                "Apache-2.0",
+                "",
+                "https://github.com/smithy-lang/smithy-rs",
+            ),
+            [],
+            ("d55bc2aaf5cfef4f813d98f4c7f881d99489ff1a", "sdk/aws-sigv4", "git"),
+            "",
+            [],
+            (Lib, false, "2021", "aws_sigv4"),
+        ),
+        (
+            "crates-io/aws-sigv4/1.6.0/loaf.toml",
+            [],
+            "sha256:5316629c8f0604d27720005c57d0ac176c4b8925d8cea62a9d47df55ee35569a",
+            (
+                "1.6.0",
+                "crates-io",
+                "sha256:2312577f088c9fbf4206dfdb884cf1de9407b43e1a923cbed5237775116fc24b",
+                "aws-sigv4",
+            ),
+            [
+                (
+                    features=[],
+                    name="aws-credential-types",
+                    default_features=true,
+                    req="^1.3.0",
+                    loaf="crates-io/aws-credential-types",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="aws-smithy-eventstream",
+                    default_features=true,
+                    req="^0.61.4",
+                    loaf="crates-io/aws-smithy-eventstream",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="aws-smithy-http",
+                    default_features=true,
+                    req="^0.64.0",
+                    loaf="crates-io/aws-smithy-http",
+                    optional=false,
+                ),
+                (
+                    features=["client"],
+                    name="aws-smithy-runtime-api",
+                    default_features=true,
+                    req="^1.17.0",
+                    loaf="crates-io/aws-smithy-runtime-api",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="aws-smithy-types",
+                    default_features=true,
+                    req="^1.8.0",
+                    loaf="crates-io/aws-smithy-types",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="bytes",
+                    default_features=true,
+                    req="^1.11.1",
+                    loaf="crates-io/bytes",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="crypto-bigint",
+                    default_features=true,
+                    req="^0.5.4",
+                    loaf="crates-io/crypto-bigint",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="form_urlencoded",
+                    default_features=true,
+                    req="^1.2.1",
+                    loaf="crates-io/form_urlencoded",
+                    optional=true,
+                ),
+                (features=[], name="hex", default_features=true, req="^0.4.3", loaf="crates-io/hex", optional=false),
+                (features=[], name="hmac", default_features=true, req="^0.13", loaf="crates-io/hmac", optional=false),
+                (features=[], name="http", default_features=true, req="^1.3.1", loaf="crates-io/http", optional=true),
+                (features=[], name="http0", default_features=true, req="^0.2.12", loaf="crates-io/http", optional=true),
+                (
+                    features=["ecdsa"],
+                    name="p256",
+                    default_features=true,
+                    req="^0.13.2",
+                    loaf="crates-io/p256",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="percent-encoding",
+                    default_features=true,
+                    req="^2.3.1",
+                    loaf="crates-io/percent-encoding",
+                    optional=true,
+                ),
+                (features=[], name="sha2", default_features=true, req="^0.11", loaf="crates-io/sha2", optional=false),
+                (
+                    features=[],
+                    name="subtle",
+                    default_features=true,
+                    req="^2.5.0",
+                    loaf="crates-io/subtle",
+                    optional=true,
+                ),
+                (features=[], name="time", default_features=true, req="^0.3.35", loaf="crates-io/time", optional=false),
+                (
+                    features=[],
+                    name="tracing",
+                    default_features=true,
+                    req="^0.1.44",
+                    loaf="crates-io/tracing",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="zeroize",
+                    default_features=true,
+                    req="^1.7.0",
+                    loaf="crates-io/zeroize",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/aws-sigv4/1.6.0/loaf.toml",
+                archive="sha256:5316629c8f0604d27720005c57d0ac176c4b8925d8cea62a9d47df55ee35569a",
+                revision=1,
+                adopted="2026-10-07T07:44:01Z",
+                reason="",
+            )],
+            {"default": ["sign-http", "http1"], "http0-compat": ["dep:http0"], "http1": ["dep:http"], "sign-eventstream": ["dep:aws-smithy-eventstream"], "sign-http": ["dep:percent-encoding", "dep:form_urlencoded"], "sigv4a": ["dep:p256", "dep:crypto-bigint", "dep:subtle", "dep:zeroize"]},
+            "1.6.0",
+            "2026-10-07T07:44:01Z",
+            [],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["default", "http1", "sign-http"],
+                    ),
+                    (
+                        archive="sha256:919f4ec48b9faa34585c606c7c5c582734e4570244f5cb4f5f63f244934f7f62",
+                        payload="sha256:cf3dd692c27c5ec0b3dd00e869871fc37a8864d30d33b30308d4e0866ca65ff0",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53627907",
+                        entry="sha256:2e74465d7811c4ae711b3fa7693e43567e39270bbb5ea84d2ddc7980c0098294",
+                        builder=Registry(),
+                        location=("1.6.0-3fb580f4c4be", "ghcr.io", "encero-systems/incan.pub/crates-io/aws-sigv4"),
+                        unit_identity="sha256:a6fcf0d945d7c6964336603d92e0a5850723073a4a7ce6f9974d0cb7dddb69a4",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["default", "http1", "sign-http"],
+                    ),
+                    (
+                        archive="sha256:ab8515d4f338770371b26f5f9da382debbb5919d510048935d807da537476c10",
+                        payload="sha256:cf3dd692c27c5ec0b3dd00e869871fc37a8864d30d33b30308d4e0866ca65ff0",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53627907",
+                        entry="sha256:da4d83f7973e9734b87bb35171bb33ab686ed03f9ca30f91eb80516a574a13d4",
+                        builder=Registry(),
+                        location=("1.6.0-3fb580f4c4be", "ghcr.io", "encero-systems/incan.pub/crates-io/aws-sigv4"),
+                        unit_identity="sha256:c369407bdda4e725efde27c98bc9acbc2aa52c7df0df680ad02d9bc201a48813",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["default", "http1", "sign-http"],
+                    ),
+                    (
+                        archive="sha256:9b7e2dcce8c8a38d404913300f472a8df37b5544f696fd7a1364789546c0e942",
+                        payload="sha256:cf3dd692c27c5ec0b3dd00e869871fc37a8864d30d33b30308d4e0866ca65ff0",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54073925",
+                        entry="sha256:1c62da7963bb489f445b1e93e759affa21a6db5efff3f91098a8e65c642c15f2",
+                        builder=Registry(),
+                        location=("1.6.0-a3adf50108da", "ghcr.io", "encero-systems/incan.pub/crates-io/aws-sigv4"),
+                        unit_identity="sha256:10f297edddb7aa4e659aa7abc5661bb564e37be8f1ff20e7e726134891c0a2aa",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["default", "http1", "sign-http"],
+                    ),
+                    (
+                        archive="sha256:72bf93cd05cc9daf4a41ac1a8ebb875cda4c4900171830c2719293ce3af30afe",
+                        payload="sha256:cf3dd692c27c5ec0b3dd00e869871fc37a8864d30d33b30308d4e0866ca65ff0",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54073925",
+                        entry="sha256:c1ddc0f94cb0d574770a4f2f53567161fabe1f24a89898d35ccf13fb845e11fb",
+                        builder=Registry(),
+                        location=("1.6.0-a3adf50108da", "ghcr.io", "encero-systems/incan.pub/crates-io/aws-sigv4"),
+                        unit_identity="sha256:42b1fab0eb655191ebed9c51ac075a10318b5faec3376a36b1e626f1513291f2",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["default", "http1", "sign-http"],
+                    ),
+                    (
+                        archive="sha256:e4544425777e4a8ac1f4b5c787b0b1aba992dbd585c1f20fe336e7070505792b",
+                        payload="sha256:cf3dd692c27c5ec0b3dd00e869871fc37a8864d30d33b30308d4e0866ca65ff0",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53909670",
+                        entry="sha256:7608acf5dd57eb9e75f7002d80c66eabee6c39872ad1b2d7a20c13fa9883b0f5",
+                        builder=Registry(),
+                        location=("1.6.0-fb4352bcda70", "ghcr.io", "encero-systems/incan.pub/crates-io/aws-sigv4"),
+                        unit_identity="sha256:108f692a49c2b138778efc481412f54b5a34c614326000d733a8c06c10014535",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["default", "http1", "sign-http"],
+                    ),
+                    (
+                        archive="sha256:0af4c360144eeb04b7c2c1438adcbc338070c195abfc679cc2d7d735ae02ed3f",
+                        payload="sha256:cf3dd692c27c5ec0b3dd00e869871fc37a8864d30d33b30308d4e0866ca65ff0",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53909670",
+                        entry="sha256:033385208272a19c6272ff8b2ca97540b165e77a304ffa3cda9a48f371c26207",
+                        builder=Registry(),
+                        location=("1.6.0-fb4352bcda70", "ghcr.io", "encero-systems/incan.pub/crates-io/aws-sigv4"),
+                        unit_identity="sha256:601888c84a0eada833462c82e76946b3da24282916215f0e430c56438de6a642",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["default", "http1", "sign-http"],
+                    ),
+                    (
+                        archive="sha256:6d7b01c1d32bd33bb500bc08c6637ce9983ef2e526d93df63e6ca3b75cf3dfd3",
+                        payload="sha256:cf3dd692c27c5ec0b3dd00e869871fc37a8864d30d33b30308d4e0866ca65ff0",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080089",
+                        entry="sha256:d4fb8a424e9a8b887952ab828561777448114811b28d8ec111e5ad9c54ad50f8",
+                        builder=Registry(),
+                        location=("1.6.0-266afa8beb53", "ghcr.io", "encero-systems/incan.pub/crates-io/aws-sigv4"),
+                        unit_identity="sha256:4acbcaec6ee7439398bf8791be3da52320605d3f59c182229742f7cde1829987",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["default", "http1", "sign-http"],
+                    ),
+                    (
+                        archive="sha256:e3ef3e40f18dd46998ad4a6b3903ebda6cf0c6eaa16a07e38e3295a4fd3af0db",
+                        payload="sha256:cf3dd692c27c5ec0b3dd00e869871fc37a8864d30d33b30308d4e0866ca65ff0",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080089",
+                        entry="sha256:d6cf5605996c25df69b269efc869001ebdf193e29649bed9cc6c84d8031eee5b",
+                        builder=Registry(),
+                        location=("1.6.0-266afa8beb53", "ghcr.io", "encero-systems/incan.pub/crates-io/aws-sigv4"),
+                        unit_identity="sha256:4e7cf2be67a83b9e57e5b21857f4fcb5fadcdedb4643d7e9e540ef6a7ccf4ede",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:0b5e3c2a880583c13c9357324a7445f9c8053487e6805de1eb7f5bd4327d50a1",
+                        Package,
+                        330,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/0b5e3c2a880583c13c9357324a7445f9c8053487e6805de1eb7f5bd4327d50a1",
+                ),
+                (
+                    (
+                        "sha256:09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b",
+                        Package,
+                        10142,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b",
+                ),
+            ],
+            (
+                "1.94.1",
+                "README.md",
+                ["AWS Rust SDK Team <aws-sdk-rust@amazon.com>", "David Barsky <me@davidbarsky.com>"],
+                "",
+                "SigV4 signer for HTTP requests and Event Stream messages.",
+                "",
+                "Apache-2.0",
+                "",
+                "https://github.com/smithy-lang/smithy-rs",
+            ),
+            [],
+            ("dd4d62780ee72db9adae16134e5dac47a9b6393e", "sdk/aws-sigv4", "git"),
+            "",
+            [],
+            (Lib, false, "2021", "aws_sigv4"),
+        ),
+    ],
+    name="crates-io/aws-sigv4",
+)

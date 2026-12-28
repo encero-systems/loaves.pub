@@ -1,0 +1,173 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:89041d005d987fe62e2f2a7afa415d1eefa46b7f328f1ce0e5659f0753af2c2a",
+    archive="sha256:50f871e9a847d1a997679b9afbe0a326cb1eeb165d3fdd9e7b8a1f430c21894a",
+    upstream=(
+        version="0.4.6",
+        registry="crates-io",
+        checksum="sha256:ba009ff324d1fc1b900bd1fdb31564febe58a8ccc8a6fdbb93b543d33b13ca43",
+        package="redox_users",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.4.6", scope="crates-io", name="redox_users"),
+        at="2026-10-07T07:45:05Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["redox", "auth"], categories=[]),
+    features={"auth": ["rust-argon2", "zeroize"], "default": ["auth"], "rust-argon2": ["dep:rust-argon2"], "zeroize": ["dep:zeroize"]},
+    documents=[
+        (
+            "sha256:9c3a6fd2a798bd1e105c5ee72f7b475471e3a9abec89b5be2b5263d654085d22",
+            Package,
+            1098,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:e6a8ae2d796083783efc94b1e66271aa2929dc4dfb231d34239aa9c7db8396db",
+            Package,
+            1080,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["Jose Narvaez <goyox86@gmail.com>", "Wesley Hershberger <mggmugginsmc@gmail.com>"],
+        homepage="",
+        description="A Rust library to access Redox users and groups functionality",
+        documentation="https://docs.rs/redox_users",
+        license="MIT",
+        license_file="",
+        repository="https://gitlab.redox-os.org/redox-os/users",
+    ),
+    vcs=(commit="9a2aea6f0d79f2e3c439fbd3ad91df2e3d39c5a0", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="redox_users"),
+    deps=[
+        (
+            features=["std"],
+            name="getrandom",
+            default_features=true,
+            req="^0.2",
+            loaf="crates-io/getrandom",
+            optional=false,
+        ),
+        (
+            features=["call", "std"],
+            name="libredox",
+            default_features=false,
+            req="^0.1.3",
+            loaf="crates-io/libredox",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="rust-argon2",
+            default_features=true,
+            req="^0.8",
+            loaf="crates-io/rust-argon2",
+            optional=true,
+        ),
+        (features=[], name="thiserror", default_features=true, req="^1.0", loaf="crates-io/thiserror", optional=false),
+        (
+            features=["zeroize_derive"],
+            name="zeroize",
+            default_features=true,
+            req="^1.4",
+            loaf="crates-io/zeroize",
+            optional=true,
+        ),
+    ],
+)

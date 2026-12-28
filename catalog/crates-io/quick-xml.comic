@@ -1,0 +1,473 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/quick-xml", registry="crates.io", package="quick-xml"),
+    versions=[
+        (
+            "crates-io/quick-xml/0.42.0/loaf.toml",
+            [],
+            "sha256:c1c04cb8c858b613296ed5107ab15b2252dde996c4755a17ec166a23b03118ee",
+            (
+                "0.42.0",
+                "crates-io",
+                "sha256:41b1177fdf999d2321d3fb46ff47159d9c1fb9ad66a4879f8c50a0b504615e9b",
+                "quick-xml",
+            ),
+            [
+                (
+                    features=["derive"],
+                    name="arbitrary",
+                    default_features=true,
+                    req="^1",
+                    loaf="crates-io/arbitrary",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="document-features",
+                    default_features=true,
+                    req="^0.2",
+                    loaf="crates-io/document-features",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="encoding_rs",
+                    default_features=true,
+                    req="^0.8",
+                    loaf="crates-io/encoding_rs",
+                    optional=true,
+                ),
+                (features=[], name="memchr", default_features=true, req="^2.1", loaf="crates-io/memchr", optional=false),
+                (
+                    features=[],
+                    name="serde",
+                    default_features=true,
+                    req=">=1.0.180",
+                    loaf="crates-io/serde",
+                    optional=true,
+                ),
+                (
+                    features=["io-util"],
+                    name="tokio",
+                    default_features=false,
+                    req="^1.10",
+                    loaf="crates-io/tokio",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/quick-xml/0.42.0/loaf.toml",
+                archive="sha256:c1c04cb8c858b613296ed5107ab15b2252dde996c4755a17ec166a23b03118ee",
+                revision=1,
+                adopted="2026-10-07T07:42:28Z",
+                reason="",
+            )],
+            {"arbitrary": ["dep:arbitrary"], "async-tokio": ["tokio"], "default": [], "document-features": ["dep:document-features"], "encoding": ["encoding_rs"], "encoding_rs": ["dep:encoding_rs"], "escape-html": [], "overlapped-lists": [], "serde": ["dep:serde"], "serde-types": ["dep:serde", "serde/derive"], "serialize": ["serde"], "tokio": ["dep:tokio"]},
+            "0.42.0",
+            "2026-10-07T07:42:28Z",
+            ["xml", "serde", "parser", "writer", "html"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default"]),
+                    (
+                        archive="sha256:e0f6de3cbba09fcb9c178634df7f0aff70fc4f1188a632eb1c3406e4083b299e",
+                        payload="sha256:e2fc6df1f70259d97d27e1a3f28c35317ae6dbea0f3877bedb616295b3da3519",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53637542",
+                        entry="sha256:3928aaf78c1f2b3d151e3ac8c75e36af0ebdb31267e24b74b0262380b92565ec",
+                        builder=Registry(),
+                        location=("0.42.0-b7ec5f648463", "ghcr.io", "encero-systems/incan.pub/crates-io/quick-xml"),
+                        unit_identity="sha256:72838f49caf0a3ba2ff05212a9194ca54a58c0dc72f9a8f3c22a57eacf4a1ef0",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default"]),
+                    (
+                        archive="sha256:5e06c07113c6994277df19339cca4d304eb2d04911cf566e428ba27842c5462e",
+                        payload="sha256:e2fc6df1f70259d97d27e1a3f28c35317ae6dbea0f3877bedb616295b3da3519",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53635976",
+                        entry="sha256:d6665760924470e3c1287ae2d0f0ddd8ccd1dde7e454a6602e500026b1907aa4",
+                        builder=Registry(),
+                        location=("0.42.0-b7ec5f648463", "ghcr.io", "encero-systems/incan.pub/crates-io/quick-xml"),
+                        unit_identity="sha256:eb292db3cc500fc9f1e7dd8c6d07570d1a64dee88a4164726eb6492985749879",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default"]),
+                    (
+                        archive="sha256:3838dcbde0ef495bf7c4ecadb633b7e38fe8a6a8eeb603424bb2978bfaf3969b",
+                        payload="sha256:e2fc6df1f70259d97d27e1a3f28c35317ae6dbea0f3877bedb616295b3da3519",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54070018",
+                        entry="sha256:fa793a2af908dac83e43b1b301d03175c7d6ae3d5d26138fa61dc5e30b4679cc",
+                        builder=Registry(),
+                        location=("0.42.0-99536a39c066", "ghcr.io", "encero-systems/incan.pub/crates-io/quick-xml"),
+                        unit_identity="sha256:2e2501acc624ff5072851afd1de1f7d8cfebff69583c4c65e58b982810655997",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default"]),
+                    (
+                        archive="sha256:980a0d174b5d901ef6f5b0e1655df9d658f92d934da916e48839cff803e36b8d",
+                        payload="sha256:e2fc6df1f70259d97d27e1a3f28c35317ae6dbea0f3877bedb616295b3da3519",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54070018",
+                        entry="sha256:7b951de89b89eb9b270b7bcfc3d6849ce79403ae0c0d68367da4dfb257cca89e",
+                        builder=Registry(),
+                        location=("0.42.0-99536a39c066", "ghcr.io", "encero-systems/incan.pub/crates-io/quick-xml"),
+                        unit_identity="sha256:54dc7d7cba152a6b588604473848d6cd05e1baaf72162b22b280b7b5a4e4f303",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default"]),
+                    (
+                        archive="sha256:1c849648c1549b8d206b81ea92818930084db28bb60a8724f9a531140b69032d",
+                        payload="sha256:e2fc6df1f70259d97d27e1a3f28c35317ae6dbea0f3877bedb616295b3da3519",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674816",
+                        entry="sha256:816cacbcf7de06b07926cfcb16670893502ed1b8556e7e042b0098f7d098499c",
+                        builder=Registry(),
+                        location=("0.42.0-44be31ba856f", "ghcr.io", "encero-systems/incan.pub/crates-io/quick-xml"),
+                        unit_identity="sha256:193f7e78f0b9dc085f6e584bc352e1fa2037f25af6dcce97cab7a36a69d2c763",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default"]),
+                    (
+                        archive="sha256:4851a99146126af47125387555ce75b459448da4e1286e0431a51c285448c0ed",
+                        payload="sha256:e2fc6df1f70259d97d27e1a3f28c35317ae6dbea0f3877bedb616295b3da3519",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53675866",
+                        entry="sha256:2c3c3744b2039ad4a4dba680eb3d6689bea9996353bf1c9396a9b5346f00506c",
+                        builder=Registry(),
+                        location=("0.42.0-44be31ba856f", "ghcr.io", "encero-systems/incan.pub/crates-io/quick-xml"),
+                        unit_identity="sha256:fd6abbfd502c2a6ed657ffced4af7bcc8a966b6a987d6ededf285df647674ead",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default"]),
+                    (
+                        archive="sha256:ca5d863e2c8297ca58a600757266439d6905b1c19904fa102bf264aceb74b338",
+                        payload="sha256:e2fc6df1f70259d97d27e1a3f28c35317ae6dbea0f3877bedb616295b3da3519",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54078815",
+                        entry="sha256:df3cd61736778e7637c524cbe6ec2817ad4b00e9c43a40ae5014f90e741f361a",
+                        builder=Registry(),
+                        location=("0.42.0-a2592874ebda", "ghcr.io", "encero-systems/incan.pub/crates-io/quick-xml"),
+                        unit_identity="sha256:672fa3ea0db97f891610181d6b9c931f614cd937ed9ed11a12f4b092925ca71a",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default"]),
+                    (
+                        archive="sha256:bae3f5c840bf941d828e8a2b58a1cf68b00d80a72870de85b96dc72dfd316329",
+                        payload="sha256:e2fc6df1f70259d97d27e1a3f28c35317ae6dbea0f3877bedb616295b3da3519",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54078815",
+                        entry="sha256:9b435423636a841bd52e2730a6b158991f3265632d21a39c53d93089e8daa194",
+                        builder=Registry(),
+                        location=("0.42.0-a2592874ebda", "ghcr.io", "encero-systems/incan.pub/crates-io/quick-xml"),
+                        unit_identity="sha256:a50d7a53fc29b5d1b1b9e59cdb17ed0200d6aa81e2ea3a604e8a317e921394bd",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:e4fc292ee49408bdbd1309eef77cb4b691b7d8050a38e2776925d98b99ae166e",
+                        Package,
+                        7107,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/e4fc292ee49408bdbd1309eef77cb4b691b7d8050a38e2776925d98b99ae166e",
+                ),
+                (
+                    (
+                        "sha256:f0cf9b1c62bbe3bd3a69f5f79c7158f513f612b4940a0a812d1db39d605318bc",
+                        Package,
+                        1082,
+                        License,
+                        "LICENSE-MIT.md",
+                        Markdown,
+                    ),
+                    "content/sha256/f0cf9b1c62bbe3bd3a69f5f79c7158f513f612b4940a0a812d1db39d605318bc",
+                ),
+            ],
+            (
+                "1.86",
+                "README.md",
+                [],
+                "",
+                "High performance xml reader and writer",
+                "https://docs.rs/quick-xml",
+                "MIT",
+                "",
+                "https://github.com/tafia/quick-xml",
+            ),
+            ["asynchronous", "encoding", "parsing", "parser-implementations"],
+            ("36a2c52a4f6c90878c3f60c3c3b5c62efaef28a9", "", "git"),
+            "",
+            [],
+            (Lib, false, "2024", "quick_xml"),
+        ),
+        (
+            "crates-io/quick-xml/0.41.0/loaf.toml",
+            [],
+            "sha256:030c659ef151655234062e809e334ba3fc4bd1405b7f94bde0e2248bd9b81923",
+            (
+                "0.41.0",
+                "crates-io",
+                "sha256:e660451e55124f798a69a5af3f49ccfbefbd41910eefd25caf2393e1f3473ec1",
+                "quick-xml",
+            ),
+            [
+                (
+                    features=["derive"],
+                    name="arbitrary",
+                    default_features=true,
+                    req="^1",
+                    loaf="crates-io/arbitrary",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="document-features",
+                    default_features=true,
+                    req="^0.2",
+                    loaf="crates-io/document-features",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="encoding_rs",
+                    default_features=true,
+                    req="^0.8",
+                    loaf="crates-io/encoding_rs",
+                    optional=true,
+                ),
+                (features=[], name="memchr", default_features=true, req="^2.1", loaf="crates-io/memchr", optional=false),
+                (
+                    features=[],
+                    name="serde",
+                    default_features=true,
+                    req=">=1.0.180",
+                    loaf="crates-io/serde",
+                    optional=true,
+                ),
+                (
+                    features=["io-util"],
+                    name="tokio",
+                    default_features=false,
+                    req="^1.10",
+                    loaf="crates-io/tokio",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/quick-xml/0.41.0/loaf.toml",
+                archive="sha256:030c659ef151655234062e809e334ba3fc4bd1405b7f94bde0e2248bd9b81923",
+                revision=1,
+                adopted="2026-11-25T20:05:45Z",
+                reason="",
+            )],
+            {"arbitrary": ["dep:arbitrary"], "async-tokio": ["tokio"], "default": [], "document-features": ["dep:document-features"], "encoding": ["encoding_rs"], "encoding_rs": ["dep:encoding_rs"], "escape-html": [], "overlapped-lists": [], "serde": ["dep:serde"], "serde-types": ["dep:serde", "serde/derive"], "serialize": ["serde"], "tokio": ["dep:tokio"]},
+            "0.41.0",
+            "2026-11-25T20:05:45Z",
+            ["xml", "serde", "parser", "writer", "html"],
+            false,
+            ("encero-systems/loaves.pub maintainers", "encero-systems/loaves.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:4b9658d440245bed7332ce50d0297ec5b8a94e6708b6274769438da88b8b6d03",
+                        Package,
+                        6633,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/4b9658d440245bed7332ce50d0297ec5b8a94e6708b6274769438da88b8b6d03",
+                ),
+                (
+                    (
+                        "sha256:5b2c207dcf571267ebe0bbdd5bf321f561ddc22ff597e7b363e96f4539507a29",
+                        Package,
+                        1105,
+                        License,
+                        "LICENSE-MIT.md",
+                        Markdown,
+                    ),
+                    "content/sha256/5b2c207dcf571267ebe0bbdd5bf321f561ddc22ff597e7b363e96f4539507a29",
+                ),
+            ],
+            (
+                "1.79",
+                "README.md",
+                [],
+                "",
+                "High performance xml reader and writer",
+                "https://docs.rs/quick-xml",
+                "MIT",
+                "",
+                "https://github.com/tafia/quick-xml",
+            ),
+            ["asynchronous", "encoding", "parsing", "parser-implementations"],
+            ("4deda08abeffdc188c269360229cf47e12a77a9f", "", "git"),
+            "",
+            [],
+            (Lib, false, "2021", "quick_xml"),
+        ),
+    ],
+    name="crates-io/quick-xml",
+)

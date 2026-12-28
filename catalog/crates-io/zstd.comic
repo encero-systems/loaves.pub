@@ -1,0 +1,398 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/zstd", registry="crates.io", package="zstd"),
+    versions=[
+        (
+            "crates-io/zstd/0.14.4/loaf.toml",
+            [],
+            "sha256:05a5c0af691a347e96a7cd9ab34e664f0d60d0fde4761e2fbae6e60b15b54cc3",
+            ("0.14.4", "crates-io", "sha256:ad5020ab8f27bfc0024ad0a07aed6bf022a16208f479686fbed4fdd0c85eb0b3", "zstd"),
+            [(
+                features=["std"],
+                name="zstd-safe",
+                default_features=false,
+                req="^8.3.0",
+                loaf="crates-io/zstd-safe",
+                optional=false,
+            )],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/zstd/0.14.4/loaf.toml",
+                archive="sha256:05a5c0af691a347e96a7cd9ab34e664f0d60d0fde4761e2fbae6e60b15b54cc3",
+                revision=1,
+                adopted="2026-11-25T20:05:51Z",
+                reason="",
+            )],
+            {"arrays": ["zstd-safe/arrays"], "bindgen": ["zstd-safe/bindgen"], "cmake": ["zstd-safe/cmake"], "debug": ["zstd-safe/debug"], "default": ["legacy", "arrays", "zdict_builder"], "doc-cfg": [], "experimental": ["zstd-safe/experimental"], "fat-lto": ["zstd-safe/fat-lto"], "legacy": ["zstd-safe/legacy"], "no_asm": ["zstd-safe/no_asm"], "pkg-config": ["zstd-safe/pkg-config"], "rust-backend": ["zstd-safe/rust-backend"], "thin": ["zstd-safe/thin"], "thin-lto": ["zstd-safe/thin-lto"], "vendored": ["zstd-safe/vendored"], "wasm": [], "with-rust-allocator": ["zstd-safe/with-rust-allocator"], "zdict_builder": ["zstd-safe/zdict_builder"], "zstdmt": ["zstd-safe/zstdmt"]},
+            "0.14.4",
+            "2026-11-25T20:05:51Z",
+            ["zstd", "zstandard", "compression"],
+            false,
+            ("encero-systems/loaves.pub maintainers", "encero-systems/loaves.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:206aad92b9ec516862bc52d0b1a64668b770562f58089190306b205f3d95eb28",
+                        Package,
+                        11288,
+                        Readme,
+                        "Readme.md",
+                        Markdown,
+                    ),
+                    "content/sha256/206aad92b9ec516862bc52d0b1a64668b770562f58089190306b205f3d95eb28",
+                ),
+                (
+                    (
+                        "sha256:ce4868c8e4ebe47a7d4b3c93dbf6b802033e5ae2fa7638098173f80836daac60",
+                        Package,
+                        1501,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/ce4868c8e4ebe47a7d4b3c93dbf6b802033e5ae2fa7638098173f80836daac60",
+                ),
+            ],
+            (
+                "1.64",
+                "Readme.md",
+                ["Alexandre Bury <alexandre.bury@gmail.com>"],
+                "",
+                "Binding for the zstd compression library.",
+                "https://docs.rs/zstd",
+                "BSD-3-Clause",
+                "",
+                "https://github.com/gyscos/zstd-rs",
+            ),
+            ["compression", "api-bindings"],
+            ("5c4970b9ca1735b1bb19008729d5f4538fbdbc23", "", "git"),
+            "",
+            [],
+            (Lib, false, "2018", "zstd"),
+        ),
+        (
+            "crates-io/zstd/0.14.0/loaf.toml",
+            [(
+                status=Harvested,
+                owners=[],
+                binding=(
+                    toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    profile=Release,
+                    target="aarch64-apple-darwin",
+                    features=[],
+                ),
+            )],
+            "sha256:38131e56eff007405e39a9dad85420076006b2211d05006e995a4d554c41c7e3",
+            ("0.14.0", "crates-io", "sha256:bf06bd8162af0734b344780deb55b42a2429ae430870d13fcc12f238e880fe6e", "zstd"),
+            [(
+                features=["std"],
+                name="zstd-safe",
+                default_features=false,
+                req="^8.0.0",
+                loaf="crates-io/zstd-safe",
+                optional=false,
+            )],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/zstd/0.14.0/loaf.toml",
+                archive="sha256:38131e56eff007405e39a9dad85420076006b2211d05006e995a4d554c41c7e3",
+                revision=1,
+                adopted="2026-10-06T13:11:44Z",
+                reason="",
+            )],
+            {"arrays": ["zstd-safe/arrays"], "bindgen": ["zstd-safe/bindgen"], "cmake": ["zstd-safe/cmake"], "debug": ["zstd-safe/debug"], "default": ["legacy", "arrays", "zdict_builder"], "doc-cfg": [], "experimental": ["zstd-safe/experimental"], "fat-lto": ["zstd-safe/fat-lto"], "legacy": ["zstd-safe/legacy"], "no_asm": ["zstd-safe/no_asm"], "pkg-config": ["zstd-safe/pkg-config"], "thin": ["zstd-safe/thin"], "thin-lto": ["zstd-safe/thin-lto"], "vendored": ["zstd-safe/vendored"], "wasm": [], "zdict_builder": ["zstd-safe/zdict_builder"], "zstdmt": ["zstd-safe/zstdmt"]},
+            "0.14.0",
+            "2026-10-06T13:11:44Z",
+            ["zstd", "zstandard", "compression"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:4602777ff9791adb007c9f53c28e9190836a9ae0b8b5be060e29f829c3becf43",
+                        Package,
+                        3191,
+                        Readme,
+                        "Readme.md",
+                        Markdown,
+                    ),
+                    "content/sha256/4602777ff9791adb007c9f53c28e9190836a9ae0b8b5be060e29f829c3becf43",
+                ),
+                (
+                    (
+                        "sha256:ce4868c8e4ebe47a7d4b3c93dbf6b802033e5ae2fa7638098173f80836daac60",
+                        Package,
+                        1501,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/ce4868c8e4ebe47a7d4b3c93dbf6b802033e5ae2fa7638098173f80836daac60",
+                ),
+            ],
+            (
+                "1.64",
+                "Readme.md",
+                ["Alexandre Bury <alexandre.bury@gmail.com>"],
+                "",
+                "Binding for the zstd compression library.",
+                "https://docs.rs/zstd",
+                "BSD-3-Clause",
+                "",
+                "https://github.com/gyscos/zstd-rs",
+            ),
+            ["compression", "api-bindings"],
+            ("648acb476da66b4bb856043c9b8ea1fdbfe69093", "", "git"),
+            "",
+            [],
+            (Lib, edition="2018", name="zstd"),
+        ),
+        (
+            "crates-io/zstd/0.13.3/loaf.toml",
+            [
+                (
+                    Harvested,
+                    [],
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["arrays", "default", "legacy", "zdict_builder"],
+                    ),
+                ),
+                (Harvested, [], ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", [])),
+                (
+                    Harvested,
+                    [],
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["arrays", "default", "legacy", "zdict_builder"],
+                    ),
+                ),
+            ],
+            "sha256:5b00030a832f38439ac932b52d652296dfb070343136c8b4334c2ae202e358e3",
+            ("0.13.3", "crates-io", "sha256:e91ee311a569c327171651566e07972200e76fcfe2242a4fa446149a3881c08a", "zstd"),
+            [(
+                features=["std"],
+                name="zstd-safe",
+                default_features=false,
+                req="^7.1.0",
+                loaf="crates-io/zstd-safe",
+                optional=false,
+            )],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/zstd/0.13.3/loaf.toml",
+                archive="sha256:5b00030a832f38439ac932b52d652296dfb070343136c8b4334c2ae202e358e3",
+                revision=1,
+                adopted="2026-10-06T13:11:44Z",
+                reason="",
+            )],
+            {"arrays": ["zstd-safe/arrays"], "bindgen": ["zstd-safe/bindgen"], "debug": ["zstd-safe/debug"], "default": ["legacy", "arrays", "zdict_builder"], "doc-cfg": [], "experimental": ["zstd-safe/experimental"], "fat-lto": ["zstd-safe/fat-lto"], "legacy": ["zstd-safe/legacy"], "no_asm": ["zstd-safe/no_asm"], "pkg-config": ["zstd-safe/pkg-config"], "thin": ["zstd-safe/thin"], "thin-lto": ["zstd-safe/thin-lto"], "wasm": [], "zdict_builder": ["zstd-safe/zdict_builder"], "zstdmt": ["zstd-safe/zstdmt"]},
+            "0.13.3",
+            "2026-10-06T13:11:44Z",
+            ["zstd", "zstandard", "compression"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:ab4ae2287e6bfedf4c325085f62390520aebab75249bae993ca941aae2ff72fd",
+                        Package,
+                        3162,
+                        Readme,
+                        "Readme.md",
+                        Markdown,
+                    ),
+                    "content/sha256/ab4ae2287e6bfedf4c325085f62390520aebab75249bae993ca941aae2ff72fd",
+                ),
+                (
+                    (
+                        "sha256:129e8edef29e9abcd2ebabe252f4ef1b1289cdca356bf0040284a2fbccfb96c8",
+                        Package,
+                        1080,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/129e8edef29e9abcd2ebabe252f4ef1b1289cdca356bf0040284a2fbccfb96c8",
+                ),
+            ],
+            (
+                "1.64",
+                "Readme.md",
+                ["Alexandre Bury <alexandre.bury@gmail.com>"],
+                "",
+                "Binding for the zstd compression library.",
+                "https://docs.rs/zstd",
+                "MIT",
+                "",
+                "https://github.com/gyscos/zstd-rs",
+            ),
+            ["compression", "api-bindings"],
+            ("52e9d41a645fb49edcf1ed3df765f380dbcf13b2", "", "git"),
+            "",
+            [],
+            (Lib, edition="2018", name="zstd"),
+        ),
+    ],
+    name="crates-io/zstd",
+)

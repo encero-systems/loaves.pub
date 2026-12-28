@@ -1,0 +1,173 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:767ab3bc2d7d36b0e698f49926e4e5108ba1cff15f6eead3eb097fb4137e59bc",
+    archive="sha256:8e04b779baabf55575b3d98c96452677a062572f297f8188cba8ceb4515ac463",
+    upstream=(
+        version="0.3.106",
+        registry="crates-io",
+        checksum="sha256:7883d941dae510fb2d978fc3fe018c71c9e2892fd38854de3e8b92c2e5ad9cc5",
+        package="js-sys",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.3.106", scope="crates-io", name="js-sys"),
+        at="2026-10-06T13:11:46Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=["wasm"]),
+    features={"default": ["std", "unsafe-eval"], "futures-core-03-stream": ["dep:futures-util", "dep:futures-core"], "std": ["wasm-bindgen/std", "dep:futures-util", "futures-util/std"], "unsafe-eval": []},
+    documents=[
+        (
+            "sha256:ada8f33d7201e841c1fb1f007b8232afd50bf1194ae38e5e6b1e7274a6b4c447",
+            Package,
+            267,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+            Package,
+            1057,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.81",
+        readme="README.md",
+        authors=["The wasm-bindgen Developers"],
+        homepage="https://wasm-bindgen.github.io/wasm-bindgen/",
+        description="Bindings for all JS global objects and functions in all JS environments like\nNode.js and browsers, built on `#[wasm_bindgen]` using the `wasm-bindgen` crate.\n",
+        documentation="https://docs.rs/js-sys",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/wasm-bindgen/wasm-bindgen/tree/master/crates/js-sys",
+    ),
+    vcs=(commit="165586f854c852bcbc4d14d8a75a0a0e0d0abc12", path="crates/js-sys", system="git"),
+    rust_facet=(kind=Lib, inputs=[], root="src/lib.rs", edition="2021", name="js_sys"),
+    deps=[
+        (features=[], name="cfg-if", default_features=true, req="^1.0.0", loaf="crates-io/cfg-if", optional=false),
+        (
+            features=[],
+            name="futures-core",
+            default_features=false,
+            req="^0.3.8",
+            loaf="crates-io/futures-core",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="futures-util",
+            default_features=false,
+            req="^0.3.31",
+            loaf="crates-io/futures-util",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="wasm-bindgen",
+            default_features=false,
+            req="=0.2.129",
+            loaf="crates-io/wasm-bindgen",
+            optional=false,
+        ),
+    ],
+)

@@ -1,0 +1,176 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:45dd148d1dfdbe0656a5a2d6e5f57a2f2b8478e4b16ea0c5a7a9ef377c3283d3",
+    archive="sha256:aa49aa96e104cb4a2c6db6edb6a559882411925bda2550523e1c67827a80cd00",
+    upstream=(
+        version="0.0.23",
+        registry="crates-io",
+        checksum="sha256:635370cff6220d9598b2e726578fb8337841d89d5098f55e2cb7c57a1a6a8758",
+        package="ruff_cache",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.0.23", scope="crates-io", name="ruff_cache"),
+        at="2026-11-25T20:05:49Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Registry),
+    taxonomy=(keywords=[], categories=[]),
+    features={},
+    tool="1",
+    documents=[
+        (
+            "sha256:5998ac0120cc84c444c172bffa238882f33418d52aecb5bd39cfa1d6fae64773",
+            Package,
+            531,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:e9c7f6281f5272679122778b904d725296be3547e973b8040f03083dbd85346f",
+            Registry,
+            330,
+            LicenseNotice,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.98",
+        readme="README.md",
+        authors=["Charlie Marsh <charlie.r.marsh@gmail.com>"],
+        homepage="https://docs.astral.sh/ruff",
+        description="This is an internal component crate of Ruff",
+        documentation="https://docs.astral.sh/ruff",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/astral-sh/ruff",
+    ),
+    vcs=(commit="a7ba68b4919e56b6af949a42b2da38fe4eec67a9", path="crates/ruff_cache", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2024", name="ruff_cache"),
+    deps=[
+        (
+            features=["std"],
+            name="char_str",
+            default_features=false,
+            req="^0.0.4",
+            loaf="crates-io/char_str",
+            optional=false,
+        ),
+        (features=[], name="filetime", default_features=false, req="^0.2.23", loaf="crates-io/filetime", optional=false),
+        (features=[], name="glob", default_features=false, req="^0.3.1", loaf="crates-io/glob", optional=false),
+        (
+            features=["log"],
+            name="globset",
+            default_features=false,
+            req="^0.4.14",
+            loaf="crates-io/globset",
+            optional=false,
+        ),
+        (
+            features=["use_std"],
+            name="itertools",
+            default_features=false,
+            req="^0.15.0",
+            loaf="crates-io/itertools",
+            optional=false,
+        ),
+        (
+            features=["perf", "std", "unicode"],
+            name="regex",
+            default_features=false,
+            req="^1.10.2",
+            loaf="crates-io/regex",
+            optional=false,
+        ),
+        (features=[], name="seahash", default_features=false, req="^4.1.0", loaf="crates-io/seahash", optional=false),
+    ],
+)

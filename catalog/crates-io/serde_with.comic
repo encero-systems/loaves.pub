@@ -1,0 +1,431 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/serde_with", registry="crates.io", package="serde_with"),
+    versions=[(
+        manifest="crates-io/serde_with/3.24.0/loaf.toml",
+        facts=[],
+        archive="sha256:bd713f7d2e5a6db1b3357021a49f79877c8596405e487e94b5aa0bdc22761a1d",
+        upstream=(
+            version="3.24.0",
+            registry="crates-io",
+            checksum="sha256:df9adc193c780ef8f159aee8b61e2d5801aaa555e6eb0947fe45530ec506296f",
+            package="serde_with",
+        ),
+        dependencies=[
+            (features=[], name="base64", default_features=false, req="^0.23.1", loaf="crates-io/base64", optional=true),
+            (features=[], name="bs58", default_features=false, req="^0.5.1", loaf="crates-io/bs58", optional=true),
+            (
+                features=["serde"],
+                name="chrono_0_4",
+                default_features=false,
+                req="^0.4.20",
+                loaf="crates-io/chrono",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="document-features",
+                default_features=true,
+                req="^0.2.12",
+                loaf="crates-io/document-features",
+                optional=true,
+            ),
+            (
+                features=["serde"],
+                name="hashbrown_0_14",
+                default_features=false,
+                req="^0.14.0",
+                loaf="crates-io/hashbrown",
+                optional=true,
+            ),
+            (
+                features=["serde"],
+                name="hashbrown_0_15",
+                default_features=false,
+                req="^0.15.0",
+                loaf="crates-io/hashbrown",
+                optional=true,
+            ),
+            (
+                features=["serde"],
+                name="hashbrown_0_16",
+                default_features=false,
+                req="^0.16.0",
+                loaf="crates-io/hashbrown",
+                optional=true,
+            ),
+            (
+                features=["serde"],
+                name="hashbrown_0_17",
+                default_features=false,
+                req="^0.17.0",
+                loaf="crates-io/hashbrown",
+                optional=true,
+            ),
+            (features=[], name="hex", default_features=false, req="^0.4.3", loaf="crates-io/hex", optional=true),
+            (
+                features=["serde-1"],
+                name="indexmap_1",
+                default_features=false,
+                req="^1.8",
+                loaf="crates-io/indexmap",
+                optional=true,
+            ),
+            (
+                features=["serde"],
+                name="indexmap_2",
+                default_features=false,
+                req="^2.0",
+                loaf="crates-io/indexmap",
+                optional=true,
+            ),
+            (features=[], name="jiff_0_2", default_features=false, req="^0.2.0", loaf="crates-io/jiff", optional=true),
+            (
+                features=[],
+                name="schemars_0_8",
+                default_features=false,
+                req="^0.8.16",
+                loaf="crates-io/schemars",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="schemars_0_9",
+                default_features=false,
+                req="^0.9.0",
+                loaf="crates-io/schemars",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="schemars_1",
+                default_features=false,
+                req="^1.0.2",
+                loaf="crates-io/schemars",
+                optional=true,
+            ),
+            (
+                features=["result"],
+                name="serde_core",
+                default_features=false,
+                req="^1.0.225",
+                loaf="crates-io/serde_core",
+                optional=false,
+            ),
+            (
+                features=[],
+                name="serde_json",
+                default_features=false,
+                req="^1.0.151",
+                loaf="crates-io/serde_json",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="serde_with_macros",
+                default_features=true,
+                req="=3.24.0",
+                loaf="crates-io/serde_with_macros",
+                optional=true,
+            ),
+            (features=[], name="smallvec_1", default_features=false, req="^1", loaf="crates-io/smallvec", optional=true),
+            (features=[], name="time_0_3", default_features=false, req="~0.3.47", loaf="crates-io/time", optional=true),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/serde_with/3.24.0/loaf.toml",
+            archive="sha256:bd713f7d2e5a6db1b3357021a49f79877c8596405e487e94b5aa0bdc22761a1d",
+            revision=1,
+            adopted="2026-10-07T07:42:29Z",
+            reason="",
+        )],
+        features={"alloc": ["serde_core/alloc", "base64?/alloc", "bs58?/alloc", "chrono_0_4?/alloc", "hex?/alloc", "jiff_0_2?/alloc", "serde_json?/alloc", "time_0_3?/alloc"], "base58": ["dep:bs58", "alloc"], "base64": ["dep:base64", "alloc"], "chrono": ["chrono_0_4"], "chrono_0_4": ["dep:chrono_0_4"], "default": ["std", "macros"], "guide": ["dep:document-features", "macros", "std"], "hashbrown_0_14": ["dep:hashbrown_0_14", "alloc"], "hashbrown_0_15": ["dep:hashbrown_0_15", "alloc"], "hashbrown_0_16": ["dep:hashbrown_0_16", "alloc"], "hashbrown_0_17": ["dep:hashbrown_0_17", "alloc"], "hex": ["dep:hex", "alloc"], "indexmap": ["indexmap_1"], "indexmap_1": ["dep:indexmap_1", "alloc"], "indexmap_2": ["dep:indexmap_2", "alloc"], "jiff_0_2": ["dep:jiff_0_2"], "json": ["dep:serde_json", "alloc"], "macros": ["dep:serde_with_macros"], "schemars_0_8": ["dep:schemars_0_8", "std", "serde_with_macros?/schemars_0_8", "dep:serde_json"], "schemars_0_9": ["dep:schemars_0_9", "alloc", "serde_with_macros?/schemars_0_9", "dep:serde_json"], "schemars_1": ["dep:schemars_1", "alloc", "serde_with_macros?/schemars_1", "dep:serde_json"], "smallvec_1": ["dep:smallvec_1"], "std": ["alloc", "bs58?/std", "serde_core/std", "chrono_0_4?/clock", "chrono_0_4?/std", "indexmap_1?/std", "indexmap_2?/std", "jiff_0_2?/std", "jiff_0_2?/tz-system", "jiff_0_2?/tzdb-bundle-platform", "jiff_0_2?/tzdb-concatenated", "jiff_0_2?/tzdb-zoneinfo", "time_0_3?/serde-well-known", "time_0_3?/std", "schemars_0_9?/std", "schemars_1?/std"], "time_0_3": ["dep:time_0_3"]},
+        version="3.24.0",
+        adopted="2026-10-07T07:42:29Z",
+        keywords=["serde", "utilities", "serialization", "deserialization"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "aarch64-apple-darwin",
+                    ["alloc", "default", "macros", "std"],
+                ),
+                (
+                    archive="sha256:5b8ccdfcb3fc85ff05401f964780e4bed4124807d2f37a917d2d17afa0fb77dd",
+                    payload="sha256:f4b5d712fb12b2588f332c6cfb3ffb6a698662c998eb547dbebbd5a7c78b3fc3",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53636675",
+                    entry="sha256:448b44d1c6c0c041abcdad64c243cbb4fceb5053429fce964f022c299a1be5ae",
+                    builder=Registry(),
+                    location=("3.24.0-e314a24ea4d4", "ghcr.io", "encero-systems/incan.pub/crates-io/serde_with"),
+                    unit_identity="sha256:465e6e44738376713df588ef173b8d796fb8d584a7f214abcb9fa1f77f86e4b7",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "aarch64-apple-darwin",
+                    ["alloc", "default", "macros", "std"],
+                ),
+                (
+                    archive="sha256:ee418a730df6f85a8628d192f5c30a19eab3a1a6723c55c42b089a72fce566bb",
+                    payload="sha256:f4b5d712fb12b2588f332c6cfb3ffb6a698662c998eb547dbebbd5a7c78b3fc3",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54043641",
+                    entry="sha256:79a700179017894c0c17417ce8200af7ef2175e565aa00607e0867176370e73e",
+                    builder=Registry(),
+                    location=("3.24.0-383b159686fe", "ghcr.io", "encero-systems/incan.pub/crates-io/serde_with"),
+                    unit_identity="sha256:448b01d853d8f21319605e30658f5945194ecddfeef41164129b6e3643b284ab",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Debug,
+                    "x86_64-unknown-linux-gnu",
+                    ["alloc", "default", "macros", "std"],
+                ),
+                (
+                    archive="sha256:0680e3e84e596708df26f129938d5ffe756eed3453a1e74b600bc5ff459b9879",
+                    payload="sha256:f4b5d712fb12b2588f332c6cfb3ffb6a698662c998eb547dbebbd5a7c78b3fc3",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674816",
+                    entry="sha256:448c1c3ccd9e969211bfc3e3e701d2e494dab787173d64139bf935ee1b1ca7a4",
+                    builder=Registry(),
+                    location=("3.24.0-01aed9b7bc00", "ghcr.io", "encero-systems/incan.pub/crates-io/serde_with"),
+                    unit_identity="sha256:3b401387676d0d2a679981a4812af560b74107f49384b7c8e27590e84c386947",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["alloc", "default", "macros", "std"],
+                ),
+                (
+                    archive="sha256:e719dd937fe04f6f6f0755a9407d4390d2d321ee93aeb207c3e55e5c159df87c",
+                    payload="sha256:f4b5d712fb12b2588f332c6cfb3ffb6a698662c998eb547dbebbd5a7c78b3fc3",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54080515",
+                    entry="sha256:f72b11615660ed04ad2fe290f08c8298dc25f37b56602806be89e9e8614a2da2",
+                    builder=Registry(),
+                    location=("3.24.0-5295ddb4629c", "ghcr.io", "encero-systems/incan.pub/crates-io/serde_with"),
+                    unit_identity="sha256:a4eff82d1121fae7b8a6ad967c82e908cb67a66b0f45b939a9b8a108bb2f6a08",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:74b3eb13458961c0de8a11c83a7f5a51a502ea8f9bb9a04bed0865be9fa1d86e",
+                    Package,
+                    7498,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/74b3eb13458961c0de8a11c83a7f5a51a502ea8f9bb9a04bed0865be9fa1d86e",
+            ),
+            (
+                (
+                    "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                    Package,
+                    10847,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            ),
+            (
+                (
+                    "sha256:7576269ea71f767b99297934c0b2367532690f8c4badc695edf8e04ab6a1e545",
+                    Package,
+                    1043,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/7576269ea71f767b99297934c0b2367532690f8c4badc695edf8e04ab6a1e545",
+            ),
+            (
+                (
+                    "sha256:03f3f4458472243c8ea1b59066cbed08381641a6d94a68ec45fdbbf6387cd79a",
+                    Package,
+                    51513,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/03f3f4458472243c8ea1b59066cbed08381641a6d94a68ec45fdbbf6387cd79a",
+            ),
+        ],
+        about=(
+            rust_version="1.88",
+            readme="README.md",
+            authors=["Jonas Bushart", "Marcin Kaźmierczak"],
+            homepage="",
+            description="Custom de/serialization functions for Rust's serde",
+            documentation="https://docs.rs/serde_with/",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/jonasbb/serde_with/",
+        ),
+        categories=["encoding", "no-std", "no-std::no-alloc"],
+        vcs=(commit="35ac84c8faf34d6822991bbf2397056994c9208b", path="serde_with", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="serde_with"),
+    )],
+    name="crates-io/serde_with",
+)

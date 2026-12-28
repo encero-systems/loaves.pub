@@ -1,0 +1,159 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:03930ad23905f77307fb2b58f7b882ef8d7e190b6bb1c6745ffeeb67d0c8347e",
+    archive="sha256:876e065c23594dd445c3f271f9ec4bc18c4834b3898eb42b58b75ea9f487ed62",
+    upstream=(
+        version="0.3.8",
+        registry="crates-io",
+        checksum="sha256:8267aa6001e25494f3015f9663bbd88a18240c74483afa5f0934a1b3e4c388e9",
+        package="is-macro",
+    ),
+    header=(
+        actor="encero-systems/loaves.pub maintainers",
+        subject=(version="0.3.8", scope="crates-io", name="is-macro"),
+        at="2026-11-25T20:05:43Z",
+        recorded_under=LoavesPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=[]),
+    features={"small-panic": []},
+    tool="1",
+    documents=[
+        (
+            "sha256:4bc486666b59f60547c2df161687edbda1c39ef7d951a161f243d151b7b9d239",
+            Package,
+            108,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:58d1e17ffe5109a7ae296caafcadfdbe6a7d176f0bc4ab01e12a689b0499d8bd",
+            Package,
+            11357,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="",
+        readme="README.md",
+        authors=["강동윤 <kdy1997.dev@gmail.com>"],
+        homepage="",
+        description="Derive methods for using custom enums like Option / Result",
+        documentation="https://docs.rs/is-macro",
+        license="Apache-2.0",
+        license_file="",
+        repository="https://github.com/dudykr/ddbase.git",
+    ),
+    vcs=(commit="c79bbc43a3ef77da27d4ac45cf80393ded68a1a8", path="crates/is-macro", system="git"),
+    rust_facet=(kind=ProcMacro, inputs=[], build_script=false, root="src/lib.rs", edition="2018", name="is_macro"),
+    deps=[
+        (features=[], name="heck", default_features=true, req="^0.5.0", loaf="crates-io/heck", optional=false),
+        (
+            features=[],
+            name="proc-macro2",
+            default_features=true,
+            req="^1.0.94",
+            loaf="crates-io/proc-macro2",
+            optional=false,
+        ),
+        (features=[], name="quote", default_features=true, req="^1.0.40", loaf="crates-io/quote", optional=false),
+        (
+            features=["derive", "extra-traits", "fold", "full"],
+            name="syn",
+            default_features=true,
+            req="^2.0.100",
+            loaf="crates-io/syn",
+            optional=false,
+        ),
+    ],
+)

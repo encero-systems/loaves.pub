@@ -1,0 +1,836 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/arrow-array", registry="crates.io", package="arrow-array"),
+    versions=[
+        (
+            "crates-io/arrow-array/60.0.0/loaf.toml",
+            [],
+            "sha256:197765b1b296a1386f39cfbc261c5d8347140bcbf436756f677453c18d089c03",
+            (
+                "60.0.0",
+                "crates-io",
+                "sha256:51dff6e4b9f158864a0aeb6a131ad53858ecbae7a2fc8989307b9b3c6b2f122e",
+                "arrow-array",
+            ),
+            [
+                (
+                    "cfg(target_arch = \"wasm32\")",
+                    ["compile-time-rng"],
+                    "ahash",
+                    false,
+                    "^0.8",
+                    "crates-io/ahash",
+                    false,
+                ),
+                (
+                    "cfg(not(target_arch = \"wasm32\"))",
+                    ["runtime-rng"],
+                    "ahash",
+                    false,
+                    "^0.8",
+                    "crates-io/ahash",
+                    false,
+                ),
+                (
+                    features=[],
+                    name="arrow-buffer",
+                    default_features=true,
+                    req="^60.0.0",
+                    loaf="crates-io/arrow-buffer",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="arrow-data",
+                    default_features=true,
+                    req="^60.0.0",
+                    loaf="crates-io/arrow-data",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="arrow-schema",
+                    default_features=true,
+                    req="^60.0.0",
+                    loaf="crates-io/arrow-schema",
+                    optional=false,
+                ),
+                (
+                    features=["clock"],
+                    name="chrono",
+                    default_features=false,
+                    req="^0.4.40",
+                    loaf="crates-io/chrono",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="chrono-tz",
+                    default_features=true,
+                    req="^0.10",
+                    loaf="crates-io/chrono-tz",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="futures",
+                    default_features=true,
+                    req="^0.3",
+                    loaf="crates-io/futures",
+                    optional=true,
+                ),
+                (
+                    features=["num-traits"],
+                    name="half",
+                    default_features=false,
+                    req="^2.1",
+                    loaf="crates-io/half",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="hashbrown",
+                    default_features=false,
+                    req="^0.17.0",
+                    loaf="crates-io/hashbrown",
+                    optional=false,
+                ),
+                (
+                    "cfg(not(all(target_family = \"wasm\", target_os = \"unknown\")))",
+                    [],
+                    "libc",
+                    false,
+                    "^0.2",
+                    "crates-io/libc",
+                    true,
+                ),
+                (
+                    features=["std"],
+                    name="num-complex",
+                    default_features=false,
+                    req="^0.4.6",
+                    loaf="crates-io/num-complex",
+                    optional=false,
+                ),
+                (
+                    features=["std"],
+                    name="num-integer",
+                    default_features=false,
+                    req="^0.1.46",
+                    loaf="crates-io/num-integer",
+                    optional=false,
+                ),
+                (
+                    features=["std"],
+                    name="num-traits",
+                    default_features=false,
+                    req="^0.2.19",
+                    loaf="crates-io/num-traits",
+                    optional=false,
+                ),
+            ],
+            1,
+            0,
+            (Registry, Package),
+            [(
+                manifest="crates-io/arrow-array/60.0.0/loaf.toml",
+                archive="sha256:197765b1b296a1386f39cfbc261c5d8347140bcbf436756f677453c18d089c03",
+                revision=1,
+                adopted="2026-10-07T07:45:04Z",
+                reason="",
+            )],
+            {"async": ["dep:futures"], "chrono-tz": ["dep:chrono-tz"], "ffi": ["arrow-schema/ffi", "arrow-data/ffi", "dep:libc"], "force_validate": ["arrow-data/force_validate"], "pool": ["arrow-buffer/pool", "arrow-data/pool"]},
+            "60.0.0",
+            "2026-10-07T07:45:04Z",
+            ["arrow"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:432f3b2180daa97681188efb91f8c406ad10ed5f2f55d681f43a3cb6ed490386",
+                        payload="sha256:be7e20934fecd252efd9bdd02bf9c610533d39c9c38a0528db351cc48312aae2",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53627907",
+                        entry="sha256:56c820a71a319126d795ff3a60ea450f0f4250a134e8adc3b61b7a6bf9e504c7",
+                        builder=Registry(),
+                        location=("60.0.0-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/arrow-array"),
+                        unit_identity="sha256:439c0fdc2209ff90a8c087a3cbcdb799946c3d2657b45961159f712440e57ed0",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:0bfd10b669f246583823346e2b25880fc578675f1bedbb560e4347780c49daad",
+                        payload="sha256:be7e20934fecd252efd9bdd02bf9c610533d39c9c38a0528db351cc48312aae2",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53627907",
+                        entry="sha256:dac710546d540f00b65543ed97873bc3de3a23ab59bed9f14a84b16debbdb908",
+                        builder=Registry(),
+                        location=("60.0.0-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/arrow-array"),
+                        unit_identity="sha256:fde21cc6badbee256475c684b7e21f7c4501c35d24b2acff344703b61734cc39",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:97be2da0611998b60f168fdffc1cff224ff2ca60aafafeed3b18bea28f568c90",
+                        payload="sha256:be7e20934fecd252efd9bdd02bf9c610533d39c9c38a0528db351cc48312aae2",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54073925",
+                        entry="sha256:38c977ef790a1349d796e339ef0ca43d787aca0959288e0ef368f0c8bcd0373f",
+                        builder=Registry(),
+                        location=("60.0.0-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/arrow-array"),
+                        unit_identity="sha256:b25158faaddf04bc1b41851fd69e083954f5a570455e80eb3d230ae943e35941",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                    (
+                        archive="sha256:d0afe931cd3bcd91d964f7ff2f8fda488feb92b006c7781c42dae8689a25ecbc",
+                        payload="sha256:be7e20934fecd252efd9bdd02bf9c610533d39c9c38a0528db351cc48312aae2",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54073925",
+                        entry="sha256:9a01434bdcd166f9c171080ed4ecfcfd597f38cf7ce8a3efedf40fcae47f9cbd",
+                        builder=Registry(),
+                        location=("60.0.0-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/arrow-array"),
+                        unit_identity="sha256:fab3e3273610ff78dd85ad066f1363f8642f26fb4009cf9926283e0ae55a9870",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:0a730319408dcebbdb45e6be501cfd634329e0543b98a42b9bd719abb9cdbbe3",
+                        payload="sha256:be7e20934fecd252efd9bdd02bf9c610533d39c9c38a0528db351cc48312aae2",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53950367",
+                        entry="sha256:7eb000861df8e5584e5306e961b0938d5826067582f5c41007bf5df7a4d2f659",
+                        builder=Registry(),
+                        location=("60.0.0-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/arrow-array"),
+                        unit_identity="sha256:9476025e06e497371728d490c9dce2100fc3736cdf34aa26689c1359a8c6c54d",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:2624d2fa8856740ed605df0573bc0116a7f58c7a7da9d9d5d477d8b0b4cd7d14",
+                        payload="sha256:be7e20934fecd252efd9bdd02bf9c610533d39c9c38a0528db351cc48312aae2",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53950367",
+                        entry="sha256:7f475cf9df8511b667d2cbc895efc634ea8f22bac6ff808b9fdb14d6209b5fa6",
+                        builder=Registry(),
+                        location=("60.0.0-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/arrow-array"),
+                        unit_identity="sha256:bee309b7a6a9dd3e79868ef394953dc6902c77738bddaf3d21be1f68e3a23a6e",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:aad4b6e62d74a27f764bbe208a1b22ab5336f9b13f9c21de7f11306615d993dd",
+                        payload="sha256:be7e20934fecd252efd9bdd02bf9c610533d39c9c38a0528db351cc48312aae2",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080089",
+                        entry="sha256:ea24224298add6c9e81106e063e1cae5b9f0dd1b0a86024ccc824803fac62481",
+                        builder=Registry(),
+                        location=("60.0.0-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/arrow-array"),
+                        unit_identity="sha256:1ba5589bbc14821b67aa27a80053bad94866f7b76261a896db44d9b1b4765119",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                    (
+                        archive="sha256:b1df6e642af362c19c373ddc6834091cd0d68c9488ae16eb1a2156a7a607f1db",
+                        payload="sha256:be7e20934fecd252efd9bdd02bf9c610533d39c9c38a0528db351cc48312aae2",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080089",
+                        entry="sha256:c121d3f921e077257d021f7006b382af79f08247020c01bda90aaa072466e946",
+                        builder=Registry(),
+                        location=("60.0.0-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/arrow-array"),
+                        unit_identity="sha256:4bb95c7d843dcd4b69261d79ac80cd74022976f15880cad1a306709509bfa699",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:7c8f07ba445313272088508719c30ff54910ef501c3e51fae1086d6288fc1b1a",
+                        Registry,
+                        442,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/7c8f07ba445313272088508719c30ff54910ef501c3e51fae1086d6288fc1b1a",
+                ),
+                (
+                    (
+                        "sha256:a01a418b6ffb1de8f4c3814e386b35e1a93a14529b68f17d286550f355b298e1",
+                        Package,
+                        1077,
+                        License,
+                        "LICENSE-MIT",
+                        Text,
+                    ),
+                    "content/sha256/a01a418b6ffb1de8f4c3814e386b35e1a93a14529b68f17d286550f355b298e1",
+                ),
+                (
+                    (
+                        "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+                        Package,
+                        11358,
+                        License,
+                        "LICENSE.txt",
+                        Text,
+                    ),
+                    "content/sha256/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+                ),
+            ],
+            (
+                "1.88",
+                "",
+                ["Apache Arrow <dev@arrow.apache.org>"],
+                "https://github.com/apache/arrow-rs",
+                "Array abstractions for Apache Arrow",
+                "",
+                "Apache-2.0 AND MIT",
+                "",
+                "https://github.com/apache/arrow-rs",
+            ),
+            [],
+            yank_reason="",
+            advisory_notes=[],
+            rust_facet=(Lib, false, "2024", "arrow_array"),
+        ),
+        (
+            "crates-io/arrow-array/59.3.3/loaf.toml",
+            [],
+            "sha256:745eb852e0d472a5d367029f8dcebf6048dcfc0baf30afa2723d08f06eaecfd0",
+            (
+                "59.3.3",
+                "crates-io",
+                "sha256:48fd7dff6ff36252331feeb62a29b343e75f24d07f5519fd8ef0b175d06570fc",
+                "arrow-array",
+            ),
+            [
+                (
+                    "cfg(target_arch = \"wasm32\")",
+                    ["compile-time-rng"],
+                    "ahash",
+                    false,
+                    "^0.8",
+                    "crates-io/ahash",
+                    false,
+                ),
+                (
+                    "cfg(not(target_arch = \"wasm32\"))",
+                    ["runtime-rng"],
+                    "ahash",
+                    false,
+                    "^0.8",
+                    "crates-io/ahash",
+                    false,
+                ),
+                (
+                    features=[],
+                    name="arrow-buffer",
+                    default_features=true,
+                    req="^59.3.3",
+                    loaf="crates-io/arrow-buffer",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="arrow-data",
+                    default_features=true,
+                    req="^59.3.3",
+                    loaf="crates-io/arrow-data",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="arrow-schema",
+                    default_features=true,
+                    req="^59.3.3",
+                    loaf="crates-io/arrow-schema",
+                    optional=false,
+                ),
+                (
+                    features=["clock"],
+                    name="chrono",
+                    default_features=false,
+                    req="^0.4.40",
+                    loaf="crates-io/chrono",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="chrono-tz",
+                    default_features=true,
+                    req="^0.10",
+                    loaf="crates-io/chrono-tz",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="futures",
+                    default_features=true,
+                    req="^0.3",
+                    loaf="crates-io/futures",
+                    optional=true,
+                ),
+                (
+                    features=["num-traits"],
+                    name="half",
+                    default_features=false,
+                    req="^2.1",
+                    loaf="crates-io/half",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="hashbrown",
+                    default_features=false,
+                    req="^0.17.0",
+                    loaf="crates-io/hashbrown",
+                    optional=false,
+                ),
+                (
+                    "cfg(not(all(target_family = \"wasm\", target_os = \"unknown\")))",
+                    [],
+                    "libc",
+                    false,
+                    "^0.2",
+                    "crates-io/libc",
+                    true,
+                ),
+                (
+                    features=["std"],
+                    name="num-complex",
+                    default_features=false,
+                    req="^0.4.6",
+                    loaf="crates-io/num-complex",
+                    optional=false,
+                ),
+                (
+                    features=["std"],
+                    name="num-integer",
+                    default_features=false,
+                    req="^0.1.46",
+                    loaf="crates-io/num-integer",
+                    optional=false,
+                ),
+                (
+                    features=["std"],
+                    name="num-traits",
+                    default_features=false,
+                    req="^0.2.19",
+                    loaf="crates-io/num-traits",
+                    optional=false,
+                ),
+            ],
+            1,
+            0,
+            (Registry, Package),
+            [(
+                manifest="crates-io/arrow-array/59.3.3/loaf.toml",
+                archive="sha256:745eb852e0d472a5d367029f8dcebf6048dcfc0baf30afa2723d08f06eaecfd0",
+                revision=1,
+                adopted="2026-11-25T20:05:49Z",
+                reason="",
+            )],
+            {"async": ["dep:futures"], "chrono-tz": ["dep:chrono-tz"], "ffi": ["arrow-schema/ffi", "arrow-data/ffi", "dep:libc"], "force_validate": [], "pool": ["arrow-buffer/pool", "arrow-data/pool"]},
+            "59.3.3",
+            "2026-11-25T20:05:49Z",
+            ["arrow"],
+            false,
+            ("encero-systems/loaves.pub maintainers", "encero-systems/loaves.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:a0d20cd5704becf7f2b4a48d7541f5a4a38707f54cc2df14e0f2bc4fbe3716b3",
+                        Registry,
+                        396,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/a0d20cd5704becf7f2b4a48d7541f5a4a38707f54cc2df14e0f2bc4fbe3716b3",
+                ),
+                (
+                    (
+                        "sha256:a01a418b6ffb1de8f4c3814e386b35e1a93a14529b68f17d286550f355b298e1",
+                        Package,
+                        1077,
+                        License,
+                        "LICENSE-MIT",
+                        Text,
+                    ),
+                    "content/sha256/a01a418b6ffb1de8f4c3814e386b35e1a93a14529b68f17d286550f355b298e1",
+                ),
+                (
+                    (
+                        "sha256:03548525ec3706de58e48ef6e3c455582557a0ad3b54a2da9a3819add35dfb72",
+                        Package,
+                        11577,
+                        License,
+                        "LICENSE.txt",
+                        Text,
+                    ),
+                    "content/sha256/03548525ec3706de58e48ef6e3c455582557a0ad3b54a2da9a3819add35dfb72",
+                ),
+            ],
+            (
+                "1.85",
+                "",
+                ["Apache Arrow <dev@arrow.apache.org>"],
+                "",
+                "Array abstractions for Apache Arrow",
+                "",
+                "Apache-2.0 AND MIT",
+                "",
+                "https://github.com/apache/arrow-rs",
+            ),
+            [],
+            yank_reason="",
+            advisory_notes=[],
+            rust_facet=(Lib, false, "2024", "arrow_array"),
+        ),
+        (
+            "crates-io/arrow-array/58.4.0/loaf.toml",
+            [(
+                status=Harvested,
+                owners=[],
+                binding=(
+                    toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    profile=Release,
+                    target="aarch64-apple-darwin",
+                    features=["chrono-tz"],
+                ),
+            )],
+            "sha256:a21863eed44a63de3f8fe2e57b0a62648d0242e9b5d078ead3cdbeccb22cb9c5",
+            (
+                "58.4.0",
+                "crates-io",
+                "sha256:ae33dad492b7df00a217563a7b0ef2874df68a0deea1b1a3acf628152f7f7a69",
+                "arrow-array",
+            ),
+            [
+                (
+                    "cfg(target_arch = \"wasm32\")",
+                    ["compile-time-rng"],
+                    "ahash",
+                    false,
+                    "^0.8",
+                    "crates-io/ahash",
+                    false,
+                ),
+                (
+                    "cfg(not(target_arch = \"wasm32\"))",
+                    ["runtime-rng"],
+                    "ahash",
+                    false,
+                    "^0.8",
+                    "crates-io/ahash",
+                    false,
+                ),
+                (
+                    features=[],
+                    name="arrow-buffer",
+                    default_features=true,
+                    req="^58.4.0",
+                    loaf="crates-io/arrow-buffer",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="arrow-data",
+                    default_features=true,
+                    req="^58.4.0",
+                    loaf="crates-io/arrow-data",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="arrow-schema",
+                    default_features=true,
+                    req="^58.4.0",
+                    loaf="crates-io/arrow-schema",
+                    optional=false,
+                ),
+                (
+                    features=["clock"],
+                    name="chrono",
+                    default_features=false,
+                    req="^0.4.40",
+                    loaf="crates-io/chrono",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="chrono-tz",
+                    default_features=true,
+                    req="^0.10",
+                    loaf="crates-io/chrono-tz",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="futures",
+                    default_features=true,
+                    req="^0.3",
+                    loaf="crates-io/futures",
+                    optional=true,
+                ),
+                (
+                    features=["num-traits"],
+                    name="half",
+                    default_features=false,
+                    req="^2.1",
+                    loaf="crates-io/half",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="hashbrown",
+                    default_features=false,
+                    req="^0.17.0",
+                    loaf="crates-io/hashbrown",
+                    optional=false,
+                ),
+                (
+                    features=["std"],
+                    name="num-complex",
+                    default_features=false,
+                    req="^0.4.6",
+                    loaf="crates-io/num-complex",
+                    optional=false,
+                ),
+                (
+                    features=["std"],
+                    name="num-integer",
+                    default_features=false,
+                    req="^0.1.46",
+                    loaf="crates-io/num-integer",
+                    optional=false,
+                ),
+                (
+                    features=["std"],
+                    name="num-traits",
+                    default_features=false,
+                    req="^0.2.19",
+                    loaf="crates-io/num-traits",
+                    optional=false,
+                ),
+            ],
+            1,
+            0,
+            (Registry, Package),
+            [(
+                manifest="crates-io/arrow-array/58.4.0/loaf.toml",
+                archive="sha256:a21863eed44a63de3f8fe2e57b0a62648d0242e9b5d078ead3cdbeccb22cb9c5",
+                revision=1,
+                adopted="2026-10-06T13:11:48Z",
+                reason="",
+            )],
+            {"async": ["dep:futures"], "chrono-tz": ["dep:chrono-tz"], "ffi": ["arrow-schema/ffi", "arrow-data/ffi"], "force_validate": [], "pool": ["arrow-buffer/pool", "arrow-data/pool"]},
+            "58.4.0",
+            "2026-10-06T13:11:48Z",
+            ["arrow"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:650886f804e9a12d7a4488b9291946284179d8da7d855927938e705ec9206808",
+                        Registry,
+                        442,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/650886f804e9a12d7a4488b9291946284179d8da7d855927938e705ec9206808",
+                ),
+                (
+                    (
+                        "sha256:a01a418b6ffb1de8f4c3814e386b35e1a93a14529b68f17d286550f355b298e1",
+                        Package,
+                        1077,
+                        License,
+                        "LICENSE-MIT",
+                        Text,
+                    ),
+                    "content/sha256/a01a418b6ffb1de8f4c3814e386b35e1a93a14529b68f17d286550f355b298e1",
+                ),
+                (
+                    (
+                        "sha256:cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+                        Package,
+                        11358,
+                        License,
+                        "LICENSE.txt",
+                        Text,
+                    ),
+                    "content/sha256/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+                ),
+            ],
+            (
+                "1.85",
+                "",
+                ["Apache Arrow <dev@arrow.apache.org>"],
+                "https://github.com/apache/arrow-rs",
+                "Array abstractions for Apache Arrow",
+                "",
+                "Apache-2.0 AND MIT",
+                "",
+                "https://github.com/apache/arrow-rs",
+            ),
+            [],
+            yank_reason="",
+            advisory_notes=[],
+            rust_facet=(Lib, edition="2024", name="arrow_array"),
+        ),
+    ],
+    name="crates-io/arrow-array",
+)

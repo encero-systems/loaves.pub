@@ -1,0 +1,209 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:7c3ecbc8070f7636b177b11bf5a831c10bdb25dee9131133e0e139c4c5471bac",
+    archive="sha256:4ec002af2116be35fee795cc47cbab0b0ac0c75ddbf35de2a71b5c0efca66762",
+    upstream=(
+        version="0.14.4",
+        registry="crates-io",
+        checksum="sha256:03da047801ff44bb6a4d407d4860c05fd70bb81714e6b2f3812603d5b145b042",
+        package="prost-build",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.14.4", scope="crates-io", name="prost-build"),
+        at="2026-10-06T13:11:47Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=[]),
+    features={"cleanup-markdown": ["dep:pulldown-cmark", "dep:pulldown-cmark-to-cmark"], "default": ["format"], "format": ["dep:prettyplease", "dep:syn"]},
+    documents=[
+        (
+            "sha256:094d454ce347d8fbd4c70e6f79f082e7b6dfa4c9dbb381e5639037b88462c5d1",
+            Package,
+            592,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="README.md",
+        authors=["Dan Burkert <dan@danburkert.com>", "Lucio Franco <luciofranco14@gmail.com>", "Casper Meijn <casper@meijn.net>", "Tokio Contributors <team@tokio.rs>"],
+        homepage="",
+        description="Generate Prost annotated Rust types from Protocol Buffers files.",
+        documentation="",
+        license="Apache-2.0",
+        license_file="",
+        repository="https://github.com/tokio-rs/prost",
+    ),
+    vcs=(commit="13646cde7eab75c81b3047767aa0a86e7dbecf12", path="prost-build", system="git"),
+    rust_facet=(kind=Lib, inputs=[], root="src/lib.rs", edition="2021", name="prost_build"),
+    deps=[
+        (features=[], name="heck", default_features=true, req=">=0.4, <=0.5", loaf="crates-io/heck", optional=false),
+        (
+            features=["use_alloc"],
+            name="itertools",
+            default_features=false,
+            req=">=0.10, <=0.14",
+            loaf="crates-io/itertools",
+            optional=false,
+        ),
+        (features=[], name="log", default_features=true, req="^0.4.4", loaf="crates-io/log", optional=false),
+        (
+            features=[],
+            name="multimap",
+            default_features=false,
+            req=">=0.8, <=0.10",
+            loaf="crates-io/multimap",
+            optional=false,
+        ),
+        (
+            features=["std"],
+            name="petgraph",
+            default_features=false,
+            req="^0.8",
+            loaf="crates-io/petgraph",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="prettyplease",
+            default_features=true,
+            req="^0.2",
+            loaf="crates-io/prettyplease",
+            optional=true,
+        ),
+        (features=[], name="prost", default_features=false, req="^0.14.4", loaf="crates-io/prost", optional=false),
+        (
+            features=[],
+            name="prost-types",
+            default_features=false,
+            req="^0.14.4",
+            loaf="crates-io/prost-types",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="pulldown-cmark",
+            default_features=false,
+            req="^0.13",
+            loaf="crates-io/pulldown-cmark",
+            optional=true,
+        ),
+        (
+            features=[],
+            name="pulldown-cmark-to-cmark",
+            default_features=true,
+            req="^22",
+            loaf="crates-io/pulldown-cmark-to-cmark",
+            optional=true,
+        ),
+        (
+            features=["std", "unicode-bool"],
+            name="regex",
+            default_features=false,
+            req="^1.8.1",
+            loaf="crates-io/regex",
+            optional=false,
+        ),
+        (features=["full"], name="syn", default_features=true, req="^2", loaf="crates-io/syn", optional=true),
+        (features=[], name="tempfile", default_features=false, req="^3", loaf="crates-io/tempfile", optional=false),
+    ],
+)

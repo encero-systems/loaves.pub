@@ -1,0 +1,350 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/memmap2", registry="crates.io", package="memmap2"),
+    versions=[(
+        manifest="crates-io/memmap2/0.9.11/loaf.toml",
+        facts=[],
+        archive="sha256:4dad1a932387e7a13cc077c6e317ae8fb8b08e99d43ec1b0a8502bcd1b2929e9",
+        upstream=(
+            version="0.9.11",
+            registry="crates-io",
+            checksum="sha256:d1219ed1b7f229ee7104d281dd01d6802fe28bb6e95d292942c4daacdeb798c0",
+            package="memmap2",
+        ),
+        dependencies=[
+            ("cfg(unix)", [], "libc", true, "^0.2.151", "crates-io/libc", false),
+            (
+                features=[],
+                name="stable_deref_trait",
+                default_features=true,
+                req="^1.0",
+                loaf="crates-io/stable_deref_trait",
+                optional=true,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/memmap2/0.9.11/loaf.toml",
+            archive="sha256:4dad1a932387e7a13cc077c6e317ae8fb8b08e99d43ec1b0a8502bcd1b2929e9",
+            revision=1,
+            adopted="2026-10-07T07:42:27Z",
+            reason="",
+        )],
+        features={"stable_deref_trait": ["dep:stable_deref_trait"]},
+        version="0.9.11",
+        adopted="2026-10-07T07:42:27Z",
+        keywords=["mmap", "memory-map", "io", "file"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:a72311054a7bd03cba502bd041a349b8c54d8ea7be3efbd9300c53cac24bffdf",
+                    payload="sha256:64ed4ac34af5c4ea4bbf079118c0e1ad1272f8c9fa34c7ae3de6e712163c7808",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53627907",
+                    entry="sha256:97d4439d57baeb05071376ff9f099fc0973f700cc303085c7b5a45f0cf101071",
+                    builder=Registry(),
+                    location=("0.9.11-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/memmap2"),
+                    unit_identity="sha256:382ba9a6be279b763e556ff3eea89fea335a7ec8334d403a213e062623d87554",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:377f2b8058814299ff120bc9a54ad666cf80266fda4718c76f200d9e5ab64da2",
+                    payload="sha256:64ed4ac34af5c4ea4bbf079118c0e1ad1272f8c9fa34c7ae3de6e712163c7808",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53625310",
+                    entry="sha256:00107ad1e29fc4112c31e75c7178e6ecd44cff8050c9dd5bc80992f5d79f69ff",
+                    builder=Registry(),
+                    location=("0.9.11-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/memmap2"),
+                    unit_identity="sha256:b6cd5c4a9e0cbb17a97e1b02019883c5afb649d96178d0fadfa7ac59375e0c93",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:734ebe11b3677147193e69538d015036645b5fd90389fdd1e4cb39121fa5f8f5",
+                    payload="sha256:64ed4ac34af5c4ea4bbf079118c0e1ad1272f8c9fa34c7ae3de6e712163c7808",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54026807",
+                    entry="sha256:e206da553f7e884932e0917840e6c2f2e3f87abe913d8fe3686ad9281adc15b8",
+                    builder=Registry(),
+                    location=("0.9.11-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/memmap2"),
+                    unit_identity="sha256:450026dbe898feb731c5990eceebedfc3ad721cbf4d52a1e6e8fe29e745162c4",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:c2077037699ab18a965258c306bf84d047cbc997a2b2e019f5652c49d27ad111",
+                    payload="sha256:64ed4ac34af5c4ea4bbf079118c0e1ad1272f8c9fa34c7ae3de6e712163c7808",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54020554",
+                    entry="sha256:e245abad187878aacb4f402a4963d701d373a2ea6bea9f422b81449e4ec71dec",
+                    builder=Registry(),
+                    location=("0.9.11-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/memmap2"),
+                    unit_identity="sha256:aaeb94dc9dde0a27ad2ea872b30437921a7cd2cd8b47ead5422a14ae701e783d",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:168952563371066293f572a6d1d471e07c1f4435c509a9e34598809978b7e740",
+                    payload="sha256:64ed4ac34af5c4ea4bbf079118c0e1ad1272f8c9fa34c7ae3de6e712163c7808",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674753",
+                    entry="sha256:75314846194a7f943207ad4a627408f87a990757c0c3abab0468f5aaca19ba47",
+                    builder=Registry(),
+                    location=("0.9.11-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/memmap2"),
+                    unit_identity="sha256:8e28ad20f62c731eeb973a118d76148d57eeced2c14ed396ce92c479665615e3",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:c5c2b338e5cdb5a512e0f63c4faaf37c239ae9d805acd1a8822451a3f471c549",
+                    payload="sha256:64ed4ac34af5c4ea4bbf079118c0e1ad1272f8c9fa34c7ae3de6e712163c7808",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674983",
+                    entry="sha256:352546043489b3358c3f35325ff43814b07b99b73197197c4260fb91d8c6b587",
+                    builder=Registry(),
+                    location=("0.9.11-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/memmap2"),
+                    unit_identity="sha256:dc37cf316549469f41e01b4593a1ca562baa38d3238b020ce93af474a2322bda",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:19ab6525db729960825725696c3765b18de666318a80d38d805bca3edaa9fb57",
+                    payload="sha256:64ed4ac34af5c4ea4bbf079118c0e1ad1272f8c9fa34c7ae3de6e712163c7808",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54082755",
+                    entry="sha256:9ba8fc17dd0987f8e70c90b549e2f22ea8ab2dbfaf3cdec6bcd6bf476f71bed8",
+                    builder=Registry(),
+                    location=("0.9.11-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/memmap2"),
+                    unit_identity="sha256:39569dc441fb227162a04c3bdce2867139a8dd87c4cd4c12aec2ac0c5d8dfb39",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:15628c68bb997184c7786fee68a6bc8af86bd2f9bc49848b01f36d6323e876c6",
+                    payload="sha256:64ed4ac34af5c4ea4bbf079118c0e1ad1272f8c9fa34c7ae3de6e712163c7808",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54075092",
+                    entry="sha256:d7218e7e4d8b39ff5561c62e419f291c05c60fec81ce50bc53267840f1696af3",
+                    builder=Registry(),
+                    location=("0.9.11-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/memmap2"),
+                    unit_identity="sha256:facf7d04a05f03ae45d149cf1be1291d63cb9fca67d9042915aef7f469a5241a",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:e3388f55065d69e076d90871c0a91dc97420bd0d07b4f154b08e40ac47b115eb",
+                    Package,
+                    1212,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/e3388f55065d69e076d90871c0a91dc97420bd0d07b4f154b08e40ac47b115eb",
+            ),
+            (
+                (
+                    "sha256:04ea4849dba9dcae07113850c6f1b1a69052c625210639914eee352023f750ad",
+                    Package,
+                    10835,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/04ea4849dba9dcae07113850c6f1b1a69052c625210639914eee352023f750ad",
+            ),
+            (
+                (
+                    "sha256:0d25d03b5ab49576178ad0cae7a2648d12c17ad0452fe49c07e55e4b59aa5257",
+                    Package,
+                    1091,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/0d25d03b5ab49576178ad0cae7a2648d12c17ad0452fe49c07e55e4b59aa5257",
+            ),
+            (
+                (
+                    "sha256:5b1d4ce100f147f5d799fb79ec9534eb7cb8484d3a39415aaaf47d92a63e76b4",
+                    Package,
+                    10446,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/5b1d4ce100f147f5d799fb79ec9534eb7cb8484d3a39415aaaf47d92a63e76b4",
+            ),
+        ],
+        about=(
+            rust_version="1.65",
+            readme="README.md",
+            authors=["Dan Burkert <dan@danburkert.com>", "Yevhenii Reizner <razrfalcon@gmail.com>", "The Contributors"],
+            homepage="",
+            description="Cross-platform Rust API for memory-mapped file IO",
+            documentation="https://docs.rs/memmap2",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/RazrFalcon/memmap2-rs",
+        ),
+        categories=[],
+        vcs=(commit="7d76ad3157383db5670fd7e012f44de42aa7444b", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="memmap2"),
+    )],
+    name="crates-io/memmap2",
+)

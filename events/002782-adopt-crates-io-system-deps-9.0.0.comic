@@ -1,0 +1,198 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:9b5f697fcf36051cbfc2941296ee0921e72aedfe0d9596a7788d12a46ae78ba5",
+    archive="sha256:349210240dd59fd17343b97b8fe2e08d2e7e4887dad2afd69aa83df1186c0e5a",
+    upstream=(
+        version="9.0.0",
+        registry="crates-io",
+        checksum="sha256:8a0dae2cbca1f0ff93795713cfe0a4c02f760e3c0b8ae2ab4ec4045808ff429f",
+        package="system-deps",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="9.0.0", scope="crates-io", name="system-deps"),
+        at="2026-10-07T07:45:35Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["pkg-config", "build-dependencies", "build-depends", "manifest", "metadata"], categories=[]),
+    features={"binary": ["dep:system-deps-meta", "system-deps-meta/binary", "dep:which", "toml/serde"], "default": [], "gz": ["dep:system-deps-meta", "system-deps-meta/gz"], "inno": ["dep:system-deps-meta", "system-deps-meta/inno"], "pkg": ["dep:system-deps-meta", "system-deps-meta/pkg"], "system-deps-meta": ["dep:system-deps-meta"], "xz": ["dep:system-deps-meta", "system-deps-meta/xz"], "zip": ["dep:system-deps-meta", "system-deps-meta/zip"]},
+    documents=[
+        (
+            "sha256:75efcaae74cb7b27ebfb8d254e97445f53d63db4eb9bf10baec382f29f1078de",
+            Package,
+            1612,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            Package,
+            10847,
+            License,
+            "LICENSE-APACHE",
+            Text,
+        ),
+        (
+            "sha256:23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+            Package,
+            1023,
+            License,
+            "LICENSE-MIT",
+            Text,
+        ),
+        (
+            "sha256:c0af42e5a5b29b4571826c198d9b9053777374abd822c17ce2547dc083cb8c67",
+            Package,
+            3564,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.78.0",
+        readme="README.md",
+        authors=["Guillaume Desmottes <guillaume.desmottes@collabora.com>", "Josh Triplett <josh@joshtriplett.org>"],
+        homepage="",
+        description="Discover and configure system dependencies from declarative dependencies in Cargo.toml",
+        documentation="https://docs.rs/system-deps/",
+        license="MIT OR Apache-2.0",
+        license_file="",
+        repository="https://github.com/gdesmott/system-deps",
+    ),
+    vcs=(commit="4aa15281c6e104fd44b50df4e2113de418da4012", path="", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=true, root="src/lib.rs", edition="2018", name="system_deps"),
+    deps=[
+        (
+            features=["targets"],
+            name="cfg-expr",
+            default_features=true,
+            req=">=0.17, <0.21",
+            loaf="crates-io/cfg-expr",
+            optional=false,
+        ),
+        (features=[], name="heck", default_features=true, req="^0.5", loaf="crates-io/heck", optional=false),
+        (
+            features=[],
+            name="pkg-config",
+            default_features=true,
+            req="^0.3.34",
+            loaf="crates-io/pkg-config",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="system-deps-meta",
+            default_features=true,
+            req="^9.0.0",
+            loaf="crates-io/system-deps-meta",
+            optional=true,
+        ),
+        (
+            features=["parse", "std"],
+            name="toml",
+            default_features=false,
+            req="^1",
+            loaf="crates-io/toml",
+            optional=false,
+        ),
+        (
+            features=[],
+            name="version-compare",
+            default_features=true,
+            req="^0.2",
+            loaf="crates-io/version-compare",
+            optional=false,
+        ),
+        (features=[], name="which", default_features=true, req="^8", loaf="crates-io/which", optional=true),
+    ],
+)

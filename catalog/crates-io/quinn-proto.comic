@@ -1,0 +1,362 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/quinn-proto", registry="crates.io", package="quinn-proto"),
+    versions=[(
+        manifest="crates-io/quinn-proto/0.11.19/loaf.toml",
+        facts=[],
+        archive="sha256:313c84f794a2093e07d8a0117cfefb16432152eee7a7fa8318b066f2b0ea71a0",
+        upstream=(
+            version="0.11.19",
+            registry="crates-io",
+            checksum="sha256:0e750cca55fe4f0439a15d0bb529da9651e79993e8e72c61a899a36d462befbe",
+            package="quinn-proto",
+        ),
+        dependencies=[
+            (
+                features=["derive"],
+                name="arbitrary",
+                default_features=true,
+                req="^1.0.1",
+                loaf="crates-io/arbitrary",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="aws-lc-rs",
+                default_features=false,
+                req="^1.9",
+                loaf="crates-io/aws-lc-rs",
+                optional=true,
+            ),
+            (features=[], name="bytes", default_features=true, req="^1", loaf="crates-io/bytes", optional=false),
+            (
+                features=[],
+                name="fastbloom",
+                default_features=false,
+                req="^0.17",
+                loaf="crates-io/fastbloom",
+                optional=true,
+            ),
+            (
+                "cfg(all(target_family = \"wasm\", target_os = \"unknown\"))",
+                ["wasm_js"],
+                "getrandom",
+                false,
+                "^0.4",
+                "crates-io/getrandom",
+                false,
+            ),
+            (
+                features=[],
+                name="lru-slab",
+                default_features=true,
+                req="^0.1.2",
+                loaf="crates-io/lru-slab",
+                optional=false,
+            ),
+            (features=[], name="qlog", default_features=true, req="^0.15.2", loaf="crates-io/qlog", optional=true),
+            (features=[], name="rand", default_features=true, req="^0.10.1", loaf="crates-io/rand", optional=false),
+            (
+                features=[],
+                name="rand_pcg",
+                default_features=true,
+                req="^0.10",
+                loaf="crates-io/rand_pcg",
+                optional=false,
+            ),
+            (
+                "cfg(all(target_family = \"wasm\", target_os = \"unknown\"))",
+                ["wasm32_unknown_unknown_js"],
+                "ring",
+                true,
+                "^0.17",
+                "crates-io/ring",
+                false,
+            ),
+            (features=[], name="ring", default_features=true, req="^0.17", loaf="crates-io/ring", optional=true),
+            (
+                features=[],
+                name="rustc-hash",
+                default_features=true,
+                req="^2",
+                loaf="crates-io/rustc-hash",
+                optional=false,
+            ),
+            (
+                features=["std"],
+                name="rustls",
+                default_features=false,
+                req="^0.23.5",
+                loaf="crates-io/rustls",
+                optional=true,
+            ),
+            (
+                "cfg(all(target_family = \"wasm\", target_os = \"unknown\"))",
+                ["web"],
+                "rustls-pki-types",
+                true,
+                "^1.7",
+                "crates-io/rustls-pki-types",
+                false,
+            ),
+            (
+                features=[],
+                name="rustls-platform-verifier",
+                default_features=true,
+                req="^0.7",
+                loaf="crates-io/rustls-platform-verifier",
+                optional=true,
+            ),
+            (features=[], name="slab", default_features=true, req="^0.4.6", loaf="crates-io/slab", optional=false),
+            (
+                features=[],
+                name="thiserror",
+                default_features=true,
+                req="^2.0.3",
+                loaf="crates-io/thiserror",
+                optional=false,
+            ),
+            (
+                features=["alloc"],
+                name="tinyvec",
+                default_features=true,
+                req="^1.1",
+                loaf="crates-io/tinyvec",
+                optional=false,
+            ),
+            (
+                features=["std"],
+                name="tracing",
+                default_features=false,
+                req="^0.1.10",
+                loaf="crates-io/tracing",
+                optional=false,
+            ),
+            (
+                "cfg(all(target_family = \"wasm\", target_os = \"unknown\"))",
+                [],
+                "web-time",
+                true,
+                "^1",
+                "crates-io/web-time",
+                false,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Registry, license=Package),
+        revisions=[(
+            manifest="crates-io/quinn-proto/0.11.19/loaf.toml",
+            archive="sha256:313c84f794a2093e07d8a0117cfefb16432152eee7a7fa8318b066f2b0ea71a0",
+            revision=1,
+            adopted="2026-10-07T07:42:29Z",
+            reason="",
+        )],
+        features={"__rustls-post-quantum-test": [], "arbitrary": ["dep:arbitrary"], "aws-lc-rs": ["dep:aws-lc-rs", "aws-lc-rs?/aws-lc-sys", "aws-lc-rs?/prebuilt-nasm"], "aws-lc-rs-fips": ["aws-lc-rs", "aws-lc-rs?/fips"], "bloom": ["dep:fastbloom"], "default": ["rustls-ring", "log", "bloom"], "log": ["tracing/log"], "platform-verifier": ["dep:rustls-platform-verifier"], "qlog": ["dep:qlog"], "ring": ["dep:ring"], "rustls": ["rustls-ring"], "rustls-aws-lc-rs": ["dep:rustls", "rustls?/aws-lc-rs", "aws-lc-rs"], "rustls-aws-lc-rs-fips": ["rustls-aws-lc-rs", "aws-lc-rs-fips"], "rustls-log": ["rustls?/logging"], "rustls-ring": ["dep:rustls", "rustls?/ring", "ring"]},
+        version="0.11.19",
+        adopted="2026-10-07T07:42:29Z",
+        keywords=["quic"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[],
+        documents=[
+            (
+                (
+                    "sha256:dab3016de695a7603f856bc9755b240fab75f57f5f8878af90b97c211638a5ba",
+                    Registry,
+                    406,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/dab3016de695a7603f856bc9755b240fab75f57f5f8878af90b97c211638a5ba",
+            ),
+            (
+                (
+                    "sha256:c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+                    Package,
+                    11357,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+            ),
+            (
+                (
+                    "sha256:4b2d0aca6789fa39e03d6738e869ea0988cceba210ca34ebb59c15c463e93a04",
+                    Package,
+                    1064,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/4b2d0aca6789fa39e03d6738e869ea0988cceba210ca34ebb59c15c463e93a04",
+            ),
+        ],
+        about=(
+            rust_version="1.85",
+            readme="",
+            authors=[],
+            homepage="",
+            description="State machine for the QUIC transport protocol",
+            documentation="",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/quinn-rs/quinn",
+        ),
+        categories=["network-programming", "asynchronous"],
+        vcs=(commit="8192ed399a26a6e8f0aba43d10ec8badaa5b905e", path="quinn-proto", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="quinn_proto"),
+    )],
+    name="crates-io/quinn-proto",
+)

@@ -1,0 +1,293 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/tracing-serde", registry="crates.io", package="tracing-serde"),
+    versions=[(
+        manifest="crates-io/tracing-serde/0.2.0/loaf.toml",
+        facts=[],
+        archive="sha256:2ca49e70e3a12acc5dabcfebaf6b6bdff4ed213b9f7ae114c380285302c2210e",
+        upstream=(
+            version="0.2.0",
+            registry="crates-io",
+            checksum="sha256:704b1aeb7be0d0a84fc9828cae51dab5970fee5088f83d1dd7ee6f6246fc6ff1",
+            package="tracing-serde",
+        ),
+        dependencies=[
+            (features=[], name="serde", default_features=true, req="^1", loaf="crates-io/serde", optional=false),
+            (
+                features=[],
+                name="tracing-core",
+                default_features=true,
+                req="^0.1.28",
+                loaf="crates-io/tracing-core",
+                optional=false,
+            ),
+            ("cfg(tracing_unstable)", [], "valuable-serde", false, "^0.1.0", "crates-io/valuable-serde", true),
+            ("cfg(tracing_unstable)", [], "valuable_crate", false, "^0.1.0", "crates-io/valuable", true),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/tracing-serde/0.2.0/loaf.toml",
+            archive="sha256:2ca49e70e3a12acc5dabcfebaf6b6bdff4ed213b9f7ae114c380285302c2210e",
+            revision=1,
+            adopted="2026-10-07T07:42:51Z",
+            reason="",
+        )],
+        features={"valuable": ["valuable_crate", "valuable-serde", "tracing-core/valuable"], "valuable-serde": ["dep:valuable-serde"], "valuable_crate": ["dep:valuable_crate"]},
+        version="0.2.0",
+        adopted="2026-10-07T07:42:51Z",
+        keywords=["logging", "tracing", "serialization"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:7a1d613cc0cf0737493ed3c593642ec0cfce856a70b1a21778284f87c783c34c",
+                    payload="sha256:c2832baa3faa7d5329b15e783b883e84edb2afe08118829e665507be582a912c",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53636611",
+                    entry="sha256:d3949961f3715f65c14c64a03d4332afa59d4b694864b4261d976ee2146df2b0",
+                    builder=Registry(),
+                    location=("0.2.0-c31b70b02bfe", "ghcr.io", "encero-systems/incan.pub/crates-io/tracing-serde"),
+                    unit_identity="sha256:895a1fdabea61cbeb37cd3844b26512581a146627d1d631f2dc0b6e602455bed",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", []),
+                (
+                    archive="sha256:81bb52d64f040dde95b506c6a0ad9f313658249de0294c6ce32591e985516246",
+                    payload="sha256:c2832baa3faa7d5329b15e783b883e84edb2afe08118829e665507be582a912c",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54069719",
+                    entry="sha256:b088c27cbde9c68b268054e56ccb7b6ecf5259ca1863f6bf088fe6a3dd7d0c46",
+                    builder=Registry(),
+                    location=("0.2.0-960e3c60a620", "ghcr.io", "encero-systems/incan.pub/crates-io/tracing-serde"),
+                    unit_identity="sha256:0b0de1717c29cf3440ea6c6192aa75ce4ff469ec19d4004c673d6fd241d011b1",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:c97b156c015a2ae26aa863faac67d1a24c0885837b1b6b129bd7c43e7d09b8e7",
+                    payload="sha256:c2832baa3faa7d5329b15e783b883e84edb2afe08118829e665507be582a912c",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53675376",
+                    entry="sha256:5bfae4b7c07a19620cf6cb8ab74696555d0ca8c675e009451b91b5db14cc52e6",
+                    builder=Registry(),
+                    location=("0.2.0-3bf0ce462132", "ghcr.io", "encero-systems/incan.pub/crates-io/tracing-serde"),
+                    unit_identity="sha256:4474edc0eee18654ae11a0b20212fea918353f862dcef9d88ccfdc58634bb439",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", []),
+                (
+                    archive="sha256:4fc7108543bfc24d9316b8b75fc5fd4179ac3b9727d6c184082b7ffbcfa90abd",
+                    payload="sha256:c2832baa3faa7d5329b15e783b883e84edb2afe08118829e665507be582a912c",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54084326",
+                    entry="sha256:34aa0a511ab7fc10b8587bbb00a01cc9c6750dd24a4404eb7a394c1081968d45",
+                    builder=Registry(),
+                    location=("0.2.0-36972e5f786d", "ghcr.io", "encero-systems/incan.pub/crates-io/tracing-serde"),
+                    unit_identity="sha256:c4576285105bef1c06fe903d2e2dabd884819060673e94cd1e779508e7ad87e3",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:4867c3f1b4db3c92fcba87ff8fcb57dbf36ac237859be8acf372a543ad917f9f",
+                    Package,
+                    4042,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/4867c3f1b4db3c92fcba87ff8fcb57dbf36ac237859be8acf372a543ad917f9f",
+            ),
+            (
+                (
+                    "sha256:898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1",
+                    Package,
+                    1062,
+                    License,
+                    "LICENSE",
+                    Text,
+                ),
+                "content/sha256/898b1ae9821e98daf8964c8d6c7f61641f5f5aa78ad500020771c0939ee0dea1",
+            ),
+            (
+                (
+                    "sha256:5c793509d3d4902be670c418fa38591b1980626b0138655ff9a15925b90aa4c9",
+                    Package,
+                    2082,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/5c793509d3d4902be670c418fa38591b1980626b0138655ff9a15925b90aa4c9",
+            ),
+        ],
+        about=(
+            rust_version="1.63.0",
+            readme="README.md",
+            authors=["Tokio Contributors <team@tokio.rs>"],
+            homepage="https://tokio.rs",
+            description="A compatibility layer for serializing trace data with `serde`",
+            documentation="",
+            license="MIT",
+            license_file="",
+            repository="https://github.com/tokio-rs/tracing",
+        ),
+        categories=["development-tools::debugging", "development-tools::profiling", "asynchronous", "encoding"],
+        vcs=(commit="c66a692e671903712c1bd598082fc018f7f8568e", path="tracing-serde", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2018", name="tracing_serde"),
+    )],
+    name="crates-io/tracing-serde",
+)

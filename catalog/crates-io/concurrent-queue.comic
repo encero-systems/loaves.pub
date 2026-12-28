@@ -1,0 +1,406 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/concurrent-queue", registry="crates.io", package="concurrent-queue"),
+    versions=[(
+        manifest="crates-io/concurrent-queue/2.5.0/loaf.toml",
+        facts=[],
+        archive="sha256:52961cbed70ee66449a39130b60852a7906a3e1aaaf07e1e001b2a53b8da5824",
+        upstream=(
+            version="2.5.0",
+            registry="crates-io",
+            checksum="sha256:4ca0197aee26d1ae37445ee532fefce43251d24cc7c166799f4d46817f1d3973",
+            package="concurrent-queue",
+        ),
+        dependencies=[
+            (
+                features=[],
+                name="crossbeam-utils",
+                default_features=false,
+                req="^0.8.11",
+                loaf="crates-io/crossbeam-utils",
+                optional=false,
+            ),
+            ("cfg(loom)", [], "loom", true, "^0.7", "crates-io/loom", true),
+            (
+                features=[],
+                name="portable-atomic",
+                default_features=false,
+                req="^1",
+                loaf="crates-io/portable-atomic",
+                optional=true,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/concurrent-queue/2.5.0/loaf.toml",
+            archive="sha256:52961cbed70ee66449a39130b60852a7906a3e1aaaf07e1e001b2a53b8da5824",
+            revision=1,
+            adopted="2026-10-07T07:42:26Z",
+            reason="",
+        )],
+        features={"default": ["std"], "loom": ["dep:loom"], "portable-atomic": ["dep:portable-atomic"], "std": []},
+        version="2.5.0",
+        adopted="2026-10-07T07:42:26Z",
+        keywords=["channel", "mpmc", "spsc", "spmc", "mpsc"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default", "std"]),
+                (
+                    archive="sha256:786fec7d372cc996fa6e0bc82f02f1f5e6ef97dbad484890a09ced555c35bbd9",
+                    payload="sha256:3c743242d2c5692023aa9ef1b0b3ef6c27a187d0336172cd9428b4c6218be25d",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53621102",
+                    entry="sha256:c9ff5ee64e50894e326c03146f61c5318351de372680323184e3593acd1c53d1",
+                    builder=Registry(),
+                    location=("2.5.0-a49bf1b45d68", "ghcr.io", "encero-systems/incan.pub/crates-io/concurrent-queue"),
+                    unit_identity="sha256:20fa2d0bb924b6051b5f6f03d2c8a48dcda8ab62c41190510f272284a03ff8cc",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default", "std"]),
+                (
+                    archive="sha256:f9d314e0a4b4efe8a5adc65fa28a75f4b558d26131955c9c02bb9007dcfdb378",
+                    payload="sha256:3c743242d2c5692023aa9ef1b0b3ef6c27a187d0336172cd9428b4c6218be25d",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53627907",
+                    entry="sha256:abc5239675761b0bf7232bfdbc8e149a0254c8f66e9fbb66028583d7584de96d",
+                    builder=Registry(),
+                    location=("2.5.0-a49bf1b45d68", "ghcr.io", "encero-systems/incan.pub/crates-io/concurrent-queue"),
+                    unit_identity="sha256:bcc60b2fceb9091ec0ecd02c96cd7540677f5fd66051bde5dfa7f4e86ddc5831",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["std"]),
+                (
+                    archive="sha256:82d85f2f620156a5cc8910251722a35a2c7df44c710df4c67e8589933119b462",
+                    payload="sha256:95f84428615e8ae150e366d698623e1902e57a1ce8a472d557d853af2ab551b7",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53627907",
+                    entry="sha256:13ff5cb103f3b47e60516d022d8a475ae3e7fad36a65a2f2f213c4a1765d4142",
+                    builder=Registry(),
+                    location=("2.5.0-e07995e55a6d", "ghcr.io", "encero-systems/incan.pub/crates-io/concurrent-queue"),
+                    unit_identity="sha256:86fbe5409504f67c3721306e3c9bc81c436a4c011d9b73ffa30550f41975867b",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default", "std"]),
+                (
+                    archive="sha256:152d0c3308bb0d968d4acdd21dd65df527ac7c7ca98a38cb21691cb420707435",
+                    payload="sha256:3c743242d2c5692023aa9ef1b0b3ef6c27a187d0336172cd9428b4c6218be25d",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54048029",
+                    entry="sha256:afad32f9cc1a2915d652e064eb862606fc5c362f8aecb828832bd96c6ffe9e5d",
+                    builder=Registry(),
+                    location=("2.5.0-0b8e0b01b5c3", "ghcr.io", "encero-systems/incan.pub/crates-io/concurrent-queue"),
+                    unit_identity="sha256:704c71aeb4eadfe28ee2c3f8b8d128b71da1ae62fe2efc8cb59243c7e11eefb3",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default", "std"]),
+                (
+                    archive="sha256:7faa65adab005cd036845b506b5f07510d2483da20b7dee13081a9c1d6bf2f56",
+                    payload="sha256:3c743242d2c5692023aa9ef1b0b3ef6c27a187d0336172cd9428b4c6218be25d",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54023396",
+                    entry="sha256:15009e892fa7bf8058d068696a1d5ee0e3c6bdca2600cdedd17138eb4d700550",
+                    builder=Registry(),
+                    location=("2.5.0-0b8e0b01b5c3", "ghcr.io", "encero-systems/incan.pub/crates-io/concurrent-queue"),
+                    unit_identity="sha256:b1d229b619b946748e80f3c120c2b68f6707f7241329980c2d79c2edf1e59d9a",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["std"]),
+                (
+                    archive="sha256:4a7f38218f37c59b9d236e3fc2c1ec139e42df6b1e666135a767cea53da8cd4d",
+                    payload="sha256:95f84428615e8ae150e366d698623e1902e57a1ce8a472d557d853af2ab551b7",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54023396",
+                    entry="sha256:a996ff9cf65010604296b8873d481519d38bad5f1b8f4de4ca0e5d433c2806f4",
+                    builder=Registry(),
+                    location=("2.5.0-bd66e7466e81", "ghcr.io", "encero-systems/incan.pub/crates-io/concurrent-queue"),
+                    unit_identity="sha256:b167aaae969e8f6ea0deaccb2d5537d842c651125cfd5f9059c59de543f2b127",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                (
+                    archive="sha256:9941a686b07bb94ced18ea2c1182b302e336ce256da020822b756da1b031a4c4",
+                    payload="sha256:3c743242d2c5692023aa9ef1b0b3ef6c27a187d0336172cd9428b4c6218be25d",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674722",
+                    entry="sha256:44c3f8a75ee454468aeb3b1c579fccbd13db88c145d84d8283872222c5f201a0",
+                    builder=Registry(),
+                    location=("2.5.0-b19c27730309", "ghcr.io", "encero-systems/incan.pub/crates-io/concurrent-queue"),
+                    unit_identity="sha256:4c6c35d52bff0b5cb433a09c0dbf88fa2ce569a08a46363d19a2182d4b9bc3e8",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                (
+                    archive="sha256:a1e3dd94fa9336629256e59258476db3be81ae018a9cde25217b8bf21a701b2c",
+                    payload="sha256:3c743242d2c5692023aa9ef1b0b3ef6c27a187d0336172cd9428b4c6218be25d",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674753",
+                    entry="sha256:0ba8aa8037a8991fa3829df36cbb570cff5de3408ffc4c98b5ba73ef621bafa1",
+                    builder=Registry(),
+                    location=("2.5.0-b19c27730309", "ghcr.io", "encero-systems/incan.pub/crates-io/concurrent-queue"),
+                    unit_identity="sha256:8969b51acc398b46f524b2e872c8a32f91d8aee8339b9a9fd9f5b588c87e2fbc",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["std"]),
+                (
+                    archive="sha256:afa78011788eb260d0f62bf4e39a1fe69c69043e321f327141f298b4531eed66",
+                    payload="sha256:95f84428615e8ae150e366d698623e1902e57a1ce8a472d557d853af2ab551b7",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53674753",
+                    entry="sha256:64f89a6c9bbe878f1e758eae993ec7bee41d8a5cac0276e6b3ad1dfeef3faa96",
+                    builder=Registry(),
+                    location=("2.5.0-8bb1154cf0b6", "ghcr.io", "encero-systems/incan.pub/crates-io/concurrent-queue"),
+                    unit_identity="sha256:d22341bf607426ace8f5198cbf190786ce899e648ef2cd34c998c40e488a6c0d",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                (
+                    archive="sha256:ceeb44025db39e0914cd515034b96c3686033699588604510cceed17fb26ee0d",
+                    payload="sha256:3c743242d2c5692023aa9ef1b0b3ef6c27a187d0336172cd9428b4c6218be25d",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54080089",
+                    entry="sha256:73a07a4e92868b719dfd13daf6a7e92205504ced07a27157a937286d3bef8787",
+                    builder=Registry(),
+                    location=("2.5.0-b8bdf881f777", "ghcr.io", "encero-systems/incan.pub/crates-io/concurrent-queue"),
+                    unit_identity="sha256:4f83e51c8a35cc9ad5b0d14fb3053c903c48d3d68070d253d5cbe25b532ce5f7",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                (
+                    archive="sha256:f0de7af0d441b0dbd94b1d52e5c01358bd2f03c1eea6a2ab81e6bd5ae596c9c1",
+                    payload="sha256:3c743242d2c5692023aa9ef1b0b3ef6c27a187d0336172cd9428b4c6218be25d",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54076720",
+                    entry="sha256:e87afc5b0706036d92eb3bce9f80d11af10cb748ebd56a41a56fefff56a9dfae",
+                    builder=Registry(),
+                    location=("2.5.0-b8bdf881f777", "ghcr.io", "encero-systems/incan.pub/crates-io/concurrent-queue"),
+                    unit_identity="sha256:aa25587235c444a52da77000d6b75abc298a2e74a2bec4976f514631f1e43660",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["std"]),
+                (
+                    archive="sha256:a3b22aa69d9109fe67ed1644be73c67d96b71c8e71cfebdf07ecc6728311ca56",
+                    payload="sha256:95f84428615e8ae150e366d698623e1902e57a1ce8a472d557d853af2ab551b7",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54080089",
+                    entry="sha256:f707c31c6312bac104dabeede6b6c21ccd32ccc97df5f2752d97a5b4e35f8c4e",
+                    builder=Registry(),
+                    location=("2.5.0-c5b80d2cf887", "ghcr.io", "encero-systems/incan.pub/crates-io/concurrent-queue"),
+                    unit_identity="sha256:dfef4ccca8432cf13058501f2122111cf214139b2b08376eff86536ac7db7ba1",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:d7a326783ef72b063a5a237b8c64e209e80fe61b9dda20e4686b5d8b19b16fb1",
+                    Package,
+                    1635,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/d7a326783ef72b063a5a237b8c64e209e80fe61b9dda20e4686b5d8b19b16fb1",
+            ),
+            (
+                (
+                    "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                    Package,
+                    10847,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+            ),
+            (
+                (
+                    "sha256:23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+                    Package,
+                    1023,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+            ),
+            (
+                (
+                    "sha256:e9a4a11edce8b62146fdade24e1a74ee624601b2efcaa7035359c464a1ff7ff7",
+                    Package,
+                    1531,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/e9a4a11edce8b62146fdade24e1a74ee624601b2efcaa7035359c464a1ff7ff7",
+            ),
+        ],
+        about=(
+            rust_version="1.60",
+            readme="README.md",
+            authors=["Stjepan Glavina <stjepang@gmail.com>", "Taiki Endo <te316e89@gmail.com>", "John Nunley <dev@notgull.net>"],
+            homepage="",
+            description="Concurrent multi-producer multi-consumer queue",
+            documentation="",
+            license="Apache-2.0 OR MIT",
+            license_file="",
+            repository="https://github.com/smol-rs/concurrent-queue",
+        ),
+        categories=["concurrency"],
+        vcs=(commit="e874f701f8413de01948c4903f894e5c845d8950", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2021", name="concurrent_queue"),
+    )],
+    name="crates-io/concurrent-queue",
+)

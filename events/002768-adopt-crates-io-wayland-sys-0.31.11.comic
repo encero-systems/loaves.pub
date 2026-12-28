@@ -1,0 +1,153 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:3d1f60e8ab339c13128d8bfa94fdc14d18c65dd929d32b3bdbaeb38bd753f959",
+    archive="sha256:ab6bd8d7e754391201e5004dabf5b39854b0d3385896715a2748da5b2337abf2",
+    upstream=(
+        version="0.31.11",
+        registry="crates-io",
+        checksum="sha256:d8eab23fefc9e41f8e841df4a9c707e8a8c4ed26e944ef69297184de2785e3be",
+        package="wayland-sys",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.31.11", scope="crates-io", name="wayland-sys"),
+        at="2026-10-07T07:45:35Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=["external-ffi-bindings"]),
+    features={"client": ["dep:dlib", "dep:log"], "cursor": ["client"], "dlopen": ["once_cell"], "egl": ["client"], "libc": ["dep:libc"], "libwayland_client_1_23": [], "libwayland_server_1_22": [], "libwayland_server_1_23": ["libwayland_server_1_22"], "memoffset": ["dep:memoffset"], "once_cell": ["dep:once_cell"], "server": ["libc", "memoffset", "dep:dlib", "dep:log"]},
+    documents=[
+        (
+            "sha256:5ad17c5a9b8b182396a03623bef41195444d23c7542a68b2d64f2aeee17ec9e2",
+            Package,
+            1398,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:1cb6f4dee8c649f175736380495f0af0c753c87f22d50931692968bb24bf2161",
+            Package,
+            1057,
+            License,
+            "LICENSE.txt",
+            Text,
+        ),
+        (
+            "sha256:08ce934d669484697ee0914383151d2a4849a5b6b193339f9f673653b9fc992f",
+            Package,
+            797,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.71",
+        readme="README.md",
+        authors=["Elinor Berger <elinor@safaradeg.net>"],
+        homepage="",
+        description="FFI bindings to the various libwayland-*.so libraries. You should only need this crate if you are working on custom wayland protocol extensions. Look at the crate wayland-client for usable bindings.",
+        documentation="https://docs.rs/wayland-sys/",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/smithay/wayland-rs",
+    ),
+    vcs=(commit="a3d7927d87799b2955bf491b51c7c2a3a82da661", path="wayland-sys", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=true, root="src/lib.rs", edition="2021", name="wayland_sys"),
+    deps=[
+        (features=[], name="dlib", default_features=true, req="^0.5.3", loaf="crates-io/dlib", optional=true),
+        (features=[], name="libc", default_features=true, req="^0.2", loaf="crates-io/libc", optional=true),
+        (features=[], name="log", default_features=true, req="^0.4", loaf="crates-io/log", optional=true),
+        (features=[], name="memoffset", default_features=true, req="^0.9", loaf="crates-io/memoffset", optional=true),
+        (features=[], name="once_cell", default_features=true, req="^1.0", loaf="crates-io/once_cell", optional=true),
+    ],
+)

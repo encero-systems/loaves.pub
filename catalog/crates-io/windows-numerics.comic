@@ -1,0 +1,387 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/windows-numerics", registry="crates.io", package="windows-numerics"),
+    versions=[
+        (
+            "crates-io/windows-numerics/0.100.0/loaf.toml",
+            [],
+            "sha256:708c405cca42192093be9ed1fe0654cded28db16b0a1e01d620782f1fa2c9713",
+            (
+                "0.100.0",
+                "crates-io",
+                "sha256:d9c5500bf6a9098f27922953422ae7324cdd330c868e945801593455a6832701",
+                "windows-numerics",
+            ),
+            [(
+                features=[],
+                name="windows-core",
+                default_features=false,
+                req="^0.100.0",
+                loaf="crates-io/windows-core",
+                optional=false,
+            )],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/windows-numerics/0.100.0/loaf.toml",
+                archive="sha256:708c405cca42192093be9ed1fe0654cded28db16b0a1e01d620782f1fa2c9713",
+                revision=1,
+                adopted="2026-10-07T07:44:01Z",
+                reason="",
+            )],
+            {"default": ["std"], "std": ["windows-core/std"]},
+            "0.100.0",
+            "2026-10-07T07:44:01Z",
+            [],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default", "std"]),
+                    (
+                        archive="sha256:91298b9967ed9b3d0eb66095c849f38195ebc6dfe8b962a09f43341a03f7f324",
+                        payload="sha256:d803c86763a8f47ad62a0f81b5953a47f8d13a941b2089d489c2419896c04c15",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53680597",
+                        entry="sha256:ca9703a91f4e6a40989d1389604f821054ca8db141524641540faafdabbd485a",
+                        builder=Registry(),
+                        location=("0.100.0-a49bf1b45d68", "ghcr.io", "encero-systems/incan.pub/crates-io/windows-numerics"),
+                        unit_identity="sha256:246d3b18c1a518a6d4f9269773333b18150adbf113b717d008be27f37e9fe015",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default", "std"]),
+                    (
+                        archive="sha256:2b438b4d81b81a61f52716c16fb1f8be429a65b3137d213cc493487bf74d7f34",
+                        payload="sha256:d803c86763a8f47ad62a0f81b5953a47f8d13a941b2089d489c2419896c04c15",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54048029",
+                        entry="sha256:b71d3a63d67b08e84b0cc8b122cd16649f6d858fb2245fc9170ba85e6ecc7503",
+                        builder=Registry(),
+                        location=("0.100.0-0b8e0b01b5c3", "ghcr.io", "encero-systems/incan.pub/crates-io/windows-numerics"),
+                        unit_identity="sha256:0f7f3baab0addecc2c73c23d0a330730ea37947b9c015d28870d52681e633873",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                    (
+                        archive="sha256:6a4406dfa7306aa1de3e1661a13b028f87999137cb62ca575d7eb4fbc4000280",
+                        payload="sha256:d803c86763a8f47ad62a0f81b5953a47f8d13a941b2089d489c2419896c04c15",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53675925",
+                        entry="sha256:5d258a634919a6b8fe1b67e584747fb4a976e5597d702202c58189c0776247f7",
+                        builder=Registry(),
+                        location=("0.100.0-b19c27730309", "ghcr.io", "encero-systems/incan.pub/crates-io/windows-numerics"),
+                        unit_identity="sha256:7e686c94763addaf8729c86eb586147106fb47a8e2f7d74ad6d71f1cf5a2054a",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                    (
+                        archive="sha256:f5ece410f7a56628f098d572d541964228f1bb8c156b76e55c2503281abde706",
+                        payload="sha256:d803c86763a8f47ad62a0f81b5953a47f8d13a941b2089d489c2419896c04c15",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54090856",
+                        entry="sha256:8e1098b3aefef8fe3a960e69310ef0ecaac79a1d4577e47180895f9648533636",
+                        builder=Registry(),
+                        location=("0.100.0-b8bdf881f777", "ghcr.io", "encero-systems/incan.pub/crates-io/windows-numerics"),
+                        unit_identity="sha256:e16a2bb779f974a0c61af525c18fb151f5171bf9989f3674efaf9ab407679bde",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:8df9a1850f4b6c65f51ffab56cba266abf576ed3071562c87637bc8dd09beb16",
+                        Package,
+                        915,
+                        Readme,
+                        "readme.md",
+                        Markdown,
+                    ),
+                    "content/sha256/8df9a1850f4b6c65f51ffab56cba266abf576ed3071562c87637bc8dd09beb16",
+                ),
+                (
+                    (
+                        "sha256:c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+                        Package,
+                        11351,
+                        License,
+                        "license-apache-2.0",
+                        Text,
+                    ),
+                    "content/sha256/c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+                ),
+                (
+                    (
+                        "sha256:c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+                        Package,
+                        1141,
+                        License,
+                        "license-mit",
+                        Text,
+                    ),
+                    "content/sha256/c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+                ),
+            ],
+            (
+                "1.95",
+                "readme.md",
+                [],
+                "",
+                "Windows numeric types",
+                "",
+                "MIT OR Apache-2.0",
+                "",
+                "https://github.com/microsoft/windows-rs",
+            ),
+            ["os::windows-apis"],
+            ("a57cc321bfdbac6bb98c488ba49f399da8fcb98a", "crates/libs/numerics", "git"),
+            "",
+            [],
+            (Lib, false, "2024", "windows_numerics"),
+        ),
+        (
+            "crates-io/windows-numerics/0.3.1/loaf.toml",
+            [],
+            "sha256:7c02c8a4385a0363ccd0b9365991f0c79999b7e04b50fd2ad0fa2b5d7fe58e94",
+            (
+                "0.3.1",
+                "crates-io",
+                "sha256:6e2e40844ac143cdb44aead537bbf727de9b044e107a0f1220392177d15b0f26",
+                "windows-numerics",
+            ),
+            [
+                (
+                    features=[],
+                    name="windows-core",
+                    default_features=false,
+                    req="^0.62.2",
+                    loaf="crates-io/windows-core",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="windows-link",
+                    default_features=false,
+                    req="^0.2.1",
+                    loaf="crates-io/windows-link",
+                    optional=false,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/windows-numerics/0.3.1/loaf.toml",
+                archive="sha256:7c02c8a4385a0363ccd0b9365991f0c79999b7e04b50fd2ad0fa2b5d7fe58e94",
+                revision=1,
+                adopted="2026-10-07T07:42:28Z",
+                reason="",
+            )],
+            {"default": ["std"], "std": ["windows-core/std"]},
+            "0.3.1",
+            "2026-10-07T07:42:28Z",
+            [],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:d57d51d26262257684fabcca62defd7c9903f58fea8003a831f70b5923f68f6b",
+                        Package,
+                        357,
+                        Readme,
+                        "readme.md",
+                        Markdown,
+                    ),
+                    "content/sha256/d57d51d26262257684fabcca62defd7c9903f58fea8003a831f70b5923f68f6b",
+                ),
+                (
+                    (
+                        "sha256:c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+                        Package,
+                        11351,
+                        License,
+                        "license-apache-2.0",
+                        Text,
+                    ),
+                    "content/sha256/c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+                ),
+                (
+                    (
+                        "sha256:c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+                        Package,
+                        1141,
+                        License,
+                        "license-mit",
+                        Text,
+                    ),
+                    "content/sha256/c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383",
+                ),
+            ],
+            (
+                "1.82",
+                "readme.md",
+                [],
+                "",
+                "Windows numeric types",
+                "",
+                "MIT OR Apache-2.0",
+                "",
+                "https://github.com/microsoft/windows-rs",
+            ),
+            ["os::windows-apis"],
+            ("32c3144490c016fe496a0aed769bce60987a2e9d", "crates/libs/numerics", "git"),
+            "",
+            [],
+            (Lib, false, "2021", "windows_numerics"),
+        ),
+    ],
+    name="crates-io/windows-numerics",
+)

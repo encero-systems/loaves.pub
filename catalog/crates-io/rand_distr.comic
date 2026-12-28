@@ -1,0 +1,323 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/rand_distr", registry="crates.io", package="rand_distr"),
+    versions=[(
+        manifest="crates-io/rand_distr/0.6.0/loaf.toml",
+        facts=[],
+        archive="sha256:e2c4f65075aed7977426755d1df52e9ab2be97a6df298eab97085cdaa5b28ed2",
+        upstream=(
+            version="0.6.0",
+            registry="crates-io",
+            checksum="sha256:4d431c2703ccf129de4d45253c03f49ebb22b97d6ad79ee3ecfc7e3f4862c1d8",
+            package="rand_distr",
+        ),
+        dependencies=[
+            (
+                features=["libm"],
+                name="num-traits",
+                default_features=false,
+                req="^0.2.9",
+                loaf="crates-io/num-traits",
+                optional=false,
+            ),
+            (features=[], name="rand", default_features=false, req="^0.10.0", loaf="crates-io/rand", optional=false),
+            (
+                features=["derive"],
+                name="serde",
+                default_features=true,
+                req="^1.0.166",
+                loaf="crates-io/serde",
+                optional=true,
+            ),
+            (
+                features=[],
+                name="serde_with",
+                default_features=true,
+                req="^3",
+                loaf="crates-io/serde_with",
+                optional=true,
+            ),
+        ],
+        revision=1,
+        advisories=0,
+        files=(readme=Package, license=Package),
+        revisions=[(
+            manifest="crates-io/rand_distr/0.6.0/loaf.toml",
+            archive="sha256:e2c4f65075aed7977426755d1df52e9ab2be97a6df298eab97085cdaa5b28ed2",
+            revision=1,
+            adopted="2026-10-07T07:44:31Z",
+            reason="",
+        )],
+        features={"alloc": ["rand/alloc"], "default": ["std"], "serde": ["dep:serde", "dep:serde_with", "rand/serde"], "std": ["alloc", "rand/std"], "std_math": ["num-traits/std"]},
+        version="0.6.0",
+        adopted="2026-10-07T07:44:31Z",
+        keywords=["random", "rng", "distribution", "probability"],
+        yanked=false,
+        registry=(adopter="encero-systems/incan.pub maintainers", publisher="encero-systems/incan.pub maintainers"),
+        assets=[
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["alloc", "default", "std"]),
+                (
+                    archive="sha256:7374990eaeadee987ac34c9e6e0dc6d0b7e69631e227c5b9a397779fe12cf344",
+                    payload="sha256:a9e632f9ca14cd1432070b2bb51cc6d4e61737efe3e9cb690522fcbdd061d5c3",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53635976",
+                    entry="sha256:6bc579a3a24b182d929cb63cf7ecebf5e95d6d58b899ead13e7ab43fdd557af6",
+                    builder=Registry(),
+                    location=("0.6.0-1e2c5ae91722", "ghcr.io", "encero-systems/incan.pub/crates-io/rand_distr"),
+                    unit_identity="sha256:aed95d52432e96935f5eb2b6b7e2d0c1ba6c463a6a186fe3dcc724d01424f5df",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["alloc", "default", "std"]),
+                (
+                    archive="sha256:e0646bd58e7e8c68b9c2d4cefa0ffd956e8acb4c2192e02309506e8c14e03940",
+                    payload="sha256:a9e632f9ca14cd1432070b2bb51cc6d4e61737efe3e9cb690522fcbdd061d5c3",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54070018",
+                    entry="sha256:673e3a79c1e0d7dc09885d63885c79d7459e2cc722a9fd714b37dacdd0678fa3",
+                    builder=Registry(),
+                    location=("0.6.0-994292e3ece2", "ghcr.io", "encero-systems/incan.pub/crates-io/rand_distr"),
+                    unit_identity="sha256:17bac25ae8c086ce105502471eb1b2a0642b9cc3728bd235942ead635836f98c",
+                ),
+            ),
+            (
+                ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["alloc", "default", "std"]),
+                (
+                    archive="sha256:0c42a87ccc37f6ac46d4a42894aaa687460a9e94d4583ca5aa22d60323250747",
+                    payload="sha256:a9e632f9ca14cd1432070b2bb51cc6d4e61737efe3e9cb690522fcbdd061d5c3",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/53950367",
+                    entry="sha256:4289e51ae927f01b4a09150c568e6221f8a98cd209221da000d65c22f273f5f3",
+                    builder=Registry(),
+                    location=("0.6.0-67a778907e4b", "ghcr.io", "encero-systems/incan.pub/crates-io/rand_distr"),
+                    unit_identity="sha256:cff699b8dd8f0f6ee20e92844931cb7bed90a95fa571228a890e3f9dc6f6cc72",
+                ),
+            ),
+            (
+                (
+                    "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    Release,
+                    "x86_64-unknown-linux-gnu",
+                    ["alloc", "default", "std"],
+                ),
+                (
+                    archive="sha256:f884d486404123cf596c86dca9f66cbedf9e068da9c9ef16d86a66b1e4693a1b",
+                    payload="sha256:a9e632f9ca14cd1432070b2bb51cc6d4e61737efe3e9cb690522fcbdd061d5c3",
+                    attestation="https://github.com/encero-systems/incan.pub/attestations/54078815",
+                    entry="sha256:1134136a52505563109de583596473e25f6c4bd65f212be8f84e9f59938b6d1c",
+                    builder=Registry(),
+                    location=("0.6.0-4b5d3cd3f3b7", "ghcr.io", "encero-systems/incan.pub/crates-io/rand_distr"),
+                    unit_identity="sha256:6eba94da67ecedabbe712e2136ae103ea0863f2edb845aa30038600fe981d243",
+                ),
+            ),
+        ],
+        documents=[
+            (
+                (
+                    "sha256:3ab986dc36198100d7cf25865d7192e8a5ef8007c8be47fba75dc24ce2874407",
+                    Package,
+                    2744,
+                    Readme,
+                    "README.md",
+                    Markdown,
+                ),
+                "content/sha256/3ab986dc36198100d7cf25865d7192e8a5ef8007c8be47fba75dc24ce2874407",
+            ),
+            (
+                (
+                    "sha256:6df43f6f4b5d4587f3d8d71e45532c688fd168afa5fe89d571cb32fa09c4ef51",
+                    Package,
+                    10282,
+                    License,
+                    "LICENSE-APACHE",
+                    Text,
+                ),
+                "content/sha256/6df43f6f4b5d4587f3d8d71e45532c688fd168afa5fe89d571cb32fa09c4ef51",
+            ),
+            (
+                (
+                    "sha256:a771e4354f6b3ad4c92da1a5c9a239b6c291527db869632ecea4f20e24ca1135",
+                    Package,
+                    1070,
+                    License,
+                    "LICENSE-MIT",
+                    Text,
+                ),
+                "content/sha256/a771e4354f6b3ad4c92da1a5c9a239b6c291527db869632ecea4f20e24ca1135",
+            ),
+            (
+                (
+                    "sha256:700610d7495ccab2b271cfec3ac4e2fb266975e510f141c05c7889d81fb16bcb",
+                    Package,
+                    11429,
+                    Changelog,
+                    "CHANGELOG.md",
+                    Markdown,
+                ),
+                "content/sha256/700610d7495ccab2b271cfec3ac4e2fb266975e510f141c05c7889d81fb16bcb",
+            ),
+        ],
+        about=(
+            rust_version="1.85",
+            readme="README.md",
+            authors=["The Rand Project Developers"],
+            homepage="https://rust-random.github.io/book",
+            description="Sampling from random number distributions",
+            documentation="https://docs.rs/rand_distr",
+            license="MIT OR Apache-2.0",
+            license_file="",
+            repository="https://github.com/rust-random/rand_distr",
+        ),
+        categories=["algorithms", "no-std"],
+        vcs=(commit="61d08aa933df68cf8004aa919ed608809be0f4b1", path="", system="git"),
+        yank_reason="",
+        advisory_notes=[],
+        rust_facet=(kind=Lib, build_script=false, edition="2024", name="rand_distr"),
+    )],
+    name="crates-io/rand_distr",
+)

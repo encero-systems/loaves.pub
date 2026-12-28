@@ -1,0 +1,80 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.33.0", scope="crates-io", name="opentelemetry"),
+        at="2026-10-07T18:04:21Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(
+        toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+        profile=Debug,
+        target="aarch64-apple-darwin",
+        features=["futures", "futures-core", "futures-sink", "metrics", "pin-project-lite", "thiserror", "trace"],
+    ),
+    asset=(
+        archive="sha256:c67e7309429d70c1ab745c0b6bb5f999f4e4fe6fef33ded93239bafa882353e6",
+        payload="sha256:1dfe2b8ac9f4c36f6be262baea4819e4eb182fc24c523fab3ed8873311aa14b6",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/53636611",
+        entry="sha256:573f9394a3b17b29245e6aa9e31b0e060d79da01b59e3ada2492e5da0163b6aa",
+        builder=Registry(),
+        location=(tag="0.33.0-19223c953be2", registry="ghcr.io", repository="encero-systems/incan.pub/crates-io/opentelemetry"),
+        unit_identity="sha256:d366331c53df178cd4162b83b4cc33b52c393adf53357d294d5e2163d8a9fbc9",
+    ),
+)

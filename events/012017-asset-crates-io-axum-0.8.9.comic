@@ -1,0 +1,80 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_6090763e6eb000.AssetEvent = Record {
+    header: n_d8a94c170c0000.EventHeader
+    binding: n_d114c8a2433200.Binding
+    asset: n_5bc67f6a795300.AssetRecord
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_6090763e6eb000.AssetEvent << (
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="0.8.9", scope="crates-io", name="axum"),
+        at="2026-10-08T21:04:13Z",
+        recorded_under=IncanPub,
+    ),
+    binding=(
+        toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+        profile=Release,
+        target="x86_64-unknown-linux-gnu",
+        features=["default", "form", "http1", "json", "matched-path", "original-uri", "query", "tokio", "tower-log", "tracing"],
+    ),
+    asset=(
+        archive="sha256:880fc36cddecbdbafcb143eac643d30a86a8dd1ff912b0638241097e9163a954",
+        payload="sha256:b39595bcadb740f2ad5463ebe41fbcd8f8fc63ac635fc4d0daf0caf317e9c946",
+        attestation="https://github.com/encero-systems/incan.pub/attestations/54080089",
+        entry="sha256:1e6a18b384f049f457c6aa5da0394c7857f129ae53dc9a664843030deb40dbb1",
+        builder=Registry(),
+        location=(tag="0.8.9-6062f9a5cbab", registry="ghcr.io", repository="encero-systems/incan.pub/crates-io/axum"),
+        unit_identity="sha256:e9e4acfdfe9d99150c5cf64b569a53df3cf9de7c8f49db0ce84ab275115c76dc",
+    ),
+)

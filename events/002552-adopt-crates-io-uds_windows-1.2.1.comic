@@ -1,0 +1,159 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:b4272a7ef875cac8f32cc080e820c6861fcabd0bea49d5e1311d01f6788733dd",
+    archive="sha256:68a30cf672a33eb7b75aa7b23388bf22ddef89d4865bc31db5b1f63dfcc06cd4",
+    upstream=(
+        version="1.2.1",
+        registry="crates-io",
+        checksum="sha256:f2f6fb2847f6742cd76af783a2a2c49e9375d0a111c7bef6f71cd9e738c72d6e",
+        package="uds_windows",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.2.1", scope="crates-io", name="uds_windows"),
+        at="2026-10-07T07:44:32Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=["windows", "uds", "unix", "domain", "sockets"], categories=["os::windows-apis"]),
+    features={},
+    documents=[
+        (
+            "sha256:2aac1a197aa02b6c4a5ce4e65002f662a1766f183fefafc4290c11f3b742255b",
+            Package,
+            1109,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:27ebda9d51f0a56b7e281ccd8230a27236dcb51c05f64b07869ecf6e965d68b0",
+            Package,
+            1162,
+            License,
+            "LICENSE",
+            Text,
+        ),
+        (
+            "sha256:5695a91ac93962877d017af2d094f99f18c573f9a05e70cbd6814e6446316f70",
+            Package,
+            634,
+            Changelog,
+            "CHANGELOG.md",
+            Markdown,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="README.md",
+        authors=["Azure IoT Edge Devs", "Harald Hoyer <harald@redhat.com>"],
+        homepage="",
+        description="Unix Domain Sockets for Windows!",
+        documentation="",
+        license="MIT",
+        license_file="",
+        repository="https://github.com/haraldh/rust_uds_windows",
+    ),
+    vcs=(commit="0b3a6ff289a0426f96bbc0310505b8531469c896", path="", system="git", dirty=true),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2021", name="uds_windows"),
+    deps=[
+        (features=[], name="memoffset", default_features=true, req="^0.9.0", loaf="crates-io/memoffset", optional=false),
+        ("cfg(windows)", [], "tempfile", true, "^3", "crates-io/tempfile", false),
+        (
+            "cfg(windows)",
+            ["Win32_Foundation", "Win32_Networking_WinSock", "Win32_System_IO", "Win32_System_Threading"],
+            "windows-sys",
+            true,
+            ">=0.60, <0.62",
+            "crates-io/windows-sys",
+            false,
+        ),
+    ],
+)

@@ -1,0 +1,161 @@
+n_0bfb15de872000.Subject = Record { version: string, scope: string, name: string }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5b188bebe54b00.RustFacet = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    inputs: list<string>
+    build_script: boolean? = None
+    root: string
+    edition: string
+    name: string
+}
+
+n_6d7206f208b900.AdoptEvent = Record {
+    manifest: string
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    header: n_d8a94c170c0000.EventHeader
+    revision: i64
+    correction: n_dff7d56e6d9700.Correction? = None
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    taxonomy: n_9d26192f3c3d00.Taxonomy? = None
+    features: map<string, list<string>>
+    tool: string? = None
+    documents: list<n_54148a394cc400.Document>
+    about: n_30afe93c231a00.About? = None
+    vcs: n_4455cf40981000.Vcs? = None
+    rust_facet: n_5b188bebe54b00.RustFacet
+    deps: list<n_28dd72ebe09500.Dependency>
+}
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_9d26192f3c3d00.Taxonomy = Record { keywords: list<string>, categories: list<string> }
+
+n_a3787830cca400.RecordedUnder = Enum { IncanPub, LoavesPub }
+
+n_d8a94c170c0000.EventHeader = Record {
+    actor: string
+    subject: n_0bfb15de872000.Subject
+    at: string
+    recorded_under: n_a3787830cca400.RecordedUnder
+}
+
+n_dff7d56e6d9700.Correction = Record { supersedes: i64, reason: string }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_6d7206f208b900.AdoptEvent << (
+    manifest="sha256:506c9b681bdfecf6bfd6f128987712ca795e775030fda11f4167d84d9f6afc7f",
+    archive="sha256:29dee2a82aeff47ee434bf74ceffa9fa7bcfa3fda61305909d3b34a257fdbe10",
+    upstream=(
+        version="1.6.0",
+        registry="crates-io",
+        checksum="sha256:cffb0e931875b666fc4fcb20fee52e9bbd1ef836fd9e9e04ec21555f9f85f7ef",
+        package="backon",
+    ),
+    header=(
+        actor="encero-systems/incan.pub maintainers",
+        subject=(version="1.6.0", scope="crates-io", name="backon"),
+        at="2026-10-07T07:44:32Z",
+        recorded_under=IncanPub,
+    ),
+    revision=1,
+    files=(readme=Package, license=Package),
+    taxonomy=(keywords=[], categories=[]),
+    features={"default": ["std", "std-blocking-sleep", "tokio-sleep", "gloo-timers-sleep"], "embassy-sleep": ["embassy-time"], "embassy-time": ["dep:embassy-time"], "futures-timer": ["dep:futures-timer"], "futures-timer-sleep": ["futures-timer"], "gloo-timers": ["dep:gloo-timers"], "gloo-timers-sleep": ["dep:gloo-timers", "gloo-timers/futures"], "std": ["fastrand/std"], "std-blocking-sleep": [], "tokio": ["dep:tokio"], "tokio-sleep": ["dep:tokio", "tokio/time"]},
+    documents=[
+        (
+            "sha256:ef47084f7ef620e2858016e90083e27284d094ce24c9339fd7452a8d89db6bed",
+            Package,
+            3368,
+            Readme,
+            "README.md",
+            Markdown,
+        ),
+        (
+            "sha256:3e16583bb85121134f781623f64f72481a617f3c295182e60728804b05f0aeda",
+            Package,
+            11342,
+            License,
+            "LICENSE",
+            Text,
+        ),
+    ],
+    about=(
+        rust_version="1.85",
+        readme="README.md",
+        authors=[],
+        homepage="",
+        description="Make retry like a built-in feature provided by Rust.",
+        documentation="https://docs.rs/backon",
+        license="Apache-2.0",
+        license_file="",
+        repository="https://github.com/Xuanwo/backon",
+    ),
+    vcs=(commit="e24dc92742e201f7320868d46a12ff59eb82ef72", path="backon", system="git"),
+    rust_facet=(kind=Lib, inputs=[], build_script=false, root="src/lib.rs", edition="2024", name="backon"),
+    deps=[
+        (
+            features=[],
+            name="embassy-time",
+            default_features=true,
+            req="^0.5",
+            loaf="crates-io/embassy-time",
+            optional=true,
+        ),
+        (features=[], name="fastrand", default_features=false, req="^2", loaf="crates-io/fastrand", optional=false),
+        (
+            "cfg(target_arch = \"wasm32\")",
+            ["gloo-timers"],
+            "futures-timer",
+            true,
+            "^3.0.3",
+            "crates-io/futures-timer",
+            true,
+        ),
+        ("cfg(not(target_arch = \"wasm32\"))", [], "futures-timer", true, "^3.0.3", "crates-io/futures-timer", true),
+        ("cfg(target_arch = \"wasm32\")", [], "gloo-timers", true, "^0.3", "crates-io/gloo-timers", true),
+        ("cfg(not(target_arch = \"wasm32\"))", [], "tokio", true, "^1", "crates-io/tokio", true),
+    ],
+)

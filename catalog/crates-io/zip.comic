@@ -1,0 +1,597 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/zip", registry="crates.io", package="zip"),
+    versions=[
+        (
+            "crates-io/zip/9.8.1/loaf.toml",
+            [],
+            "sha256:e349f4bfa5110d5309f5f11ecfe1850079feb3e5166d6aa6338abbd1706d7b9f",
+            ("9.8.1", "crates-io", "sha256:a9534624d547e3f516ecde0ed9a70d37788f01d340efcfdd03bf3ea8e163c1d0", "zip"),
+            [
+                (
+                    features=["zeroize"],
+                    name="aes",
+                    default_features=true,
+                    req="^0.9",
+                    loaf="crates-io/aes",
+                    optional=true,
+                ),
+                (
+                    features=["derive"],
+                    name="arbitrary",
+                    default_features=true,
+                    req="^1.4",
+                    loaf="crates-io/arbitrary",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="bitstream-io",
+                    default_features=true,
+                    req="^4.9",
+                    loaf="crates-io/bitstream-io",
+                    optional=true,
+                ),
+                (features=[], name="bzip2", default_features=false, req="^0.6", loaf="crates-io/bzip2", optional=true),
+                (
+                    features=["std"],
+                    name="chrono",
+                    default_features=false,
+                    req="^0.4.27",
+                    loaf="crates-io/chrono",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="constant_time_eq",
+                    default_features=true,
+                    req="^0.6.1",
+                    loaf="crates-io/constant_time_eq",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="crc32fast",
+                    default_features=true,
+                    req="^1.5",
+                    loaf="crates-io/crc32fast",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="deflate64",
+                    default_features=true,
+                    req="^0.1.10",
+                    loaf="crates-io/deflate64",
+                    optional=true,
+                ),
+                (features=[], name="flate2", default_features=false, req="^1.1", loaf="crates-io/flate2", optional=true),
+                ("cfg(target_arch = \"wasm32\")", ["wasm_js"], "getrandom", false, "^0.4", "crates-io/getrandom", false),
+                ("cfg(not(target_arch = \"wasm32\"))", [], "getrandom", false, "^0.4", "crates-io/getrandom", false),
+                (
+                    features=["zeroize"],
+                    name="hmac",
+                    default_features=true,
+                    req="^0.13",
+                    loaf="crates-io/hmac",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="indexmap",
+                    default_features=true,
+                    req="^2",
+                    loaf="crates-io/indexmap",
+                    optional=false,
+                ),
+                (features=[], name="jiff", default_features=true, req="^0.2.4", loaf="crates-io/jiff", optional=true),
+                ("cfg(unix)", [], "libc", true, "^0.2", "crates-io/libc", false),
+                (
+                    features=["encoder", "optimization", "std", "xz"],
+                    name="lzma-rust2",
+                    default_features=false,
+                    req="^0.25.0",
+                    loaf="crates-io/lzma-rust2",
+                    optional=true,
+                ),
+                (features=[], name="memchr", default_features=true, req="^2.7", loaf="crates-io/memchr", optional=false),
+                (
+                    "cfg(any(target_os = \"macos\", target_os = \"freebsd\", target_os = \"openbsd\", target_os = \"netbsd\", target_os = \"dragonfly\"))",
+                    ["fs"],
+                    "nix",
+                    false,
+                    ">=0.30.0, <0.33.0",
+                    "crates-io/nix",
+                    false,
+                ),
+                (
+                    features=[],
+                    name="nt-time",
+                    default_features=false,
+                    req="^0.13",
+                    loaf="crates-io/nt-time",
+                    optional=true,
+                ),
+                (features=[], name="pbkdf2", default_features=true, req="^0.13", loaf="crates-io/pbkdf2", optional=true),
+                (
+                    features=[],
+                    name="ppmd-rust",
+                    default_features=true,
+                    req="^1.5",
+                    loaf="crates-io/ppmd-rust",
+                    optional=true,
+                ),
+                (features=[], name="rayon", default_features=true, req="^1.11", loaf="crates-io/rayon", optional=true),
+                (features=[], name="sha1", default_features=true, req="^0.11", loaf="crates-io/sha1", optional=true),
+                (
+                    "cfg(target_arch = \"wasm32\")",
+                    ["std", "wasm-bindgen"],
+                    "time",
+                    false,
+                    "^0.3.47",
+                    "crates-io/time",
+                    true,
+                ),
+                ("cfg(not(target_arch = \"wasm32\"))", ["std"], "time", false, "^0.3.47", "crates-io/time", true),
+                (
+                    features=[],
+                    name="typed-path",
+                    default_features=false,
+                    req="^0.13",
+                    loaf="crates-io/typed-path",
+                    optional=false,
+                ),
+                (
+                    "cfg(windows)",
+                    ["Win32_Foundation", "Win32_Security", "Win32_Security_Authorization", "Win32_Storage_FileSystem"],
+                    "windows-sys",
+                    true,
+                    ">=0.60.0, <0.62.0",
+                    "crates-io/windows-sys",
+                    false,
+                ),
+                (
+                    features=["derive"],
+                    name="zeroize",
+                    default_features=true,
+                    req="^1.9",
+                    loaf="crates-io/zeroize",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="zopfli",
+                    default_features=true,
+                    req="^0.8.3",
+                    loaf="crates-io/zopfli",
+                    optional=true,
+                ),
+                (features=[], name="zstd", default_features=false, req="^0.14.4", loaf="crates-io/zstd", optional=true),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/zip/9.8.1/loaf.toml",
+                archive="sha256:e349f4bfa5110d5309f5f11ecfe1850079feb3e5166d6aa6338abbd1706d7b9f",
+                revision=1,
+                adopted="2026-11-25T20:05:53Z",
+                reason="",
+            )],
+            {"_arbitrary": ["dep:arbitrary"], "_bsd_compatible_features": ["aes-crypto", "bzip2", "chrono", "deflate-flate2", "dep:flate2", "flate2/rust_backend", "deflate-zopfli", "jiff-02", "legacy-zip", "lzma", "nt-time", "ppmd", "unreserved", "xz", "time", "zstd"], "_bzip2_any": [], "_deflate-any": [], "_miri_compatible_features": ["bzip2", "chrono", "deflate-flate2", "dep:flate2", "flate2/rust_backend", "deflate-zopfli", "jiff-02", "legacy-zip", "lzma", "nt-time", "ppmd", "unreserved", "xz", "time", "zstd-rs"], "aes-crypto": ["dep:aes", "getrandom/std", "dep:hmac", "dep:pbkdf2", "dep:sha1"], "bitstream-io": ["dep:bitstream-io"], "bzip2": ["dep:bzip2", "bzip2/default", "_bzip2_any"], "bzip2-rs": ["dep:bzip2", "bzip2/bzip2-sys", "_bzip2_any"], "chrono": ["dep:chrono"], "constant_time_eq": [], "default": ["aes-crypto", "bzip2", "deflate64", "deflate", "lzma", "ppmd", "time", "zstd", "xz"], "deflate": ["deflate-zopfli", "deflate-flate2-zlib-rs"], "deflate-flate2": ["_deflate-any", "dep:flate2"], "deflate-flate2-zlib": ["deflate-flate2", "dep:flate2", "flate2/zlib"], "deflate-flate2-zlib-ng": ["deflate-flate2", "dep:flate2", "flate2/zlib-ng"], "deflate-flate2-zlib-ng-compat": ["deflate-flate2", "dep:flate2", "flate2/zlib-ng-compat"], "deflate-flate2-zlib-rs": ["deflate-flate2", "dep:flate2", "flate2/zlib-rs"], "deflate-zopfli": ["dep:zopfli", "_deflate-any"], "deflate64": ["dep:deflate64"], "getrandom": [], "jiff-02": ["dep:jiff"], "legacy-zip": ["bitstream-io"], "lzma": ["dep:lzma-rust2"], "nt-time": ["dep:nt-time"], "ppmd": ["dep:ppmd-rust"], "rayon": ["dep:rayon"], "time": ["dep:time"], "unreserved": [], "xz": ["dep:lzma-rust2"], "zeroize": [], "zstd": ["dep:zstd"], "zstd-rs": ["zstd", "dep:zstd", "zstd/rust-backend"]},
+            "9.8.1",
+            "2026-11-25T20:05:53Z",
+            ["zip", "archive", "compression"],
+            false,
+            ("encero-systems/loaves.pub maintainers", "encero-systems/loaves.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:f5b1ffa8f7bc71b5d506d9a8e92de4467f65a70e6f5bc0a484d7fa8d5216b60a",
+                        Package,
+                        10768,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/f5b1ffa8f7bc71b5d506d9a8e92de4467f65a70e6f5bc0a484d7fa8d5216b60a",
+                ),
+                (
+                    (
+                        "sha256:58545fed1565e42d687aecec6897d35c6d37ccb71479a137c0deb2203e125c79",
+                        Package,
+                        1085,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/58545fed1565e42d687aecec6897d35c6d37ccb71479a137c0deb2203e125c79",
+                ),
+                (
+                    (
+                        "sha256:a4039ab4685e5d60db9f82b3209617c3dbaa4bad7a3e6cbbc76665c3cb26a6f0",
+                        Package,
+                        61645,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/a4039ab4685e5d60db9f82b3209617c3dbaa4bad7a3e6cbbc76665c3cb26a6f0",
+                ),
+            ],
+            (
+                "1.89",
+                "README.md",
+                ["Mathijs van de Nes <git@mathijs.vd-nes.nl>", "Marli Frost <marli@frost.red>", "Ryan Levick <ryan.levick@gmail.com>", "Chris Hennick <hennickc@amazon.com>"],
+                "",
+                "Library to support the reading and writing of zip files.",
+                "",
+                "MIT",
+                "",
+                "https://github.com/zip-rs/zip2",
+            ),
+            ["compression", "filesystem", "parser-implementations"],
+            ("00aeb803711023fb30156d7c36a8e17c22464493", "", "git"),
+            "",
+            [],
+            (Lib, false, "2024", "zip"),
+        ),
+        (
+            "crates-io/zip/8.6.0/loaf.toml",
+            [],
+            "sha256:0240f2caccf9955e6d1daa50e78c3facf11ac95a5359f66b63ea2a805fe6e132",
+            ("8.6.0", "crates-io", "sha256:2d04a6b5381502aa6087c94c669499eb1602eb9c5e8198e534de571f7154809b", "zip"),
+            [
+                (features=[], name="aes", default_features=true, req="^0.9", loaf="crates-io/aes", optional=true),
+                (
+                    features=["derive"],
+                    name="arbitrary",
+                    default_features=true,
+                    req="^1.4",
+                    loaf="crates-io/arbitrary",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="bitstream-io",
+                    default_features=true,
+                    req="^4.9",
+                    loaf="crates-io/bitstream-io",
+                    optional=true,
+                ),
+                (features=[], name="bzip2", default_features=false, req="^0.6", loaf="crates-io/bzip2", optional=true),
+                (
+                    features=["std"],
+                    name="chrono",
+                    default_features=false,
+                    req="^0.4.27",
+                    loaf="crates-io/chrono",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="constant_time_eq",
+                    default_features=true,
+                    req="^0.4",
+                    loaf="crates-io/constant_time_eq",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="crc32fast",
+                    default_features=true,
+                    req="^1.5",
+                    loaf="crates-io/crc32fast",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="deflate64",
+                    default_features=true,
+                    req="^0.1.10",
+                    loaf="crates-io/deflate64",
+                    optional=true,
+                ),
+                (features=[], name="flate2", default_features=false, req="^1.1", loaf="crates-io/flate2", optional=true),
+                ("cfg(target_arch = \"wasm32\")", ["wasm_js"], "getrandom", false, "^0.4", "crates-io/getrandom", true),
+                ("cfg(not(target_arch = \"wasm32\"))", [], "getrandom", false, "^0.4", "crates-io/getrandom", true),
+                (
+                    features=["zeroize"],
+                    name="hmac",
+                    default_features=true,
+                    req="^0.13",
+                    loaf="crates-io/hmac",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="indexmap",
+                    default_features=true,
+                    req="^2",
+                    loaf="crates-io/indexmap",
+                    optional=false,
+                ),
+                (features=[], name="jiff", default_features=true, req="^0.2.4", loaf="crates-io/jiff", optional=true),
+                (
+                    features=["encoder", "optimization", "std", "xz"],
+                    name="lzma-rust2",
+                    default_features=false,
+                    req="^0.16.1",
+                    loaf="crates-io/lzma-rust2",
+                    optional=true,
+                ),
+                (features=[], name="memchr", default_features=true, req="^2.7", loaf="crates-io/memchr", optional=false),
+                (
+                    features=[],
+                    name="nt-time",
+                    default_features=false,
+                    req="^0.13",
+                    loaf="crates-io/nt-time",
+                    optional=true,
+                ),
+                (features=[], name="pbkdf2", default_features=true, req="^0.13", loaf="crates-io/pbkdf2", optional=true),
+                (
+                    features=[],
+                    name="ppmd-rust",
+                    default_features=true,
+                    req="^1.4",
+                    loaf="crates-io/ppmd-rust",
+                    optional=true,
+                ),
+                (features=[], name="sha1", default_features=true, req="^0.11", loaf="crates-io/sha1", optional=true),
+                (
+                    "cfg(target_arch = \"wasm32\")",
+                    ["std", "wasm-bindgen"],
+                    "time",
+                    false,
+                    "^0.3.47",
+                    "crates-io/time",
+                    true,
+                ),
+                ("cfg(not(target_arch = \"wasm32\"))", ["std"], "time", false, "^0.3.47", "crates-io/time", true),
+                (
+                    features=[],
+                    name="typed-path",
+                    default_features=true,
+                    req="^0.12",
+                    loaf="crates-io/typed-path",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="zeroize",
+                    default_features=true,
+                    req="^1.8",
+                    loaf="crates-io/zeroize",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="zopfli",
+                    default_features=true,
+                    req="^0.8.3",
+                    loaf="crates-io/zopfli",
+                    optional=true,
+                ),
+                (features=[], name="zstd", default_features=false, req="^0.13.3", loaf="crates-io/zstd", optional=true),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/zip/8.6.0/loaf.toml",
+                archive="sha256:0240f2caccf9955e6d1daa50e78c3facf11ac95a5359f66b63ea2a805fe6e132",
+                revision=1,
+                adopted="2026-10-07T07:42:30Z",
+                reason="",
+            )],
+            {"_arbitrary": ["dep:arbitrary"], "_bzip2_any": [], "_deflate-any": [], "aes-crypto": ["dep:aes", "dep:constant_time_eq", "dep:getrandom", "getrandom/std", "dep:hmac", "dep:pbkdf2", "dep:sha1", "dep:zeroize"], "bitstream-io": ["dep:bitstream-io"], "bzip2": ["dep:bzip2", "bzip2/default", "_bzip2_any"], "bzip2-rs": ["dep:bzip2", "bzip2/bzip2-sys", "_bzip2_any"], "chrono": ["dep:chrono"], "default": ["aes-crypto", "bzip2", "deflate64", "deflate", "lzma", "ppmd", "time", "zstd", "xz"], "deflate": ["deflate-zopfli", "deflate-flate2-zlib-rs"], "deflate-flate2": ["_deflate-any", "dep:flate2"], "deflate-flate2-zlib": ["deflate-flate2", "dep:flate2", "flate2/zlib"], "deflate-flate2-zlib-ng": ["deflate-flate2", "dep:flate2", "flate2/zlib-ng"], "deflate-flate2-zlib-ng-compat": ["deflate-flate2", "dep:flate2", "flate2/zlib-ng-compat"], "deflate-flate2-zlib-rs": ["deflate-flate2", "dep:flate2", "flate2/zlib-rs"], "deflate-zopfli": ["dep:zopfli", "_deflate-any"], "deflate64": ["dep:deflate64"], "deprecated-time": [], "getrandom": ["dep:getrandom"], "jiff-02": ["dep:jiff"], "legacy-zip": ["bitstream-io"], "lzma": ["dep:lzma-rust2"], "nt-time": ["dep:nt-time"], "ppmd": ["dep:ppmd-rust"], "time": ["dep:time"], "unreserved": [], "xz": ["dep:lzma-rust2"], "zstd": ["dep:zstd"]},
+            "8.6.0",
+            "2026-10-07T07:42:30Z",
+            ["zip", "archive", "compression"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:383a622236ad2b40164781f64ae4cad7823053b0dc877612c19bdbe765aea01f",
+                        Package,
+                        9052,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/383a622236ad2b40164781f64ae4cad7823053b0dc877612c19bdbe765aea01f",
+                ),
+                (
+                    (
+                        "sha256:58545fed1565e42d687aecec6897d35c6d37ccb71479a137c0deb2203e125c79",
+                        Package,
+                        1085,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/58545fed1565e42d687aecec6897d35c6d37ccb71479a137c0deb2203e125c79",
+                ),
+                (
+                    (
+                        "sha256:61a1e21c9c26b88dc13a57484f90c3ffe26a72cbe718d7b04f6b7e84a82e311a",
+                        Package,
+                        40142,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/61a1e21c9c26b88dc13a57484f90c3ffe26a72cbe718d7b04f6b7e84a82e311a",
+                ),
+            ],
+            (
+                "1.88",
+                "README.md",
+                ["Mathijs van de Nes <git@mathijs.vd-nes.nl>", "Marli Frost <marli@frost.red>", "Ryan Levick <ryan.levick@gmail.com>", "Chris Hennick <hennickc@amazon.com>"],
+                "",
+                "Library to support the reading and writing of zip files.",
+                "",
+                "MIT",
+                "",
+                "https://github.com/zip-rs/zip2",
+            ),
+            ["compression", "filesystem", "parser-implementations"],
+            ("771dfc534d2614158af5497ea3dff4d4208d7db1", "", "git"),
+            "",
+            [],
+            (Lib, false, "2024", "zip"),
+        ),
+    ],
+    name="crates-io/zip",
+)

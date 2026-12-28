@@ -1,0 +1,965 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/uuid", registry="crates.io", package="uuid"),
+    versions=[
+        (
+            "crates-io/uuid/1.27.0/loaf.toml",
+            [],
+            "sha256:be0c1242cbf75b19f639861ccb7f0b4c9c5cdbe6fd4ee0eba086c0f9c7381252",
+            ("1.27.0", "crates-io", "sha256:97277d36b9c3ace13e58fa6e753f8b0bbbf302a18dd193240d70f9e29681059a", "uuid"),
+            [
+                (
+                    features=[],
+                    name="arbitrary",
+                    default_features=true,
+                    req="^1.1.3",
+                    loaf="crates-io/arbitrary",
+                    optional=true,
+                ),
+                (features=[], name="atomic", default_features=false, req="^0.6", loaf="crates-io/atomic", optional=true),
+                (features=[], name="borsh", default_features=false, req="^1", loaf="crates-io/borsh", optional=true),
+                (
+                    features=[],
+                    name="borsh-derive",
+                    default_features=false,
+                    req="^1",
+                    loaf="crates-io/borsh-derive",
+                    optional=true,
+                ),
+                (
+                    features=["derive"],
+                    name="bytemuck",
+                    default_features=true,
+                    req="^1.22",
+                    loaf="crates-io/bytemuck",
+                    optional=true,
+                ),
+                (
+                    "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+                    [],
+                    "getrandom",
+                    true,
+                    "^0.4",
+                    "crates-io/getrandom",
+                    true,
+                ),
+                (
+                    "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"), target_feature = \"atomics\"))",
+                    [],
+                    "js-sys",
+                    false,
+                    "^0.3",
+                    "crates-io/js-sys",
+                    true,
+                ),
+                (features=[], name="md-5", default_features=false, req="^0.10", loaf="crates-io/md-5", optional=true),
+                (
+                    "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+                    [],
+                    "rand",
+                    true,
+                    "^0.10",
+                    "crates-io/rand",
+                    true,
+                ),
+                (
+                    features=[],
+                    name="serde_core",
+                    default_features=false,
+                    req="^1.0.221",
+                    loaf="crates-io/serde_core",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="sha1_smol",
+                    default_features=false,
+                    req="^1",
+                    loaf="crates-io/sha1_smol",
+                    optional=true,
+                ),
+                (features=[], name="slog", default_features=true, req="^2", loaf="crates-io/slog", optional=true),
+                (
+                    "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\")))",
+                    [],
+                    "uuid-rng-internal-lib",
+                    true,
+                    "^1.27.0",
+                    "crates-io/uuid-rng-internal",
+                    true,
+                ),
+                (
+                    "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\")))",
+                    [],
+                    "wasm-bindgen",
+                    false,
+                    "^0.2",
+                    "crates-io/wasm-bindgen",
+                    true,
+                ),
+                (
+                    features=["derive"],
+                    name="zerocopy",
+                    default_features=true,
+                    req="^0.8",
+                    loaf="crates-io/zerocopy",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/uuid/1.27.0/loaf.toml",
+                archive="sha256:be0c1242cbf75b19f639861ccb7f0b4c9c5cdbe6fd4ee0eba086c0f9c7381252",
+                revision=1,
+                adopted="2026-10-06T13:11:41Z",
+                reason="",
+            )],
+            {"arbitrary": ["dep:arbitrary"], "atomic": ["dep:atomic"], "borsh": ["dep:borsh", "dep:borsh-derive"], "bytemuck": ["dep:bytemuck"], "default": ["std"], "fast-rng": ["rng", "dep:rand"], "js": ["dep:wasm-bindgen", "dep:js-sys"], "macro-diagnostics": [], "md5": ["dep:md-5"], "rng": ["dep:getrandom"], "rng-getrandom": ["rng", "dep:getrandom", "uuid-rng-internal-lib", "dep:uuid-rng-internal-lib", "uuid-rng-internal-lib/getrandom"], "rng-rand": ["rng", "dep:rand", "uuid-rng-internal-lib", "dep:uuid-rng-internal-lib", "uuid-rng-internal-lib/rand"], "serde": ["dep:serde_core"], "sha1": ["dep:sha1_smol"], "slog": ["dep:slog"], "std": ["wasm-bindgen?/std", "js-sys?/std"], "uuid-rng-internal-lib": ["dep:uuid-rng-internal-lib"], "v1": ["atomic"], "v3": ["md5"], "v4": ["rng"], "v5": ["sha1"], "v6": ["atomic"], "v7": ["rng"], "v8": [], "zerocopy": ["dep:zerocopy"]},
+            "1.27.0",
+            "2026-10-06T13:11:41Z",
+            ["guid", "unique", "uuid"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["default", "rng", "std", "v4"],
+                    ),
+                    (
+                        archive="sha256:dac2ffbad6d49065c9b50bfbb31f7800725d5f77997a7723088b295e741eb9a7",
+                        payload="sha256:5827390db73aae9a8e5a8966a636c55221dca88318c003bdf1c01723249668f8",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53978430",
+                        entry="sha256:c29726fc55b9d656f70967e4b0064f02276c27e9497f8adb9962395851294f75",
+                        builder=Registry(),
+                        location=("1.27.0-9c8add115ed8", "ghcr.io", "encero-systems/incan.pub/crates-io/uuid"),
+                        unit_identity="sha256:bdc3b4ee05b6c275953e4fee53b0fb3964968e4214068817bdfeda22d543f118",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default", "serde", "std"]),
+                    (
+                        archive="sha256:d96cabf063e79fef901d1a0a8102f5dd49a9f1ed438749db666008e401e77787",
+                        payload="sha256:9a6a4848815345dee6c7365b21625ffbf963b2678414be0cc085799525d24bc0",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53680597",
+                        entry="sha256:c2216a039794646424a7ad0b0220221d3e8afea44bdee90237ec42bac4eac977",
+                        builder=Registry(),
+                        location=("1.27.0-9d73d833d5fd", "ghcr.io", "encero-systems/incan.pub/crates-io/uuid"),
+                        unit_identity="sha256:663212e1a50688cddbf931e308310daaa83f192bf69f2d4a225d3597dbcf9161",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default", "std"]),
+                    (
+                        archive="sha256:ac6345979df80aba77460044b1fbb39ad21ea071b5555fa42673af51ccdcd976",
+                        payload="sha256:0a083a3f52e59368a9d849b101fc5459ce356c340e413ef0317d100ecbfabc8b",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53636611",
+                        entry="sha256:06e5f9a974a86f40fb595b7694a0b91251bdba117261914d2fe24aec9cb38656",
+                        builder=Registry(),
+                        location=("1.27.0-a49bf1b45d68", "ghcr.io", "encero-systems/incan.pub/crates-io/uuid"),
+                        unit_identity="sha256:04feb25614219fa7f529db6aa192bf28292a191f6ea59d89f4feccce3b753525",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["default", "std"]),
+                    (
+                        archive="sha256:4ca31ceaa0b1f45323c2ba12ae278e82ec8c6766426d38790b649233f407b23f",
+                        payload="sha256:0a083a3f52e59368a9d849b101fc5459ce356c340e413ef0317d100ecbfabc8b",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53627907",
+                        entry="sha256:b1599ee8e529cab9ca284b12269a7bd740f4cf890113dec07cdfaada94ec8df4",
+                        builder=Registry(),
+                        location=("1.27.0-a49bf1b45d68", "ghcr.io", "encero-systems/incan.pub/crates-io/uuid"),
+                        unit_identity="sha256:16d3708967020e78ab1989242886d372c09a15a89ddf677042f9ad2d2f2f6c56",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["default", "rng", "std", "v4"],
+                    ),
+                    (
+                        archive="sha256:6c6d75c6b14eab5da8ab5458b5ce96867d45c8d6b8295cf804f7a13f8320f4d2",
+                        payload="sha256:5827390db73aae9a8e5a8966a636c55221dca88318c003bdf1c01723249668f8",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54026807",
+                        entry="sha256:1a64ef1cc34654ebf5058823ac1f49b1a0a3dc0d3b790707c5905bba6a5740cc",
+                        builder=Registry(),
+                        location=("1.27.0-00b73ee41b59", "ghcr.io", "encero-systems/incan.pub/crates-io/uuid"),
+                        unit_identity="sha256:0bd8749b71c95b88365a0d4f2303abad56d8c78657fe364ac16b03a12a4c4351",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["default", "serde", "std"],
+                    ),
+                    (
+                        archive="sha256:b5a15563fb3589d532e60c307474e068d456634bcd3c9728b1ed12425b4aad3c",
+                        payload="sha256:9a6a4848815345dee6c7365b21625ffbf963b2678414be0cc085799525d24bc0",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54048029",
+                        entry="sha256:f3ad10e4d43e5a5a8390de3d8ee5aedb5c27fed8c9838a87e55a8984026561e1",
+                        builder=Registry(),
+                        location=("1.27.0-bfb7e74ed34b", "ghcr.io", "encero-systems/incan.pub/crates-io/uuid"),
+                        unit_identity="sha256:70d8c88239d123481c1faaa21a7bdc39bd1bd0291a56a97ae89d78451a0e30b3",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default", "std"]),
+                    (
+                        archive="sha256:d40ac14a038a2de2ebad55189aeb4102fff06925c3e9b0479d3d79901f06eed0",
+                        payload="sha256:0a083a3f52e59368a9d849b101fc5459ce356c340e413ef0317d100ecbfabc8b",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54048029",
+                        entry="sha256:afc7530c90cede7490287fde668d84ddb672ca6829088424228e4bf69f72370c",
+                        builder=Registry(),
+                        location=("1.27.0-0b8e0b01b5c3", "ghcr.io", "encero-systems/incan.pub/crates-io/uuid"),
+                        unit_identity="sha256:346e11ec0ee3ed88998c02112829aa06f44d8f17909975521443540dc32df18f",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["default", "std"]),
+                    (
+                        archive="sha256:32b43459e53f991c35bc9e1650b000576cc9cdde4b61fe660ecfb0ce272a7b9c",
+                        payload="sha256:0a083a3f52e59368a9d849b101fc5459ce356c340e413ef0317d100ecbfabc8b",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54023396",
+                        entry="sha256:36fd2245639f6c8a6cababf92bddeefb1fc817bd4402a3ec7a438bc3e8acda5d",
+                        builder=Registry(),
+                        location=("1.27.0-0b8e0b01b5c3", "ghcr.io", "encero-systems/incan.pub/crates-io/uuid"),
+                        unit_identity="sha256:63b8ed1865ae2d23bc945c3ce8c3410a81b32f927c79f87838f4d05d4e75bc0e",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["default", "rng", "std", "v4"],
+                    ),
+                    (
+                        archive="sha256:a01a15aece16ca2b52b17d16db006a59dc5a01189730981d4a2a916326987cff",
+                        payload="sha256:5827390db73aae9a8e5a8966a636c55221dca88318c003bdf1c01723249668f8",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53973063",
+                        entry="sha256:07b3a6f55377dd0166f0e517d01ff266339c6910fb74eef7af25325f2b56130f",
+                        builder=Registry(),
+                        location=("1.27.0-14e87e1f4156", "ghcr.io", "encero-systems/incan.pub/crates-io/uuid"),
+                        unit_identity="sha256:7fa44a9faf59c60cd9c3decbe9fcd57f510402d70a2604a59c6537485ca38555",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["default", "rng", "std", "v4"],
+                    ),
+                    (
+                        archive="sha256:1be98ab9ed567eba523b631a2c58454b892ca118d89a135c6abdb8268fd42019",
+                        payload="sha256:5827390db73aae9a8e5a8966a636c55221dca88318c003bdf1c01723249668f8",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53909670",
+                        entry="sha256:5d58f0cedf2a6775e6ad690417fb9cc0a9665b3cd2cd59ebc69ce738216f96db",
+                        builder=Registry(),
+                        location=("1.27.0-14e87e1f4156", "ghcr.io", "encero-systems/incan.pub/crates-io/uuid"),
+                        unit_identity="sha256:8e469408e1fa05353b01541b1198e8802d9379304800571695366581054a8cc5",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["default", "serde", "std"],
+                    ),
+                    (
+                        archive="sha256:5e94f3ae35fcb7697958c21892f6287eafc5b3e5b3fa9610707c54fe6208ff89",
+                        payload="sha256:9a6a4848815345dee6c7365b21625ffbf963b2678414be0cc085799525d24bc0",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53910931",
+                        entry="sha256:a61bf6083d95c052f4db411dd8379ce888e154d03990b6709e50b0616aa7933a",
+                        builder=Registry(),
+                        location=("1.27.0-729755a749dc", "ghcr.io", "encero-systems/incan.pub/crates-io/uuid"),
+                        unit_identity="sha256:d6212bcc5ab2bd9c0dd7eb8e969c187b91a101f60d017c256100a1fad8b208e5",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                    (
+                        archive="sha256:b3d77cd96d707befc8e745e161d2d757766970081ac11374b799ba15275a22a2",
+                        payload="sha256:0a083a3f52e59368a9d849b101fc5459ce356c340e413ef0317d100ecbfabc8b",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53675925",
+                        entry="sha256:b95ed2f6877bc622df01d9878a1f7590c73dee1f0938cd9212651c27f305feff",
+                        builder=Registry(),
+                        location=("1.27.0-b19c27730309", "ghcr.io", "encero-systems/incan.pub/crates-io/uuid"),
+                        unit_identity="sha256:35902d791756e1894d95c6c2a72c0115ed89278e45649981a3b92accb31f40c8",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                    (
+                        archive="sha256:3a9e0fead7259b03520f8ad6cb5c96731e3d7991138e86a7141472681ee6c192",
+                        payload="sha256:0a083a3f52e59368a9d849b101fc5459ce356c340e413ef0317d100ecbfabc8b",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674753",
+                        entry="sha256:4e4197321512a1f62678abf6c34bcf78af6c577df947128a9e23463ac5df0c12",
+                        builder=Registry(),
+                        location=("1.27.0-b19c27730309", "ghcr.io", "encero-systems/incan.pub/crates-io/uuid"),
+                        unit_identity="sha256:c6a4540837f74064c87f9b4d1fe1efa534ec9a0ea3e50095160ce6e868b84d28",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["default", "rng", "std", "v4"],
+                    ),
+                    (
+                        archive="sha256:4ecb8a25d53294ff2e1d5198250e82d3f3c7152228971c50a9801d46ff6fda19",
+                        payload="sha256:5827390db73aae9a8e5a8966a636c55221dca88318c003bdf1c01723249668f8",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080824",
+                        entry="sha256:554a81cf92b8fc25ce1091015ce352fc1c1ad3810aa1e3df04b16d6782d456ee",
+                        builder=Registry(),
+                        location=("1.27.0-29009aabab49", "ghcr.io", "encero-systems/incan.pub/crates-io/uuid"),
+                        unit_identity="sha256:4a79b4745746bf02ae78757be88eba3dd20928bc214fde8da331ef5d76e8ff42",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["default", "rng", "std", "v4"],
+                    ),
+                    (
+                        archive="sha256:55aa2bf1616df807d2109a24bf300d5244c974f94895fa5856df8a18b3138c74",
+                        payload="sha256:5827390db73aae9a8e5a8966a636c55221dca88318c003bdf1c01723249668f8",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54082755",
+                        entry="sha256:05822633727406c7a3ce5dd2c9ae407a5554d9ddf4ba17e66d77c3a6845f7ed4",
+                        builder=Registry(),
+                        location=("1.27.0-29009aabab49", "ghcr.io", "encero-systems/incan.pub/crates-io/uuid"),
+                        unit_identity="sha256:ac6a0ba91ceba99b8c2dae62175a8c64a8fc1f34a16eab8558d3b4f467092609",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["default", "serde", "std"],
+                    ),
+                    (
+                        archive="sha256:c3a43505701f7d2b9f7f505829a67864d4f2f1ef635a0b987d6dcba1890aa8f2",
+                        payload="sha256:9a6a4848815345dee6c7365b21625ffbf963b2678414be0cc085799525d24bc0",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54090856",
+                        entry="sha256:6455cb7cdb63e4ac88832826733719b0b1bcd8e8569b622e3147855f780277fe",
+                        builder=Registry(),
+                        location=("1.27.0-af3a3b7ab3d5", "ghcr.io", "encero-systems/incan.pub/crates-io/uuid"),
+                        unit_identity="sha256:ad34208176014407ea6bb6f10f5faa864e107a6a6645506ad2fac5f1b6af7eba",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                    (
+                        archive="sha256:a78bc3b550aaeb2bbcbb68e9f14c3f963919f3365143bc10acffd5156d09d84a",
+                        payload="sha256:0a083a3f52e59368a9d849b101fc5459ce356c340e413ef0317d100ecbfabc8b",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54090856",
+                        entry="sha256:54e3819d4a554ccd4f034d5cd97bc417b32ef6af6c38ea18b025bc1c7adf25d5",
+                        builder=Registry(),
+                        location=("1.27.0-b8bdf881f777", "ghcr.io", "encero-systems/incan.pub/crates-io/uuid"),
+                        unit_identity="sha256:d7b38719949bca778ee49f47df6cf101adfa33e36aae63e48e2a2f3682e63474",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["default", "std"]),
+                    (
+                        archive="sha256:4270ac0fcc0a1dc8ded49cc5f26dc9be2619b1497629d64166a5049e769dc25e",
+                        payload="sha256:0a083a3f52e59368a9d849b101fc5459ce356c340e413ef0317d100ecbfabc8b",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080089",
+                        entry="sha256:4c401ae01c13da944a1e1ed86b926cb47d4789e1a9800ec4377299b0c5568030",
+                        builder=Registry(),
+                        location=("1.27.0-b8bdf881f777", "ghcr.io", "encero-systems/incan.pub/crates-io/uuid"),
+                        unit_identity="sha256:e1338fe0e7faf724078bf800c8d429b8903fb34d106d1482c05b7b0e98fe3a15",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:080a259b6082247be2e1208afd9815df26cfdc47c17bc02435dc47cf2c987f18",
+                        Package,
+                        2625,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/080a259b6082247be2e1208afd9815df26cfdc47c17bc02435dc47cf2c987f18",
+                ),
+                (
+                    (
+                        "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                        Package,
+                        10847,
+                        License,
+                        "LICENSE-APACHE",
+                        Text,
+                    ),
+                    "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                ),
+                (
+                    (
+                        "sha256:436bc5a105d8e57dcd8778730f3754f7bf39c14d2f530e4cde4bd2d17a83ec3d",
+                        Package,
+                        1157,
+                        License,
+                        "LICENSE-MIT",
+                        Text,
+                    ),
+                    "content/sha256/436bc5a105d8e57dcd8778730f3754f7bf39c14d2f530e4cde4bd2d17a83ec3d",
+                ),
+            ],
+            (
+                "1.89.0",
+                "README.md",
+                ["Ashley Mannix<ashleymannix@live.com.au>", "Dylan DPC<dylan.dpc@gmail.com>", "Hunar Roop Kahlon<hunar.roop@gmail.com>"],
+                "",
+                "A library to generate and parse UUIDs.",
+                "https://docs.rs/uuid",
+                "Apache-2.0 OR MIT",
+                "",
+                "https://github.com/uuid-rs/uuid",
+            ),
+            ["data-structures", "no-std", "parser-implementations", "wasm"],
+            ("b62154e8be41ce42127cba08ee5e5cef3e2ea971", "", "git"),
+            "",
+            [],
+            (Lib, edition="2021", name="uuid"),
+        ),
+        (
+            "crates-io/uuid/1.26.1/loaf.toml",
+            [(
+                status=Harvested,
+                owners=[],
+                binding=(
+                    toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    profile=Release,
+                    target="aarch64-apple-darwin",
+                    features=["default", "js", "rng", "std", "v4"],
+                ),
+            )],
+            "sha256:3bde78a272f9e2a8c906939ca34c078a075ccc6542b0da666ea223637d11b4f5",
+            ("1.26.1", "crates-io", "sha256:2ef6dac1e96601b4fb3acccccff2139741fcb757cb9a36089bf5be91cfb285ce", "uuid"),
+            [
+                (
+                    features=[],
+                    name="arbitrary",
+                    default_features=true,
+                    req="^1.1.3",
+                    loaf="crates-io/arbitrary",
+                    optional=true,
+                ),
+                (features=[], name="atomic", default_features=false, req="^0.6", loaf="crates-io/atomic", optional=true),
+                (features=[], name="borsh", default_features=false, req="^1", loaf="crates-io/borsh", optional=true),
+                (
+                    features=[],
+                    name="borsh-derive",
+                    default_features=false,
+                    req="^1",
+                    loaf="crates-io/borsh-derive",
+                    optional=true,
+                ),
+                (
+                    features=["derive"],
+                    name="bytemuck",
+                    default_features=true,
+                    req="^1.22",
+                    loaf="crates-io/bytemuck",
+                    optional=true,
+                ),
+                (
+                    "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+                    [],
+                    "getrandom",
+                    true,
+                    "^0.4",
+                    "crates-io/getrandom",
+                    true,
+                ),
+                (
+                    "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"), target_feature = \"atomics\"))",
+                    [],
+                    "js-sys",
+                    false,
+                    "^0.3",
+                    "crates-io/js-sys",
+                    true,
+                ),
+                (features=[], name="md-5", default_features=false, req="^0.10", loaf="crates-io/md-5", optional=true),
+                (
+                    "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+                    [],
+                    "rand",
+                    true,
+                    "^0.10",
+                    "crates-io/rand",
+                    true,
+                ),
+                (
+                    features=[],
+                    name="serde_core",
+                    default_features=false,
+                    req="^1.0.221",
+                    loaf="crates-io/serde_core",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="sha1_smol",
+                    default_features=false,
+                    req="^1",
+                    loaf="crates-io/sha1_smol",
+                    optional=true,
+                ),
+                (features=[], name="slog", default_features=true, req="^2", loaf="crates-io/slog", optional=true),
+                (
+                    "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\")))",
+                    [],
+                    "uuid-rng-internal-lib",
+                    true,
+                    "^1.26.1",
+                    "crates-io/uuid-rng-internal",
+                    true,
+                ),
+                (
+                    "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\")))",
+                    [],
+                    "wasm-bindgen",
+                    false,
+                    "^0.2",
+                    "crates-io/wasm-bindgen",
+                    true,
+                ),
+                (
+                    features=["derive"],
+                    name="zerocopy",
+                    default_features=true,
+                    req="^0.8",
+                    loaf="crates-io/zerocopy",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/uuid/1.26.1/loaf.toml",
+                archive="sha256:3bde78a272f9e2a8c906939ca34c078a075ccc6542b0da666ea223637d11b4f5",
+                revision=1,
+                adopted="2026-10-06T13:11:41Z",
+                reason="",
+            )],
+            {"arbitrary": ["dep:arbitrary"], "atomic": ["dep:atomic"], "borsh": ["dep:borsh", "dep:borsh-derive"], "bytemuck": ["dep:bytemuck"], "default": ["std"], "fast-rng": ["rng", "dep:rand"], "js": ["dep:wasm-bindgen", "dep:js-sys"], "macro-diagnostics": [], "md5": ["dep:md-5"], "rng": ["dep:getrandom"], "rng-getrandom": ["rng", "dep:getrandom", "uuid-rng-internal-lib", "dep:uuid-rng-internal-lib", "uuid-rng-internal-lib/getrandom"], "rng-rand": ["rng", "dep:rand", "uuid-rng-internal-lib", "dep:uuid-rng-internal-lib", "uuid-rng-internal-lib/rand"], "serde": ["dep:serde_core"], "sha1": ["dep:sha1_smol"], "slog": ["dep:slog"], "std": ["wasm-bindgen?/std", "js-sys?/std"], "uuid-rng-internal-lib": ["dep:uuid-rng-internal-lib"], "v1": ["atomic"], "v3": ["md5"], "v4": ["rng"], "v5": ["sha1"], "v6": ["atomic"], "v7": ["rng"], "v8": [], "zerocopy": ["dep:zerocopy"]},
+            "1.26.1",
+            "2026-10-06T13:11:41Z",
+            ["guid", "unique", "uuid"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:5b3052c6b9eb4fefa32233f9c1b061cb2a5f4323057f2281cdbef498c9d9f63c",
+                        Package,
+                        2625,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/5b3052c6b9eb4fefa32233f9c1b061cb2a5f4323057f2281cdbef498c9d9f63c",
+                ),
+                (
+                    (
+                        "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                        Package,
+                        10847,
+                        License,
+                        "LICENSE-APACHE",
+                        Text,
+                    ),
+                    "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                ),
+                (
+                    (
+                        "sha256:436bc5a105d8e57dcd8778730f3754f7bf39c14d2f530e4cde4bd2d17a83ec3d",
+                        Package,
+                        1157,
+                        License,
+                        "LICENSE-MIT",
+                        Text,
+                    ),
+                    "content/sha256/436bc5a105d8e57dcd8778730f3754f7bf39c14d2f530e4cde4bd2d17a83ec3d",
+                ),
+            ],
+            (
+                "1.85.0",
+                "README.md",
+                ["Ashley Mannix<ashleymannix@live.com.au>", "Dylan DPC<dylan.dpc@gmail.com>", "Hunar Roop Kahlon<hunar.roop@gmail.com>"],
+                "",
+                "A library to generate and parse UUIDs.",
+                "https://docs.rs/uuid",
+                "Apache-2.0 OR MIT",
+                "",
+                "https://github.com/uuid-rs/uuid",
+            ),
+            ["data-structures", "no-std", "parser-implementations", "wasm"],
+            ("9f927126c89892ddfed6cd2f92df16852f3f9aa6", "", "git"),
+            "",
+            [],
+            (Lib, edition="2021", name="uuid"),
+        ),
+        (
+            "crates-io/uuid/1.24.0/loaf.toml",
+            [
+                (
+                    Harvested,
+                    [],
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["default", "rng", "serde", "std", "v4"],
+                    ),
+                ),
+                (
+                    Harvested,
+                    [],
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["default", "rng", "serde", "std", "v4"],
+                    ),
+                ),
+            ],
+            "sha256:9f99fcf08de77b3ff3abd1bb1aeb496492ada7f97a157b43b4e913c8fd847cb6",
+            ("1.24.0", "crates-io", "sha256:bf3923a6f5c4c6382e0b653c4117f48d631ea17f38ed86e2a828e6f7412f5239", "uuid"),
+            [
+                (
+                    features=[],
+                    name="arbitrary",
+                    default_features=true,
+                    req="^1.1.3",
+                    loaf="crates-io/arbitrary",
+                    optional=true,
+                ),
+                (features=[], name="atomic", default_features=false, req="^0.6", loaf="crates-io/atomic", optional=true),
+                (features=[], name="borsh", default_features=false, req="^1", loaf="crates-io/borsh", optional=true),
+                (
+                    features=[],
+                    name="borsh-derive",
+                    default_features=false,
+                    req="^1",
+                    loaf="crates-io/borsh-derive",
+                    optional=true,
+                ),
+                (
+                    features=["derive"],
+                    name="bytemuck",
+                    default_features=true,
+                    req="^1.22",
+                    loaf="crates-io/bytemuck",
+                    optional=true,
+                ),
+                (
+                    "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+                    [],
+                    "getrandom",
+                    true,
+                    "^0.4",
+                    "crates-io/getrandom",
+                    true,
+                ),
+                (
+                    "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"), target_feature = \"atomics\"))",
+                    [],
+                    "js-sys",
+                    false,
+                    "^0.3",
+                    "crates-io/js-sys",
+                    true,
+                ),
+                (features=[], name="md-5", default_features=false, req="^0.10", loaf="crates-io/md-5", optional=true),
+                (
+                    "cfg(not(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\"))))",
+                    [],
+                    "rand",
+                    true,
+                    "^0.10",
+                    "crates-io/rand",
+                    true,
+                ),
+                (
+                    features=[],
+                    name="serde_core",
+                    default_features=false,
+                    req="^1.0.221",
+                    loaf="crates-io/serde_core",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="sha1_smol",
+                    default_features=false,
+                    req="^1",
+                    loaf="crates-io/sha1_smol",
+                    optional=true,
+                ),
+                (features=[], name="slog", default_features=true, req="^2", loaf="crates-io/slog", optional=true),
+                (
+                    "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\")))",
+                    [],
+                    "uuid-rng-internal-lib",
+                    true,
+                    "^1.24.0",
+                    "crates-io/uuid-rng-internal",
+                    true,
+                ),
+                (
+                    "cfg(all(target_arch = \"wasm32\", any(target_os = \"unknown\", target_os = \"none\")))",
+                    [],
+                    "wasm-bindgen",
+                    false,
+                    "^0.2",
+                    "crates-io/wasm-bindgen",
+                    true,
+                ),
+                (
+                    features=["derive"],
+                    name="zerocopy",
+                    default_features=true,
+                    req="^0.8",
+                    loaf="crates-io/zerocopy",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/uuid/1.24.0/loaf.toml",
+                archive="sha256:9f99fcf08de77b3ff3abd1bb1aeb496492ada7f97a157b43b4e913c8fd847cb6",
+                revision=1,
+                adopted="2026-10-06T13:11:41Z",
+                reason="",
+            )],
+            {"arbitrary": ["dep:arbitrary"], "atomic": ["dep:atomic"], "borsh": ["dep:borsh", "dep:borsh-derive"], "bytemuck": ["dep:bytemuck"], "default": ["std"], "fast-rng": ["rng", "dep:rand"], "js": ["dep:wasm-bindgen", "dep:js-sys"], "macro-diagnostics": [], "md5": ["dep:md-5"], "rng": ["dep:getrandom"], "rng-getrandom": ["rng", "dep:getrandom", "uuid-rng-internal-lib", "dep:uuid-rng-internal-lib", "uuid-rng-internal-lib/getrandom"], "rng-rand": ["rng", "dep:rand", "uuid-rng-internal-lib", "dep:uuid-rng-internal-lib", "uuid-rng-internal-lib/rand"], "serde": ["dep:serde_core"], "sha1": ["dep:sha1_smol"], "slog": ["dep:slog"], "std": ["wasm-bindgen?/std", "js-sys?/std"], "uuid-rng-internal-lib": ["dep:uuid-rng-internal-lib"], "v1": ["atomic"], "v3": ["md5"], "v4": ["rng"], "v5": ["sha1"], "v6": ["atomic"], "v7": ["rng"], "v8": [], "zerocopy": ["dep:zerocopy"]},
+            "1.24.0",
+            "2026-10-06T13:11:41Z",
+            ["guid", "unique", "uuid"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:1ffb516de54c3680732305f8ca865a13d7ca307361a2da748ee3f33685793ee0",
+                        Package,
+                        2625,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/1ffb516de54c3680732305f8ca865a13d7ca307361a2da748ee3f33685793ee0",
+                ),
+                (
+                    (
+                        "sha256:a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                        Package,
+                        10847,
+                        License,
+                        "LICENSE-APACHE",
+                        Text,
+                    ),
+                    "content/sha256/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+                ),
+                (
+                    (
+                        "sha256:436bc5a105d8e57dcd8778730f3754f7bf39c14d2f530e4cde4bd2d17a83ec3d",
+                        Package,
+                        1157,
+                        License,
+                        "LICENSE-MIT",
+                        Text,
+                    ),
+                    "content/sha256/436bc5a105d8e57dcd8778730f3754f7bf39c14d2f530e4cde4bd2d17a83ec3d",
+                ),
+            ],
+            (
+                "1.85.0",
+                "README.md",
+                ["Ashley Mannix<ashleymannix@live.com.au>", "Dylan DPC<dylan.dpc@gmail.com>", "Hunar Roop Kahlon<hunar.roop@gmail.com>"],
+                "https://github.com/uuid-rs/uuid",
+                "A library to generate and parse UUIDs.",
+                "https://docs.rs/uuid",
+                "Apache-2.0 OR MIT",
+                "",
+                "https://github.com/uuid-rs/uuid",
+            ),
+            ["data-structures", "no-std", "parser-implementations", "wasm"],
+            ("6a8aeab3d02838f6fef71e69cdfda963e8c4158b", "", "git"),
+            "",
+            [],
+            (Lib, edition="2021", name="uuid"),
+        ),
+    ],
+    name="crates-io/uuid",
+)

@@ -1,0 +1,992 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/datafusion", registry="crates.io", package="datafusion"),
+    versions=[
+        (
+            "crates-io/datafusion/55.3.0/loaf.toml",
+            [],
+            "sha256:115a8f6a89373ae62de22b2ee7f4d8c5082307ea744503f183ada55f5bee81da",
+            (
+                "55.3.0",
+                "crates-io",
+                "sha256:2aad7900307bd9ee9d367e1b3a3ac0dfc4639cce0c6d98ec233f293030509c39",
+                "datafusion",
+            ),
+            [
+                (
+                    features=["chrono-tz", "prettyprint"],
+                    name="arrow",
+                    default_features=true,
+                    req="^59.2.0",
+                    loaf="crates-io/arrow",
+                    optional=false,
+                ),
+                (
+                    features=["canonical_extension_types"],
+                    name="arrow-schema",
+                    default_features=false,
+                    req="^59.2.0",
+                    loaf="crates-io/arrow-schema",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="async-trait",
+                    default_features=true,
+                    req="^0.1.89",
+                    loaf="crates-io/async-trait",
+                    optional=false,
+                ),
+                (features=[], name="bzip2", default_features=true, req="^0.6.1", loaf="crates-io/bzip2", optional=true),
+                (
+                    features=[],
+                    name="chrono",
+                    default_features=false,
+                    req="^0.4.45",
+                    loaf="crates-io/chrono",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-catalog",
+                    default_features=true,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-catalog",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-catalog-listing",
+                    default_features=true,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-catalog-listing",
+                    optional=false,
+                ),
+                (
+                    features=["object_store"],
+                    name="datafusion-common",
+                    default_features=false,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-common",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-common-runtime",
+                    default_features=true,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-common-runtime",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-datasource",
+                    default_features=false,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-datasource",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-datasource-arrow",
+                    default_features=false,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-datasource-arrow",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-datasource-avro",
+                    default_features=false,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-datasource-avro",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="datafusion-datasource-csv",
+                    default_features=false,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-datasource-csv",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-datasource-json",
+                    default_features=false,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-datasource-json",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-datasource-parquet",
+                    default_features=false,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-datasource-parquet",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="datafusion-execution",
+                    default_features=false,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-execution",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-expr",
+                    default_features=false,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-expr",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-expr-common",
+                    default_features=true,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-expr-common",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-functions",
+                    default_features=true,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-functions",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-functions-aggregate",
+                    default_features=true,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-functions-aggregate",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-functions-nested",
+                    default_features=false,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-functions-nested",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="datafusion-functions-table",
+                    default_features=true,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-functions-table",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-functions-window",
+                    default_features=true,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-functions-window",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-optimizer",
+                    default_features=false,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-optimizer",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-physical-expr",
+                    default_features=false,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-physical-expr",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-physical-expr-adapter",
+                    default_features=false,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-physical-expr-adapter",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-physical-expr-common",
+                    default_features=false,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-physical-expr-common",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-physical-optimizer",
+                    default_features=true,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-physical-optimizer",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-physical-plan",
+                    default_features=true,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-physical-plan",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-session",
+                    default_features=true,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-session",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-sql",
+                    default_features=true,
+                    req="^55.3.0",
+                    loaf="crates-io/datafusion-sql",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="flate2",
+                    default_features=true,
+                    req="^1.1.9",
+                    loaf="crates-io/flate2",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="futures",
+                    default_features=true,
+                    req="^0.3",
+                    loaf="crates-io/futures",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="indexmap",
+                    default_features=true,
+                    req="^2.14.0",
+                    loaf="crates-io/indexmap",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="itertools",
+                    default_features=true,
+                    req="^0.15",
+                    loaf="crates-io/itertools",
+                    optional=false,
+                ),
+                (
+                    features=["static"],
+                    name="liblzma",
+                    default_features=true,
+                    req="^0.4.6",
+                    loaf="crates-io/liblzma",
+                    optional=true,
+                ),
+                (features=[], name="log", default_features=true, req="^0.4", loaf="crates-io/log", optional=false),
+                (
+                    features=[],
+                    name="object_store",
+                    default_features=false,
+                    req="^0.13.2",
+                    loaf="crates-io/object_store",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="parking_lot",
+                    default_features=true,
+                    req="^0.12",
+                    loaf="crates-io/parking_lot",
+                    optional=false,
+                ),
+                (
+                    features=["arrow", "async", "object_store"],
+                    name="parquet",
+                    default_features=true,
+                    req="^59.2.0",
+                    loaf="crates-io/parquet",
+                    optional=true,
+                ),
+                (
+                    features=["derive"],
+                    name="serde",
+                    default_features=false,
+                    req="^1.0",
+                    loaf="crates-io/serde",
+                    optional=true,
+                ),
+                (
+                    features=["std", "visitor"],
+                    name="sqlparser",
+                    default_features=false,
+                    req="^0.62.0",
+                    loaf="crates-io/sqlparser",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="tempfile",
+                    default_features=true,
+                    req="^3",
+                    loaf="crates-io/tempfile",
+                    optional=false,
+                ),
+                (
+                    features=["macros", "rt", "sync"],
+                    name="tokio",
+                    default_features=true,
+                    req="^1.52",
+                    loaf="crates-io/tokio",
+                    optional=false,
+                ),
+                (features=[], name="url", default_features=true, req="^2.5.7", loaf="crates-io/url", optional=false),
+                (
+                    features=["js", "v4"],
+                    name="uuid",
+                    default_features=true,
+                    req="^1.23",
+                    loaf="crates-io/uuid",
+                    optional=false,
+                ),
+                (features=[], name="zstd", default_features=false, req="^0.13", loaf="crates-io/zstd", optional=true),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/datafusion/55.3.0/loaf.toml",
+                archive="sha256:115a8f6a89373ae62de22b2ee7f4d8c5082307ea744503f183ada55f5bee81da",
+                revision=1,
+                adopted="2026-11-25T20:06:06Z",
+                reason="",
+            )],
+            {"array_expressions": ["nested_expressions"], "avro": ["datafusion-datasource-avro"], "backtrace": ["datafusion-common/backtrace"], "bzip2": ["dep:bzip2"], "compression": ["liblzma", "bzip2", "flate2", "zstd", "datafusion-datasource-arrow/compression", "datafusion-datasource/compression"], "crypto_expressions": ["datafusion-functions/crypto_expressions"], "datafusion-datasource-avro": ["dep:datafusion-datasource-avro"], "datafusion-datasource-parquet": ["dep:datafusion-datasource-parquet"], "datafusion-functions-nested": ["dep:datafusion-functions-nested"], "datafusion-sql": ["dep:datafusion-sql"], "datetime_expressions": ["datafusion-functions/datetime_expressions"], "default": ["nested_expressions", "crypto_expressions", "datetime_expressions", "encoding_expressions", "regex_expressions", "string_expressions", "unicode_expressions", "compression", "parquet", "recursive_protection", "sql"], "encoding_expressions": ["datafusion-functions/encoding_expressions"], "extended_tests": [], "flate2": ["dep:flate2"], "force_hash_collisions": ["datafusion-physical-plan/force_hash_collisions", "datafusion-common/force_hash_collisions"], "liblzma": ["dep:liblzma"], "math_expressions": ["datafusion-functions/math_expressions"], "nested_expressions": ["datafusion-functions-nested"], "parquet": ["datafusion-common/parquet", "dep:parquet", "datafusion-datasource-parquet"], "parquet_encryption": ["parquet", "dep:parquet", "parquet/encryption", "datafusion-common/parquet_encryption", "dep:datafusion-datasource-parquet", "datafusion-datasource-parquet/parquet_encryption"], "recursive_protection": ["datafusion-common/recursive_protection", "datafusion-expr/recursive_protection", "datafusion-optimizer/recursive_protection", "datafusion-physical-optimizer/recursive_protection", "datafusion-physical-expr/recursive_protection", "datafusion-sql?/recursive_protection", "sqlparser?/recursive-protection"], "regex_expressions": ["datafusion-functions/regex_expressions"], "serde": ["dep:serde", "arrow-schema/serde"], "sql": ["datafusion-common/sql", "datafusion-functions-nested?/sql", "datafusion-sql", "sqlparser"], "sqlparser": ["dep:sqlparser"], "string_expressions": ["datafusion-functions/string_expressions"], "unicode_expressions": ["datafusion-sql?/unicode_expressions", "datafusion-functions/unicode_expressions"], "zstd": ["dep:zstd"]},
+            "55.3.0",
+            "2026-11-25T20:06:06Z",
+            ["arrow", "query", "sql"],
+            false,
+            ("encero-systems/loaves.pub maintainers", "encero-systems/loaves.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:66e9dde57ae4b4437d915aa21ca1e975676474d105ad7ceac09ed1094deff2ae",
+                        Package,
+                        8852,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/66e9dde57ae4b4437d915aa21ca1e975676474d105ad7ceac09ed1094deff2ae",
+                ),
+                (
+                    (
+                        "sha256:232588dc9ad2096eb589a4f46bd58aafc3b57a38b146196c3d38dec884359888",
+                        Package,
+                        11645,
+                        License,
+                        "LICENSE.txt",
+                        Text,
+                    ),
+                    "content/sha256/232588dc9ad2096eb589a4f46bd58aafc3b57a38b146196c3d38dec884359888",
+                ),
+            ],
+            (
+                "1.94.0",
+                "README.md",
+                ["Apache DataFusion <dev@datafusion.apache.org>"],
+                "https://datafusion.apache.org",
+                "DataFusion is an in-memory query engine that uses Apache Arrow as the memory model",
+                "",
+                "Apache-2.0",
+                "",
+                "https://github.com/apache/datafusion",
+            ),
+            [],
+            yank_reason="",
+            advisory_notes=[],
+            rust_facet=(Lib, false, "2024", "datafusion"),
+        ),
+        (
+            "crates-io/datafusion/53.1.0/loaf.toml",
+            [(
+                status=Harvested,
+                owners=[],
+                binding=(
+                    toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                    profile=Release,
+                    target="aarch64-apple-darwin",
+                    features=["bzip2", "compression", "crypto_expressions", "datafusion-datasource-parquet", "datafusion-functions-nested", "datafusion-sql", "datetime_expressions", "default", "encoding_expressions", "flate2", "liblzma", "nested_expressions", "parquet", "recursive_protection", "regex_expressions", "sql", "sqlparser", "string_expressions", "unicode_expressions", "zstd"],
+                ),
+            )],
+            "sha256:5dde3f170bb54ea86e4db187e9866cba81eececbb6b9d91f86b620b75ac22596",
+            (
+                "53.1.0",
+                "crates-io",
+                "sha256:93db0e623840612f7f2cd757f7e8a8922064192363732c88692e0870016e141b",
+                "datafusion",
+            ),
+            [
+                (
+                    features=["chrono-tz", "prettyprint"],
+                    name="arrow",
+                    default_features=true,
+                    req="^58.0.0",
+                    loaf="crates-io/arrow",
+                    optional=false,
+                ),
+                (
+                    features=["canonical_extension_types"],
+                    name="arrow-schema",
+                    default_features=false,
+                    req="^58.0.0",
+                    loaf="crates-io/arrow-schema",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="async-trait",
+                    default_features=true,
+                    req="^0.1.89",
+                    loaf="crates-io/async-trait",
+                    optional=false,
+                ),
+                (features=[], name="bytes", default_features=true, req="^1.11", loaf="crates-io/bytes", optional=false),
+                (features=[], name="bzip2", default_features=true, req="^0.6.1", loaf="crates-io/bzip2", optional=true),
+                (
+                    features=[],
+                    name="chrono",
+                    default_features=false,
+                    req="^0.4.44",
+                    loaf="crates-io/chrono",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-catalog",
+                    default_features=true,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-catalog",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-catalog-listing",
+                    default_features=true,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-catalog-listing",
+                    optional=false,
+                ),
+                (
+                    features=["object_store"],
+                    name="datafusion-common",
+                    default_features=false,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-common",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-common-runtime",
+                    default_features=true,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-common-runtime",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-datasource",
+                    default_features=false,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-datasource",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-datasource-arrow",
+                    default_features=false,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-datasource-arrow",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-datasource-avro",
+                    default_features=false,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-datasource-avro",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="datafusion-datasource-csv",
+                    default_features=false,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-datasource-csv",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-datasource-json",
+                    default_features=false,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-datasource-json",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-datasource-parquet",
+                    default_features=false,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-datasource-parquet",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="datafusion-execution",
+                    default_features=false,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-execution",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-expr",
+                    default_features=false,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-expr",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-expr-common",
+                    default_features=true,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-expr-common",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-functions",
+                    default_features=true,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-functions",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-functions-aggregate",
+                    default_features=true,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-functions-aggregate",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-functions-nested",
+                    default_features=false,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-functions-nested",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="datafusion-functions-table",
+                    default_features=true,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-functions-table",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-functions-window",
+                    default_features=true,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-functions-window",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-optimizer",
+                    default_features=false,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-optimizer",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-physical-expr",
+                    default_features=false,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-physical-expr",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-physical-expr-adapter",
+                    default_features=false,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-physical-expr-adapter",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-physical-expr-common",
+                    default_features=false,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-physical-expr-common",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-physical-optimizer",
+                    default_features=true,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-physical-optimizer",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-physical-plan",
+                    default_features=true,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-physical-plan",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-session",
+                    default_features=true,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-session",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="datafusion-sql",
+                    default_features=true,
+                    req="^53.1.0",
+                    loaf="crates-io/datafusion-sql",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="flate2",
+                    default_features=true,
+                    req="^1.1.9",
+                    loaf="crates-io/flate2",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="futures",
+                    default_features=true,
+                    req="^0.3",
+                    loaf="crates-io/futures",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="itertools",
+                    default_features=true,
+                    req="^0.14",
+                    loaf="crates-io/itertools",
+                    optional=false,
+                ),
+                (
+                    features=["static"],
+                    name="liblzma",
+                    default_features=true,
+                    req="^0.4.6",
+                    loaf="crates-io/liblzma",
+                    optional=true,
+                ),
+                (features=[], name="log", default_features=true, req="^0.4", loaf="crates-io/log", optional=false),
+                (
+                    features=[],
+                    name="object_store",
+                    default_features=false,
+                    req="^0.13.1",
+                    loaf="crates-io/object_store",
+                    optional=false,
+                ),
+                (
+                    features=[],
+                    name="parking_lot",
+                    default_features=true,
+                    req="^0.12",
+                    loaf="crates-io/parking_lot",
+                    optional=false,
+                ),
+                (
+                    features=["arrow", "async", "object_store"],
+                    name="parquet",
+                    default_features=true,
+                    req="^58.0.0",
+                    loaf="crates-io/parquet",
+                    optional=true,
+                ),
+                (features=[], name="rand", default_features=true, req="^0.9", loaf="crates-io/rand", optional=false),
+                (features=[], name="regex", default_features=true, req="^1.12", loaf="crates-io/regex", optional=false),
+                (
+                    features=["derive"],
+                    name="serde",
+                    default_features=false,
+                    req="^1.0",
+                    loaf="crates-io/serde",
+                    optional=true,
+                ),
+                (
+                    features=["std", "visitor"],
+                    name="sqlparser",
+                    default_features=false,
+                    req="^0.61.0",
+                    loaf="crates-io/sqlparser",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="tempfile",
+                    default_features=true,
+                    req="^3",
+                    loaf="crates-io/tempfile",
+                    optional=false,
+                ),
+                (
+                    features=["macros", "rt", "sync"],
+                    name="tokio",
+                    default_features=true,
+                    req="^1.48",
+                    loaf="crates-io/tokio",
+                    optional=false,
+                ),
+                (features=[], name="url", default_features=true, req="^2.5.7", loaf="crates-io/url", optional=false),
+                (
+                    features=["js", "v4"],
+                    name="uuid",
+                    default_features=true,
+                    req="^1.21",
+                    loaf="crates-io/uuid",
+                    optional=false,
+                ),
+                (features=[], name="zstd", default_features=false, req="^0.13", loaf="crates-io/zstd", optional=true),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/datafusion/53.1.0/loaf.toml",
+                archive="sha256:5dde3f170bb54ea86e4db187e9866cba81eececbb6b9d91f86b620b75ac22596",
+                revision=1,
+                adopted="2026-10-06T13:11:49Z",
+                reason="",
+            )],
+            {"array_expressions": ["nested_expressions"], "avro": ["datafusion-common/avro", "datafusion-datasource-avro"], "backtrace": ["datafusion-common/backtrace"], "bzip2": ["dep:bzip2"], "compression": ["liblzma", "bzip2", "flate2", "zstd", "datafusion-datasource-arrow/compression", "datafusion-datasource/compression"], "crypto_expressions": ["datafusion-functions/crypto_expressions"], "datafusion-datasource-avro": ["dep:datafusion-datasource-avro"], "datafusion-datasource-parquet": ["dep:datafusion-datasource-parquet"], "datafusion-functions-nested": ["dep:datafusion-functions-nested"], "datafusion-sql": ["dep:datafusion-sql"], "datetime_expressions": ["datafusion-functions/datetime_expressions"], "default": ["nested_expressions", "crypto_expressions", "datetime_expressions", "encoding_expressions", "regex_expressions", "string_expressions", "unicode_expressions", "compression", "parquet", "recursive_protection", "sql"], "encoding_expressions": ["datafusion-functions/encoding_expressions"], "extended_tests": [], "flate2": ["dep:flate2"], "force_hash_collisions": ["datafusion-physical-plan/force_hash_collisions", "datafusion-common/force_hash_collisions"], "liblzma": ["dep:liblzma"], "math_expressions": ["datafusion-functions/math_expressions"], "nested_expressions": ["datafusion-functions-nested"], "parquet": ["datafusion-common/parquet", "dep:parquet", "datafusion-datasource-parquet"], "parquet_encryption": ["parquet", "dep:parquet", "parquet/encryption", "datafusion-common/parquet_encryption", "dep:datafusion-datasource-parquet", "datafusion-datasource-parquet/parquet_encryption"], "recursive_protection": ["datafusion-common/recursive_protection", "datafusion-expr/recursive_protection", "datafusion-optimizer/recursive_protection", "datafusion-physical-optimizer/recursive_protection", "datafusion-physical-expr/recursive_protection", "datafusion-sql?/recursive_protection", "sqlparser?/recursive-protection"], "regex_expressions": ["datafusion-functions/regex_expressions"], "serde": ["dep:serde", "arrow-schema/serde"], "sql": ["datafusion-common/sql", "datafusion-functions-nested?/sql", "datafusion-sql", "sqlparser"], "sqlparser": ["dep:sqlparser"], "string_expressions": ["datafusion-functions/string_expressions"], "unicode_expressions": ["datafusion-sql?/unicode_expressions", "datafusion-functions/unicode_expressions"], "zstd": ["dep:zstd"]},
+            "53.1.0",
+            "2026-10-06T13:11:49Z",
+            ["arrow", "query", "sql"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [],
+            [
+                (
+                    (
+                        "sha256:ea90599f12504308dec43b8eb8607be3f314256d40fb99eb3df7f26d5186ff2f",
+                        Package,
+                        8085,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/ea90599f12504308dec43b8eb8607be3f314256d40fb99eb3df7f26d5186ff2f",
+                ),
+                (
+                    (
+                        "sha256:232588dc9ad2096eb589a4f46bd58aafc3b57a38b146196c3d38dec884359888",
+                        Package,
+                        11645,
+                        License,
+                        "LICENSE.txt",
+                        Text,
+                    ),
+                    "content/sha256/232588dc9ad2096eb589a4f46bd58aafc3b57a38b146196c3d38dec884359888",
+                ),
+            ],
+            (
+                "1.88.0",
+                "README.md",
+                ["Apache DataFusion <dev@datafusion.apache.org>"],
+                "https://datafusion.apache.org",
+                "DataFusion is an in-memory query engine that uses Apache Arrow as the memory model",
+                "",
+                "Apache-2.0",
+                "",
+                "https://github.com/apache/datafusion",
+            ),
+            [],
+            yank_reason="",
+            advisory_notes=[],
+            rust_facet=(Lib, false, "2024", "datafusion"),
+        ),
+    ],
+    name="crates-io/datafusion",
+)

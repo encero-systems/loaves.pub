@@ -1,0 +1,746 @@
+n_0b8dc91d4d3900.CatalogPage = Record {
+    upstream: n_a8cfa9df45a600.UpstreamLink
+    versions: list<n_66fbb51e5c1e00.CatalogVersion>
+    name: string
+}
+
+n_17378555844800.FactStatus = Enum { Attested, Harvested }
+
+n_1f26ebce9a2e00.FileOrigins = Record { readme: n_95c67606e80700.FileOrigin, license: n_95c67606e80700.FileOrigin }
+
+n_28dd72ebe09500.Dependency = Record {
+    target: string? = None
+    features: list<string>
+    name: string
+    default_features: boolean
+    req: string
+    loaf: string
+    optional: boolean
+}
+
+n_2c5a6a09d60500.CatalogRust = Record {
+    kind: n_902c5bfe60ed00.RustKind
+    build_script: boolean? = None
+    edition: string
+    name: string
+}
+
+n_30afe93c231a00.About = Record {
+    rust_version: string
+    readme: string
+    authors: list<string>
+    homepage: string
+    description: string
+    documentation: string
+    license: string
+    license_file: string
+    repository: string
+}
+
+n_317a66fd8efb00.CatalogDocument = Record { document: n_54148a394cc400.Document, content: string }
+
+n_3250358eb1a000.DocumentRole = Enum { Readme, License, Changelog, LicenseNotice }
+
+n_34d67be8ef8b00.AttestedRun = Record { bundle: string, run: n_5819aaeb329300.WorkflowRun }
+
+n_4455cf40981000.Vcs = Record { commit: string, path: string, system: string, dirty: boolean? = None }
+
+n_4e483dd8f90500.DocumentFormat = Enum { Markdown, Restructuredtext, Text, Asciidoc }
+
+n_54148a394cc400.Document = Record {
+    digest: string
+    origin: n_95c67606e80700.FileOrigin
+    bytes: i64
+    role: n_3250358eb1a000.DocumentRole
+    path: string
+    format: n_4e483dd8f90500.DocumentFormat
+}
+
+n_5819aaeb329300.WorkflowRun = Record {
+    ref: string
+    issuer: string
+    identity: string
+    commit: string
+    workflow: string
+    repository: string
+}
+
+n_5bc67f6a795300.AssetRecord = Record {
+    toolchain: string? = None
+    archive: string
+    payload: string
+    revision: i64? = None
+    attestation: string
+    entry: string
+    builder: n_f93646300d3c00.Builder
+    location: n_9035cbd82ba400.Location
+    unit_identity: string
+}
+
+n_66fbb51e5c1e00.CatalogVersion = Record {
+    manifest: string
+    facts: list<n_7305d05c2dbc00.CatalogFact>
+    archive: string
+    upstream: n_eca403e7378b00.UpstreamPackage
+    dependencies: list<n_28dd72ebe09500.Dependency>
+    revision: i64
+    advisories: i64
+    files: n_1f26ebce9a2e00.FileOrigins? = None
+    revisions: list<n_efb82818a8fb00.RevisionSummary>
+    features: map<string, list<string>>
+    version: string
+    adopted: string
+    keywords: list<string>
+    yanked: boolean
+    registry: n_d2706dc650ac00.RegistryRoles
+    assets: list<n_d7290a58a1d500.ManifestAsset>
+    documents: list<n_317a66fd8efb00.CatalogDocument>
+    about: n_30afe93c231a00.About? = None
+    categories: list<string>
+    vcs: n_4455cf40981000.Vcs? = None
+    yank_reason: string
+    advisory_notes: list<string>
+    rust_facet: n_2c5a6a09d60500.CatalogRust
+}
+
+n_7305d05c2dbc00.CatalogFact = Record {
+    status: n_17378555844800.FactStatus
+    owners: list<string>
+    binding: n_d114c8a2433200.Binding
+}
+
+n_78257f06ffdd00.Profile = Enum { Debug, Release }
+
+n_902c5bfe60ed00.RustKind = Enum { Lib, ProcMacro }
+
+n_9035cbd82ba400.Location = Record { tag: string, registry: string, repository: string }
+
+n_95c67606e80700.FileOrigin = Enum { Registry, Package }
+
+n_a8cfa9df45a600.UpstreamLink = Record { url: string, registry: string, package: string }
+
+n_d114c8a2433200.Binding = Record {
+    toolchain: string
+    profile: n_78257f06ffdd00.Profile
+    target: string
+    features: list<string>
+}
+
+n_d2706dc650ac00.RegistryRoles = Record { adopter: string, publisher: string }
+
+n_d7290a58a1d500.ManifestAsset = Record { binding: n_d114c8a2433200.Binding, asset: n_5bc67f6a795300.AssetRecord }
+
+n_eca403e7378b00.UpstreamPackage = Record { version: string, registry: string, checksum: string, package: string }
+
+n_efb82818a8fb00.RevisionSummary = Record {
+    manifest: string
+    archive: string
+    revision: i64
+    adopted: string
+    reason: string
+}
+
+n_f93646300d3c00.Builder = Enum {
+    Registry(item_0: n_34d67be8ef8b00.AttestedRun? = None)
+    Publisher(item_0: n_34d67be8ef8b00.AttestedRun)
+    Local
+}
+
+n_0b8dc91d4d3900.CatalogPage << (
+    upstream=(url="https://crates.io/crates/spin", registry="crates.io", package="spin"),
+    versions=[
+        (
+            "crates-io/spin/0.12.3/loaf.toml",
+            [],
+            "sha256:6c154533066501b709b4e4e3885e9bc5333e94218e54ae843f2b0e98d7e81ab2",
+            ("0.12.3", "crates-io", "sha256:0134f9043ed38b087ac4f7d4af44c79e2c9e5094421fe3164f435ce585953b10", "spin"),
+            [
+                (
+                    features=[],
+                    name="core",
+                    default_features=true,
+                    req="^1.0.0",
+                    loaf="crates-io/rustc-std-workspace-core",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="lock_api_crate",
+                    default_features=true,
+                    req="^0.4",
+                    loaf="crates-io/lock_api",
+                    optional=true,
+                ),
+                (
+                    features=["require-cas"],
+                    name="portable-atomic",
+                    default_features=false,
+                    req="^1.3",
+                    loaf="crates-io/portable-atomic",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/spin/0.12.3/loaf.toml",
+                archive="sha256:6c154533066501b709b4e4e3885e9bc5333e94218e54ae843f2b0e98d7e81ab2",
+                revision=1,
+                adopted="2026-10-07T07:41:58Z",
+                reason="",
+            )],
+            {"barrier": ["mutex"], "core": ["dep:core"], "default": ["lock_api", "mutex", "spin_mutex", "rwlock", "once", "lazylock", "barrier"], "fair_mutex": ["mutex"], "lazy": ["lazylock"], "lazylock": ["once"], "lock_api": ["dep:lock_api_crate"], "mutex": [], "once": [], "portable-atomic": ["dep:portable-atomic"], "portable_atomic": ["portable-atomic"], "rustc-dep-of-std": ["core"], "rwlock": [], "spin_mutex": ["mutex"], "std": [], "ticket_mutex": ["mutex"], "use_ticket_mutex": ["mutex", "ticket_mutex"]},
+            "0.12.3",
+            "2026-10-07T07:41:58Z",
+            ["spinlock", "mutex", "rwlock"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["barrier", "default", "lazylock", "lock_api", "mutex", "once", "rwlock", "spin_mutex"],
+                    ),
+                    (
+                        archive="sha256:f05c0689b0bde32bcd9e608441a2ea0e088a4bc097aebcf6f2bf705ca6230be1",
+                        payload="sha256:046554a6a6293776bef539b2f735d0708ef172c88791d4f1db60516e78c1a541",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53636675",
+                        entry="sha256:56026aba1d7d27028a2ff7e40a155bdaa5555fad90fe23e22ad03d3513a94a32",
+                        builder=Registry(),
+                        location=("0.12.3-e261a2633af6", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:33fa9743bde96a90a91f4fad9364040b95feb9f5b2af7142bb2f8917f4b0b00d",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["barrier", "default", "lazylock", "lock_api", "mutex", "once", "rwlock", "spin_mutex"],
+                    ),
+                    (
+                        archive="sha256:56ae6d31c9b766107b2239dc9a5a431666b190fbf106bf03ffd56a90e47afe7e",
+                        payload="sha256:046554a6a6293776bef539b2f735d0708ef172c88791d4f1db60516e78c1a541",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54069719",
+                        entry="sha256:26fc4467a08c2c60aaa38d73e8969e8da424973c13ec1b292dc453562c9e9ee7",
+                        builder=Registry(),
+                        location=("0.12.3-f35228cc9ee8", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:2f054d32635767ca417badcdbf6cebe92a13a013ed8aad8502f231a6f2a2a8ce",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["barrier", "default", "lazylock", "lock_api", "mutex", "once", "rwlock", "spin_mutex"],
+                    ),
+                    (
+                        archive="sha256:f32765034ef2d02388b5e93a073b4d8ae7618a756b12db558541b3f505e0185b",
+                        payload="sha256:046554a6a6293776bef539b2f735d0708ef172c88791d4f1db60516e78c1a541",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53675376",
+                        entry="sha256:096173a6b3ba4fedefeb0a35a3b4bc38afa8ac8c7dea61e56f8313b709a1d08f",
+                        builder=Registry(),
+                        location=("0.12.3-029763815bfa", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:441967e6eec4cccef60807f5cb4634e2b9669f2516544113880ea7ce9085b578",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["barrier", "default", "lazylock", "lock_api", "mutex", "once", "rwlock", "spin_mutex"],
+                    ),
+                    (
+                        archive="sha256:c532f7b5b90f622b51900c34193f91feb50880f0dfbb14f41e79a2a2305cd3b2",
+                        payload="sha256:046554a6a6293776bef539b2f735d0708ef172c88791d4f1db60516e78c1a541",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080515",
+                        entry="sha256:5208c73caaaaa0f644ec94922f82459b1ae24be4aeded9e70e2cd3e4640721fa",
+                        builder=Registry(),
+                        location=("0.12.3-43a70c43f0b0", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:ba9adc413d3c9ea058020c1b2c90060a666e4a14226121bec75bf067b8c50321",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:1b1efd1300b68f34c712ddf52332e89dbbccfa363d541044bdf6d590cf0139c6",
+                        Package,
+                        4555,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/1b1efd1300b68f34c712ddf52332e89dbbccfa363d541044bdf6d590cf0139c6",
+                ),
+                (
+                    (
+                        "sha256:6ac8711fb340c62ce0a4ecd463342d3fa0e8e70de697c863a2e1c0c53006003c",
+                        Package,
+                        1084,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/6ac8711fb340c62ce0a4ecd463342d3fa0e8e70de697c863a2e1c0c53006003c",
+                ),
+                (
+                    (
+                        "sha256:b66ffbb11ec70ee0829f0ad2d290ea6400a439bf69ec889cd4be29740d2ea44f",
+                        Package,
+                        5109,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/b66ffbb11ec70ee0829f0ad2d290ea6400a439bf69ec889cd4be29740d2ea44f",
+                ),
+            ],
+            (
+                "1.71",
+                "README.md",
+                ["Mathijs van de Nes <git@mathijs.vd-nes.nl>", "John Ericson <git@JohnEricson.me>", "Joshua Barretto <joshua.s.barretto@gmail.com>"],
+                "",
+                "Spin-based synchronization primitives",
+                "",
+                "MIT",
+                "",
+                "https://codeberg.org/zesterer/spin",
+            ),
+            [],
+            ("7c335e36204fb367bcd524764e4a1fa829aae058", "", "git"),
+            "",
+            [],
+            (Lib, false, "2021", "spin"),
+        ),
+        (
+            "crates-io/spin/0.10.1/loaf.toml",
+            [],
+            "sha256:2ffa02d7ec6db620f7534d674d7f1c781eee41f7ab704f23c94143e0a99badbb",
+            ("0.10.1", "crates-io", "sha256:023a211cb3138dbc438680b32560ad89f699977624c9f8dbb95a47d5b4c07dd3", "spin"),
+            [
+                (
+                    features=[],
+                    name="lock_api_crate",
+                    default_features=true,
+                    req="^0.4",
+                    loaf="crates-io/lock_api",
+                    optional=true,
+                ),
+                (
+                    features=["require-cas"],
+                    name="portable-atomic",
+                    default_features=false,
+                    req="^1.3",
+                    loaf="crates-io/portable-atomic",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/spin/0.10.1/loaf.toml",
+                archive="sha256:2ffa02d7ec6db620f7534d674d7f1c781eee41f7ab704f23c94143e0a99badbb",
+                revision=1,
+                adopted="2026-10-07T07:45:03Z",
+                reason="",
+            )],
+            {"barrier": ["mutex"], "default": ["lock_api", "mutex", "spin_mutex", "rwlock", "once", "lazy", "barrier"], "fair_mutex": ["mutex"], "lazy": ["once"], "lock_api": ["dep:lock_api_crate"], "mutex": [], "once": [], "portable-atomic": ["dep:portable-atomic"], "portable_atomic": ["portable-atomic"], "rwlock": [], "spin_mutex": ["mutex"], "std": [], "ticket_mutex": ["mutex"], "use_ticket_mutex": ["mutex", "ticket_mutex"]},
+            "0.10.1",
+            "2026-10-07T07:45:03Z",
+            ["spinlock", "mutex", "rwlock"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["mutex", "once", "rwlock", "spin_mutex"],
+                    ),
+                    (
+                        archive="sha256:ba6d8a4121c1712cb13f886f5b76a2f4e7b32fbe90be4ec1ac62363d086786c6",
+                        payload="sha256:f1925a05b9428d623bc72014ee37eb67aedbc2c6972f4d817b4e8724281a1427",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53627907",
+                        entry="sha256:b65e67578aec1df252f98077e294b5eda5a1ee686455e17555a51e892835793b",
+                        builder=Registry(),
+                        location=("0.10.1-707abced722e", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:d40c5e1c4001aa636dff4d1a4395be505a1afcb7d86fc8f2f025adef608817e7",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["mutex", "once", "rwlock", "spin_mutex"],
+                    ),
+                    (
+                        archive="sha256:9fa28336b98315c55d43714b552e2cb58ba109ae03c6a38b62687473bddb2af9",
+                        payload="sha256:f1925a05b9428d623bc72014ee37eb67aedbc2c6972f4d817b4e8724281a1427",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54023396",
+                        entry="sha256:5f1e50a3a6cbd489acdc18357e34656e66fa253b1788f0af6f8c964120d1f441",
+                        builder=Registry(),
+                        location=("0.10.1-2987c977d196", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:72065ab60363069f3cb8a44d76c3969cc3f0232ea3eeaaac76894e63e4cbe8aa",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["mutex", "once", "rwlock", "spin_mutex"],
+                    ),
+                    (
+                        archive="sha256:740cc88f60e84c8ad0d8f8e069d09ab6ccf0bda309e886ae97e94d15885d720c",
+                        payload="sha256:f1925a05b9428d623bc72014ee37eb67aedbc2c6972f4d817b4e8724281a1427",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53909670",
+                        entry="sha256:71191b438871cbd95066a1e5e909a6e7eefd0f3cb6b3a1d426f984262da50035",
+                        builder=Registry(),
+                        location=("0.10.1-116a83ff43ce", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:f00761f03d6c9b7ec5bac1c03870d0d6dd86bcba3e92a51c1325cd99863f810b",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["mutex", "once", "rwlock", "spin_mutex"],
+                    ),
+                    (
+                        archive="sha256:6012f59d8d94fcab0976eb029379dd5622fdc1692190f6b42603f7c70e13230d",
+                        payload="sha256:f1925a05b9428d623bc72014ee37eb67aedbc2c6972f4d817b4e8724281a1427",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080089",
+                        entry="sha256:ea20474fd26cd18cc8235cb7dbf17943259c8a746cd964a8c1c6d2501be22c4a",
+                        builder=Registry(),
+                        location=("0.10.1-701016211c45", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:374feaa244168873d83c3849e4621e78e92c8cbae73feeaf0710f6694d19dcf7",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:d0f78900e4881b1f3b07eadb044951ac085de495b935ea702ec2c02f115198a4",
+                        Package,
+                        4454,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/d0f78900e4881b1f3b07eadb044951ac085de495b935ea702ec2c02f115198a4",
+                ),
+                (
+                    (
+                        "sha256:6ac8711fb340c62ce0a4ecd463342d3fa0e8e70de697c863a2e1c0c53006003c",
+                        Package,
+                        1084,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/6ac8711fb340c62ce0a4ecd463342d3fa0e8e70de697c863a2e1c0c53006003c",
+                ),
+                (
+                    (
+                        "sha256:0a36ecfcb5b686c962f28166d88ac7f8751ae3dd9002927bbaa398aabd896a19",
+                        Package,
+                        3757,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/0a36ecfcb5b686c962f28166d88ac7f8751ae3dd9002927bbaa398aabd896a19",
+                ),
+            ],
+            (
+                "1.60",
+                "README.md",
+                ["Mathijs van de Nes <git@mathijs.vd-nes.nl>", "John Ericson <git@JohnEricson.me>", "Joshua Barretto <joshua.s.barretto@gmail.com>"],
+                "",
+                "Spin-based synchronization primitives",
+                "",
+                "MIT",
+                "",
+                "https://github.com/mvdnes/spin-rs.git",
+            ),
+            [],
+            ("026d8e95bf03f90ad2067038df4c138ebc1ac4e7", "", "git"),
+            "",
+            [],
+            (Lib, false, "2015", "spin"),
+        ),
+        (
+            "crates-io/spin/0.9.9/loaf.toml",
+            [],
+            "sha256:c8ac0087637fb1e661bdf628220af532eb9ed9de01ce23c1bca5669ac617503b",
+            ("0.9.9", "crates-io", "sha256:3763264f6b73151db08c50ff20d7d8a0b8796e021cdea7ceedad07b80155fa0e", "spin"),
+            [
+                (
+                    features=[],
+                    name="lock_api_crate",
+                    default_features=true,
+                    req="^0.4",
+                    loaf="crates-io/lock_api",
+                    optional=true,
+                ),
+                (
+                    features=[],
+                    name="portable-atomic",
+                    default_features=false,
+                    req="^1",
+                    loaf="crates-io/portable-atomic",
+                    optional=true,
+                ),
+            ],
+            1,
+            0,
+            (Package, Package),
+            [(
+                manifest="crates-io/spin/0.9.9/loaf.toml",
+                archive="sha256:c8ac0087637fb1e661bdf628220af532eb9ed9de01ce23c1bca5669ac617503b",
+                revision=1,
+                adopted="2026-10-07T07:42:50Z",
+                reason="",
+            )],
+            {"barrier": ["mutex"], "default": ["lock_api", "mutex", "spin_mutex", "rwlock", "once", "lazy", "barrier"], "fair_mutex": ["mutex"], "lazy": ["once"], "lock_api": ["lock_api_crate"], "lock_api_crate": ["dep:lock_api_crate"], "mutex": [], "once": [], "portable-atomic": ["dep:portable-atomic"], "portable_atomic": ["portable-atomic"], "rwlock": [], "spin_mutex": ["mutex"], "std": [], "ticket_mutex": ["mutex"], "use_ticket_mutex": ["mutex", "ticket_mutex"]},
+            "0.9.9",
+            "2026-10-07T07:42:50Z",
+            ["spinlock", "mutex", "rwlock"],
+            false,
+            ("encero-systems/incan.pub maintainers", "encero-systems/incan.pub maintainers"),
+            [
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "aarch64-apple-darwin",
+                        ["barrier", "default", "lazy", "lock_api", "lock_api_crate", "mutex", "once", "rwlock", "spin_mutex"],
+                    ),
+                    (
+                        archive="sha256:57e99e116233ffc0f219891e537f848ed363efb7f44ead3feaa7199a6be1babb",
+                        payload="sha256:da3a499cf85d64414a45964585890ad3148ea04ac3c0940e0dfb5b4ea9449bcf",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53621604",
+                        entry="sha256:20019ec650c9976ec656c0cc60943514d9dafa6ebae68edb33e2c203f0fcff2d",
+                        builder=Registry(),
+                        location=("0.9.9-e39b12bb8419", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:585dc3f48752069cb3bc0b47c734d1bf0dbe48c62e578e2a79a6d7bd31858d40",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["mutex", "spin_mutex"]),
+                    (
+                        archive="sha256:3ac18bf5d9ee7ff9824c820a84d7b0c53d229e442bcfb86648792b04b8c5a90e",
+                        payload="sha256:3eeac2e9000e882895c15ae9012c83ae218a089a364eba0cf4f2cbe20e278f62",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53625310",
+                        entry="sha256:e764019d35cab661c1b93296a34f50647135cd08011900d399dac1bee2718512",
+                        builder=Registry(),
+                        location=("0.9.9-f0e32f7c5f7f", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:3b1c45c0e566ea7dabb63287fb864658006b6d780721892e94efe8291d5e7237",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "aarch64-apple-darwin", ["once"]),
+                    (
+                        archive="sha256:3ad5233a344913836b28588defc1ac069d5a3d77d24859881c62325cb57f680e",
+                        payload="sha256:cd4599af8829f0657cda2549bebe056794428283cbdfb0587c21cdc2599e92b2",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53954876",
+                        entry="sha256:5bfbb96bbe1ead47c069650cfd09fd9b8b92e1ea5459dfbc10cfc252f49594e9",
+                        builder=Registry(),
+                        location=("0.9.9-3de35d0e0077", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:6b6c8d11dccb83d6713aaf6ce1052c53181d4430443fc8648c5aae1f41f5190e",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "aarch64-apple-darwin",
+                        ["barrier", "default", "lazy", "lock_api", "lock_api_crate", "mutex", "once", "rwlock", "spin_mutex"],
+                    ),
+                    (
+                        archive="sha256:6c513b62a2f246b297d158b3de6e1157f45eee87f6347acb8bb60cd221598785",
+                        payload="sha256:da3a499cf85d64414a45964585890ad3148ea04ac3c0940e0dfb5b4ea9449bcf",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54041797",
+                        entry="sha256:749abd49ac708cdc2b015c7ec974da01fe46ac6ab71977ce5249af0e5ccfa757",
+                        builder=Registry(),
+                        location=("0.9.9-c8a260d041e8", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:8656d2d47c4b9089a03edd8d642d4a1ae74d68d42d66deabfbd442ae0d4edec7",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["mutex", "spin_mutex"]),
+                    (
+                        archive="sha256:df529e2eb4ba18221902a3b8e4e97eb196a5b8502ad44a132e3851b9cd3fd9d0",
+                        payload="sha256:3eeac2e9000e882895c15ae9012c83ae218a089a364eba0cf4f2cbe20e278f62",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54026807",
+                        entry="sha256:e6a7f1e6fdecf701e4eeaa072e90cbe25246d0f507b68e4a32d630be452d03f9",
+                        builder=Registry(),
+                        location=("0.9.9-2fde4be16355", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:b0fb2b6f760313729b43fb7ee814a04988ad109e085f873b6e1385d426a32e9b",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "aarch64-apple-darwin", ["once"]),
+                    (
+                        archive="sha256:79b90f5137dacf61b89e0dfc1a2bdeb5d18c71c3794a960f4e6436d2013335f7",
+                        payload="sha256:cd4599af8829f0657cda2549bebe056794428283cbdfb0587c21cdc2599e92b2",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54043641",
+                        entry="sha256:8961ffd8ea7359248a4725f496f9080807003d19d6d791130570bbf873a2eb74",
+                        builder=Registry(),
+                        location=("0.9.9-4b9d8c19acb7", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:272dbf8900b7fa0b59f8753dce325ea6ead0cefae7484c9cf0a4cdc74a28af2b",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Debug,
+                        "x86_64-unknown-linux-gnu",
+                        ["barrier", "default", "lazy", "lock_api", "lock_api_crate", "mutex", "once", "rwlock", "spin_mutex"],
+                    ),
+                    (
+                        archive="sha256:3fd5a7965f7189897c182220fcf783055dac22609afbe657faba64c6b42772fb",
+                        payload="sha256:da3a499cf85d64414a45964585890ad3148ea04ac3c0940e0dfb5b4ea9449bcf",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53674850",
+                        entry="sha256:14f117a0cfba0428f3d3799368cae4eb1b1fe4134f9895c4759f1c8f45b88aae",
+                        builder=Registry(),
+                        location=("0.9.9-1df08b0d24ad", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:66965b5ab9f24c9b4f58e8110e569f414b494426c2b7d402b4f82d53ce1a9a7c",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["mutex", "spin_mutex"]),
+                    (
+                        archive="sha256:36b47413c42ec55c1914c2962cde13a00194c59f179f0c49a4c31e172589b84a",
+                        payload="sha256:3eeac2e9000e882895c15ae9012c83ae218a089a364eba0cf4f2cbe20e278f62",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53910931",
+                        entry="sha256:e7bbe9c57a53e2f3f9ca1cdb30698b08abd39868b7148bd7611bba335d29b640",
+                        builder=Registry(),
+                        location=("0.9.9-250b51d1ce51", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:102c31e4748d4b9a11965d8752dceade75745420590c6c95c0927958f4c5272e",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Debug, "x86_64-unknown-linux-gnu", ["once"]),
+                    (
+                        archive="sha256:bcd1498f46ead4bde6587ff2b15a9abec578a35d2576d069e77de297658f6667",
+                        payload="sha256:cd4599af8829f0657cda2549bebe056794428283cbdfb0587c21cdc2599e92b2",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/53950367",
+                        entry="sha256:f5fd9c8d03a3133065e9c05c150dd13a08c4a4784296337a5e690ec9324687bc",
+                        builder=Registry(),
+                        location=("0.9.9-d68220f9ab27", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:8fbd3467bfc3280f4ec82cf0e54e33e41b85e8db397ec60a026102c5d786d39b",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["barrier", "default", "lazy", "lock_api", "lock_api_crate", "mutex", "once", "rwlock", "spin_mutex"],
+                    ),
+                    (
+                        archive="sha256:c901b9613686df86a7b6044ffb8a7dc22da1d74d2150ea2522d8bf5e1a4bb155",
+                        payload="sha256:da3a499cf85d64414a45964585890ad3148ea04ac3c0940e0dfb5b4ea9449bcf",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54078384",
+                        entry="sha256:761b5930266a15896f90e25dac4dfb69280f4abe9cf4d7dd6717182128dd7b14",
+                        builder=Registry(),
+                        location=("0.9.9-638ff5b005fb", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:a1997dfc9d8035a32cd16bdeb015e0c939222e6a40894fa2b57d5272b446793d",
+                    ),
+                ),
+                (
+                    (
+                        "rustc 1.98.0 (88d9e12ae 2026-08-18)",
+                        Release,
+                        "x86_64-unknown-linux-gnu",
+                        ["mutex", "spin_mutex"],
+                    ),
+                    (
+                        archive="sha256:3e2fd30bf0416c5ba305a78a08e2b0ec22e5f536decd78e3b3057aac7054fec5",
+                        payload="sha256:3eeac2e9000e882895c15ae9012c83ae218a089a364eba0cf4f2cbe20e278f62",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54082755",
+                        entry="sha256:db336a30d560d5710dad0d129d10a4924bcfe242e994fa221929a7048c290617",
+                        builder=Registry(),
+                        location=("0.9.9-ba38dacd8552", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:a9b8b2e77ffabd88418cab1c47f583ef7d5daf61ef49258eb104e834ea389d3c",
+                    ),
+                ),
+                (
+                    ("rustc 1.98.0 (88d9e12ae 2026-08-18)", Release, "x86_64-unknown-linux-gnu", ["once"]),
+                    (
+                        archive="sha256:6a21d30e1730c397b28740b6deda8cae1f8bcfddf98aadc5a20c0a3b309a671d",
+                        payload="sha256:cd4599af8829f0657cda2549bebe056794428283cbdfb0587c21cdc2599e92b2",
+                        attestation="https://github.com/encero-systems/incan.pub/attestations/54080515",
+                        entry="sha256:ba3ff9e00e9de9c4feea62bdcc52f46e2b9bf3c6fa2581b6cfe2f8bba20924c6",
+                        builder=Registry(),
+                        location=("0.9.9-a367e58bbadd", "ghcr.io", "encero-systems/incan.pub/crates-io/spin"),
+                        unit_identity="sha256:9a7eefb8e6dc3e9985cc8776405ddaaeb03c427aa6abfc486e7f6bdd24f9dbad",
+                    ),
+                ),
+            ],
+            [
+                (
+                    (
+                        "sha256:78f0456ba0f3fa490d2bf38d79c42b293d551a9951da5bef0e1e5043143abf78",
+                        Package,
+                        4891,
+                        Readme,
+                        "README.md",
+                        Markdown,
+                    ),
+                    "content/sha256/78f0456ba0f3fa490d2bf38d79c42b293d551a9951da5bef0e1e5043143abf78",
+                ),
+                (
+                    (
+                        "sha256:6ac8711fb340c62ce0a4ecd463342d3fa0e8e70de697c863a2e1c0c53006003c",
+                        Package,
+                        1084,
+                        License,
+                        "LICENSE",
+                        Text,
+                    ),
+                    "content/sha256/6ac8711fb340c62ce0a4ecd463342d3fa0e8e70de697c863a2e1c0c53006003c",
+                ),
+                (
+                    (
+                        "sha256:b1175db7008faf6d2fb85527bfa52580105a65ab352f25a55204794b33c97427",
+                        Package,
+                        3472,
+                        Changelog,
+                        "CHANGELOG.md",
+                        Markdown,
+                    ),
+                    "content/sha256/b1175db7008faf6d2fb85527bfa52580105a65ab352f25a55204794b33c97427",
+                ),
+            ],
+            (
+                "1.38",
+                "README.md",
+                ["Mathijs van de Nes <git@mathijs.vd-nes.nl>", "John Ericson <git@JohnEricson.me>", "Joshua Barretto <joshua.s.barretto@gmail.com>"],
+                "",
+                "Spin-based synchronization primitives",
+                "",
+                "MIT",
+                "",
+                "https://github.com/mvdnes/spin-rs.git",
+            ),
+            [],
+            ("d882207a7befa5dd74981306e9c2cc2c3ef21cd7", "", "git"),
+            "",
+            [],
+            (Lib, false, "2015", "spin"),
+        ),
+    ],
+    name="crates-io/spin",
+)
