@@ -46,16 +46,14 @@ jobs:
           LOAVES_PUB_REGISTRY_USER: ${{ github.actor }}
           LOAVES_PUB_REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSIONS: ${{ inputs.versions }}
-        # A version whose adoption no longer reproduces its archive is refused by push-source; the others still go up,
-        # and the run fails at the end naming every refused version.
+        # One push-source reads the index once for every version. A version whose adoption no longer reproduces its
+        # archive is refused; the others still go up, and the run fails at the end naming every refused version.
         run: |
-          refused=""
+          set -f
+          pairs=""
           for pair in $VERSIONS; do
-            "$RUNNER_TEMP/tool/loaves-pub" push-source "${pair%@*}" "${pair#*@}" \
-              --cache "$RUNNER_TEMP/cache" --blobs "$RUNNER_TEMP/blobs" --work "$RUNNER_TEMP/work" \
-              || refused="$refused $pair"
+            pairs="$pairs ${pair%@*} ${pair#*@}"
           done
-          if [ -n "$refused" ]; then
-            echo "::error::not pushed:$refused"
-            exit 1
-          fi
+          "$RUNNER_TEMP/tool/loaves-pub" push-source $pairs \
+            --cache "$RUNNER_TEMP/cache" --blobs "$RUNNER_TEMP/blobs" --work "$RUNNER_TEMP/work" \
+            || { echo "::error::push-source refused versions; the log names each one"; exit 1; }
