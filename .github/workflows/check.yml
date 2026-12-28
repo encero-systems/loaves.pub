@@ -88,33 +88,6 @@ jobs:
           name: loaves-pub-${{ matrix.triple }}
           path: ${{ runner.temp }}/loaves-pub.tar.gz
           retention-days: 1
-      # This tool reads only the typed records (docs/model.md). While `index` still holds the earlier JSON records, the
-      # run admits their conversion instead: the branch `index-conversion` holds `index` converted in one unsigned
-      # commit. It is taken only if its parent is `index`'s head but for audit/v1.json, which the daily sign job
-      # rewrites, and only if it holds no JSON file. Once `index` holds COMIC records it is admitted itself; this step
-      # goes then, and the branch with it.
-      - name: Take the conversion while the index holds JSON
-        if: matrix.triple == 'x86_64-unknown-linux-gnu' && steps.published.outputs.present != 'true'
-        working-directory: index
-        run: |
-          if [ -n "$(git ls-files -- '*.comic' | head -n 1)" ]; then
-            echo "index holds COMIC records; admitting it"
-            exit 0
-          fi
-          git fetch --no-tags --depth=2 origin index-conversion
-          conversion="$(git rev-parse FETCH_HEAD)"
-          changed="$(git diff --name-only "$conversion^" HEAD -- . ':(exclude)audit/v1.json' | head -n 20 | tr '\n' ' ')"
-          if [ -n "$changed" ]; then
-            echo "::error title=Regenerate the conversion::index-conversion was converted from an index that differs from index's head in more than audit/v1.json (${changed% }); convert index's head again and push it to index-conversion"
-            exit 1
-          fi
-          json="$(git ls-tree -r --name-only "$conversion" | grep -c '\.json$' || true)"
-          if [ "$json" != 0 ]; then
-            echo "::error title=The conversion holds JSON::index-conversion holds $json .json file(s); it must hold COMIC records only"
-            exit 1
-          fi
-          echo "admitting index-conversion at $conversion, converted from $(git rev-parse "$conversion^"); index is at $(git rev-parse HEAD)"
-          git checkout --quiet --detach "$conversion"
       - name: Snapshot the crates.io index lines the log names
         if: matrix.triple == 'x86_64-unknown-linux-gnu' && steps.published.outputs.present != 'true'
         working-directory: index
