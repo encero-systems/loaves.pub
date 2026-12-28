@@ -1,0 +1,227 @@
+"""
+Sigstore's bytes, read straight into typed models: the build-provenance bundle GitHub attests a release with, the
+in-toto statement inside it, and what `gh attestation verify --format json` prints about the run it verified.
+
+This is a read-only boundary module: it turns another system's JSON into models and never writes JSON. Only the members
+the registry's checks read are declared; a bundle's or a report's other members are not read. A stored bundle is
+re-read offline (`check_bundle` in src/authored.incn) without its cryptography, which `gh attestation verify` checked at
+admission.
+"""
+
+from std.encoding import base64
+from std.serde.json import Deserialize
+
+from pub::incan_registry_contract.common import WorkflowRun
+
+
+pub const IN_TOTO_PAYLOAD: str = "application/vnd.in-toto+json"
+
+
+pub def github_issuer() -> str:
+    """The OpenID Connect issuer of a GitHub Actions workflow identity."""
+    return "https://token.actions.githubusercontent.com"
+
+
+@derive(Deserialize, Clone)
+pub model LogEntry:
+    """One transparency-log entry of a bundle, by its index in the log."""
+
+    pub log_index as "logIndex": str
+
+
+@derive(Deserialize, Clone)
+pub model VerificationMaterial:
+    pub tlog_entries as "tlogEntries": Option[list[LogEntry]]
+
+
+@derive(Deserialize, Clone)
+pub model DsseEnvelope:
+    """The signed envelope of a statement: its media type and the statement, base64."""
+
+    pub payload_type as "payloadType": str
+    pub payload: str
+
+
+@derive(Deserialize, Clone)
+pub model SigstoreBundle:
+    """A Sigstore bundle: its transparency-log entries and the DSSE envelope of the statement it signs."""
+
+    pub verification_material as "verificationMaterial": VerificationMaterial
+    pub dsse_envelope as "dsseEnvelope": Option[DsseEnvelope]
+
+    pub def logged(self) -> bool:
+        """Whether the bundle carries a transparency-log entry."""
+        match self.verification_material.tlog_entries:
+            Some(entries) => return len(entries) > 0
+            None => return false
+
+
+@derive(Deserialize, Clone)
+pub model SubjectDigest:
+    pub sha256: Option[str]
+
+
+@derive(Deserialize, Clone)
+pub model StatementSubject:
+    """One artifact a statement attests, by its digests."""
+
+    pub digest: SubjectDigest
+
+
+@derive(Deserialize, Clone)
+pub model WorkflowSource:
+    """The workflow GitHub's provenance names: its repository's URL, its file, and the ref it ran at."""
+
+    pub repository: str
+    pub path: str
+    pub ref: str
+
+
+@derive(Deserialize, Clone)
+pub model ExternalParameters:
+    pub workflow: WorkflowSource
+
+
+@derive(Deserialize, Clone)
+pub model DependencyDigest:
+    pub git_commit as "gitCommit": Option[str]
+
+
+@derive(Deserialize, Clone)
+pub model ResolvedDependency:
+    pub digest: Option[DependencyDigest]
+
+
+@derive(Deserialize, Clone)
+pub model BuildDefinition:
+    pub external_parameters as "externalParameters": ExternalParameters
+    pub resolved_dependencies as "resolvedDependencies": Option[list[ResolvedDependency]]
+
+
+@derive(Deserialize, Clone)
+pub model Provenance:
+    pub build_definition as "buildDefinition": BuildDefinition
+
+
+@derive(Deserialize, Clone)
+pub model InTotoStatement:
+    """An in-toto statement of SLSA build provenance: the artifacts it attests and the build that made them."""
+
+    pub subject: list[StatementSubject]
+    pub predicate: Provenance
+
+    pub def names(self, digest: str) -> bool:
+        """Whether `digest`, a `sha256:` identity, is among the statement's subjects."""
+        for subject in self.subject:
+            match subject.digest.sha256:
+                Some(hex) =>
+                    if "sha256:" + hex == digest:
+                        return true
+                None => pass
+        return false
+
+    pub def workflow(self) -> WorkflowSource:
+        return self.predicate.build_definition.external_parameters.workflow
+
+    pub def ran_on(self, commit: str) -> bool:
+        """Whether the build resolved its source at `commit`."""
+        match self.predicate.build_definition.resolved_dependencies:
+            Some(dependencies) =>
+                for dependency in dependencies:
+                    match dependency.digest:
+                        Some(digest) =>
+                            if digest.git_commit == Some(commit):
+                                return true
+                        None => pass
+            None => pass
+        return false
+
+
+@derive(Deserialize, Clone)
+pub model Certificate:
+    """The Fulcio certificate of a verified signature: the workflow identity, its issuer and the source commit."""
+
+    pub subject_alternative_name as "subjectAlternativeName": str
+    pub issuer: str
+    pub source_repository_digest as "sourceRepositoryDigest": str
+
+
+@derive(Deserialize, Clone)
+pub model VerifiedSignature:
+    pub certificate: Certificate
+
+
+@derive(Deserialize, Clone)
+pub model VerificationResult:
+    pub signature: VerifiedSignature
+
+
+@derive(Deserialize, Clone)
+pub model VerifiedAttestation:
+    """One attestation `gh attestation verify` verified."""
+
+    pub verification_result as "verificationResult": VerificationResult
+
+
+@derive(Deserialize, Clone)
+pub type VerifiedAttestations = newtype list[VerifiedAttestation]
+
+
+pub def read_bundle(text: str, label: str) -> Result[SigstoreBundle, str]:
+    """A stored Sigstore bundle."""
+    match SigstoreBundle.from_json(text):
+        Ok(bundle) => return Ok(bundle)
+        Err(error) => return Err(f"{label}: the attestation bundle is not a Sigstore bundle: {error}")
+
+
+pub def read_statement(envelope: DsseEnvelope, label: str) -> Result[InTotoStatement, str]:
+    """The in-toto statement a DSSE envelope carries."""
+    match base64.b64decode(envelope.payload):
+        Ok(data) =>
+            match data.decode():
+                Ok(decoded) =>
+                    match InTotoStatement.from_json(decoded):
+                        Ok(statement) => return Ok(statement)
+                        Err(error) => return Err(f"{label}: the attested statement is not SLSA build provenance: {error}")
+                Err(_) => return Err(f"{label}: the attested statement is not UTF-8")
+        Err(_) => return Err(f"{label}: the DSSE payload is not base64")
+
+
+pub def verify_arguments(subject_file: str, bundle_file: str, repository: str, workflow: str) -> list[str]:
+    """
+    The arguments of `gh attestation verify` that check `bundle_file` attests `subject_file` from `repository`'s
+    `workflow`, and print the report `read_verified_run` reads.
+    """
+    return [
+        "attestation", "verify", subject_file, "--bundle", bundle_file, "--repo", repository,
+        "--signer-workflow", repository + "/" + workflow, "--format", "json",
+    ]
+
+
+pub def read_verified_run(text: str) -> Result[WorkflowRun, str]:
+    """
+    The run `gh attestation verify --format json` reports: its first verified attestation's certificate identity,
+    issuer and source commit, with the repository, workflow and ref the identity names.
+    """
+    mut results: list[VerifiedAttestation] = []
+    match VerifiedAttestations.from_json(text):
+        Ok(found) => results = found.0
+        Err(error) => return Err(f"gh attestation verify printed no verification report: {error}")
+    if len(results) == 0:
+        return Err("gh attestation verify reported no verified attestation")
+    certificate = results[0].verification_result.signature.certificate
+    identity = certificate.subject_alternative_name
+    if certificate.issuer != github_issuer() or not identity.startswith("https://github.com/"):
+        return Err(f"the bundle's certificate is not a GitHub Actions workflow identity: {identity}")
+    halves = identity[19:].split("@")
+    segments = halves[0].split("/")
+    if len(halves) != 2 or len(segments) < 3:
+        return Err(f"the bundle's certificate names no workflow run: {identity}")
+    return Ok(WorkflowRun(
+        identity=identity,
+        issuer=certificate.issuer,
+        repository=segments[0] + "/" + segments[1],
+        workflow="/".join(segments[2:]),
+        ref=halves[1],
+        commit=certificate.source_repository_digest,
+    ))

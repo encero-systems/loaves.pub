@@ -3,9 +3,10 @@ Native work observed while a build script runs: its C and C++ compiles and the a
 `link` records RFC 119 declares.
 
 While a build script runs, `CC`, `CXX` and `AR` name copies of this tool. Each copy runs the explicit compiler or
-archiver it stands for and, after a successful run, writes one trace file naming the executable, its working
-directory, its arguments and the package's `CARGO_MANIFEST_DIR`, `OUT_DIR` and `TARGET`. After the script, the traces
-are converted under the rules the earlier harvest used, so a record made here equals one made there:
+archiver it stands for and, after a successful run, writes one trace (`NativeTrace`, a COMIC document) naming the
+executable, its working directory, its arguments and the package's `CARGO_MANIFEST_DIR`, `OUT_DIR` and `TARGET`. After
+the script, the traces are converted under the rules the earlier harvest used, so a record made here equals one made
+there:
 
 - every object an archive holds comes from one plain `-c SOURCE -o OBJECT` compile by one explicit compiler, and every
   `static=<name>` library the script links has exactly one archive `lib<name>.a`;
@@ -14,29 +15,34 @@ are converted under the rules the earlier harvest used, so a record made here eq
   installation become owner paths;
 - the compiler is identified by the digest of an inventory of everything its owner paths reach;
 - a compile whose object is never archived is a probe, recorded only as evidence.
+
+A tree's digest and a probe's digest are Oven's identities (`incan.oven.publisher-artifact-tree/1`,
+`incan.oven.native-compiler-probe/1`): their preimages are spelled here exactly as Oven spells them.
 """
 
 from std.fs import Path
-from std.json import JsonValue, parse
 
-from canonical import canonical, digest_bytes, digest_text, json_string
-from events import string_list_member, string_member
+from pub::incan_registry_contract import RecordCodec
+from pub::incan_registry_contract.handoffs import NativeTrace
+from pub::incan_registry_contract.event_fact import (
+    Argument,
+    Artifact,
+    ArtifactKind,
+    CompiledObject,
+    Executable,
+    Language,
+    Library,
+    LibraryKind,
+    LinkRecord,
+    TreeMember,
+)
+
+from canonical import digest_bytes, digest_text
 from host import argv, canonical_path, environment_value, link_target, run_passthrough, working_directory
 
 
-@derive(Clone)
-pub model Invocation:
-    """One successful compiler or archiver run, as its wrapper recorded it."""
-
-    pub reason: str
-    pub executable: str
-    pub directory: str
-    pub arguments: list[str]
-    pub manifest_dir: str
-    pub out_dir: str
-    pub target: str
-    pub reads: list[str]
-    pub read_set: bool
+# A trace file's suffix: one COMIC document whose root is a `NativeTrace`.
+const TRACE_SUFFIX: str = ".comic"
 
 
 @derive(Clone)
@@ -55,7 +61,7 @@ pub model Conversion:
     `OUT_DIR` files its compiles read (by path below `OUT_DIR`), which the fact commits as `out` files.
     """
 
-    pub records: list[JsonValue]
+    pub records: list[LinkRecord]
     pub probes: list[str]
     pub products: list[str]
     pub out_reads: list[str]
@@ -63,7 +69,7 @@ pub model Conversion:
 
 @derive(Clone)
 model Compile:
-    pub invocation: Invocation
+    pub invocation: NativeTrace
     pub source: str
     pub output: str
 
@@ -107,32 +113,28 @@ pub def run_wrapper(role: str) -> Result[int, str]:
     code = run_passthrough(executable, actual)?
     if code != 0:
         return Ok(code)
-    mut reads: list[JsonValue] = []
+    mut reads: list[str] = []
     if len(depfile) > 0:
-        for path in dependency_reads(depfile, directory)?:
-            reads.append(JsonValue.string(path))
+        reads = dependency_reads(depfile, directory)?
         match Path(depfile).unlink():
             Ok(_) => pass
             Err(error) => return Err(f"native trace: {error.message()}")
     mut reason = "compile"
     if role == "ar":
         reason = "archive"
-    mut values: list[JsonValue] = []
-    for argument in arguments:
-        values.append(JsonValue.string(argument))
-    record = JsonValue.object({
-        "reason": JsonValue.string(reason),
-        "executable": JsonValue.string(executable),
-        "directory": JsonValue.string(directory),
-        "arguments": JsonValue.array(values),
-        "manifest_dir": JsonValue.string(environment_value("CARGO_MANIFEST_DIR").unwrap_or("")),
-        "out_dir": JsonValue.string(environment_value("OUT_DIR").unwrap_or("")),
-        "target": JsonValue.string(environment_value("TARGET").unwrap_or("")),
-        "reads": JsonValue.array(reads),
-        "read_set": JsonValue.bool(len(depfile) > 0),
-    })
-    text = canonical(record)?
-    match Path(trace + "/" + digest_text(text)[7:] + ".json").write_text(text, "utf-8", "strict", None):
+    record = NativeTrace(
+        reason=reason,
+        executable=executable,
+        directory=directory,
+        arguments=arguments,
+        manifest_dir=environment_value("CARGO_MANIFEST_DIR").unwrap_or(""),
+        out_dir=environment_value("OUT_DIR").unwrap_or(""),
+        target=environment_value("TARGET").unwrap_or(""),
+        reads=reads,
+        read_set=len(depfile) > 0,
+    )
+    document = RecordCodec.comic[NativeTrace]([record])?
+    match Path(trace + "/" + digest_bytes(document)[7:] + TRACE_SUFFIX).write_bytes(document):
         Ok(_) => return Ok(0)
         Err(error) => return Err(f"native trace: {error.message()}")
 
@@ -166,15 +168,9 @@ def dependency_reads(depfile: str, directory: str) -> Result[list[str], str]:
     return Ok(out)
 
 
-def flag_member(value: JsonValue, key: str) -> bool:
-    match value.get(key):
-        Some(found) => return found.as_bool().unwrap_or(false)
-        None => return false
-
-
-pub def read_traces(directory: str) -> Result[list[Invocation], str]:
+pub def read_traces(directory: str) -> Result[list[NativeTrace], str]:
     """Every trace a script's wrappers wrote, in file-name order."""
-    mut out: list[Invocation] = []
+    mut out: list[NativeTrace] = []
     path = Path(directory)
     if not path.is_dir():
         return Ok(out)
@@ -182,32 +178,25 @@ pub def read_traces(directory: str) -> Result[list[Invocation], str]:
     match path.iterdir():
         Ok(children) =>
             for child in children:
-                names.append(child.name())
+                if child.name().endswith(TRACE_SUFFIX):
+                    names.append(child.name())
         Err(error) => return Err(f"native trace: {error.message()}")
     for name in sorted(names):
-        match Path(directory + "/" + name).read_text("utf-8", "strict"):
-            Ok(text) =>
-                match parse(text):
-                    Ok(value) =>
-                        out.append(Invocation(
-                            reason=string_member(value, "reason"),
-                            executable=string_member(value, "executable"),
-                            directory=string_member(value, "directory"),
-                            arguments=string_list_member(value, "arguments").unwrap_or([]),
-                            manifest_dir=string_member(value, "manifest_dir"),
-                            out_dir=string_member(value, "out_dir"),
-                            target=string_member(value, "target"),
-                            reads=string_list_member(value, "reads").unwrap_or([]),
-                            read_set=flag_member(value, "read_set"),
-                        ))
-                    Err(error) => return Err(f"native trace {name}: {error.message()}")
+        match Path(directory + "/" + name).read_bytes():
+            Ok(data) =>
+                match RecordCodec.read[NativeTrace](data):
+                    Ok(records) =>
+                        if len(records) != 1:
+                            return Err(f"native trace {name}: a trace file holds exactly one trace, not {len(records)}")
+                        out.append(records[0].clone())
+                    Err(error) => return Err(f"native trace {name}: {error}")
             Err(error) => return Err(f"native trace {name}: {error.message()}")
     return Ok(out)
 
 
-pub def convert(traces: list[Invocation], libraries: list[str], compilers: list[Compiler]) -> Result[Conversion, str]:
+pub def convert(traces: list[NativeTrace], libraries: list[str], compilers: list[Compiler]) -> Result[Conversion, str]:
     """One link record per archive the script made, after proving every archived object has exactly one compile."""
-    mut compiles: list[Invocation] = []
+    mut compiles: list[NativeTrace] = []
     for trace in traces:
         if trace.reason == "compile":
             compiles.append(trace)
@@ -249,7 +238,7 @@ pub def convert(traces: list[Invocation], libraries: list[str], compilers: list[
             Err(_) => pass
         if not handled:
             probes.append(probe_digest(invocation, compilers)?)
-    mut records: list[JsonValue] = []
+    mut records: list[LinkRecord] = []
     mut matched: list[str] = []
     mut products: list[str] = []
     for archive in sorted(list(archives.keys())):
@@ -281,32 +270,38 @@ pub def convert(traces: list[Invocation], libraries: list[str], compilers: list[
     return Ok(Conversion(records=records, probes=sorted(probes), products=products, out_reads=out_reads_of(records)))
 
 
-pub def out_reads_of(records: list[JsonValue]) -> list[str]:
+pub def out_reads_of(records: list[LinkRecord]) -> list[str]:
     """The `OUT_DIR` files the records' `out` sources hold, by path below `OUT_DIR`, sorted."""
     mut paths: list[str] = []
     for record in records:
-        for source in member_list(record, "sources"):
-            if string_member(source, "kind") != "out":
+        for source in record.sources:
+            if not is_out(source.kind):
                 continue
-            base = string_member(source, "path")
-            members = member_list(source, "members")
-            if len(members) == 0:
+            base = source.path
+            if len(source.members) == 0:
                 paths.append(base)
-            for entry in members:
+            for entry in source.members:
                 if base == ".":
-                    paths.append(string_member(entry, "path"))
+                    paths.append(entry.path)
                 else:
-                    paths.append(base + "/" + string_member(entry, "path"))
+                    paths.append(base + "/" + entry.path)
     return sorted(unique(paths))
 
 
-def member_list(value: JsonValue, key: str) -> list[JsonValue]:
-    match value.get(key):
-        Some(found) => return found.as_array().unwrap_or([])
-        None => return []
+def is_out(kind: ArtifactKind) -> bool:
+    """Whether an artifact is a generated input below `OUT_DIR` (kind `out`)."""
+    match kind:
+        ArtifactKind.Out => return true
+        _ => return false
 
 
-def link_record(member_compiles: list[Compile], library: str, compilers: list[Compiler]) -> Result[JsonValue, str]:
+def is_tree(kind: ArtifactKind) -> bool:
+    match kind:
+        ArtifactKind.Tree => return true
+        _ => return false
+
+
+def link_record(member_compiles: list[Compile], library: str, compilers: list[Compiler]) -> Result[LinkRecord, str]:
     """One typed `link` record for the ordered members of one archive."""
     first = member_compiles[0].invocation
     manifest_dir = canonical_path(first.manifest_dir)?
@@ -326,8 +321,8 @@ def link_record(member_compiles: list[Compile], library: str, compilers: list[Co
     executable_path = portable_beneath(owner_root, authority.executable, "compiler executable")?
     resource_path = portable_beneath(owner_root, authority.resource_dir, "compiler resource directory")?
     sysroot_path = portable_beneath(owner_root, authority.sysroot, "C sysroot")?
-    mut sources: Dict[str, JsonValue] = {}
-    mut objects: list[JsonValue] = []
+    mut sources: Dict[str, Artifact] = {}
+    mut drafts: list[CompiledObject] = []
     mut object_names: list[str] = []
     mut owner_paths = [executable_path, resource_path, sysroot_path]
     # The archive's read set: every file its compiles read, when every compile reported one.
@@ -344,7 +339,8 @@ def link_record(member_compiles: list[Compile], library: str, compilers: list[Co
             return Err("compile source is generated inside OUT_DIR and cannot be adopted")
         source_relative = portable_beneath(manifest_dir, compile.source, "compile source")?
         source_name = logical_name("source", source_relative)
-        insert_source(sources, source_name, file_artifact(source_name, source_relative, compile.source)?)?
+        artifact = file_artifact(source_name, ArtifactKind.File, source_relative, compile.source)?
+        insert_source(sources, source_name, artifact)?
         object_name = stable_object_name(compile.output)?
         if object_names.contains(object_name):
             return Err(f"native object name `{object_name}` collides after stripping the cc hash prefix")
@@ -360,36 +356,41 @@ def link_record(member_compiles: list[Compile], library: str, compilers: list[Co
         )
         for argument in object_arguments(compile.invocation.arguments, source_name, object_name, context, sources, owner_paths)?:
             arguments.append(argument)
-        objects.append(JsonValue.object({
-            "name": JsonValue.string(object_name),
-            "language": JsonValue.string(source_language(compile.source)?),
-            "arguments": JsonValue.array(arguments),
-        }))
-    # Every file a compile read must reach it: through an input its arguments name, or through its `reads`.
-    if read_set:
-        mut index = 0
-        while index < len(objects):
-            implicit = implicit_reads(member_compiles[index].invocation.reads, objects[index], sources, manifest_dir, out_dir, owner_root)?
-            if len(implicit) > 0:
-                objects[index].set("reads", JsonValue.array([JsonValue.string(name) for name in implicit])).unwrap()
-            index += 1
-    mut inputs: list[JsonValue] = []
+        language = source_language(compile.source)?
+        drafts.append(CompiledObject(name=object_name, language=language, arguments=arguments, reads=[]))
+    # Every file a compile read must reach it: through an input its arguments name, or through its `reads`. Each is
+    # decided once every compile has declared its inputs.
+    mut objects: list[CompiledObject] = []
+    mut index = 0
+    while index < len(drafts):
+        draft = drafts[index]
+        mut implicit: list[str] = []
+        if read_set:
+            compile_reads = member_compiles[index].invocation.reads
+            implicit = implicit_reads(compile_reads, draft.arguments, sources, manifest_dir, out_dir, owner_root)?
+        objects.append(
+            CompiledObject(name=draft.name, language=draft.language, arguments=draft.arguments, reads=implicit)
+        )
+        index += 1
+    mut inputs: list[Artifact] = []
     for name in sorted(list(sources.keys())):
         inputs.append(sources[name])
-    return Ok(JsonValue.object({
-        "name": JsonValue.string(library),
-        "target": JsonValue.string(target),
-        "executable": JsonValue.object({
-            "name": JsonValue.string(last_component(authority.executable)),
-            "owner": JsonValue.string(owner_identity(owner_root, owner_paths)?),
-            "path": JsonValue.string(executable_path),
-            "digest": JsonValue.string(file_digest(authority.executable)?),
-        }),
-        "environment": JsonValue.array([]),
-        "sources": JsonValue.array(inputs),
-        "objects": JsonValue.array(sorted_by_name(objects)),
-        "library": JsonValue.object({"name": JsonValue.string(library), "kind": JsonValue.string("static")}),
-    }))
+    owner = owner_identity(owner_root, owner_paths)?
+    tool = Executable(
+        name=last_component(authority.executable),
+        path=executable_path,
+        digest=file_digest(authority.executable)?,
+        owner=owner,
+    )
+    return Ok(LinkRecord(
+        name=library,
+        target=target,
+        executable=tool,
+        environment=[],
+        sources=inputs,
+        objects=sorted_by_name(objects),
+        library=Library(name=library, kind=LibraryKind.Static),
+    ))
 
 
 @derive(Clone)
@@ -402,7 +403,7 @@ model PathContext:
     pub read_set: bool
 
 
-def implicit_arguments(arguments: list[str], sysroot_path: str, resource_path: str) -> list[JsonValue]:
+def implicit_arguments(arguments: list[str], sysroot_path: str, resource_path: str) -> list[Argument]:
     """`-isysroot` and `-resource-dir` made explicit, so a replay names the owner paths the compiler reads."""
     mut has_sysroot = false
     mut has_resource = false
@@ -411,13 +412,13 @@ def implicit_arguments(arguments: list[str], sysroot_path: str, resource_path: s
             has_sysroot = true
         if argument == "-resource-dir" or argument.startswith("-resource-dir="):
             has_resource = true
-    mut out: list[JsonValue] = []
+    mut out: list[Argument] = []
     if not has_sysroot:
-        out.append(literal("-isysroot"))
-        out.append(JsonValue.object({"owner": JsonValue.string(sysroot_path)}))
+        out.append(Argument.Literal("-isysroot"))
+        out.append(Argument.Owner(sysroot_path))
     if not has_resource:
-        out.append(literal("-resource-dir"))
-        out.append(JsonValue.object({"owner": JsonValue.string(resource_path)}))
+        out.append(Argument.Literal("-resource-dir"))
+        out.append(Argument.Owner(resource_path))
     return out
 
 
@@ -426,28 +427,28 @@ def object_arguments(
     source_name: str,
     object_name: str,
     context: PathContext,
-    mut sources: Dict[str, JsonValue],
+    mut sources: Dict[str, Artifact],
     mut owner_paths: list[str],
-) -> Result[list[JsonValue], str]:
+) -> Result[list[Argument], str]:
     """The observed argument vector with its source, object and paths named instead of spelled."""
-    mut out: list[JsonValue] = []
+    mut out: list[Argument] = []
     mut index = 0
     while index < len(arguments):
         argument = arguments[index]
         if argument == "-c":
-            out.append(literal("-c"))
-            out.append(JsonValue.object({"input": JsonValue.string(source_name)}))
+            out.append(Argument.Literal("-c"))
+            out.append(Argument.Input(source_name))
             index += 2
             continue
         if argument == "-o":
-            out.append(literal("-o"))
-            out.append(JsonValue.object({"output": JsonValue.string(object_name)}))
+            out.append(Argument.Literal("-o"))
+            out.append(Argument.Output(object_name))
             index += 2
             continue
         if argument == "-I" or argument == "-isysroot" or argument == "--sysroot" or argument == "-resource-dir":
             if index + 1 >= len(arguments):
                 return Err(f"{argument} has no value")
-            out.append(literal(argument))
+            out.append(Argument.Literal(argument))
             out.append(path_argument(arguments[index + 1], context, sources, owner_paths)?)
             index += 2
             continue
@@ -463,7 +464,7 @@ def object_arguments(
             flag = "-I"
             value = argument[2:]
         if len(flag) > 0:
-            out.append(literal(flag))
+            out.append(Argument.Literal(flag))
             out.append(path_argument(value, context, sources, owner_paths)?)
             index += 1
             continue
@@ -471,7 +472,7 @@ def object_arguments(
             out.append(path_argument(argument, context, sources, owner_paths)?)
             index += 1
             continue
-        out.append(literal(argument))
+        out.append(Argument.Literal(argument))
         index += 1
     return Ok(out)
 
@@ -479,9 +480,9 @@ def object_arguments(
 def path_argument(
     value: str,
     context: PathContext,
-    mut sources: Dict[str, JsonValue],
+    mut sources: Dict[str, Artifact],
     mut owner_paths: list[str],
-) -> Result[JsonValue, str]:
+) -> Result[Argument, str]:
     """
     A path-taking argument as a crate input, a generated input the fact commits under `out`, or a compiler-owner path;
     anything else is refused.
@@ -494,25 +495,17 @@ def path_argument(
         if path != context.manifest_dir:
             relative = portable_beneath(context.manifest_dir, path, "crate input")?
         name = logical_name("include", relative)
-        mut artifact = JsonValue.null()
-        if Path(path).is_dir():
-            if context.read_set:
-                artifact = read_tree_artifact(name, relative, path, context.reads)?
-            else:
-                artifact = tree_artifact(name, relative, path)?
-        else:
-            artifact = file_artifact(name, relative, path)?
-        insert_source(sources, name, artifact)?
-        return Ok(JsonValue.object({"input": JsonValue.string(name)}))
+        insert_source(sources, name, path_artifact(name, ArtifactKind.Tree, relative, path, context)?)?
+        return Ok(Argument.Input(name))
     if beneath(path, context.owner_root):
         relative = portable_beneath(context.owner_root, path, "compiler owner input")?
         if not owner_paths.contains(relative):
             owner_paths.append(relative)
-        return Ok(JsonValue.object({"owner": JsonValue.string(relative)}))
+        return Ok(Argument.Owner(relative))
     return Err("absolute compiler input is outside the crate and compiler owner")
 
 
-def out_argument(path: str, context: PathContext, mut sources: Dict[str, JsonValue]) -> Result[JsonValue, str]:
+def out_argument(path: str, context: PathContext, mut sources: Dict[str, Artifact]) -> Result[Argument, str]:
     """
     A path the build script generated, as a declared source of kind `out` (RFC 119): a file, or a tree cataloged by what
     the compiles read beneath it, named by its path below `OUT_DIR`. The fact commits those files under `out`, and a
@@ -522,74 +515,121 @@ def out_argument(path: str, context: PathContext, mut sources: Dict[str, JsonVal
     if path != context.out_dir:
         relative = portable_beneath(context.out_dir, path, "generated input")?
     name = logical_name("out", relative)
-    mut artifact = JsonValue.null()
+    insert_source(sources, name, path_artifact(name, ArtifactKind.Out, relative, path, context)?)?
+    return Ok(Argument.Input(name))
+
+
+def path_artifact(
+    name: str, tree_kind: ArtifactKind, relative: str, path: str, context: PathContext
+) -> Result[Artifact, str]:
+    """
+    The artifact a path argument declares: a directory as a tree of kind `tree_kind`, cataloged by what the compiles
+    read beneath it when they reported it and by everything beneath it otherwise, and a file as one file. A generated
+    input (`tree_kind` `out`) is of kind `out` either way.
+    """
     if Path(path).is_dir():
         if context.read_set:
-            artifact = read_tree_artifact(name, relative, path, context.reads)?
-        else:
-            artifact = tree_artifact(name, relative, path)?
-    else:
-        artifact = file_artifact(name, relative, path)?
-    artifact.set("kind", JsonValue.string("out")).unwrap()
-    insert_source(sources, name, artifact)?
-    return Ok(JsonValue.object({"input": JsonValue.string(name)}))
+            return read_tree_artifact(name, tree_kind, relative, path, context.reads)
+        return tree_artifact(name, tree_kind, relative, path)
+    if is_out(tree_kind):
+        return file_artifact(name, ArtifactKind.Out, relative, path)
+    return file_artifact(name, ArtifactKind.File, relative, path)
 
 
-def insert_source(mut sources: Dict[str, JsonValue], name: str, artifact: JsonValue) -> Result[None, str]:
+def insert_source(mut sources: Dict[str, Artifact], name: str, artifact: Artifact) -> Result[None, str]:
     if name in sources:
-        if canonical(sources[name])? != canonical(artifact)?:
+        if artifact_text(sources[name]) != artifact_text(artifact):
             return Err(f"source name `{name}` collides after portable normalization")
         return Ok(None)
     sources[name] = artifact
     return Ok(None)
 
 
-def file_artifact(name: str, relative: str, path: str) -> Result[JsonValue, str]:
-    return Ok(JsonValue.object({
-        "name": JsonValue.string(name),
-        "kind": JsonValue.string("file"),
-        "path": JsonValue.string(relative),
-        "digest": JsonValue.string(file_digest(path)?),
-    }))
+def artifact_text(artifact: Artifact) -> str:
+    """Everything an artifact states, one field per line, so two artifacts compare by what they state."""
+    mut lines = [artifact.name, artifact.kind.value(), artifact.path, artifact.digest]
+    for member in artifact.members:
+        lines.append(member.path + "\t" + member.digest)
+    return "\n".join(lines)
 
 
-pub def tree_artifact(name: str, relative: str, root: str) -> Result[JsonValue, str]:
+def file_artifact(name: str, kind: ArtifactKind, relative: str, path: str) -> Result[Artifact, str]:
+    return Ok(Artifact(name=name, kind=kind, path=relative, digest=file_digest(path)?, members=[]))
+
+
+pub def tree_artifact(name: str, kind: ArtifactKind, relative: str, root: str) -> Result[Artifact, str]:
     """A crate include tree with its members and the executor's canonical tree digest."""
     mut members: list[list[str]] = []
     visit_tree(root, "", members)?
-    return tree_from_members(name, relative, members)
+    return tree_from_members(name, kind, relative, members)
 
 
-pub def read_tree_artifact(name: str, relative: str, root: str, reads: list[str]) -> Result[JsonValue, str]:
+pub def read_tree_artifact(
+    name: str, kind: ArtifactKind, relative: str, root: str, reads: list[str]
+) -> Result[Artifact, str]:
     """An include tree cataloged by what the compiles read beneath it, never by everything that sits there."""
     mut members: list[list[str]] = []
     for path in reads:
         if beneath(path, root) and path != root:
             members.append([path[len(root) + 1:], file_digest(path)?])
-    return tree_from_members(name, relative, members)
+    return tree_from_members(name, kind, relative, members)
 
 
-pub def tree_from_members(name: str, relative: str, members: list[list[str]]) -> Result[JsonValue, str]:
+pub def tree_from_members(
+    name: str, kind: ArtifactKind, relative: str, members: list[list[str]]
+) -> Result[Artifact, str]:
     """A tree artifact from `[path, digest]` members, with the executor's canonical tree digest."""
     mut encoded: list[str] = []
-    mut values: list[JsonValue] = []
+    mut values: list[TreeMember] = []
     for pair in sort_pairs(members):
-        encoded.append("{\"path\":" + json_string(pair[0]) + ",\"digest\":" + json_string(pair[1]) + "}")
-        values.append(JsonValue.object({"path": JsonValue.string(pair[0]), "digest": JsonValue.string(pair[1])}))
+        member_path = oven_preimage_string(pair[0])
+        member_digest = oven_preimage_string(pair[1])
+        encoded.append("{\"path\":" + member_path + ",\"digest\":" + member_digest + "}")
+        values.append(TreeMember(path=pair[0], digest=pair[1]))
     tree = "[\"incan.oven.publisher-artifact-tree/1\",[" + ",".join(encoded) + "]]"
-    return Ok(JsonValue.object({
-        "name": JsonValue.string(name),
-        "kind": JsonValue.string("tree"),
-        "path": JsonValue.string(relative),
-        "digest": JsonValue.string(digest_text(tree)),
-        "members": JsonValue.array(values),
-    }))
+    return Ok(Artifact(name=name, kind=kind, path=relative, digest=digest_text(tree), members=values))
+
+
+pub def oven_preimage_string(text: str) -> str:
+    """
+    `text` as a quoted string of an Oven identity preimage (`incan.oven.publisher-artifact-tree/1`,
+    `incan.oven.native-compiler-probe/1`), escaped as Oven escapes it: `"`, `\\` and control characters, the rest of
+    UTF-8 as it is. The digests these preimages name must equal Oven's, so this spelling never changes on its own.
+    """
+    mut out = "\""
+    for character in text:
+        if character == "\"":
+            out = out + "\\\""
+        elif character == "\\":
+            out = out + "\\\\"
+        elif character == "\n":
+            out = out + "\\n"
+        elif character == "\r":
+            out = out + "\\r"
+        elif character == "\t":
+            out = out + "\\t"
+        else:
+            encoded = character.encode()
+            code = int(encoded[0])
+            if len(encoded) == 1 and code < 32:
+                if code == 8:
+                    out = out + "\\b"
+                elif code == 12:
+                    out = out + "\\f"
+                else:
+                    out = out + "\\u00" + HEX_DIGITS[code // 16:code // 16 + 1] + HEX_DIGITS[code % 16:code % 16 + 1]
+            else:
+                out = out + character
+    return out + "\""
+
+
+const HEX_DIGITS: str = "0123456789abcdef"
 
 
 def implicit_reads(
     reads: list[str],
-    object: JsonValue,
-    mut sources: Dict[str, JsonValue],
+    arguments: list[Argument],
+    mut sources: Dict[str, Artifact],
     manifest_dir: str,
     out_dir: str,
     owner_root: str,
@@ -600,13 +640,10 @@ def implicit_reads(
     generated it in `OUT_DIR`. Reads outside the package, `OUT_DIR` and the compiler's owner closure are refused.
     """
     mut named: list[str] = []
-    match object.get("arguments"):
-        Some(arguments) =>
-            for argument in arguments.as_array().unwrap_or([]):
-                input = string_member(argument, "input")
-                if len(input) > 0:
-                    named.append(input)
-        None => pass
+    for argument in arguments:
+        match argument:
+            Argument.Input(input) => named.append(input)
+            _ => pass
     mut implicit: list[str] = []
     for path in reads:
         generated = beneath(path, out_dir)
@@ -629,21 +666,18 @@ def implicit_reads(
             name = holders[0]
         else:
             relative = portable_beneath(root, path, "read file")?
-            mut artifact = JsonValue.null()
             if generated:
                 name = logical_name("out", relative)
-                artifact = file_artifact(name, relative, path)?
-                artifact.set("kind", JsonValue.string("out")).unwrap()
+                insert_source(sources, name, file_artifact(name, ArtifactKind.Out, relative, path)?)?
             else:
                 name = logical_name("source", relative)
-                artifact = file_artifact(name, relative, path)?
-            insert_source(sources, name, artifact)?
+                insert_source(sources, name, file_artifact(name, ArtifactKind.File, relative, path)?)?
         if not implicit.contains(name):
             implicit.append(name)
     return Ok(sorted(implicit))
 
 
-def holding_sources(path: str, sources: Dict[str, JsonValue], root: str, generated: bool) -> list[str]:
+def holding_sources(path: str, sources: Dict[str, Artifact], root: str, generated: bool) -> list[str]:
     """
     The declared sources that hold `path`: the file itself, or a tree it lies in, by name. A path below `OUT_DIR`
     (`generated`) is held only by `out` sources, and any other only by package sources; `root` is the directory their
@@ -652,15 +686,13 @@ def holding_sources(path: str, sources: Dict[str, JsonValue], root: str, generat
     mut out: list[str] = []
     for name in sorted(list(sources.keys())):
         source = sources[name]
-        kind = string_member(source, "kind")
-        if (kind == "out") != generated:
+        if is_out(source.kind) != generated:
             continue
-        relative = string_member(source, "path")
         mut absolute = root.clone()
-        if relative != ".":
-            absolute = root + "/" + relative
+        if source.path != ".":
+            absolute = root + "/" + source.path
         # A tree holds what lies below it: a package `tree`, or an `out` source that catalogs members.
-        if kind == "tree" or (kind == "out" and len(member_list(source, "members")) > 0):
+        if is_tree(source.kind) or (is_out(source.kind) and len(source.members) > 0):
             if beneath(path, absolute) and path != absolute:
                 out.append(name)
         elif absolute == path:
@@ -719,7 +751,7 @@ def inventory(root: str, relative: str, mut entries: Dict[str, str]) -> Result[N
     return Ok(None)
 
 
-def probe_digest(invocation: Invocation, compilers: list[Compiler]) -> Result[str, str]:
+def probe_digest(invocation: NativeTrace, compilers: list[Compiler]) -> Result[str, str]:
     """A non-archived compile, normalized so its evidence does not name machine paths."""
     manifest_dir = canonical_path(invocation.manifest_dir)?
     out_dir = canonical_path(invocation.out_dir)?
@@ -728,11 +760,12 @@ def probe_digest(invocation: Invocation, compilers: list[Compiler]) -> Result[st
     owner_root = common_ancestor([executable, authority.resource_dir, authority.sysroot])?
     mut arguments: list[str] = []
     for argument in invocation.arguments:
-        arguments.append(json_string(normalize(argument, manifest_dir, out_dir, owner_root)))
+        arguments.append(oven_preimage_string(normalize(argument, manifest_dir, out_dir, owner_root)))
     mut target = "null"
     if len(invocation.target) > 0:
-        target = json_string(invocation.target)
-    encoded = "[\"incan.oven.native-compiler-probe/1\"," + json_string(normalize(invocation.executable, manifest_dir, out_dir, owner_root)) + ",[" + ",".join(arguments) + "]," + target + "]"
+        target = oven_preimage_string(invocation.target)
+    compiler = oven_preimage_string(normalize(invocation.executable, manifest_dir, out_dir, owner_root))
+    encoded = "[\"incan.oven.native-compiler-probe/1\"," + compiler + ",[" + ",".join(arguments) + "]," + target + "]"
     return Ok(digest_text(encoded))
 
 
@@ -747,7 +780,7 @@ def compiler_for(executable: str, compilers: list[Compiler]) -> Result[Compiler,
     return Err("native compile used a compiler other than the explicit C or C++ compiler")
 
 
-def plain_compile(invocation: Invocation) -> Result[Compile, str]:
+def plain_compile(invocation: NativeTrace) -> Result[Compile, str]:
     """Exactly one `-c` source and one `-o` object, resolved."""
     mut sources: list[str] = []
     mut outputs: list[str] = []
@@ -767,7 +800,7 @@ def plain_compile(invocation: Invocation) -> Result[Compile, str]:
     ))
 
 
-def archive_members(invocation: Invocation) -> Result[list[str], str]:
+def archive_members(invocation: NativeTrace) -> Result[list[str], str]:
     """The archive path first, then the objects the operation names; an index-only run names none."""
     mut archive = ""
     mut out: list[str] = []
@@ -793,16 +826,16 @@ pub def stable_object_name(path: str) -> Result[str, str]:
     return Ok(name)
 
 
-def source_language(path: str) -> Result[str, str]:
+def source_language(path: str) -> Result[Language, str]:
     for suffix in [".c"]:
         if path.endswith(suffix):
-            return Ok("c")
+            return Ok(Language.C)
     for suffix in [".cc", ".cpp", ".cxx"]:
         if path.endswith(suffix):
-            return Ok("cpp")
+            return Ok(Language.Cpp)
     for suffix in [".s", ".S", ".asm"]:
         if path.endswith(suffix):
-            return Ok("assembly")
+            return Ok(Language.Assembly)
     return Err("cannot classify native source language from its extension")
 
 
@@ -853,10 +886,6 @@ pub def logical_name(prefix: str, path: str) -> str:
     return out
 
 
-def literal(value: str) -> JsonValue:
-    return JsonValue.object({"literal": JsonValue.string(value)})
-
-
 def file_digest(path: str) -> Result[str, str]:
     match Path(path).read_bytes():
         Ok(data) => return Ok(digest_bytes(data))
@@ -903,12 +932,12 @@ def is_hex(text: str) -> bool:
     return true
 
 
-def sorted_by_name(records: list[JsonValue]) -> list[JsonValue]:
-    """Records in the order admission requires: by their unique `name`."""
-    mut by_name: Dict[str, JsonValue] = {}
-    for record in records:
-        by_name[string_member(record, "name")] = record
-    mut out: list[JsonValue] = []
+def sorted_by_name(objects: list[CompiledObject]) -> list[CompiledObject]:
+    """Objects in the order admission requires: by their unique `name`."""
+    mut by_name: Dict[str, CompiledObject] = {}
+    for object in objects:
+        by_name[object.name] = object
+    mut out: list[CompiledObject] = []
     for name in sorted(list(by_name.keys())):
         out.append(by_name[name])
     return out

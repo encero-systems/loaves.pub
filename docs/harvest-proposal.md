@@ -1,58 +1,51 @@
 # Harvest proposal
 
-A harvest proposal is what the release bake emits with `--harvest-dir` (`oven legacy-cargo bake-loafs --envelope release --harvest-dir DIR`, one proposal per registry unit whose build script the compatibility publisher observed, per profile) and what `loaves-pub add-fact` admits: one bound fact record for one crates.io package version, observed under one exact selection, with the evidence that observation left behind.
+A harvest proposal is what a harvest emits and what `loaves-pub add-fact` admits: one bound fact record for one crates.io package version, observed under one exact selection, with the evidence that observation left behind. `loaves-pub record-fact --propose` writes one for each binding it records, and the `record-facts` workflow collects them; `loaves-pub admit-drop` admits a directory of them.
 
-Harvest is observation. Admitting the proposal is declaration. The two are kept apart so that what Cargo happened to do on one machine never becomes a registry fact without a reviewable step in between.
+Harvest is observation. Admitting the proposal is declaration. The two are kept apart so that what a build script happened to answer on one machine never becomes a registry fact without a reviewable step in between.
 
 ## Shape
 
-A JSON file beside any committed generated inputs it names. It mirrors the rendered record — `project`, `source`, one `rust.facts` entry — and adds `evidence`:
+A proposal is `proposal.comic`, one COMIC `HarvestProposal` of the registry contract, beside any committed generated inputs it names. It mirrors the rendered record — `project`, `source`, one `fact` — and adds `evidence` and the `graph` the evidence names:
 
-```json
-{
-  "project": { "name": "serde_core", "version": "1.0.228" },
-  "source": {
-    "registry": "https://github.com/rust-lang/crates.io-index",
-    "checksum": "sha256:41d385c7d4ca58e59fc732af25c3983b67ac852c1a25000afe1175de458b67ad"
-  },
-  "rust": {
-    "facts": [
-      {
-        "toolchain": "rustc 1.98.0 (88d9e12ae 2026-08-18)",
-        "target": "aarch64-apple-darwin",
-        "profile": "release",
-        "features": ["alloc", "default", "result", "std"],
-        "cfg": [],
-        "out": [{ "name": "private.rs", "path": "out/private.rs", "digest": "sha256:…" }]
-      }
-    ]
-  },
-  "evidence": {
-    "method": "compatibility publisher observation",
-    "receipt": "sha256:…",
-    "rustc_identity": "sha256:…",
-    "host": "aarch64-apple-darwin",
-    "hazards": []
-  }
-}
-```
+| field | meaning |
+|---|---|
+| `project` | `name` and `version` of the crates.io package version |
+| `source` | `registry`, the crates.io index (`https://github.com/rust-lang/crates.io-index`), and `checksum`, the `sha256:` digest of the published `.crate` archive |
+| `fact` | one bound fact: its `binding` (`toolchain`, `target`, `profile`, `features`), `cfg`, `out`, `environment`, `link`, `tool` and `harvested_from`, the keys of [external-source-record.md](external-source-record.md) |
+| `evidence` | how the fact was observed (below) |
+| `graph` | the resolution the binding's feature set came from, one `ResolutionGraph`, when `evidence.graph` names one |
+| `notes` | the record's header text, used when admitting the proposal also publishes the record |
 
-`evidence.hazards` names ambient state under which a build script's answers are not a stable toolchain's: `RUSTC_BOOTSTRAP` in the script's environment, or a nightly `rustc` compiling the units. The harvest records them, admission refuses a proposal that names any, and an empty list is the stated absence. Provenance that changes no answer is not a hazard and does not belong in the list: the compatibility publisher's Cargo is nightly by design (`--unit-graph` is nightly-only) while every unit is compiled by the retained stable `rustc`; that Cargo is recorded verbatim in `cargo_version`, the compiler in `rustc_identity`. Other evidence keys are recorded verbatim on the event.
+`evidence` is a closed model, recorded on the `fact` event as the proposal states it:
 
-`evidence.domain` and `evidence.graph` say how the binding's feature set was reached, so a resolver can reproduce it from the fact alone. `domain` is `host` or `target`: the domain the unit was compiled in. `graph` is the `sha256:` identity of the resolution it came from, and the proposal ships that graph as `graph.json` beside `proposal.json`: its canonical JSON on one line, holding `roots` (the resolution's root requests, each `{name, loaf, req, features, default-features}` plus `target` when conditional, in the index line's spelling), and the `target` and `host` triples. The identity is the digest of that line. `evidence.host` is the machine the script ran on, and the graph's `host` is the resolution's: a Windows resolution recorded on macOS names `x86_64-pc-windows-msvc` in its graph and `aarch64-apple-darwin` as its evidence host. The two keys come together or not at all; they are evidence rather than fact keys because no compilation observes them.
+| field | meaning |
+|---|---|
+| `method` | how the fact was observed; `record-fact` states `registry build-script run` |
+| `receipt` | the observation's receipt, a `sha256:` identity, which admission records as the fact's `harvested_from` |
+| `host` | the machine the script ran on |
+| `domain`, `graph` | how the binding's feature set was reached (below) |
+| `hazards` | ambient state under which the script's answers are not a stable toolchain's; empty |
+| `rustc_identity`, `cargo_version`, `cargo_lock_digest`, `cargo_manifest_digest` | the compiler identity and the Cargo version, lockfile digest and manifest digest a capture that ran Cargo recorded |
+| `sandbox` | how the build script was confined |
+| `compiler_probes` | compiles the script ran that produced no archived object, kept as evidence |
 
-Exactly one `rust.facts` record per proposal, and `cfg` is always present — an empty list is the stated absence, an omitted key is a refusal. A proposal is admitted or refused whole: everything it can be refused for is decided before anything is appended, because the log is append-only and a publish written for a proposal that then refuses can never be retracted. `out` paths are relative to the proposal file; admission copies the named files under `crates-io/<name>/<version>/out/` and refuses a file that would overwrite a committed input with different bytes. The directory a bake writes is `DIR/<name>-<version>-<profile>/proposal.json` beside `out/…`. The proposal is JSON rather than TOML because it is an intermediate the compiler writes and the tool reads, and the event it becomes is JSON; the rendered `loaf.toml` stays the consumer's format.
+`evidence.hazards` names ambient state under which a build script's answers are not a stable toolchain's: `RUSTC_BOOTSTRAP` in the script's environment, or a nightly `rustc` compiling the units. The harvest records them, admission refuses a proposal that names any, and an empty list is the stated absence. Provenance that changes no answer is not a hazard and does not belong in the list; it has fields of its own.
+
+`evidence.domain` and `evidence.graph` say how the binding's feature set was reached, so a resolver can reproduce it from the fact alone. `domain` is `Host` or `Target`: the domain the unit was compiled in. `graph` is the `sha256:` identity of the resolution it came from, and the proposal carries that graph as its `graph`: a `ResolutionGraph` holding `roots` (the resolution's root requests, each `name`, `loaf`, `req`, `features`, `default_features`, `optional` and `target` when conditional, in the index line's spelling), and the `target` and `host` triples. The identity is the SHA-256 of the graph's one COMIC document. `evidence.host` is the machine the script ran on, and the graph's `host` is the resolution's: a Windows resolution recorded on macOS names `x86_64-pc-windows-msvc` in its graph and `aarch64-apple-darwin` as its evidence host. The two fields come together or not at all; they are evidence rather than fact keys because no compilation observes them.
+
+Exactly one `fact` per proposal, and `cfg` is always stated — an empty list is the stated absence. A proposal is admitted or refused whole: everything it can be refused for is decided before anything is appended, because the log is append-only and a publish written for a proposal that then refuses can never be retracted. `out` paths are relative to the proposal file; admission copies the named files under `crates-io/<name>/<version>/out/` and refuses a file that would overwrite a committed input with different bytes. A drop holds one directory per proposal, conventionally `<name>-<version>-<profile>/`, with `proposal.comic` beside `out/…`, and one `refusals-<profile>.comic` (a `BakeRefusals`: each `package`, `version` and `reason`) per capture for what the harvest declined to propose; the proposal, not its directory's name, is the authority. The rendered `loaf.toml` stays the consumer's format.
 
 ## What admission checks
 
 - `source.registry` is the crates.io index; this registry adopts no other upstream.
-- The package version has a `publish` event, or `--publish [--notes FILE]` creates it from the proposal's name, version and checksum, with `--notes` or else a top-level `notes` string in the proposal as the record's header; either way the proposal's checksum equals the record's.
+- The package version has a `publish` event, or `--publish [--notes FILE]` creates it from the proposal's name, version and checksum, with `--notes` or else the proposal's `notes` as the record's header; either way the proposal's checksum equals the record's.
 - `evidence.hazards` is empty.
-- The binding is not yet present, or is present with identical `cfg` and `out` (the proposal is then a no-op).
-- `cfg` and `features` are sorted and unique; every `out` file exists and matches its digest; no key outside the record vocabulary.
-- `evidence.receipt`, when present, becomes the record's `harvested-from` and must be a `sha256:` identity.
-- `evidence.domain` and `evidence.graph` come together or not at all; the domain is `host` or `target`; the shipped `graph.json` is in its canonical spelling, is the graph its identity names, and is in shape. Admission commits it once as `graphs/<hex>.json`, and `check` refuses a committed graph no fact names.
+- The binding is not yet present, or is present with an identical fact (the proposal is then a no-op).
+- `cfg` and `features` are sorted and unique; every `out` file exists and matches its digest.
+- `evidence.receipt`, when present, becomes the record's `harvested_from` and must be a `sha256:` identity.
+- `evidence.domain` and `evidence.graph` come together or not at all; the proposal's `graph` is the graph its identity names and is in shape. Admission commits it once as `graphs/<hex>.comic`, and `check` refuses a committed graph no fact names.
 
 ## What a harvest must not do
 
-A harvest that ran with ambient state a stable publisher never has — `RUSTC_BOOTSTRAP`, a nightly compiler, host tooling leaking into probes — is not a fact of the toolchain. `proc-macro2` emits `proc_macro_span` only under such state; the record for it does not carry that answer. The bake records what it ran under in `evidence.hazards`, and admission refuses a proposal that names any. A script whose `rustc-env` values the capture cannot prove unread is refused by the harvest itself (`environment-observed`), not proposed; such a crate keeps a hand-made record until the typed-constant question (incan#1666) is settled.
+A harvest that ran with ambient state a stable publisher never has — `RUSTC_BOOTSTRAP`, a nightly compiler, host tooling leaking into probes — is not a fact of the toolchain. `proc-macro2` emits `proc_macro_span` only under such state; the record for it does not carry that answer. The harvest records what it ran under in `evidence.hazards`, and admission refuses a proposal that names any. A script whose `rustc-env` values the capture cannot prove unread is refused by the harvest itself (`environment-observed`), not proposed; such a crate keeps a hand-made record until the typed-constant question (incan#1666) is settled.

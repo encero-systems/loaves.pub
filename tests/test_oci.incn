@@ -2,11 +2,11 @@
 OCI naming and manifests: what a pushed source Loaf or unit is called and what its manifest says.
 """
 
-from std.json import JsonValue
 from std.testing import assert_eq, assert_is_err, assert_true
 
-from canonical import canonical
-from oci import Registry, SOURCE_ARTIFACT, descriptor, manifest, package_description, repository, version_tag
+from pub::incan_registry_contract.common import Binding, Profile
+
+from oci import Registry, SOURCE_ARTIFACT, binding_tag_preimage, descriptor, manifest, manifest_body, package_description, repository, version_tag
 
 
 def test_a_version_becomes_a_tag_with_plus_mapped_to_underscore() -> None:
@@ -23,11 +23,35 @@ def test_a_repository_is_the_lowercase_scoped_loaf_under_the_namespace() -> None
 
 def test_a_manifest_names_the_empty_config_its_layers_and_its_source_repository() -> None:
     layer = descriptor("application/vnd.incan.loaf.source.v1.tar", "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", 10, {"dev.incan.loaf.archive": "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"})
-    text = canonical(manifest(SOURCE_ARTIFACT, [layer], {"org.opencontainers.image.source": "https://github.com/encero-systems/loaves.pub"})).unwrap()
+    text = manifest_body(manifest(SOURCE_ARTIFACT, [layer], {"org.opencontainers.image.source": "https://github.com/encero-systems/loaves.pub"}))
     assert_true(text.contains("\"config\":{\"digest\":\"sha256:44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a\",\"mediaType\":\"application/vnd.oci.empty.v1+json\",\"size\":2}"))
     assert_true(text.contains("\"artifactType\":\"application/vnd.incan.loaf.source.v1\""))
     assert_true(text.contains("\"schemaVersion\":2"))
     assert_true(text.contains("\"org.opencontainers.image.source\":\"https://github.com/encero-systems/loaves.pub\""))
+
+
+def test_a_manifest_spells_its_members_and_annotations_in_key_order() -> None:
+    # Six keys each: a map written in any order but its keys' would almost never pass.
+    layer = descriptor(
+        "application/x", "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", 10,
+        {"z": "1", "a": "2", "m": "3", "b": "4", "y": "5", "c": "6"},
+    )
+    text = manifest_body(manifest(SOURCE_ARTIFACT, [layer], {"zeta": "1", "alpha": "2", "mu": "3", "beta": "4", "psi": "5", "chi": "6"}))
+    assert_true(text.startswith(
+        "{\"annotations\":{\"alpha\":\"2\",\"beta\":\"4\",\"chi\":\"6\",\"mu\":\"3\",\"psi\":\"5\",\"zeta\":\"1\"},\"artifactType\":"
+    ))
+    assert_true(text.contains(
+        "\"layers\":[{\"annotations\":{\"a\":\"2\",\"b\":\"4\",\"c\":\"6\",\"m\":\"3\",\"y\":\"5\",\"z\":\"1\"},\"digest\":"
+    ))
+    assert_true(text.endswith(",\"mediaType\":\"application/vnd.oci.image.manifest.v1+json\",\"schemaVersion\":2}"))
+
+
+def test_a_binding_tag_preimage_is_the_spelling_tags_were_named_from() -> None:
+    binding = Binding(toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)", target="aarch64-apple-darwin", profile=Profile.Debug, features=["default", "std"])
+    assert_eq(
+        binding_tag_preimage(binding),
+        "{\"features\":[\"default\",\"std\"],\"profile\":\"debug\",\"target\":\"aarch64-apple-darwin\",\"toolchain\":\"rustc 1.98.0 (88d9e12ae 2026-08-18)\"}",
+    )
 
 
 def test_a_package_describes_itself_within_the_registry_limit() -> None:

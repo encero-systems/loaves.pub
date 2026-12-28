@@ -5,7 +5,7 @@ loaves-pub: the interim registry's tool. Admission (`check`), projection (`build
     loaves-pub build [--root DIR]
     loaves-pub index-urls [--root DIR]
     loaves-pub publish NAME VERSION CHECKSUM [--notes FILE] [--actor ACTOR] [--root DIR]
-    loaves-pub add-fact PROPOSAL.json [--publish] [--notes FILE] [--actor ACTOR] [--root DIR]
+    loaves-pub add-fact PROPOSAL.comic [--publish] [--notes FILE] [--actor ACTOR] [--root DIR]
     loaves-pub admit-drop DIR [--actor ACTOR] [--root DIR]
     loaves-pub attest NAME VERSION --toolchain T --target TRIPLE --profile P [--features a,b]
                      --asset SHA --unit-identity SHA --attestation REF [--owners SHA,...] [--actor ACTOR] [--root DIR]
@@ -23,7 +23,7 @@ loaves-pub: the interim registry's tool. Admission (`check`), projection (`build
     loaves-pub derive-clove c/NAME VERSION --manifest FILE --from crates-io/NAME@VERSION --subtree DIR --blobs DIR [--actor ACTOR]
         [--root DIR]
     loaves-pub pack-units RESULT --out DIR --host-folders DIR,... [--only NAME@VERSION,...] [--reproduces RESULT]
-    loaves-pub push-units DIR --builder KIND --attestation REF --toolchain ID --proposals DIR --work DIR [--registry HOST] [--namespace NS]
+    loaves-pub push-units DIR --builder registry --attestation REF --toolchain ID --proposals DIR --work DIR [--registry HOST] [--namespace NS]
     loaves-pub admit-assets DIR --bundle FILE --work DIR [--gh PATH] [--actor ACTOR] [--root DIR]
     loaves-pub fetch-sources LOCK --blobs DIR --work DIR [--registry HOST] [--namespace NS]
     loaves-pub describe-packages --work DIR [--registry HOST] [--namespace NS] [--root DIR]
@@ -39,6 +39,11 @@ loaves-pub: the interim registry's tool. Admission (`check`), projection (`build
         [--registry HOST] [--namespace NS] [--gh PATH] [--actor ACTOR] [--root DIR]
     loaves-pub admit-yank SCOPE/NAME VERSION --request FILE --bundle FILE --attestation-url URL [--gh PATH] [--actor ACTOR]
         [--root DIR]
+    loaves-pub site-documents --formatted DIR [--root DIR]
+    loaves-pub pin FILE PATH
+    loaves-pub refusals RESULT
+    loaves-pub sysroot-record --target TRIPLE --glibc VERSION --image REF --archive DIGEST --packages TSV --os-release FILE
+        --out FILE
 
 `--root` is the checkout of the `index` branch; the current directory when omitted. A refusal prints
 `refused: <rule>` and exits non-zero. `adopt` adopts the named versions (with `--features`, built with those features
@@ -47,12 +52,25 @@ with `--records` every record not yet adopted, together with their dependency cl
 downloads from crates.io and `--blobs` is the store source Loaf archives are written to by digest. `derive-clove`
 derives a Clove from the tree an adopted crate vendors (src/cloves.incn, docs/cloves.md), and `push-source c/NAME
 VERSION` pushes one. `delegate`, `revoke-key` and `sign` write the signed audit feed (src/signing.incn,
-docs/signing.md); `check` verifies it whenever `keys/root.json` names a root, and with `--signed` refuses a feed short
-of the log.
+docs/signing.md); `check` verifies it whenever `keys/root` names a root, and with `--signed` refuses a feed short of
+the log. `site-documents` lists what the site formats; `pin`, `refusals` and `sysroot-record` answer the workflows
+(src/workflow_io.incn).
 """
 
 from std.fs import Path
-from std.json import JsonValue
+
+from pub::incan_registry_contract import RecordCodec
+from pub::incan_registry_contract.common import Binding, Profile
+from pub::incan_registry_contract.events import Event
+from pub::incan_registry_contract.event_adopt import AdoptEvent, Correction, Document
+from pub::incan_registry_contract.event_advisory import AdvisoryEvent
+from pub::incan_registry_contract.event_asset import AssetEvent, Builder
+from pub::incan_registry_contract.event_attest import AttestEvent, Attestation
+from pub::incan_registry_contract.event_fact import Domain, Fact, FactEvent
+from pub::incan_registry_contract.event_publish import CratesSource, PublishEvent
+from pub::incan_registry_contract.event_fact import LinkRecord
+from pub::incan_registry_contract.graph import GraphRoot
+from pub::incan_registry_contract.handoffs import AssetProposal, HarvestProposal
 
 from admission import (
     admit_asset,
@@ -63,20 +81,12 @@ from admission import (
     replay,
     replay_onto,
     require_toolchain,
+    same_fact,
     validate_binding,
     validate_fact,
 )
-from adoption import (
-    about_from_json,
-    adoption_from_payload,
-    adoption_payload,
-    content_path,
-    description_json,
-    file_sources_from_json,
-    loaf_name,
-    revision_keeps_sources,
-)
-from canonical import canonical, digest_bytes, digest_text, is_sha256_identity, pretty
+from adoption import adopt_event, content_path, describe, loaf_name, revision_keeps_sources
+from canonical import digest_bytes, is_sha256_identity
 from closure import (
     additions,
     blob_path,
@@ -89,9 +99,9 @@ from closure import (
     reproduce,
 )
 from cratesio import index_urls, verify_checksums
-from drop import drop_contradictions, drop_proposals, drop_refusals, proposal_subjects
+from drop import PROPOSAL_FILE, drop_contradictions, drop_proposals, drop_refusals, proposal_subjects, read_proposal
 from buildscript import Selection, build_roots, machine_triple, record_proposal, unit_triple
-from graph import stage_graph, unclaimed_graphs, validate_graph
+from graph import read_graph, stage_graph, unclaimed_graphs, validate_graph
 from native import Compiler, convert, read_traces, run_wrapper, wrapper_role
 from oci import (
     Layer,
@@ -110,18 +120,7 @@ from oci import (
 from tar import TarEntry, read_archive
 from host_folders import host_folders
 from units import Packed, pack_closure, push_units, read_units, reproduction_differences, write_proposals, write_units
-from events import (
-    Event,
-    append_event,
-    event_files,
-    load_events,
-    load_events_after,
-    member,
-    parse_event,
-    read_text,
-    string_list_member,
-    string_member,
-)
+from events import LoggedEvent, append_event, event_files, load_events, load_events_after, new_header, read_bytes, read_text
 from authored_intake import admit_publisher_assets_verb, admit_registry_asset, admit_yank_verb
 from builder_runs import BakeRun, check_registry_runs, registry_run_bundles
 from cloves import (
@@ -146,6 +145,7 @@ from authored import (
 from host import argv, canonical_path, exit_with, run_program
 from policy import is_reserved_scope
 from projection import (
+    RevisionView,
     committed_projections,
     render_projections,
     revision_views,
@@ -154,11 +154,12 @@ from projection import (
     unclaimed_generated_inputs,
     write_projections,
 )
-from registry import Record, builders, crates_io_index, fact_key, has_key, is_toolchain_identity, keys_of, parse_digits, record_key
+from registry import Record, crates_io_index, fact_key, has_key, is_toolchain_identity, keys_of, parse_digits, record_key, scope
 from signing import check_feed, delegate, openssl, revoke, sign_log
 from statements import check_statements, sign_statements
 from intake import now_seconds
-from site import render_site
+from site import render_site, write_format_list
+from workflow_io import pin_values, refusal_lines, write_sysroot_record
 
 
 def flags() -> list[str]:
@@ -295,6 +296,25 @@ def run(arguments: list[str]) -> Result[None, str]:
         return key_verb(invocation)
     if invocation.command == "site":
         return write_site(invocation)
+    if invocation.command == "site-documents":
+        formatted = invocation.require("formatted")?
+        listed = write_format_list(invocation.root(), Path(formatted))?
+        println(f"listed: {listed} document(s) to format")
+        return Ok(None)
+    if invocation.command == "pin":
+        if len(invocation.positional) != 2:
+            return Err("usage: loaves-pub pin FILE PATH")
+        for value in pin_values(Path(invocation.positional[0]), invocation.positional[0], invocation.positional[1])?:
+            println(value)
+        return Ok(None)
+    if invocation.command == "refusals":
+        if len(invocation.positional) != 1:
+            return Err("usage: loaves-pub refusals RESULT")
+        for line in refusal_lines(Path(invocation.positional[0]), invocation.positional[0])?:
+            println(line)
+        return Ok(None)
+    if invocation.command == "sysroot-record":
+        return sysroot_record(invocation)
     if ["trusted-publisher", "admit-publication", "push-authored", "admit-publisher-assets", "admit-yank"].contains(invocation.command):
         return authored_verb(invocation)
     return Err(f"unknown command `{invocation.command}`; see the usage at the top of src/main.incn")
@@ -339,7 +359,7 @@ def check(invocation: Invocation) -> Result[None, str]:
     for key in keys_of(state):
         for fact in state[key].sorted_facts():
             facts += 1
-            if fact.status == "attested":
+            if fact.status.value() == "attested":
                 attested += 1
     checked = check_feed(root, events, invocation.flag("signed"))?
     mut signatures = checked.note.clone()
@@ -386,7 +406,9 @@ def build(invocation: Invocation) -> Result[None, str]:
     return Ok(None)
 
 
-def projections(state: Dict[str, Record], authored: Authored, cloves: Dict[str, Clove], events: list[Event]) -> Result[Dict[str, str], str]:
+def projections(
+    state: Dict[str, Record], authored: Authored, cloves: Dict[str, Clove], events: list[LoggedEvent]
+) -> Result[Dict[str, bytes], str]:
     """Every projection file: the crates.io records', the authored scopes' and the derived Cloves'."""
     mut wanted = render_projections(state, events)?
     authored_files = render_authored(authored)?
@@ -443,20 +465,19 @@ def publish(invocation: Invocation) -> Result[None, str]:
     match invocation.option("notes"):
         Some(file) => notes = read_text(Path(file), file)?.strip()
         None => pass
-    mut payload: Dict[str, JsonValue] = {}
-    payload["source"] = JsonValue.object({
-        "registry": JsonValue.string(crates_io_index()),
-        "checksum": JsonValue.string(checksum),
-    })
-    payload["notes"] = JsonValue.string(notes)
-    written = append_event(root, "publish", name, version, invocation.actor(), payload)?
+    event = PublishEvent(
+        header=new_header(scope(), name, version, invocation.actor())?,
+        source=CratesSource(registry=crates_io_index(), checksum=checksum),
+        notes=notes,
+    )
+    written = append_event(root, Event.Publish(event))?
     println(f"published record: {written}")
     return build(invocation)
 
 
 def add_fact(invocation: Invocation) -> Result[None, str]:
     if len(invocation.positional) != 1:
-        return Err("usage: loaves-pub add-fact PROPOSAL.json [--publish] [--notes FILE]")
+        return Err("usage: loaves-pub add-fact PROPOSAL.comic [--publish] [--notes FILE]")
     mut notes_override: Option[str] = None
     match invocation.option("notes"):
         Some(file) => notes_override = Some(read_text(Path(file), file)?.strip())
@@ -487,30 +508,17 @@ def admit_proposal(
     `state` is the fold of the log as it stands; the caller folds whatever this appends before the next proposal,
     and rebuilds the projections once it has admitted everything it means to.
     """
-    proposal = parse_event(read_text(proposal_path, proposal_path.name())?, "proposal")?
-    project = member(proposal, "project")
-    source = member(proposal, "source")
-    evidence = member(proposal, "evidence")
-    name = string_member(project, "name")
-    version = string_member(project, "version")
-    mut facts: list[JsonValue] = []
-    match member(proposal, "rust").get("facts"):
-        Some(value) =>
-            match value.as_array():
-                Some(items) => facts = items
-                None => pass
-        None => pass
-    if len(name) == 0 or len(version) == 0 or len(facts) != 1:
-        return Err("a proposal names one package version and carries exactly one rust.facts record")
-    match string_list_member(evidence, "hazards"):
-        Some(names) =>
-            if len(names) > 0:
-                listed = ", ".join(names)
-                return Err(f"the harvest ran under ambient state a stable publisher never has ({listed}); its answers are not facts of the toolchain")
-        None => pass
-    if string_member(source, "registry") != crates_io_index():
+    proposal = read_proposal(proposal_path, proposal_path.name())?
+    name = proposal.project.name.clone()
+    version = proposal.project.version.clone()
+    if len(name) == 0 or len(version) == 0:
+        return Err("a proposal names one package version")
+    if len(proposal.evidence.hazards) > 0:
+        listed = ", ".join(proposal.evidence.hazards)
+        return Err(f"the harvest ran under ambient state a stable publisher never has ({listed}); its answers are not facts of the toolchain")
+    if proposal.source.registry != crates_io_index():
         return Err("source must name the crates.io index; this registry adopts no other upstream")
-    checksum = string_member(source, "checksum")
+    checksum = proposal.source.checksum.clone()
     if not is_sha256_identity(checksum):
         return Err("checksum must be `sha256:` plus 64 lowercase hex digits")
     key = record_key(name, version)
@@ -521,14 +529,16 @@ def admit_proposal(
         return Err("the proposal binds a different source checksum than the published record")
     # Everything the proposal can be refused for is decided before the log is touched. The log is append-only, so a
     # publish written for a proposal that then refuses is a record nothing can ever retract.
-    mut fact = facts[0]
-    receipt = string_member(evidence, "receipt")
-    if len(receipt) > 0:
-        fact.set("harvested-from", JsonValue.string(receipt)).unwrap()
-    staged = stage_generated_inputs(fact, proposal_path.parent(), root.joinpath("crates-io").joinpath(name).joinpath(version))?
+    mut fact = proposal.fact.clone()
+    match proposal.evidence.receipt.clone():
+        Some(receipt) =>
+            if len(receipt) > 0:
+                fact.harvested_from = Some(receipt)
+        None => pass
+    staged = stage_generated_inputs(fact.clone(), proposal_path.parent(), root.joinpath("crates-io").joinpath(name).joinpath(version))?
     label = f"proposal {proposal_path.name()}"
     # A refused proposal leaves nothing behind: the files it staged would otherwise be bytes no record names.
-    match settle_binding(root, state, key, name, version, fact, evidence, proposal_path, label, create):
+    match settle_binding(root, state, key, name, version, fact.clone(), proposal.clone(), label, create):
         Ok(outcome) =>
             if outcome != "new":
                 return Ok(outcome)
@@ -537,22 +547,19 @@ def admit_proposal(
                 path.unlink().unwrap()
             return Err(message)
     if create:
-        mut notes = string_member(proposal, "notes").strip()
+        mut notes = proposal.notes.strip()
         match notes_override:
             Some(text) => notes = text
             None => pass
-        mut publication: Dict[str, JsonValue] = {}
-        publication["source"] = JsonValue.object({
-            "registry": JsonValue.string(crates_io_index()),
-            "checksum": JsonValue.string(checksum),
-        })
-        publication["notes"] = JsonValue.string(notes)
-        published = append_event(root, "publish", name, version, actor, publication)?
+        publication = PublishEvent(
+            header=new_header(scope(), name, version, actor)?,
+            source=CratesSource(registry=crates_io_index(), checksum=checksum),
+            notes=notes,
+        )
+        published = append_event(root, Event.Publish(publication))?
         println(f"published record: {published}")
-    mut payload: Dict[str, JsonValue] = {}
-    payload["fact"] = fact
-    payload["evidence"] = evidence
-    written = append_event(root, "fact", name, version, actor, payload)?
+    admitted = FactEvent(header=new_header(scope(), name, version, actor)?, fact=fact, evidence=proposal.evidence.clone())
+    written = append_event(root, Event.Fact(admitted))?
     println(f"admitted fact: {written}")
     if create:
         return Ok("published")
@@ -565,9 +572,8 @@ def settle_binding(
     key: str,
     name: str,
     version: str,
-    fact: JsonValue,
-    evidence: JsonValue,
-    proposal_path: Path,
+    fact: Fact,
+    proposal: HarvestProposal,
     label: str,
     create: bool,
 ) -> Result[str, str]:
@@ -576,19 +582,19 @@ def settle_binding(
     a refusal when it differs, because a fact is immutable per binding.
     """
     typed = validate_fact(fact, name, version, label, root)?
-    binding_key = typed.key()
+    binding_key = fact_key(typed.fact.binding, typed.owners)
     if create or not has_key(state[key].facts, binding_key):
-        stage_graph(evidence, proposal_path.parent(), root)?
+        stage_graph(proposal, root)?
         return Ok("new")
-    if state[key].facts[binding_key].comparable == typed.comparable:
-        println(f"already admitted: {name} {version} {describe_binding(typed.binding)}")
+    if same_fact(state[key].facts[binding_key].fact, typed.fact)?:
+        println(f"already admitted: {name} {version} {describe_binding(typed.fact.binding)}")
         return Ok("no-op")
     return Err(f"the proposal's binding{describe_owners(typed.owners)} already has a different record; a fact is immutable")
 
 
 def admit_drop(invocation: Invocation) -> Result[None, str]:
     """
-    Admit a whole harvest drop: every `<name>-<version>-<profile>/proposal.json` under one directory.
+    Admit a whole harvest drop: every `<name>-<version>-<profile>/proposal.comic` under one directory.
 
     The drop is checked before anything is admitted, because a contradiction between what a harvest proposed and
     what it refused is invisible once the proposals are read one at a time: a fact that omits work the script does
@@ -599,7 +605,7 @@ def admit_drop(invocation: Invocation) -> Result[None, str]:
     drop = Path(invocation.positional[0])
     proposals = drop_proposals(drop)?
     if len(proposals) == 0:
-        return Err(f"{invocation.positional[0]} holds no `<name>-<version>-<profile>/proposal.json`")
+        return Err(f"{invocation.positional[0]} holds no `<name>-<version>-<profile>/{PROPOSAL_FILE}`")
     contradictions = drop_contradictions(proposal_subjects(drop, proposals)?, drop_refusals(drop)?)
     if len(contradictions) > 0:
         listed = ", ".join(contradictions)
@@ -611,7 +617,7 @@ def admit_drop(invocation: Invocation) -> Result[None, str]:
     mut admitted = 0
     mut repeated = 0
     for subject in proposals:
-        outcome = admit_proposal(root, state, drop / subject / "proposal.json", invocation.actor(), true, None)?
+        outcome = admit_proposal(root, state, drop.joinpath(subject).joinpath(PROPOSAL_FILE), invocation.actor(), true, None)?
         appended = load_events_after(root, folded)?
         state = replay_onto(state, appended, root)?
         folded += len(appended)
@@ -626,43 +632,34 @@ def admit_drop(invocation: Invocation) -> Result[None, str]:
     return build(invocation)
 
 
-def stage_generated_inputs(fact: JsonValue, proposal_dir: Path, out_dir: Path) -> Result[list[Path], str]:
+def stage_generated_inputs(fact: Fact, proposal_dir: Path, out_dir: Path) -> Result[list[Path], str]:
     """
     Copy the proposal's `out` files under the record, refusing to overwrite a committed input with other bytes, and
     return the files it newly wrote so a refusal can take them back.
     """
     mut written: list[Path] = []
-    mut entries: list[JsonValue] = []
-    match fact.get("out"):
-        Some(value) =>
-            match value.as_array():
-                Some(items) => entries = items
-                None => pass
-        None => pass
-    for entry in entries:
-        entry_name = string_member(entry, "name")
-        entry_path = string_member(entry, "path")
-        staged = proposal_dir / entry_path
+    for entry in fact.out:
+        staged = proposal_dir.joinpath(entry.path)
         if not staged.is_file():
-            return Err(f"proposal out `{entry_name}` names a missing file {entry_path}")
-        destination = out_dir / entry_path
+            return Err(f"proposal out `{entry.name}` names a missing file {entry.path}")
+        destination = out_dir.joinpath(entry.path)
         mut staged_bytes: bytes = b""
         match staged.read_bytes():
             Ok(data) => staged_bytes = data
-            Err(error) => return Err(f"proposal out `{entry_name}`: {error.message()}")
+            Err(error) => return Err(f"proposal out `{entry.name}`: {error.message()}")
         if destination.exists():
             match destination.read_bytes():
                 Ok(existing) =>
                     if existing != staged_bytes:
-                        return Err(f"committed generated input {entry_path} already exists with different bytes")
-                Err(error) => return Err(f"{entry_path}: {error.message()}")
+                        return Err(f"committed generated input {entry.path} already exists with different bytes")
+                Err(error) => return Err(f"{entry.path}: {error.message()}")
             continue
         match destination.parent().mkdir(parents=true, exist_ok=true):
             Ok(_) => pass
-            Err(error) => return Err(f"{entry_path}: {error.message()}")
+            Err(error) => return Err(f"{entry.path}: {error.message()}")
         match destination.write_bytes(staged_bytes):
             Ok(_) => written.append(destination)
-            Err(error) => return Err(f"{entry_path}: {error.message()}")
+            Err(error) => return Err(f"{entry.path}: {error.message()}")
     return Ok(written)
 
 
@@ -672,22 +669,16 @@ def attest(invocation: Invocation) -> Result[None, str]:
     name = invocation.positional[0]
     version = invocation.positional[1]
     mut features: list[str] = []
-    match invocation.option("features"):
-        Some(text) =>
-            for feature in text.split(","):
-                if len(feature) > 0:
-                    features.append(feature)
-        None => pass
-    mut feature_values: list[JsonValue] = []
-    for feature in features:
-        feature_values.append(JsonValue.string(feature))
-    binding = JsonValue.object({
-        "toolchain": JsonValue.string(invocation.require("toolchain")?),
-        "target": JsonValue.string(invocation.require("target")?),
-        "profile": JsonValue.string(invocation.require("profile")?),
-        "features": JsonValue.array(feature_values),
-    })
-    typed = validate_binding(binding, "attest")?
+    for feature in invocation.option("features").unwrap_or("").split(","):
+        if len(feature) > 0:
+            features.append(feature)
+    binding = Binding(
+        toolchain=invocation.require("toolchain")?,
+        target=invocation.require("target")?,
+        profile=profile_of(invocation.require("profile")?)?,
+        features=features,
+    )
+    validate_binding(binding, "attest")?
     mut owners: list[str] = []
     for owner in invocation.option("owners").unwrap_or("").split(","):
         if len(owner) > 0:
@@ -696,23 +687,33 @@ def attest(invocation: Invocation) -> Result[None, str]:
     root = invocation.root()
     state = replay(load_events(root)?, root)?
     key = record_key(name, version)
-    if not has_key(state, key) or not has_key(state[key].facts, fact_key(typed, owners)):
+    if not has_key(state, key) or not has_key(state[key].facts, fact_key(binding, owners)):
         return Err("attestation must name a published record and one of its bound facts")
-    mut payload: Dict[str, JsonValue] = {}
-    payload["binding"] = binding
-    if len(owners) > 0:
-        mut owner_values: list[JsonValue] = []
-        for owner in owners:
-            owner_values.append(JsonValue.string(owner))
-        payload["owners"] = JsonValue.array(owner_values)
-    payload["attestation"] = JsonValue.object({
-        "asset": JsonValue.string(invocation.require("asset")?),
-        "unit_identity": JsonValue.string(invocation.require("unit-identity")?),
-        "reference": JsonValue.string(invocation.require("attestation")?),
-    })
-    written = append_event(root, "attest", name, version, invocation.actor(), payload)?
+    event = AttestEvent(
+        header=new_header(scope(), name, version, invocation.actor())?,
+        binding=binding,
+        owners=owners,
+        attestation=Attestation(
+            asset=invocation.require("asset")?,
+            unit_identity=invocation.require("unit-identity")?,
+            reference=invocation.require("attestation")?,
+        ),
+    )
+    written = append_event(root, Event.Attest(event))?
     println(f"attested: {written}")
     return build(invocation)
+
+
+def profile_of(text: str) -> Result[Profile, str]:
+    match Profile.from_value(text):
+        Some(found) => return Ok(found)
+        None => return Err("`--profile` is debug or release")
+
+
+def domain_of(text: str) -> Result[Domain, str]:
+    match Domain.from_value(text):
+        Some(found) => return Ok(found)
+        None => return Err("`--domain` is host or target")
 
 
 def advise(invocation: Invocation) -> Result[None, str]:
@@ -730,9 +731,8 @@ def advise(invocation: Invocation) -> Result[None, str]:
     state = replay(load_events(root)?, root)?
     if not has_key(state, record_key(name, version)):
         return Err(f"{name} {version} has no external-source record")
-    mut payload: Dict[str, JsonValue] = {}
-    payload["advisory"] = JsonValue.object({"text": JsonValue.string(text)})
-    written = append_event(root, "advisory", name, version, invocation.actor(), payload)?
+    event = AdvisoryEvent(header=new_header(scope(), name, version, invocation.actor())?, text=text)
+    written = append_event(root, Event.Advisory(event))?
     println(f"advised: {written}")
     return build(invocation)
 
@@ -781,10 +781,9 @@ def adopt(invocation: Invocation) -> Result[None, str]:
     mut folded = len(event_files(root)?)
     for item in plan:
         label = f"{item.adoption.package} {item.adoption.version}"
-        payload = with_description(
-            adoption_payload(item.adoption, item.manifest, item.archive), root, blobs, label
-        )?
-        written = append_event(root, "adopt", item.adoption.package.lower(), item.adoption.version, invocation.actor(), payload)?
+        header = new_header(scope(), item.adoption.package.lower(), item.adoption.version, invocation.actor())?
+        adopted = described(adopt_event(item.adoption, header, item.manifest, item.archive), root, blobs, label)?
+        written = append_event(root, Event.Adopt(adopted))?
         appended = load_events_after(root, folded)?
         state = replay_onto(state, appended, root)?
         folded += len(appended)
@@ -823,22 +822,20 @@ def readopt(invocation: Invocation) -> Result[None, str]:
         match state[key].adopt:
             Some(current) =>
                 item = prepare(cache, blobs, find_line(crates_io_lines(cache, name)?, name, version)?)?
-                mut payload = with_description(
-                    adoption_payload(item.adoption, item.manifest, item.archive), root, blobs, label
-                )?
-                if canonical(adoption_statement(JsonValue.object(payload)))? == canonical(adoption_statement(current))?:
+                header = new_header(scope(), name, version, invocation.actor())?
+                mut corrected = described(adopt_event(item.adoption, header, item.manifest, item.archive), root, blobs, label)?
+                if adoption_statement(corrected.clone())? == adoption_statement(current.clone())?:
                     return Err(f"{label}: the translation comes out the same; a right adoption takes no new revision")
                 revision_keeps_sources(
-                    archive_entries(blobs, string_member(current, "archive"), label)?,
-                    archive_entries(blobs, item.archive, label)?,
-                    current,
-                    JsonValue.object(payload),
+                    archive_entries(blobs, current.archive.clone(), label)?,
+                    archive_entries(blobs, item.archive.clone(), label)?,
+                    current.clone(),
+                    corrected.clone(),
                     label,
                 )?
-                payload["revision"] = JsonValue.int(state[key].revision + 1)
-                payload["supersedes"] = JsonValue.int(state[key].revision)
-                payload["reason"] = JsonValue.string(reason)
-                written = append_event(root, "adopt", name, version, invocation.actor(), payload)?
+                corrected.revision = state[key].revision + 1
+                corrected.correction = Some(Correction(supersedes=state[key].revision, reason=reason.clone()))
+                written = append_event(root, Event.Adopt(corrected))?
                 appended = load_events_after(root, folded)?
                 state = replay_onto(state, appended, root)?
                 folded += len(appended)
@@ -857,60 +854,39 @@ def archive_entries(blobs: str, digest: str, label: str) -> Result[list[TarEntry
         Err(error) => return Err(f"{label}: source Loaf archive {digest}: {error.message()}")
 
 
-def with_description(
-    payload: Dict[str, JsonValue], root: Path, blobs: str, label: str
-) -> Result[Dict[str, JsonValue], str]:
+def described(adopt: AdoptEvent, root: Path, blobs: str, label: str) -> Result[AdoptEvent, str]:
     """
-    `payload` with what a reader is told about the version (`description_json`), read from its source Loaf archive in
-    `blobs`, and each document's bytes kept at `content/sha256/<hex>` under `root`, where the catalog points to them
-    and admission holds them to their digests. An adoption that recorded no `about` gains no description.
+    `adopt` with what a reader is told about the version (`describe`), read from its source Loaf archive in `blobs`,
+    and each document's bytes kept at `content/sha256/<hex>` under `root`, where the catalog points to them and
+    admission holds them to their digests. An adoption that recorded no `about` or `files` gains no description.
     """
-    body = JsonValue.object(payload)
-    match about_from_json(body):
-        Some(about) =>
-            match file_sources_from_json(body):
-                Some(sources) =>
-                    archive = string_member(body, "archive")
-                    mut data = b""
-                    match blob_path(Path(blobs), archive).read_bytes():
-                        Ok(bytes) => data = bytes
-                        Err(error) => return Err(f"{label}: source Loaf archive {archive}: {error.message()}")
-                    if digest_bytes(data) != archive:
-                        return Err(f"{label}: the blob store's source Loaf archive is not {archive}")
-                    mut entries: list[TarEntry] = []
-                    for entry in read_archive(data)?:
-                        if entry.path != "loaf.toml":
-                            entries.append(entry)
-                    description = description_json(entries, about, sources, label)?
-                    keep_documents(root, entries, description["documents"], label)?
-                    mut out: Dict[str, JsonValue] = {}
-                    for key in payload.keys():
-                        out[key] = payload[key]
-                    for key in description.keys():
-                        out[key] = description[key]
-                    return Ok(out)
-                None => return Ok(payload)
-        None => return Ok(payload)
+    if adopt.about.is_none() or adopt.files.is_none():
+        return Ok(adopt)
+    mut entries: list[TarEntry] = []
+    for entry in archive_entries(blobs, adopt.archive.clone(), label)?:
+        if entry.path != "loaf.toml":
+            entries.append(entry)
+    result = describe(adopt, entries.clone(), label)?
+    keep_documents(root, entries, result.documents.clone(), label)?
+    return Ok(result)
 
 
-def keep_documents(root: Path, entries: list[TarEntry], documents: JsonValue, label: str) -> Result[None, str]:
+def keep_documents(root: Path, entries: list[TarEntry], documents: list[Document], label: str) -> Result[None, str]:
     """Write each document's bytes to `content/sha256/<hex>` under `root`, unless they are there already."""
     mut by_path: Dict[str, bytes] = {}
     for entry in entries:
         by_path[entry.path] = entry.data
-    for document in documents.as_array().unwrap_or([]):
-        path = string_member(document, "path")
-        digest = string_member(document, "digest")
-        if path not in by_path:
-            return Err(f"{label}: document {path} is not in the source Loaf archive")
-        target = root / content_path(digest)
+    for document in documents:
+        if document.path not in by_path:
+            return Err(f"{label}: document {document.path} is not in the source Loaf archive")
+        target = root.joinpath(content_path(document.digest))
         if not target.is_file():
-            match (root / "content" / "sha256").mkdir(parents=true, exist_ok=true):
+            match root.joinpath("content").joinpath("sha256").mkdir(parents=true, exist_ok=true):
                 Ok(_) => pass
                 Err(error) => return Err(f"{label}: content/sha256: {error.message()}")
-            match target.write_bytes(by_path[path]):
+            match target.write_bytes(by_path[document.path]):
                 Ok(_) => pass
-                Err(error) => return Err(f"{label}: {content_path(digest)}: {error.message()}")
+                Err(error) => return Err(f"{label}: {content_path(document.digest)}: {error.message()}")
     return Ok(None)
 
 
@@ -932,8 +908,8 @@ def write_site(invocation: Invocation) -> Result[None, str]:
 
 def print_build_roots(invocation: Invocation) -> Result[None, str]:
     """
-    The root requests a build script's build dependencies are resolved from, for one binding's features, as
-    `{"deps": [...]}`: what `record-fact --build-lock` expects a lock of.
+    The root requests a build script's build dependencies are resolved from, for one binding's features, as COMIC
+    `GraphRoot` records: what a build lock for `record-fact --build-lock` is resolved from.
     """
     if len(invocation.positional) != 2:
         return Err("usage: loaves-pub build-roots NAME VERSION [--features a,b] --cache DIR")
@@ -944,8 +920,14 @@ def print_build_roots(invocation: Invocation) -> Result[None, str]:
         if len(feature) > 0:
             features.append(feature)
     roots = build_roots(invocation.require("cache")?, name, version, features, f"{name} {version}")?
-    println(canonical(JsonValue.object({"deps": JsonValue.array(roots)}))?)
+    println(text_of(RecordCodec.comic[GraphRoot](roots)?, "build-roots")?)
     return Ok(None)
+
+
+def text_of(data: bytes, label: str) -> Result[str, str]:
+    match data.decode():
+        Ok(text) => return Ok(text)
+        Err(error) => return Err(f"{label}: {error}")
 
 
 def record_fact(invocation: Invocation) -> Result[None, str]:
@@ -953,7 +935,7 @@ def record_fact(invocation: Invocation) -> Result[None, str]:
     Record the build fact of one adopted version for one binding by running its build script, then admit it; with
     `--propose`, leave the proposal for `add-fact` instead (how a runner records facts the index admits elsewhere).
 
-    The graph file holds the resolution the binding's feature set came from (`deps` or `roots`, `target`, `host`);
+    The graph file is the COMIC `ResolutionGraph` the binding's feature set came from (`roots`, `target`, `host`);
     it is committed with the fact. The unit compiles for the graph's host in the host domain and for its target in the
     target domain, while the script is compiled for and run on this machine, which the evidence names as its host: a
     native Windows resolution is recorded on macOS as it stands. A version without a build script needs no fact and is
@@ -968,12 +950,12 @@ def record_fact(invocation: Invocation) -> Result[None, str]:
     key = record_key(name, version)
     if key not in state:
         return Err(f"{name} {version} is not adopted")
-    mut adopt = JsonValue.null()
-    match state[key].adopt:
-        Some(payload) => adopt = payload
+    mut adopt: Option[AdoptEvent] = None
+    match state[key].adopt.clone():
+        Some(found) => adopt = Some(found)
         None => return Err(f"{name} {version} is not adopted")
     selection = selection_of(invocation)?
-    match record_proposal(name, version, adopt, state[key].checksum, invocation.require("blobs")?, invocation.require("cache")?, invocation.require("work")?, selection)?:
+    match record_proposal(name, version, adopt.unwrap(), state[key].checksum, invocation.require("blobs")?, invocation.require("cache")?, invocation.require("work")?, selection)?:
         Some(proposal) =>
             if invocation.flag("propose"):
                 println(f"proposed: {proposal}")
@@ -999,27 +981,15 @@ def selection_of(invocation: Invocation) -> Result[Selection, str]:
     for feature in invocation.option("features").unwrap_or("").split(","):
         if len(feature) > 0:
             features.append(feature)
-    profile = invocation.require("profile")?
-    domain = invocation.require("domain")?
-    if profile != "debug" and profile != "release":
-        return Err("`--profile` is debug or release")
-    if domain != "host" and domain != "target":
-        return Err("`--domain` is host or target")
+    profile = profile_of(invocation.require("profile")?)?
+    domain = domain_of(invocation.require("domain")?)?
     graph_file = invocation.require("graph")?
-    described = parse_event(read_text(Path(graph_file), graph_file)?, graph_file)?
-    mut roots = member(described, "roots")
-    if described.contains_key("deps"):
-        roots = member(described, "deps")
-    graph = JsonValue.object({
-        "roots": roots,
-        "target": JsonValue.string(string_member(described, "target")),
-        "host": JsonValue.string(string_member(described, "host")),
-    })
-    validate_graph(graph, graph_file)?
+    graph = read_graph(read_bytes(Path(graph_file), graph_file)?, graph_file)?
+    validate_graph(graph.clone(), graph_file)?
     return Ok(Selection(
         toolchain=toolchain,
         rustc=rustc,
-        target=unit_triple(graph, domain),
+        target=unit_triple(graph.clone(), domain),
         host=machine_triple(rustc)?,
         profile=profile,
         features=sorted(features),
@@ -1043,7 +1013,10 @@ def absolute_option(invocation: Invocation, name: str) -> Result[str, str]:
 
 
 def native_convert(invocation: Invocation) -> Result[None, str]:
-    """Print the link records a directory of native traces converts to: the inspection side of `record-fact`."""
+    """
+    Print the link records (COMIC) and compiler probes a directory of native traces converts to: the inspection side
+    of `record-fact`.
+    """
     compilers = [
         Compiler(
             executable=canonical_path(invocation.require("cc")?)?,
@@ -1061,10 +1034,9 @@ def native_convert(invocation: Invocation) -> Result[None, str]:
         if len(library) > 0:
             libraries.append(library)
     conversion = convert(read_traces(invocation.require("trace")?)?, libraries, compilers)?
-    println(pretty(JsonValue.object({
-        "link": JsonValue.array(conversion.records),
-        "compiler_probes": JsonValue.array([JsonValue.string(probe) for probe in conversion.probes]),
-    }))?)
+    println(text_of(RecordCodec.comic[LinkRecord](conversion.records)?, "native-convert")?)
+    for probe in conversion.probes:
+        println(f"compiler probe: {probe}")
     return Ok(None)
 
 
@@ -1100,8 +1072,7 @@ def push_source(invocation: Invocation) -> Result[None, str]:
     key = record_key(name, version)
     if key not in state:
         return Err(f"{name} {version} is not adopted")
-    mut payload = JsonValue.null()
-    mut adopted_under = ""
+    mut chosen: Option[RevisionView] = None
     mut revision = state[key].revision.clone()
     match invocation.option("revision"):
         Some(text) =>
@@ -1111,16 +1082,16 @@ def push_source(invocation: Invocation) -> Result[None, str]:
         None => pass
     for view in revision_views(state[key]):
         if view.revision == revision:
-            payload = view.payload
-            adopted_under = view.adopted_under
-    if payload.is_null():
+            chosen = Some(view)
+    if chosen.is_none():
         return Err(f"{name} {version} has no revision {revision}")
-    digest = string_member(payload, "archive")
+    view = chosen.unwrap()
+    digest = view.adopt.archive.clone()
     blobs = invocation.require("blobs")?
     archive = blobs + "/sha256/" + digest[7:] + ".tar"
     if not Path(archive).is_file():
         cache = invocation.require("cache")?
-        made = reproduce(cache, blobs, find_line(crates_io_lines(cache, name)?, name, version)?, payload, adopted_under)?
+        made = reproduce(cache, blobs, find_line(crates_io_lines(cache, name)?, name, version)?, view.adopt.clone(), view.adopted_under.clone())?
         if made != digest:
             return Err(f"{name} {version}: the crate and the adoption's own manifest give {made}, not the archive {digest} the index names")
     registry = registry_of(invocation)?
@@ -1159,7 +1130,7 @@ def derive_clove_verb(invocation: Invocation) -> Result[None, str]:
 
 def pack_units(invocation: Invocation) -> Result[None, str]:
     """
-    Pack the units one `oven compile-closure` run compiled, one archive each, and list them in `units.json`.
+    Pack the units one `oven compile-closure` run compiled, one archive each, and list them in `units.comic`.
 
     `--only` keeps the units of the named `NAME@VERSION`s; each must match a unit the closure compiled. `--reproduces`
     names a second compile of the same closure in another root, and every unit must come out of it with the same unit
@@ -1187,17 +1158,19 @@ def pack_units(invocation: Invocation) -> Result[None, str]:
             println(f"reproduced: {len(packed)} unit(s) identical in both roots")
         None => pass
     for item in packed:
-        println(f"packed: {item.name} {item.version} {item.unit} {item.archive}")
+        println(f"packed: {item.unit.name} {item.unit.version} {item.unit.unit} {item.unit.archive}")
     return write_units(out, packed)
 
 
 def push_units_verb(invocation: Invocation) -> Result[None, str]:
     """Push packed units, one tag per binding, and write the asset proposals `admit-assets` records."""
     if len(invocation.positional) != 1:
-        return Err("usage: loaves-pub push-units DIR --builder KIND --attestation REF --toolchain ID --proposals DIR --work DIR [--registry HOST] [--namespace NS]")
-    builder = invocation.require("builder")?
-    if not builders().contains(builder):
-        return Err("--builder must be publisher, registry or local")
+        return Err("usage: loaves-pub push-units DIR --builder registry --attestation REF --toolchain ID --proposals DIR --work DIR [--registry HOST] [--namespace NS]")
+    # Only the registry's own bake run pushes units here: `admit-assets` admits nothing else, and a publisher's units
+    # come through `admit-publisher-assets`.
+    match invocation.require("builder")?:
+        "registry" => pass
+        other => return Err(f"--builder is registry, not `{other}`: admit-assets admits only units the registry's bake run attests")
     attestation = invocation.require("attestation")?
     toolchain = invocation.require("toolchain")?
     if not is_toolchain_identity(toolchain):
@@ -1207,7 +1180,7 @@ def push_units_verb(invocation: Invocation) -> Result[None, str]:
     pushes = push_units(registry, read_units(invocation.positional[0])?)?
     for line in pushes.tags:
         println(f"pushed: {line}")
-    return write_proposals(pushes.units, builder, attestation, toolchain, proposals)
+    return write_proposals(pushes.units, Builder.Registry(None), attestation, toolchain, proposals)
 
 
 def admit_assets(invocation: Invocation) -> Result[None, str]:
@@ -1231,54 +1204,64 @@ def admit_assets(invocation: Invocation) -> Result[None, str]:
     match Path(directory).iterdir():
         Ok(children) =>
             for child in children:
-                if child.name().endswith(".json"):
+                if child.name().endswith(".comic"):
                     names.append(child.name())
         Err(error) => return Err(f"{directory}: {error.message()}")
     for file_name in sorted(names):
         label = f"asset proposal {file_name}"
-        proposal = parse_event(read_text(Path(directory + "/" + file_name), file_name)?, label)?
-        scope_name = string_member(proposal, "scope")
-        if not is_reserved_scope(scope_name):
+        proposal = read_asset_proposal(Path(directory).joinpath(file_name), label)?
+        if not is_reserved_scope(proposal.scope):
             return Err(f"{label}: `scope` names no reserved scope")
-        if scope_name != "crates-io":
-            location = member(member(proposal, "asset"), "location")
-            source = Registry(host=string_member(location, "registry"), namespace="", work=work)
+        if proposal.scope != "crates-io":
+            source = Registry(host=proposal.asset.location.registry.clone(), namespace="", work=work)
             println(admit_registry_asset(root, proposal, source, bake, invocation.actor(), label)?)
             continue
-        name = string_member(proposal, "name")
-        version = string_member(proposal, "version")
+        name = proposal.name.clone()
+        version = proposal.version.clone()
         key = record_key(name, version)
         if not has_key(state, key):
             return Err(f"{label}: {name} {version} has no record")
-        mut asset = member(proposal, "asset")
-        require_toolchain(asset, label)?
+        mut asset = proposal.asset.clone()
+        require_toolchain(asset.clone(), label)?
+        match asset.builder:
+            Builder.Registry(_) => pass
+            _ => return Err(f"{label}: a crates.io unit is baked by the registry, so its builder is `registry`")
         # A proposal that names no revision serves the one a resolver selects: the highest.
-        match asset.get("revision"):
-            Some(_) => pass
-            None => asset.set("revision", JsonValue.int(state[key].revision)).unwrap()
-        record = admit_asset(state[key], member(proposal, "binding"), asset, label)?
-        if canonical(asset_revisions(record))? == canonical(asset_revisions(state[key]))?:
+        if asset.revision.is_none():
+            asset.revision = Some(state[key].revision)
+        record = admit_asset(state[key], proposal.binding.clone(), asset.clone(), label)?
+        if asset_revisions(record) == asset_revisions(state[key]):
             println(f"no-op: {label} is already recorded")
             continue
-        location = member(asset, "location")
-        source = Registry(host=string_member(location, "registry"), namespace="", work=work)
-        anonymous_fetch(source, string_member(location, "repository"), string_member(asset, "archive"), work + "/fetched.tar")?
-        asset.set("run", bake.record(root, work + "/fetched.tar")?).unwrap()
-        mut payload: Dict[str, JsonValue] = {}
-        payload["binding"] = member(proposal, "binding")
-        payload["asset"] = asset
-        written = append_event(root, "asset", name, version, invocation.actor(), payload)?
-        state[key] = admit_asset(state[key], member(proposal, "binding"), asset, label)?
+        source = Registry(host=asset.location.registry.clone(), namespace="", work=work)
+        anonymous_fetch(source, asset.location.repository.clone(), asset.archive.clone(), work + "/fetched.tar")?
+        asset.builder = Builder.Registry(Some(bake.record(root, work + "/fetched.tar")?))
+        event = AssetEvent(header=new_header(scope(), name, version, invocation.actor())?, binding=proposal.binding.clone(), asset=asset.clone())
+        written = append_event(root, Event.Asset(event))?
+        state[key] = admit_asset(state[key], proposal.binding.clone(), asset, label)?
         println(f"admitted asset: {written}")
     return build(invocation)
 
 
-def asset_revisions(record: Record) -> JsonValue:
+def read_asset_proposal(path: Path, label: str) -> Result[AssetProposal, str]:
+    """One `<archive hex>.comic` that `push-units` wrote."""
+    match RecordCodec.read[AssetProposal](read_bytes(path, label)?):
+        Ok(found) =>
+            if len(found) != 1:
+                return Err(f"{label}: holds one proposal, not {len(found)}")
+            return Ok(found[0].clone())
+        Err(error) => return Err(f"{label}: {error}")
+
+
+def asset_revisions(record: Record) -> list[str]:
     """Which revisions each asset of a record serves: what admitting an asset can change."""
-    mut entries: Dict[str, JsonValue] = {}
+    mut entries: list[str] = []
     for asset in record.assets:
-        entries[asset.unit_identity] = JsonValue.array([JsonValue.int(revision) for revision in asset.revisions])
-    return JsonValue.object(entries)
+        mut served: list[str] = []
+        for revision in asset.revisions:
+            served.append(str(revision))
+        entries.append(asset.record.unit_identity + " " + ",".join(served))
+    return sorted(entries)
 
 
 def describe_packages(invocation: Invocation) -> Result[None, str]:
@@ -1305,7 +1288,7 @@ def describe_packages(invocation: Invocation) -> Result[None, str]:
         for view in revision_views(record):
             tags.append(source_tag(record.version, view.revision)?)
         for asset in record.assets:
-            tag = string_member(asset.location, "tag")
+            tag = asset.record.location.tag.clone()
             if not tags.contains(tag):
                 tags.append(tag)
         for tag in tags:
@@ -1361,7 +1344,7 @@ def verify_archives(state: Dict[str, Record], blobs: Path) -> Result[list[str], 
     for key in sorted(list(state.keys())):
         record = state[key]
         for view in revision_views(record):
-            digest = string_member(view.payload, "archive")
+            digest = view.adopt.archive.clone()
             path = blob_path(blobs, digest)
             if not path.is_file():
                 problems.append(f"{record.name} {record.version}: no archive {digest}")
@@ -1372,6 +1355,22 @@ def verify_archives(state: Dict[str, Record], blobs: Path) -> Result[list[str], 
                         problems.append(f"{record.name} {record.version}: the stored archive is not {digest}")
                 Err(error) => problems.append(f"{record.name} {record.version}: {error.message()}")
     return Ok(problems)
+
+
+def sysroot_record(invocation: Invocation) -> Result[None, str]:
+    """`sysroot-record`: the `CSysroot` the c-sysroot workflow pushes beside a sysroot archive (src/workflow_io.incn)."""
+    out = invocation.require("out")?
+    write_sysroot_record(
+        Path(out),
+        invocation.require("target")?,
+        invocation.require("glibc")?,
+        invocation.require("image")?,
+        invocation.require("archive")?,
+        Path(invocation.require("packages")?),
+        Path(invocation.require("os-release")?),
+    )?
+    println(f"wrote: {out}")
+    return Ok(None)
 
 
 def verification_note(verified: bool) -> str:

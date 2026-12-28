@@ -12,13 +12,14 @@ digest in the blob store. Nothing is appended to the log until the plan is compl
 """
 
 from std.fs import Path
-from std.json import JsonValue, parse, parse_jsonl
 from std.toml import TomlValue
+
+from pub::incan_registry_contract.event_adopt import AdoptEvent
 
 from adoption import (
     Adoption,
     activations,
-    adoption_from_payload,
+    adoption_from_event,
     build_activations,
     loaf_files,
     render_adopted_manifest,
@@ -27,10 +28,12 @@ from adoption import (
     translate,
     unpack_crate,
 )
-from canonical import canonical, digest_bytes, digest_text, is_sha256_identity
-from events import member, read_text, string_member
+from canonical import digest_bytes, digest_text, is_sha256_identity
+from cratesio import CratesLine, read_index_lines
+from events import read_text
 from host import download
-from registry import crates_io_sparse_url, registry_name, sparse_index_path
+from oven_records import read_resolution
+from registry import crates_io_sparse_url, registry_name, scope, sparse_index_path
 from intake import intake_problems
 from semver import Version, compare, parse_requirement, parse_version, satisfies
 
@@ -44,7 +47,7 @@ pub model Planned:
     pub archive: str
 
 
-pub def crates_io_lines(cache: str, package: str) -> Result[list[JsonValue], str]:
+pub def crates_io_lines(cache: str, package: str) -> Result[list[CratesLine], str]:
     """Every crates.io index line of `package`, fetched into the cache the first time it is needed."""
     relative = "index/" + sparse_index_path(package)
     location = cache + "/" + relative
@@ -52,9 +55,15 @@ pub def crates_io_lines(cache: str, package: str) -> Result[list[JsonValue], str
     if not path.is_file():
         make_parent(path, relative)?
         download(crates_io_sparse_url(package), location)?
-    match parse_jsonl(read_text(path, relative)?):
-        Ok(lines) => return Ok(lines)
-        Err(error) => return Err(f"{relative}: not a crates.io index file: {error.message()}")
+    return read_index_lines(read_text(path, relative)?, relative)
+
+
+def package_of(loaf: str) -> str:
+    """The crates.io package a `crates-io/<name>` Loaf adopts, lowercase as every Loaf name is."""
+    prefix = scope() + "/"
+    if loaf.startswith(prefix):
+        return loaf[len(prefix):]
+    return loaf
 
 
 pub def crate_archive(cache: str, package: str, version: str, checksum: str) -> Result[bytes, str]:
@@ -74,39 +83,31 @@ pub def crate_archive(cache: str, package: str, version: str, checksum: str) -> 
     return Ok(data)
 
 
-pub def prepare(cache: str, blobs: str, line: JsonValue) -> Result[Planned, str]:
+pub def prepare(cache: str, blobs: str, line: CratesLine) -> Result[Planned, str]:
     """Translate one version and store its source Loaf archive; the log is not touched."""
-    package = string_member(line, "name")
-    version = string_member(line, "vers")
-    files = unpack_crate(package, version, crate_archive(cache, package, version, string_member(line, "cksum"))?)?
+    files = unpack_crate(line.name, line.vers, crate_archive(cache, line.name, line.vers, line.cksum)?)?
     adoption = translate(line, files)?
     manifest = render_adopted_manifest(adoption)
-    archive = source_archive(manifest, loaf_files(adoption, files, registry_name()))?
-    digest = digest_bytes(archive)
-    location = blobs + "/sha256/" + digest[7:] + ".tar"
-    path = Path(location)
-    if not path.is_file():
-        make_parent(path, location)?
-        match path.write_bytes(archive):
-            Ok(_) => pass
-            Err(error) => return Err(f"{location}: {error.message()}")
-    return Ok(Planned(adoption=adoption, manifest=digest_text(manifest), archive=digest))
+    archive = store_archive(blobs, source_archive(manifest, loaf_files(adoption, files, registry_name()))?)?
+    return Ok(Planned(adoption=adoption, manifest=digest_text(manifest), archive=archive))
 
 
-pub def reproduce(cache: str, blobs: str, line: JsonValue, payload: JsonValue, adopted_under: str) -> Result[str, str]:
+pub def reproduce(cache: str, blobs: str, line: CratesLine, adopt: AdoptEvent, adopted_under: str) -> Result[str, str]:
     """
     Rebuild the source Loaf archive an `adopt` event recorded and store it; return its digest.
 
-    The manifest is rendered from the event's own payload, not from translating the package again, so the archive is
-    the one adopted whatever the translation has learned since (a rule added, an equivalent spelling changed). The
-    files adoption added name the registry as it was named when the event was recorded (`adopted_under`).
+    The manifest is rendered from the event itself, not from translating the package again, so the archive is the one
+    adopted whatever the translation has learned since (a rule added, an equivalent spelling changed). The files
+    adoption added name the registry as it was named when the event was recorded (`adopted_under`).
     """
-    package = string_member(line, "name")
-    version = string_member(line, "vers")
-    files = unpack_crate(package, version, crate_archive(cache, package, version, string_member(line, "cksum"))?)?
-    adoption = adoption_from_payload(payload, f"{package} {version}")?
+    files = unpack_crate(line.name, line.vers, crate_archive(cache, line.name, line.vers, line.cksum)?)?
+    adoption = adoption_from_event(adopt, f"{line.name} {line.vers}")?
     manifest = render_adopted_manifest(adoption)
-    archive = source_archive(manifest, loaf_files(adoption, files, adopted_under))?
+    return store_archive(blobs, source_archive(manifest, loaf_files(adoption, files, adopted_under))?)
+
+
+def store_archive(blobs: str, archive: bytes) -> Result[str, str]:
+    """Store a source Loaf archive under its digest in the blob store, once, and return the digest."""
     digest = digest_bytes(archive)
     location = blobs + "/sha256/" + digest[7:] + ".tar"
     path = Path(location)
@@ -198,11 +199,12 @@ pub def plan_closure(
                 reached.append(activation)
         for activation in reached:
             dependency = activation.dependency
-            mut choice = newest_meeting(known, dependency.package, dependency.req)?
+            dependency_package = package_of(dependency.loaf)
+            mut choice = newest_meeting(known, dependency_package, dependency.req)?
             if len(choice) == 0:
-                choice = choose(crates_io_lines(cache, dependency.package)?, dependency.package, dependency.req, now)?
-                remember(known, dependency.package, choice)
-            mut next = [dependency.package, choice]
+                choice = choose(crates_io_lines(cache, dependency_package)?, dependency_package, dependency.req, now)?
+                remember(known, dependency_package, choice)
+            mut next = [dependency_package, choice]
             for feature in activation.features:
                 next.append(feature)
             queue.append(next)
@@ -229,7 +231,7 @@ def dependency_order(planned: Dict[str, Planned], adopted: Dict[str, list[str]])
             item = planned[key]
             mut satisfied = true
             for dependency in required_dependencies(item.adoption):
-                if not met(done, dependency.package, dependency.req)?:
+                if not met(done, package_of(dependency.loaf), dependency.req)?:
                     satisfied = false
                     break
             if satisfied:
@@ -246,10 +248,11 @@ def dependency_order(planned: Dict[str, Planned], adopted: Dict[str, list[str]])
     return Ok(out)
 
 
-pub def find_line(lines: list[JsonValue], package: str, version: str) -> Result[JsonValue, str]:
+pub def find_line(lines: list[CratesLine], package: str, version: str) -> Result[CratesLine, str]:
+    """The line of one version of `package`."""
     for line in lines:
-        if string_member(line, "vers") == version:
-            return Ok(line)
+        if line.vers == version:
+            return Ok(line.clone())
     return Err(f"crates.io publishes no {package} {version}")
 
 
@@ -318,46 +321,46 @@ def crates_io_name(text: str) -> bool:
     return true
 
 
-pub def choose(lines: list[JsonValue], package: str, requirement: str, now: int) -> Result[str, str]:
+pub def choose(lines: list[CratesLine], package: str, requirement: str, now: int) -> Result[str, str]:
     """
     The newest version satisfying `requirement` that intake lets in (src/intake.incn), preferring one that is not
     yanked; refused with every passed-over version's reason when none qualifies.
     """
     comparators = parse_requirement(requirement)?
-    mut satisfying: list[JsonValue] = []
-    for line in lines:
-        match parse_version(string_member(line, "vers")):
+    # Positions in `lines`, in preference order, so ranking a crate's versions copies no line.
+    mut satisfying: list[int] = []
+    for index in range(len(lines)):
+        match parse_version(lines[index].vers):
             Ok(version) =>
                 if satisfies(version, comparators):
-                    satisfying = insert_preferred(satisfying, line)?
+                    satisfying = insert_preferred(lines, satisfying, index, version)?
             Err(_) => pass
     if len(satisfying) == 0:
         return Err(f"no crates.io version of {package} satisfies `{requirement}`")
     mut passed_over: list[str] = []
-    for line in satisfying:
-        problems = intake_problems(lines, line, now)?
+    for index in satisfying:
+        problems = intake_problems(lines, lines[index], now)?
         if len(problems) == 0:
-            return Ok(string_member(line, "vers"))
-        passed_over.append(string_member(line, "vers") + ": " + "; ".join(problems))
+            return Ok(lines[index].vers)
+        passed_over.append(lines[index].vers + ": " + "; ".join(problems))
     listed = " | ".join(passed_over)
     return Err(f"no crates.io version of {package} satisfying `{requirement}` passes intake: {listed}")
 
 
-def insert_preferred(ordered: list[JsonValue], line: JsonValue) -> Result[list[JsonValue], str]:
-    """`ordered` with `line` in preference order: versions not yanked first, newest first within each."""
-    version = parse_version(string_member(line, "vers"))?
-    yanked = flag(line, "yanked")
-    mut out: list[JsonValue] = []
+def insert_preferred(lines: list[CratesLine], ordered: list[int], index: int, version: Version) -> Result[list[int], str]:
+    """`ordered` with the line at `index` in preference order: versions not yanked first, newest first within each."""
+    yanked = lines[index].yanked
+    mut out: list[int] = []
     mut placed = false
     for other in ordered:
-        other_yanked = flag(other, "yanked")
-        newer = compare(version, parse_version(string_member(other, "vers"))?) > 0
+        other_yanked = lines[other].yanked
+        newer = compare(version, parse_version(lines[other].vers)?) > 0
         if not placed and ((not yanked and other_yanked) or (yanked == other_yanked and newer)):
-            out.append(line)
+            out.append(index)
             placed = true
         out.append(other)
     if not placed:
-        out.append(line)
+        out.append(index)
     return Ok(out)
 
 
@@ -401,15 +404,6 @@ def remember(mut known: Dict[str, list[str]], package: str, version: str) -> Non
     if not versions.contains(version):
         versions.append(version)
     known[package] = versions
-
-
-def flag(value: JsonValue, key: str) -> bool:
-    match value.get(key):
-        Some(found) =>
-            match found.as_bool():
-                Some(flag_value) => return flag_value
-                None => return false
-        None => return false
 
 
 def make_parent(path: Path, label: str) -> Result[None, str]:
@@ -480,19 +474,10 @@ def toml_text(entry: TomlValue, key: str, label: str) -> Result[str, str]:
 
 
 def resolution_archives(text: str, label: str) -> Result[list[LockedArchive], str]:
-    """Every unit of a resolution, by its `archive_digest`."""
-    mut document = JsonValue.null()
-    match parse(text):
-        Ok(value) => document = value
-        Err(error) => return Err(f"{label}: {error.message()}")
+    """Every unit of a resolution (src/oven_records.incn), by its `archive_digest`."""
     mut out: list[LockedArchive] = []
-    match member(document, "units").as_array():
-        Some(units) =>
-            for unit in units:
-                loaf = string_member(unit, "loaf")
-                digest = string_member(unit, "archive_digest")
-                if not loaf.startswith("crates-io/") or not is_sha256_identity(digest):
-                    return Err(f"{label}: unit {canonical(unit)?} names no crates.io Loaf archive")
-                out.append(LockedArchive(loaf=loaf, version=string_member(unit, "version"), digest=digest))
-            return Ok(out)
-        None => return Err(f"{label}: no `units`")
+    for unit in read_resolution(text, label)?.units:
+        if not unit.loaf.startswith("crates-io/") or not is_sha256_identity(unit.archive_digest):
+            return Err(f"{label}: unit {unit.loaf} {unit.version} names no crates.io Loaf archive")
+        out.append(LockedArchive(loaf=unit.loaf, version=unit.version, digest=unit.archive_digest))
+    return Ok(out)

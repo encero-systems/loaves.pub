@@ -9,12 +9,12 @@ name: c-toolchain
 # generator. The configuration is the same on every host: the X86 and AArch64 backends, no optional host libraries
 # (zlib, zstd, libxml2, libedit), no tests or examples, and the C++ (on Windows, C) runtime linked statically so the
 # build runs without the build host's runtime libraries. A Linux build is made inside the manylinux_2_28 image for its
-# architecture (AlmaLinux 8, glibc 2.28) that bake/c-toolchain/linux-images.json pins, the image the Linux sysroots come
+# architecture (AlmaLinux 8, glibc 2.28) that bake/c-toolchain/linux-images.comic pins, the image the Linux sysroots come
 # from, so it runs on any host with glibc 2.28 or newer; a build that needs a newer glibc symbol or a shared C++ runtime
 # is refused. Each build host's compiler is a different binary; whether they compile the same input to the same bytes
 # is what the c-reproduction workflow checks.
 #
-# bake/c-toolchain/release.json pins each host's build by digest. Dispatch with the build hosts to build.
+# bake/c-toolchain/release.comic pins each host's build by digest. Dispatch with the build hosts to build.
 
 on:
   workflow_dispatch:
@@ -38,20 +38,33 @@ jobs:
       matrix: ${{ steps.plan.outputs.matrix }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Install oras
+        uses: oras-project/setup-oras@22ce207df3b08e061f537244349aac6ae1d214f6 # v1.2.4
+      - name: Download the tool
+        # The tool reads the image pins here, once: not every build host has a tool binary.
+        run: |
+          key="$(git ls-tree HEAD -- build.sh loaf.toml src tests .github/actions/build-tool | git hash-object --stdin)"
+          oras pull "ghcr.io/encero-systems/loaves.pub/toolchain/loaves-pub:$key-x86_64-unknown-linux-gnu" --output "$RUNNER_TEMP/tool" \
+            || { echo "::error::no loaves-pub binary for tool key $key yet; the check workflow publishes it when it passes"; exit 1; }
+          tar -xzf "$RUNNER_TEMP/tool/loaves-pub.tar.gz" -C "$RUNNER_TEMP/tool"
       - id: plan
         env:
           HOSTS: ${{ inputs.hosts }}
         run: |
-          all='[
-            {"runner": "ubuntu-latest", "host": "x86_64-unknown-linux-gnu"},
-            {"runner": "ubuntu-24.04-arm", "host": "aarch64-unknown-linux-gnu"},
-            {"runner": "macos-latest", "host": "aarch64-apple-darwin"},
-            {"runner": "windows-latest", "host": "x86_64-pc-windows-msvc"}
-          ]'
           # A Linux host builds inside its pinned image; the other hosts build on the runner.
-          matrix="$(jq -c --arg hosts "$HOSTS" --slurpfile images bake/c-toolchain/linux-images.json '
-            ($hosts | split(" ") | map(select(length > 0))) as $named
-            | map(select(.host as $host | $named | index($host)) | . + {image: ($images[0][.host] // "")})' <<< "$all")"
+          matrix="[]"
+          for entry in ubuntu-latest:x86_64-unknown-linux-gnu ubuntu-24.04-arm:aarch64-unknown-linux-gnu \
+            macos-latest:aarch64-apple-darwin windows-latest:x86_64-pc-windows-msvc; do
+            runner="${entry%%:*}"
+            host="${entry#*:}"
+            case " $HOSTS " in *" $host "*) ;; *) continue ;; esac
+            image=""
+            case "$host" in
+              *-linux-gnu) image="$("$RUNNER_TEMP/tool/loaves-pub" pin bake/c-toolchain/linux-images.comic "images.$host")" ;;
+            esac
+            matrix="$(jq -c --arg runner "$runner" --arg host "$host" --arg image "$image" \
+              '. + [{runner: $runner, host: $host, image: $image}]' <<< "$matrix")"
+          done
           [ "$matrix" != "[]" ] || { echo "::error::no build host is named $HOSTS"; exit 1; }
           echo "matrix={\"include\":$matrix}" >> "$GITHUB_OUTPUT"
           echo "$matrix"

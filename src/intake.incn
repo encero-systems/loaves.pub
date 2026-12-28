@@ -12,14 +12,13 @@ once it is older than the registry's release-age floor, and two signals hold bac
 
 Automatic selection passes over a version any rule holds back and says why; a version named explicitly is refused
 unless the caller accepts the hazards it names. The floor is also in the registry's published policy
-(`catalog/policy.json`), so a consumer filling a miss locally applies the same one. Everything is read from the
-crates.io index line, which carries each version's `pubtime`.
+(`catalog/policy.comic`), so a consumer filling a miss locally applies the same one. Everything is read from the
+crates.io index line (src/cratesio.incn), which carries each version's `pubtime`.
 """
 
 from std.datetime import SystemTime
-from std.json import JsonValue
 
-from events import string_member
+from cratesio import CratesLine, DependencyKind
 from registry import parse_digits
 from semver import Version, compare, parse_version
 
@@ -34,7 +33,7 @@ pub def now_seconds() -> int:
     return SystemTime.now().unix_seconds()
 
 
-pub def intake_problems(lines: list[JsonValue], line: JsonValue, now: int) -> Result[list[str], str]:
+pub def intake_problems(lines: list[CratesLine], line: CratesLine, now: int) -> Result[list[str], str]:
     """Why `line` may not enter adoption at time `now` (Unix seconds); empty when nothing holds it back."""
     mut problems: list[str] = []
     match age_problem(line, now)?:
@@ -49,8 +48,9 @@ pub def intake_problems(lines: list[JsonValue], line: JsonValue, now: int) -> Re
     return Ok(problems)
 
 
-def age_problem(line: JsonValue, now: int) -> Result[Option[str], str]:
-    pubtime = string_member(line, "pubtime")
+def age_problem(line: CratesLine, now: int) -> Result[Option[str], str]:
+    # An empty `pubtime` says no more than an absent one.
+    pubtime = line.pubtime.unwrap_or("")
     if len(pubtime) == 0:
         return Ok(Some("crates.io gives no publish time for it, so its age is unknown"))
     published = unix_seconds(pubtime)?
@@ -60,15 +60,34 @@ def age_problem(line: JsonValue, now: int) -> Result[Option[str], str]:
     return Ok(None)
 
 
-def new_dependency_problem(lines: list[JsonValue], line: JsonValue) -> Result[Option[str], str]:
+def new_dependency_problem(lines: list[CratesLine], line: CratesLine) -> Result[Option[str], str]:
     """A patch release depending on a package its previous patch release did not."""
-    version = parse_version(string_member(line, "vers"))?
+    version = parse_version(line.vers)?
     if version.patch == 0 or version.is_prerelease():
         return Ok(None)
-    mut previous: Option[JsonValue] = None
+    match previous_patch(lines, version):
+        Some(index) =>
+            before = dependency_packages(lines[index])
+            mut added: list[str] = []
+            for package in dependency_packages(line):
+                if not before.contains(package) and not added.contains(package):
+                    added.append(package)
+            if len(added) > 0:
+                listed = ", ".join(sorted(added))
+                return Ok(Some(f"a patch release adding dependencies {lines[index].vers} did not have: {listed}"))
+            return Ok(None)
+        None => return Ok(None)
+
+
+def previous_patch(lines: list[CratesLine], version: Version) -> Option[int]:
+    """
+    Where in `lines` the newest stable release of the same major and minor before `version` is; a line that is no
+    version is skipped.
+    """
+    mut previous: Option[int] = None
     mut previous_version: Option[Version] = None
-    for candidate in lines:
-        match parse_version(string_member(candidate, "vers")):
+    for index in range(len(lines)):
+        match parse_version(lines[index].vers):
             Ok(other) =>
                 if other.major != version.major or other.minor != version.minor or other.is_prerelease():
                     continue
@@ -79,70 +98,50 @@ def new_dependency_problem(lines: list[JsonValue], line: JsonValue) -> Result[Op
                         if compare(other, best) <= 0:
                             continue
                     None => pass
-                previous = Some(candidate)
+                previous = Some(index)
                 previous_version = Some(other)
             Err(_) => pass
-    match previous:
-        Some(earlier) =>
-            before = dependency_packages(earlier)
-            mut added: list[str] = []
-            for package in dependency_packages(line):
-                if not before.contains(package) and not added.contains(package):
-                    added.append(package)
-            if len(added) > 0:
-                listed = ", ".join(sorted(added))
-                return Ok(Some(f"a patch release adding dependencies {string_member(earlier, 'vers')} did not have: {listed}"))
-            return Ok(None)
-        None => return Ok(None)
+    return previous
 
 
-def dependency_packages(line: JsonValue) -> list[str]:
+def dependency_packages(line: CratesLine) -> list[str]:
     """The packages a version depends on to build: normal and build dependencies, by their crates.io name."""
     mut packages: list[str] = []
-    match line.get("deps"):
-        Some(deps) =>
-            for dependency in deps.as_array().unwrap_or([]):
-                if string_member(dependency, "kind") == "dev":
-                    continue
-                mut package = string_member(dependency, "package")
-                if len(package) == 0:
-                    package = string_member(dependency, "name")
-                packages.append(package)
-        None => pass
+    for dependency in line.deps:
+        if dependency.kind == DependencyKind.Dev:
+            continue
+        packages.append(dependency.crate_name())
     return packages
 
 
-def yank_burst_problem(lines: list[JsonValue]) -> Result[Option[str], str]:
+def yank_burst_problem(lines: list[CratesLine]) -> Result[Option[str], str]:
     """Too many of the crate's newest versions yanked: the head of the crate is being pulled back."""
-    mut newest: list[JsonValue] = []
-    for line in lines:
-        match parse_version(string_member(line, "vers")):
-            Ok(_) => newest = insert_newest(newest, line)?
+    # Positions in `lines`, newest first, so ranking a crate's versions copies no line.
+    mut newest: list[int] = []
+    for index in range(len(lines)):
+        match parse_version(lines[index].vers):
+            Ok(version) => newest = insert_newest(lines, newest, index, version)?
             Err(_) => pass
     mut yanked = 0
-    for line in newest:
-        match line.get("yanked"):
-            Some(flag) =>
-                if flag.as_bool().unwrap_or(false):
-                    yanked += 1
-            None => pass
+    for index in newest:
+        if lines[index].yanked:
+            yanked += 1
     if yanked >= YANK_BURST:
         return Ok(Some(f"{yanked} of the crate's {len(newest)} newest versions are yanked"))
     return Ok(None)
 
 
-def insert_newest(newest: list[JsonValue], line: JsonValue) -> Result[list[JsonValue], str]:
-    """`newest` with `line` placed by version, newest first, kept to `YANK_WINDOW` entries."""
-    version = parse_version(string_member(line, "vers"))?
-    mut out: list[JsonValue] = []
+def insert_newest(lines: list[CratesLine], newest: list[int], index: int, version: Version) -> Result[list[int], str]:
+    """`newest` with the line at `index` placed by version, newest first, kept to `YANK_WINDOW` entries."""
+    mut out: list[int] = []
     mut placed = false
     for other in newest:
-        if not placed and compare(version, parse_version(string_member(other, "vers"))?) > 0:
-            out.append(line)
+        if not placed and compare(version, parse_version(lines[other].vers)?) > 0:
+            out.append(index)
             placed = true
         out.append(other)
     if not placed:
-        out.append(line)
+        out.append(index)
     return Ok(out[0:min_int(len(out), YANK_WINDOW)])
 
 

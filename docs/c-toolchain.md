@@ -1,22 +1,25 @@
 # C toolchain release
 
-The C toolchain release is what RFC 159 compiles every Clove (C-library Loaf) with: one Clang build per build host, made from one pinned LLVM source release, plus the platform files for each target. `bake/c-toolchain/release.json` names the release; a C unit's identity names the release, not the host that compiled it, because the reproduction gate below proves every host compiles the same input to the same bytes.
+The C toolchain release is what RFC 159 compiles every Clove (C-library Loaf) with: one Clang build per build host, made from one pinned LLVM source release, plus the platform files for each target. `bake/c-toolchain/release.comic` names the release; a C unit's identity names the release, not the host that compiled it, because the reproduction gate below proves every host compiles the same input to the same bytes.
 
-## `bake/c-toolchain/release.json`
+## `bake/c-toolchain/release.comic`
 
-| key | meaning |
+One `CToolchainRelease` of the registry contract:
+
+| field | meaning |
 |---|---|
-| `schema` | `incan.c-toolchain-release/1` |
 | `llvm` | the LLVM release every Clang build is made from |
 | `llvm_source_sha256` | digest of `llvm-project-<llvm>.src.tar.xz` as LLVM publishes it |
 | `clang` | build host triple → that host's Clang build |
 | `sysroots` | target triple → that target's sysroot |
 
-Each build and sysroot is named by `repository` (relative to `ghcr.io/encero-systems/loaves.pub/`), `tag` and `digest`, the digest of its OCI manifest. Consumers pull by digest; the tag is for people. Every artifact can be pulled without signing in.
+Each build and sysroot is an `ImageRef`, named by `repository` (relative to `ghcr.io/encero-systems/loaves.pub/`), `tag` and `digest`, the digest of its OCI manifest. Consumers pull by digest; the tag is for people. Every artifact can be pulled without signing in.
 
-## `bake/c-toolchain/linux-images.json`
+## `bake/c-toolchain/linux-images.comic`
 
-Linux triple → the PyPA `manylinux_2_28` image (AlmaLinux 8, glibc 2.28), by digest, that the triple's sysroot and its host's Clang build are made in. PyPA also keeps each image under a dated tag; the pinned images are `2026.10.16-1`.
+One `LinuxImages`, whose `images` map each Linux triple to the PyPA `manylinux_2_28` image (AlmaLinux 8, glibc 2.28), by digest, that the triple's sysroot and its host's Clang build are made in. PyPA also keeps each image under a dated tag; the pinned images are `2026.10.16-1`.
+
+The workflows read both pins with `loaves-pub pin FILE PATH`: `PATH` is a field, or a map's key after a dot (`images.<triple>`, `clang.<host>`), and a map alone prints its sorted keys; an `ImageRef` prints as `repository@digest`, and one of its fields after another dot (`.repository`, `.tag`, `.digest`).
 
 ## Clang builds: `toolchain/clang:<llvm>-<host>-<12 hex>`
 
@@ -42,7 +45,7 @@ The workflow runs on dispatch for the hosts named in `hosts`. Before a Linux bui
 
 Built on dispatch by `.github/workflows/c-sysroot.yml` from the target's pinned `manylinux_2_28` image. The sysroot holds the development files of the image's installed `glibc`, `glibc-devel`, `glibc-headers`, `kernel-headers`, `libxcrypt`, `libxcrypt-devel`, `libgcc`, `libstdc++` and `libstdc++-devel` packages, as `rpm -ql` lists them, plus GCC's startup objects and libgcc archives (`crtbegin*.o`, `crtend*.o`, `libgcc.a`, `libgcc_eh.a`, `libgcc_s.so`) under `usr/lib/gcc/<triple>/<version>`. The C++ runtime is the image's `libstdc++.so.6`, with the headers of the same GCC under `usr/include/c++/<version>` and its link files (`libstdc++.so`, `libstdc++fs.a`) beside GCC's startup objects. The x86_64 `libstdc++-devel` package holds no `libstdc++.so` link, so the workflow adds the relative link the aarch64 package holds. Every file lives under `usr/`; `lib64` and `lib` link to `usr/lib64` and `usr/lib`, and every link is relative.
 
-The tag's hex is the start of the archive digest, so a tag that exists already holds the archive, and the workflow keeps it. The artifact holds the deterministic archive, a manifest (`incan.c-sysroot/1`: `target`, `glibc`, `image`, `archive`, `os`, `packages` with name, version and arch) and `files.tsv` (path and digest of every file). Before a sysroot is pushed, a C program using threads and libm, and a C++ object linked by the C driver with `-lstdc++`, are linked against it with Clang and lld and run inside the image.
+The tag's hex is the start of the archive digest, so a tag that exists already holds the archive, and the workflow keeps it. The artifact holds the deterministic archive, a record and `files.tsv` (path and digest of every file). The record is one COMIC `CSysroot`, written by `loaves-pub sysroot-record` and pushed as `application/vnd.incan.c-sysroot.record+comic`: `target`, `glibc`, `image` (the image digest), `archive` (the archive digest), `os` (the image's `/etc/os-release`, verbatim) and `packages`, each installed package's `name`, `version` and `arch`. Before a sysroot is pushed, a C program using threads and libm, and a C++ object linked by the C driver with `-lstdc++`, are linked against it with Clang and lld and run inside the image.
 
 The kernel headers hold names that differ only in case (`xt_MARK.h` and `xt_mark.h`); a sysroot is extracted onto a case-sensitive file system.
 
@@ -57,7 +60,7 @@ The Apple and Windows SDKs cannot be redistributed, so their units are compiled 
 
 ## Reproduction gate
 
-`.github/workflows/c-reproduction.yml` runs on every pull request that changes `bake/c-toolchain/` or the workflow, and on dispatch. It runs on every build host `release.json` names, with that host's Clang build:
+`.github/workflows/c-reproduction.yml` runs on every pull request that changes `bake/c-toolchain/` or the workflow, and on dispatch. It runs on every build host `release.comic` names, with that host's Clang build:
 
 1. It compiles one freestanding unit for every target in the table above and both Linux targets, with the pinned spellings and flags (`freestanding.tsv`).
 2. On every host that can hold the Linux sysroots (Linux and Apple hosts), it compiles each library of `bake/c-toolchain/corpus.tsv` for every Linux target against the target's sysroot with `-O2 -fPIC`, paths relative to the source root and `-ffile-prefix-map` of the source root, and archives the objects in sorted order with `llvm-ar rcsD` (`archives.tsv`, with every object in `objects.tsv`).

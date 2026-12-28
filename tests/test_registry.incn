@@ -1,20 +1,50 @@
 """
-The admission rules, the canonical identity and the projections, each exercised on a scratch checkout.
+The admission rules and the projections, each exercised on a scratch checkout whose log is written as typed events.
 
-Every refusal the tool can give is produced here at least once, by the exact rule that gives it. The identity
-test pins the canonical form to the seed events, so a change to the serializer that would orphan the published log
-fails here first.
+Every refusal the tool can give is produced here at least once, by the exact rule that gives it. A refusal the event
+models now make impossible (an unknown key, a wrong type, a value outside a closed set) has no test: there is no
+file the log could hold that states it.
 """
 
 from std.fs import Path
-from std.json import JsonValue, parse
-from std.tempfile import TemporaryDirectory
-from std.testing import assert_eq, assert_is_err, assert_true
+from std.testing import assert_eq, assert_true
 
-from admission import fact_comparable, replay, replay_onto
-from canonical import canonical, digest_text, is_sha256_identity, pretty
-from drop import drop_contradictions, drop_proposals, drop_refusals, proposal_subjects
-from events import append_event, event_id, load_events, load_events_after, string_list_member, write_text
+from pub::incan_registry_contract import Catalog, FactStatus, IndexVersion, PackageIndex, RecordCodec
+from pub::incan_registry_contract.common import Binding, EventHeader, Profile, RecordedUnder
+from pub::incan_registry_contract.events import Event
+from pub::incan_registry_contract.event_advisory import AdvisoryEvent
+from pub::incan_registry_contract.event_attest import AttestEvent, Attestation
+from pub::incan_registry_contract.event_fact import (
+    Argument,
+    Artifact,
+    ArtifactKind,
+    CompiledObject,
+    Evidence,
+    Executable,
+    Fact,
+    FactEnvironment,
+    FactEvent,
+    FactValue,
+    Language,
+    Library,
+    LibraryKind,
+    LinkRecord,
+    OutFile,
+    RecordEnvironment,
+    RecordValue,
+    ToolOutput,
+    ToolRecord,
+    TreeMember,
+)
+from pub::incan_registry_contract.event_publish import CratesSource, PublishEvent
+from pub::incan_registry_contract.event_yank import YankEvent
+from pub::incan_registry_contract.handoffs import BakeRefusals, HarvestProposal, ProposalProject, ProposalSource, Refusal
+
+from admission import replay, replay_onto, same_fact
+from canonical import digest_text, is_sha256_identity
+from drop import PROPOSAL_FILE, drop_contradictions, drop_proposals, drop_refusals, proposal_subjects
+from events import append_event, load_events, load_events_after, new_header, read_bytes, write_bytes, write_text
+from host import environment_value
 from projection import (
     committed_projections,
     render_projections,
@@ -22,7 +52,7 @@ from projection import (
     unclaimed_generated_inputs,
     write_projections,
 )
-from registry import compare_versions, keys_of, record_key, sparse_index_path
+from registry import compare_versions, crates_io_index, keys_of, record_key, sparse_index_path
 
 
 def libm_checksum() -> str:
@@ -37,72 +67,7 @@ def target() -> str:
     return "aarch64-apple-darwin"
 
 
-def seed_publish() -> str:
-    return """{
-  "actor": "encero-systems/incan.pub maintainers",
-  "at": "2026-09-18T12:01:06Z",
-  "id": "sha256:10a2b96c691803e48fc109a0b4baeae9f39dcbf2cee3b1a415fa9076a5184b95",
-  "kind": "publish",
-  "notes": "External-source record for the crates.io package `libm` 0.2.16.\\n\\n`build.rs` probes the opt-level, the enabled Cargo features and the target architecture, then emits\\n`rustc-cfg` answers. Under a frozen toolchain those answers are constants; each `[[rust.facts]]` record\\nbelow states them for one exact selection. The script also reemits `CFG_CARGO_FEATURES`, `CFG_OPT_LEVEL`\\nand `CFG_TARGET_FEATURES` through `rustc-env` for its own test logging; no compilation of the library\\nobserves them, so they are not facts and do not appear here.",
-  "schema": "incan.pub/event/1",
-  "signature": null,
-  "source": {
-    "checksum": "sha256:b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981",
-    "registry": "https://github.com/rust-lang/crates.io-index"
-  },
-  "subject": {
-    "name": "libm",
-    "scope": "crates-io",
-    "version": "0.2.16"
-  }
-}"""
-
-
-def seed_fact() -> str:
-    return """{
-  "actor": "encero-systems/incan.pub maintainers",
-  "at": "2026-09-18T12:01:06Z",
-  "evidence": {
-    "cargo_lock_digest": "sha256:b74440e4b6387c724c9a44b977572f5e8348bd19a47b3be7bd426e06909fa39a",
-    "cargo_manifest_digest": "sha256:b3d7724708b38471d584c9292c009036fa51778418c24bc44c94572943737f2d",
-    "cargo_version": "cargo 1.96.0-nightly (e84cb639e 2026-03-21)",
-    "method": "compatibility publisher observation"
-  },
-  "fact": {
-    "cfg": ["arch_enabled", "optimizations_enabled"],
-    "features": ["arch", "default"],
-    "profile": "release",
-    "target": "aarch64-apple-darwin",
-    "toolchain": "rustc 1.98.0 (88d9e12ae 2026-08-18)"
-  },
-  "id": "sha256:ff50e6bd5da4c049691e14ca5bc2900ffe1470e1b05cc371445f5f3c3f4fe07f",
-  "kind": "fact",
-  "schema": "incan.pub/event/1",
-  "signature": null,
-  "subject": {"name": "libm", "scope": "crates-io", "version": "0.2.16"}
-}"""
-
-
-# ---------------------------------------------------------------- identity ---------------------------------------
-
-
-def test_the_seed_events_keep_their_identity() -> None:
-    """The ids the seed log was published with are the digests this serializer computes."""
-    publish = parse(seed_publish()).unwrap()
-    assert_eq(event_id(publish).unwrap(), "sha256:10a2b96c691803e48fc109a0b4baeae9f39dcbf2cee3b1a415fa9076a5184b95")
-    fact = parse(seed_fact()).unwrap()
-    assert_eq(event_id(fact).unwrap(), "sha256:ff50e6bd5da4c049691e14ca5bc2900ffe1470e1b05cc371445f5f3c3f4fe07f")
-
-
-def test_canonical_form_sorts_keys_and_escapes_only_what_json_requires() -> None:
-    value = parse("{\"z\": [1, true, null], \"a\": {\"y\": \"q\\\"b\\\\s\\n\\t\\u0001\\u00e9\"}}").unwrap()
-    assert_eq(canonical(value).unwrap(), "{\"a\":{\"y\":\"q\\\"b\\\\s\\n\\t\\u0001é\"},\"z\":[1,true,null]}")
-    assert_is_err(canonical(parse("{\"x\": 1.5}").unwrap()))
-
-
-def test_pretty_form_is_the_committed_spelling() -> None:
-    value = parse("{\"b\": [], \"a\": {\"d\": 1, \"c\": [\"x\"]}, \"e\": {}}").unwrap()
-    assert_eq(pretty(value).unwrap(), "{\n  \"a\": {\n    \"c\": [\n      \"x\"\n    ],\n    \"d\": 1\n  },\n  \"b\": [],\n  \"e\": {}\n}")
+# ---------------------------------------------------------------- identities and order --------------------------
 
 
 def test_sha256_identities_are_exactly_71_lowercase_characters() -> None:
@@ -132,52 +97,62 @@ def test_versions_order_numerically_and_longer_spellings_after_their_prefix() ->
 # ---------------------------------------------------------------- admission --------------------------------------
 
 
-def scratch() -> TemporaryDirectory:
-    return TemporaryDirectory.try_new().unwrap()
+def scratch(name: str) -> Path:
+    location = environment_value("TMPDIR").unwrap_or("/tmp").strip() + "/loaves-pub-registry-test-" + name
+    path = Path(location)
+    if path.is_dir():
+        path.remove_tree().unwrap()
+    path.mkdir(parents=true, exist_ok=true).unwrap()
+    return path
+
+
+def header() -> EventHeader:
+    return new_header("crates-io", "libm", "0.2.16", "tests").unwrap()
+
+
+def header_under(recorded_under: RecordedUnder) -> EventHeader:
+    mut stated = header()
+    stated.recorded_under = recorded_under
+    return stated
+
+
+def publication(registry: str, recorded_under: RecordedUnder) -> Event:
+    return Event.Publish(PublishEvent(
+        header=header_under(recorded_under),
+        source=CratesSource(registry=registry, checksum=libm_checksum()),
+        notes="A note.\n\nA second paragraph.",
+    ))
 
 
 def publish_libm(root: Path) -> None:
-    mut payload: Dict[str, JsonValue] = {}
-    payload["source"] = JsonValue.object({
-        "registry": JsonValue.string("https://github.com/rust-lang/crates.io-index"),
-        "checksum": JsonValue.string(libm_checksum()),
-    })
-    payload["notes"] = JsonValue.string("A note.\n\nA second paragraph.")
-    append_event(root, "publish", "libm", "0.2.16", "tests", payload).unwrap()
+    append_event(root, publication(crates_io_index(), RecordedUnder.LoavesPub)).unwrap()
 
 
-def binding(profile: str) -> Dict[str, JsonValue]:
-    mut out: Dict[str, JsonValue] = {}
-    out["toolchain"] = JsonValue.string(toolchain())
-    out["target"] = JsonValue.string(target())
-    out["profile"] = JsonValue.string(profile)
-    out["features"] = JsonValue.array([JsonValue.string("arch"), JsonValue.string("default")])
-    return out
+def binding(profile: Profile) -> Binding:
+    return Binding(toolchain=toolchain(), target=target(), profile=profile, features=["arch", "default"])
 
 
-def fact_with(profile: str, cfg: list[str]) -> JsonValue:
-    mut members = binding(profile)
-    mut values: list[JsonValue] = []
-    for item in cfg:
-        values.append(JsonValue.string(item))
-    members["cfg"] = JsonValue.array(values)
-    return JsonValue.object(members)
+def fact_with(profile: Profile, cfg: list[str]) -> Fact:
+    return Fact(binding=binding(profile), cfg=cfg, out=[], environment=[], link=[], tool=[], harvested_from=None)
 
 
-def add_fact(root: Path, fact: JsonValue) -> None:
-    mut payload: Dict[str, JsonValue] = {}
-    payload["fact"] = fact
-    payload["evidence"] = JsonValue.object({"method": JsonValue.string("test")})
-    append_event(root, "fact", "libm", "0.2.16", "tests", payload).unwrap()
+def stated_evidence() -> Evidence:
+    return Evidence(
+        method=Some("test"), receipt=None, host=None, domain=None, graph=None, hazards=[], rustc_identity=None,
+        cargo_version=None, cargo_lock_digest=None, cargo_manifest_digest=None, sandbox=None, compiler_probes=[],
+    )
 
 
-def write_raw_event(root: Path, sequence: str, kind: str, body_text: str) -> None:
-    """Write an event whose id is computed for it, so only the rule under test can refuse it."""
-    mut body = parse(body_text).unwrap()
-    identity = event_id(body).unwrap()
-    body.set("id", JsonValue.string(identity)).unwrap()
-    body.set("signature", JsonValue.null()).unwrap()
-    write_text(root / "events" / f"{sequence}-{kind}-crates-io-libm-0.2.16.json", pretty(body).unwrap() + "\n", "event").unwrap()
+def fact_event(fact: Fact, recorded_under: RecordedUnder) -> Event:
+    return Event.Fact(FactEvent(header=header_under(recorded_under), fact=fact, evidence=stated_evidence()))
+
+
+def add_fact(root: Path, fact: Fact) -> None:
+    append_event(root, fact_event(fact, RecordedUnder.LoavesPub)).unwrap()
+
+
+def event_file(sequence: str, kind: str) -> str:
+    return f"events/{sequence}-{kind}-crates-io-libm-0.2.16.comic"
 
 
 def refusal(root: Path) -> str:
@@ -190,221 +165,217 @@ def refusal(root: Path) -> str:
 
 
 def test_a_version_is_published_once() -> None:
-    directory = scratch()
-    root = directory.path()
+    root = scratch("published-once")
     publish_libm(root)
     publish_libm(root)
-    assert_eq(refusal(root), "events/000002-publish-crates-io-libm-0.2.16.json: libm 0.2.16 is already published; versions are immutable")
+    assert_eq(refusal(root), event_file("000002", "publish") + ": libm 0.2.16 is already published; versions are immutable")
 
 
 def test_a_fact_needs_its_publish_event_first() -> None:
-    directory = scratch()
-    root = directory.path()
-    add_fact(root, fact_with("release", []))
-    assert_eq(refusal(root), "events/000001-fact-crates-io-libm-0.2.16.json: libm 0.2.16 has no publish or adopt event before this fact")
+    root = scratch("fact-first")
+    add_fact(root, fact_with(Profile.Release, []))
+    assert_eq(refusal(root), event_file("000001", "fact") + ": libm 0.2.16 has no publish or adopt event before this fact")
 
 
 def test_a_publish_must_name_crates_io_and_a_checksum() -> None:
-    directory = scratch()
-    root = directory.path()
-    write_raw_event(root, "000001", "publish", "{\"schema\": \"incan.pub/event/1\", \"kind\": \"publish\", \"at\": \"t\", \"actor\": \"tests\", \"subject\": {\"scope\": \"crates-io\", \"name\": \"libm\", \"version\": \"0.2.16\"}, \"source\": {\"registry\": \"https://example.invalid\", \"checksum\": \"" + libm_checksum() + "\"}}")
-    assert_eq(refusal(root), "events/000001-publish-crates-io-libm-0.2.16.json: source must name the crates.io index and a `sha256:` checksum")
+    root = scratch("publish-source")
+    append_event(root, publication("https://example.invalid", RecordedUnder.LoavesPub)).unwrap()
+    assert_eq(refusal(root), event_file("000001", "publish") + ": source must name the crates.io index and a `sha256:` checksum")
 
 
 def test_the_log_has_no_gaps() -> None:
-    directory = scratch()
-    root = directory.path()
-    write_raw_event(root, "000002", "publish", "{\"schema\": \"incan.pub/event/1\", \"kind\": \"publish\", \"at\": \"t\", \"actor\": \"tests\", \"subject\": {\"scope\": \"crates-io\", \"name\": \"libm\", \"version\": \"0.2.16\"}, \"source\": {\"registry\": \"https://github.com/rust-lang/crates.io-index\", \"checksum\": \"" + libm_checksum() + "\"}}")
-    assert_eq(refusal(root), "events/000002-publish-crates-io-libm-0.2.16.json: sequence must be contiguous six-digit numbers in file order")
-
-
-def test_a_tampered_event_is_refused_before_any_rule() -> None:
-    directory = scratch()
-    root = directory.path()
+    root = scratch("gaps")
     publish_libm(root)
-    path = root / "events" / "000001-publish-crates-io-libm-0.2.16.json"
-    text = path.read_text("utf-8", "strict").unwrap()
-    write_text(path, text.replace("A second paragraph.", "A forged paragraph."), "event").unwrap()
-    assert_eq(refusal(root), "events/000001-publish-crates-io-libm-0.2.16.json: id does not match the canonical event body")
+    data = read_bytes(root.joinpath(event_file("000001", "publish")), "publish").unwrap()
+    write_bytes(root.joinpath(event_file("000002", "publish")), data, "publish").unwrap()
+    root.joinpath(event_file("000001", "publish")).unlink().unwrap()
+    assert_eq(refusal(root), event_file("000002", "publish") + ": sequence must be contiguous six-digit numbers in file order")
 
 
 def test_the_file_name_must_carry_the_event_kind() -> None:
-    directory = scratch()
-    root = directory.path()
-    write_raw_event(root, "000001", "fact", "{\"schema\": \"incan.pub/event/1\", \"kind\": \"publish\", \"at\": \"t\", \"actor\": \"tests\", \"subject\": {\"scope\": \"crates-io\", \"name\": \"libm\", \"version\": \"0.2.16\"}, \"source\": {\"registry\": \"https://github.com/rust-lang/crates.io-index\", \"checksum\": \"" + libm_checksum() + "\"}}")
-    assert_eq(refusal(root), "events/000001-fact-crates-io-libm-0.2.16.json: kind must be one of publish, adopt, fact, attest, asset, yank, unyank, advisory, trusted-publisher and match the file name")
+    root = scratch("file-kind")
+    publish_libm(root)
+    data = read_bytes(root.joinpath(event_file("000001", "publish")), "publish").unwrap()
+    root.joinpath(event_file("000001", "publish")).unlink().unwrap()
+    write_bytes(root.joinpath(event_file("000001", "fact")), data, "fact").unwrap()
+    assert_true(refusal(root).startswith(event_file("000001", "fact") + ": not a fact event"))
 
 
-def raw_publish(schema: str) -> str:
-    return (
-        "{\"schema\": \"" + schema + "\", \"kind\": \"publish\", \"at\": \"t\", \"actor\": \"encero-systems/incan.pub maintainers\", "
-        + "\"subject\": {\"scope\": \"crates-io\", \"name\": \"libm\", \"version\": \"0.2.16\"}, "
-        + "\"source\": {\"registry\": \"https://github.com/rust-lang/crates.io-index\", \"checksum\": \"" + libm_checksum() + "\"}}"
+def test_events_recorded_under_incan_pub_read_as_the_same_records() -> None:
+    root = scratch("incan-pub")
+    append_event(root, publication(crates_io_index(), RecordedUnder.IncanPub)).unwrap()
+    add_fact(root, fact_with(Profile.Release, ["arch_enabled"]))
+    assert_eq(refusal(root), "")
+    events = load_events(root).unwrap()
+    assert_eq(events[0].recorded_under.value(), "incan.pub")
+    # A new event takes the current name.
+    assert_eq(events[1].recorded_under.value(), "loaves.pub")
+
+
+def test_an_earlier_name_after_the_current_one_is_refused() -> None:
+    root = scratch("earlier-name")
+    publish_libm(root)
+    append_event(root, fact_event(fact_with(Profile.Release, []), RecordedUnder.IncanPub)).unwrap()
+    assert_eq(
+        refusal(root),
+        event_file("000002", "fact") + ": recorded under incan.pub after the log's first event recorded under loaves.pub; a new event is recorded under the current name",
     )
 
 
-def test_events_written_as_incan_pub_read_as_the_same_records() -> None:
-    directory = scratch()
-    root = directory.path()
-    write_raw_event(root, "000001", "publish", raw_publish("incan.pub/event/1"))
-    add_fact(root, fact_with("release", ["arch_enabled"]))
-    assert_eq(refusal(root), "")
-    events = load_events(root).unwrap()
-    assert_eq(events[0].schema, "incan.pub/event/1")
-    # A new event takes the current label.
-    assert_eq(events[1].schema, "loaves.pub/event/1")
-
-
-def test_an_earlier_label_after_the_current_one_is_refused() -> None:
-    directory = scratch()
-    root = directory.path()
-    publish_libm(root)
-    write_raw_event(root, "000002", "fact", raw_publish("incan.pub/event/1").replace("\"kind\": \"publish\"", "\"kind\": \"fact\""))
-    assert_eq(refusal(root), "events/000002-fact-crates-io-libm-0.2.16.json: written as incan.pub/event/1 after the log's first loaves.pub/event/1 event; a new event takes the current format")
-
-
-def test_an_unknown_label_is_refused() -> None:
-    directory = scratch()
-    root = directory.path()
-    write_raw_event(root, "000001", "publish", raw_publish("other/event/1"))
-    assert_eq(refusal(root), "events/000001-publish-crates-io-libm-0.2.16.json: schema must be loaves.pub/event/1, or incan.pub/event/1 for an event written before the registry was named loaves.pub")
+# ---------------------------------------------------------------- publisher work ---------------------------------
 
 
 def sha(seed: str) -> str:
     return digest_text(seed)
 
 
-def executable(name: str) -> JsonValue:
+def executable_under(name: str, owner: str) -> Executable:
     """An executable the publisher selected: identified by owner and bytes, never carried by the registry."""
-    return JsonValue.object({
-        "name": JsonValue.string(name),
-        "owner": JsonValue.string(sha("owner")),
-        "path": JsonValue.string("bin/" + name),
-        "digest": JsonValue.string(sha(name)),
-    })
+    return Executable(name=name, path="bin/" + name, digest=sha(name), owner=owner)
 
 
-def source_artifact(name: str, path: str) -> JsonValue:
-    return JsonValue.object({
-        "name": JsonValue.string(name),
-        "kind": JsonValue.string("file"),
-        "path": JsonValue.string(path),
-        "digest": JsonValue.string(sha(path)),
-    })
+def executable(name: str) -> Executable:
+    return executable_under(name, sha("owner"))
 
 
-def object_record(name: str, source: str) -> JsonValue:
+def source_artifact(name: str, path: str) -> Artifact:
+    return Artifact(name=name, kind=ArtifactKind.File, path=path, digest=sha(path), members=[])
+
+
+def object_reading(name: str, source: str, reads: list[str]) -> CompiledObject:
     """One compile: its own object file named once, as the single output its argv references."""
-    return JsonValue.object({
-        "name": JsonValue.string(name),
-        "language": JsonValue.string("c"),
-        "arguments": JsonValue.array([
-            JsonValue.object({"literal": JsonValue.string("-O2")}),
-            JsonValue.object({"input": JsonValue.string(source)}),
-            JsonValue.object({"literal": JsonValue.string("-o")}),
-            JsonValue.object({"output": JsonValue.string(name)}),
-        ]),
-    })
+    return CompiledObject(
+        name=name,
+        language=Language.C,
+        arguments=[Argument.Literal("-O2"), Argument.Input(source), Argument.Literal("-o"), Argument.Output(name)],
+        reads=reads,
+    )
 
 
-def link_record() -> JsonValue:
-    return JsonValue.object({
-        "name": JsonValue.string("helper"),
-        "target": JsonValue.string("aarch64-apple-darwin"),
-        "executable": executable("cc"),
-        "environment": JsonValue.array([
-            JsonValue.object({"name": JsonValue.string("SOURCE_DATE_EPOCH"), "literal": JsonValue.string("0")}),
-        ]),
-        "sources": JsonValue.array([source_artifact("helper_c", "c/helper.c")]),
-        "objects": JsonValue.array([object_record("helper.o", "helper_c")]),
-        "library": JsonValue.object({"name": JsonValue.string("sys_helper"), "kind": JsonValue.string("static")}),
-    })
+def object_record(name: str, source: str) -> CompiledObject:
+    return object_reading(name, source, [])
 
 
-def tool_record() -> JsonValue:
-    return JsonValue.object({
-        "name": JsonValue.string("bindgen"),
-        "target": JsonValue.string("aarch64-apple-darwin"),
-        "executable": executable("bindgen"),
-        "arguments": JsonValue.array([JsonValue.object({"output": JsonValue.string("bindings")})]),
-        "environment": JsonValue.array([]),
-        "inputs": JsonValue.array([source_artifact("header", "include/helper.h")]),
-        "outputs": JsonValue.array([
-            JsonValue.object({
-                "name": JsonValue.string("bindings"),
-                "kind": JsonValue.string("file"),
-                "path": JsonValue.string("bindings.rs"),
-            }),
-        ]),
-    })
+def compile_with(arguments: list[Argument]) -> CompiledObject:
+    return CompiledObject(name="helper.o", language=Language.C, arguments=arguments, reads=[])
 
 
-def fact_with_producers(link: list[JsonValue], tool: list[JsonValue]) -> JsonValue:
-    mut fact = fact_with("release", [])
-    fact.set("link", JsonValue.array(link)).unwrap()
-    fact.set("tool", JsonValue.array(tool)).unwrap()
+def link_of(compiler: Executable, sources: list[Artifact], objects: list[CompiledObject]) -> LinkRecord:
+    return LinkRecord(
+        name="helper",
+        target="aarch64-apple-darwin",
+        executable=compiler,
+        environment=[RecordEnvironment(name="SOURCE_DATE_EPOCH", value=RecordValue.Literal("0"))],
+        sources=sources,
+        objects=objects,
+        library=Library(name="sys_helper", kind=LibraryKind.Static),
+    )
+
+
+def link_with(sources: list[Artifact], objects: list[CompiledObject]) -> LinkRecord:
+    return link_of(executable("cc"), sources, objects)
+
+
+def link_record() -> LinkRecord:
+    return link_with([source_artifact("helper_c", "c/helper.c")], [object_record("helper.o", "helper_c")])
+
+
+def tool_of(compiler: Executable, inputs: list[Artifact], outputs: list[ToolOutput], arguments: list[Argument]) -> ToolRecord:
+    return ToolRecord(
+        name="bindgen",
+        target="aarch64-apple-darwin",
+        executable=compiler,
+        environment=[],
+        inputs=inputs,
+        outputs=outputs,
+        arguments=arguments,
+    )
+
+
+def bindings_output() -> ToolOutput:
+    return ToolOutput(name="bindings", kind=ArtifactKind.File, path="bindings.rs")
+
+
+def tool_record() -> ToolRecord:
+    return tool_of(
+        executable("bindgen"),
+        [source_artifact("header", "include/helper.h")],
+        [bindings_output()],
+        [Argument.Output("bindings")],
+    )
+
+
+def fact_with_producers(link: list[LinkRecord], tool: list[ToolRecord]) -> Fact:
+    mut fact = fact_with(Profile.Release, [])
+    fact.link = link
+    fact.tool = tool
     return fact
 
 
-def producer_refusal(fact: JsonValue) -> str:
-    directory = scratch()
-    root = directory.path()
+def producer_refusal(name: str, fact: Fact) -> str:
+    root = scratch(name)
     publish_libm(root)
     add_fact(root, fact)
     return refusal(root)
 
 
-def environment_entry(name: str, key: str, value: str) -> JsonValue:
-    return JsonValue.object({"name": JsonValue.string(name), key: JsonValue.string(value)})
+def projection_text(files: Dict[str, bytes], path: str) -> str:
+    return files[path].decode().unwrap()
+
+
+def manifest_of(root: Path) -> str:
+    events = load_events(root).unwrap()
+    files = render_projections(replay(events, root).unwrap(), events).unwrap()
+    return projection_text(files, "crates-io/libm/0.2.16/loaf.toml")
+
+
+def environment_entry(name: str, value: FactValue) -> FactEnvironment:
+    return FactEnvironment(name=name, value=value)
 
 
 def test_a_fact_states_the_environment_its_build_script_sets() -> None:
     """`rustc-env` as the compiler's RustFactRecord reads it: sorted unique names, each a literal or a path below OUT_DIR."""
-    mut stated = fact_with("release", [])
-    stated.set("environment", JsonValue.array([
-        environment_entry("DEBUG_OUTPUT_DIR", "out", "."),
-        environment_entry("ISLE_DIR", "out", "isle"),
-        environment_entry("TARGET_FAMILY", "literal", "unix"),
-    ])).unwrap()
-    directory = scratch()
-    root = directory.path()
+    mut stated = fact_with(Profile.Release, [])
+    stated.environment = [
+        environment_entry("DEBUG_OUTPUT_DIR", FactValue.Out(".")),
+        environment_entry("ISLE_DIR", FactValue.Out("isle")),
+        environment_entry("TARGET_FAMILY", FactValue.Literal("unix")),
+    ]
+    root = scratch("environment")
     publish_libm(root)
     add_fact(root, stated)
     assert_eq(refusal(root), "")
-    state = replay(load_events(root).unwrap(), root).unwrap()
-    manifest = render_projections(state, load_events(root).unwrap()).unwrap()["crates-io/libm/0.2.16/loaf.toml"]
-    assert_true(manifest.contains(
+    assert_true(manifest_of(root).contains(
         "\nenvironment = [{ name = \"DEBUG_OUTPUT_DIR\", out = \".\" }, { name = \"ISLE_DIR\", out = \"isle\" }, "
         + "{ name = \"TARGET_FAMILY\", literal = \"unix\" }]\n"
     ))
 
 
-def test_an_environment_entry_out_of_shape_is_refused() -> None:
-    cases: list[list[JsonValue]] = [
-        [environment_entry("B", "literal", "x"), environment_entry("A", "literal", "y")],
-        [environment_entry("A", "out", "../escape")],
-        [environment_entry("A", "out", "/abs")],
-        [JsonValue.object({"name": JsonValue.string("A"), "literal": JsonValue.string("x"), "out": JsonValue.string(".")})],
+def test_an_environment_entry_out_of_order_or_escaping_out_dir_is_refused() -> None:
+    cases: list[list[FactEnvironment]] = [
+        [environment_entry("B", FactValue.Literal("x")), environment_entry("A", FactValue.Literal("y"))],
+        [environment_entry("A", FactValue.Out("../escape"))],
+        [environment_entry("A", FactValue.Out("/abs"))],
+        [environment_entry("A", FactValue.Literal("x")), environment_entry("A", FactValue.Literal("y"))],
     ]
+    mut index = 0
     for entries in cases:
-        mut stated = fact_with("release", [])
-        stated.set("environment", JsonValue.array(entries)).unwrap()
-        directory = scratch()
-        root = directory.path()
+        mut stated = fact_with(Profile.Release, [])
+        stated.environment = entries
+        root = scratch(f"environment-refused-{index}")
         publish_libm(root)
         add_fact(root, stated)
         assert_true(refusal(root).contains("environment"))
+        index += 1
 
 
 def test_declared_publisher_work_is_admitted_and_rendered_as_its_own_sub_tables() -> None:
     """A `link` and a `tool` record round-trip into the manifest the compiler parses, sub-tables after the record."""
-    directory = scratch()
-    root = directory.path()
+    root = scratch("publisher-work")
     publish_libm(root)
     add_fact(root, fact_with_producers([link_record()], [tool_record()]))
     assert_eq(refusal(root), "")
-    state = replay(load_events(root).unwrap(), root).unwrap()
-    manifest = render_projections(state, load_events(root).unwrap()).unwrap()["crates-io/libm/0.2.16/loaf.toml"]
+    manifest = manifest_of(root)
     assert_true(manifest.contains("\ncfg = []\n\n[[rust.facts.link]]\nname = \"helper\"\n"))
     assert_true(manifest.contains("\nexecutable = { digest = \"" + sha("cc") + "\", name = \"cc\", owner = \"" + sha("owner") + "\", path = \"bin/cc\" }\n"))
     assert_true(manifest.contains("\nobjects = [{ arguments = [{ literal = \"-O2\" }, { input = \"helper_c\" }, { literal = \"-o\" }, { output = \"helper.o\" }], language = \"c\", name = \"helper.o\" }]\n"))
@@ -415,361 +386,315 @@ def test_declared_publisher_work_is_admitted_and_rendered_as_its_own_sub_tables(
     assert_true(not manifest.contains("environment = []"), "a stated absence renders as an omission")
 
 
-def link_under(owner: str) -> JsonValue:
+def link_under(owner: str) -> LinkRecord:
     """`link_record()` whose compiler lives in another owner: the same work recorded on another machine."""
-    mut record = link_record()
-    mut compiler = executable("cc")
-    compiler.set("owner", JsonValue.string(sha(owner))).unwrap()
-    record.set("executable", compiler).unwrap()
-    return record
+    return link_of(
+        executable_under("cc", sha(owner)),
+        [source_artifact("helper_c", "c/helper.c")],
+        [object_record("helper.o", "helper_c")],
+    )
 
 
 def test_one_binding_holds_one_native_fact_per_compiler_owner() -> None:
     """RFC 119 rule 6: a fact with link records applies where its owner is present, so owners select among facts."""
-    directory = scratch()
-    root = directory.path()
+    root = scratch("owners")
     publish_libm(root)
     add_fact(root, fact_with_producers([link_record()], []))
     add_fact(root, fact_with_producers([link_under("runner")], []))
     assert_eq(refusal(root), "")
-    state = replay(load_events(root).unwrap(), root).unwrap()
+    events = load_events(root).unwrap()
+    state = replay(events, root).unwrap()
     assert_eq(len(state[record_key("libm", "0.2.16")].facts), 2)
-    index = render_projections(state, load_events(root).unwrap()).unwrap()["index/crates-io/libm"]
-    assert_true(index.contains("\"owners\":[\"" + sha("owner") + "\"]"))
-    assert_true(index.contains("\"owners\":[\"" + sha("runner") + "\"]"))
+    files = render_projections(state, events).unwrap()
+    line = PackageIndex.read(files["index/crates-io/libm"], "crates-io/libm").unwrap().select("0.2.16", 0).unwrap()
+    mut owner_lists: list[str] = []
+    for summary in line.facts:
+        owner_lists.append(", ".join(summary.owners))
+    assert_eq(sorted(owner_lists), sorted([sha("owner"), sha("runner")]))
     mut changed = link_under("runner")
-    changed.set("name", JsonValue.string("other")).unwrap()
+    changed.name = "other"
     add_fact(root, fact_with_producers([changed], []))
     assert_eq(
         refusal(root),
-        "events/000004-fact-crates-io-libm-0.2.16.json: binding (" + toolchain() + ", " + target() + ", release, [arch, default]) under owners [" + sha("runner") + "] already has a different record; a fact is immutable",
+        event_file("000004", "fact") + ": binding (" + toolchain() + ", " + target() + ", release, [arch, default]) under owners [" + sha("runner") + "] already has a different record; a fact is immutable",
     )
 
 
 def test_publisher_work_is_refused_when_it_names_what_it_does_not_declare() -> None:
     """Each refusal is one rule: a name claimed twice, a reference to nothing, an identity that is not bytes."""
     mut second = link_record()
-    second.set("name", JsonValue.string("bindgen")).unwrap()
+    second.name = "bindgen"
     assert_eq(
-        producer_refusal(fact_with_producers([second], [tool_record()])),
-        "events/000002-fact-crates-io-libm-0.2.16.json: publisher work name `bindgen` is declared twice",
+        producer_refusal("work-twice", fact_with_producers([second], [tool_record()])),
+        event_file("000002", "fact") + ": publisher work name `bindgen` is declared twice",
     )
-    mut dangling = tool_record()
-    dangling.set("arguments", JsonValue.array([JsonValue.object({"input": JsonValue.string("absent")})])).unwrap()
-    assert_eq(
-        producer_refusal(fact_with_producers([], [dangling])),
-        "events/000002-fact-crates-io-libm-0.2.16.json: tool `bindgen`: argument references undeclared input `absent`",
+    dangling = tool_of(
+        executable("bindgen"), [source_artifact("header", "include/helper.h")], [bindings_output()],
+        [Argument.Input("absent")],
     )
-    mut unbound = tool_record()
-    unbound.set("executable", JsonValue.object({
-        "name": JsonValue.string("bindgen"),
-        "owner": JsonValue.string("bindgen-0.69"),
-        "path": JsonValue.string("bin/bindgen"),
-        "digest": JsonValue.string(sha("bindgen")),
-    })).unwrap()
     assert_eq(
-        producer_refusal(fact_with_producers([], [unbound])),
-        "events/000002-fact-crates-io-libm-0.2.16.json: tool `bindgen`: executable owner must be a `sha256:` identity",
+        producer_refusal("work-dangling", fact_with_producers([], [dangling])),
+        event_file("000002", "fact") + ": tool `bindgen`: argument references undeclared input `absent`",
     )
-
-
-def test_a_product_digest_belongs_to_the_asset_and_a_source_must_leave_no_gap() -> None:
-    """The work/asset boundary and the closure rule, the two ways a record could quietly declare less than the work."""
-    mut digested = tool_record()
-    digested.set("outputs", JsonValue.array([JsonValue.object({
-        "name": JsonValue.string("bindings"),
-        "kind": JsonValue.string("file"),
-        "path": JsonValue.string("bindings.rs"),
-        "digest": JsonValue.string(sha("bindings.rs")),
-    })])).unwrap()
-    actual_a = producer_refusal(fact_with_producers([], [digested]))
-    assert_eq(
-        actual_a,
-        "events/000002-fact-crates-io-libm-0.2.16.json: tool `bindgen`: outputs has unknown keys [digest]; a product digest belongs to the asset",
+    unbound = tool_of(
+        executable_under("bindgen", "bindgen-0.69"), [source_artifact("header", "include/helper.h")],
+        [bindings_output()], [Argument.Output("bindings")],
     )
-    mut sourceless = link_record()
-    sourceless.set("sources", JsonValue.array([])).unwrap()
-    sourceless.set("objects", JsonValue.array([])).unwrap()
     assert_eq(
-        producer_refusal(fact_with_producers([sourceless], [])),
-        "events/000002-fact-crates-io-libm-0.2.16.json: link `helper`: sources must declare the complete, non-empty source closure",
-    )
-    mut escaping = link_record()
-    escaping.set("sources", JsonValue.array([source_artifact("helper_c", "../../etc/passwd")])).unwrap()
-    assert_eq(
-        producer_refusal(fact_with_producers([escaping], [])),
-        "events/000002-fact-crates-io-libm-0.2.16.json: link `helper`: sources `helper_c` path `../../etc/passwd` must be a plain owner-relative path",
+        producer_refusal("work-unbound", fact_with_producers([], [unbound])),
+        event_file("000002", "fact") + ": tool `bindgen`: executable owner must be a `sha256:` identity",
     )
 
 
-def test_immutability_covers_every_fact_key_the_vocabulary_gains() -> None:
+def test_a_source_closure_leaves_no_gap_and_stays_under_its_owner() -> None:
+    """The closure rule and the path rule, the two ways a record could quietly declare less than the work."""
+    assert_eq(
+        producer_refusal("sourceless", fact_with_producers([link_with([], [])], [])),
+        event_file("000002", "fact") + ": link `helper`: sources must declare the complete, non-empty source closure",
+    )
+    escaping = link_with([source_artifact("helper_c", "../../etc/passwd")], [object_record("helper.o", "helper_c")])
+    assert_eq(
+        producer_refusal("escaping", fact_with_producers([escaping], [])),
+        event_file("000002", "fact") + ": link `helper`: sources `helper_c` path `../../etc/passwd` must be a plain owner-relative path",
+    )
+
+
+def test_immutability_covers_the_whole_fact_but_not_where_it_was_harvested() -> None:
     """
-    The comparison reads the record's own keys, so a key admitted later is immutable from its first day.
-
-    Simulated here by comparing two records that differ only outside `cfg` and `out`: the vocabulary refuses such a
-    key today, so the check is on the comparison itself.
+    The comparison encodes the whole record, so a field the vocabulary gains later is immutable from its first day;
+    `harvested_from` names the observation, not the answer, so two harvests of one answer are the same fact.
     """
-    left = parse("{\"toolchain\": \"t\", \"target\": \"x\", \"profile\": \"release\", \"features\": [], \"cfg\": [], \"link\": [\"static=z\"]}").unwrap()
-    right = parse("{\"toolchain\": \"t\", \"target\": \"x\", \"profile\": \"release\", \"features\": [], \"cfg\": [], \"link\": [\"static=q\"]}").unwrap()
-    assert_true(fact_comparable(left).unwrap() != fact_comparable(right).unwrap())
-    absent = parse("{\"toolchain\": \"t\", \"target\": \"x\", \"profile\": \"release\", \"features\": [], \"cfg\": []}").unwrap()
-    empty = parse("{\"toolchain\": \"t\", \"target\": \"x\", \"profile\": \"release\", \"features\": [], \"cfg\": [], \"link\": [], \"tool\": {}}").unwrap()
-    assert_eq(fact_comparable(absent).unwrap(), fact_comparable(empty).unwrap())
-    other_receipt = parse("{\"toolchain\": \"t\", \"target\": \"x\", \"profile\": \"release\", \"features\": [], \"cfg\": [], \"harvested-from\": \"sha256:x\"}").unwrap()
-    assert_eq(fact_comparable(absent).unwrap(), fact_comparable(other_receipt).unwrap())
-
-
-def test_a_fact_speaks_only_the_record_vocabulary() -> None:
-    directory = scratch()
-    root = directory.path()
-    publish_libm(root)
-    mut fact = fact_with("release", [])
-    fact.set("env", JsonValue.object({})).unwrap()
-    add_fact(root, fact)
-    assert_eq(refusal(root), "events/000002-fact-crates-io-libm-0.2.16.json: unknown fact keys [env]")
+    left = fact_with_producers([link_record()], [])
+    right = fact_with_producers([link_under("elsewhere")], [])
+    assert_true(not same_fact(left, right).unwrap())
+    mut other_receipt = fact_with_producers([link_record()], [])
+    other_receipt.harvested_from = Some(sha("receipt"))
+    assert_true(same_fact(left, other_receipt).unwrap())
 
 
 def test_cfg_and_features_are_sorted_and_unique() -> None:
-    directory = scratch()
-    root = directory.path()
+    root = scratch("cfg-order")
     publish_libm(root)
-    add_fact(root, fact_with("release", ["optimizations_enabled", "arch_enabled"]))
-    assert_eq(refusal(root), "events/000002-fact-crates-io-libm-0.2.16.json: cfg must be a sorted, unique list; an empty list is a stated fact")
+    add_fact(root, fact_with(Profile.Release, ["optimizations_enabled", "arch_enabled"]))
+    assert_eq(refusal(root), event_file("000002", "fact") + ": cfg must be a sorted, unique list; an empty list is a stated fact")
+    other = scratch("feature-order")
+    publish_libm(other)
+    mut unsorted = fact_with(Profile.Release, [])
+    unsorted.binding = Binding(toolchain=toolchain(), target=target(), profile=Profile.Release, features=["default", "arch"])
+    add_fact(other, unsorted)
+    assert_eq(refusal(other), event_file("000002", "fact") + ": features must be a sorted, unique list")
 
 
-def test_the_profile_is_release_or_debug() -> None:
-    directory = scratch()
-    root = directory.path()
-    publish_libm(root)
-    add_fact(root, fact_with("bench", []))
-    assert_eq(refusal(root), "events/000002-fact-crates-io-libm-0.2.16.json: profile must be one of release, debug")
+def generated(name: str, path: str, content: str) -> OutFile:
+    return OutFile(name=name, path=path, digest=digest_text(content))
+
+
+def out_path(root: Path, file: str) -> Path:
+    return root.joinpath("crates-io").joinpath("libm").joinpath("0.2.16").joinpath("out").joinpath(file)
 
 
 def test_a_committed_generated_input_must_exist_and_match_its_digest() -> None:
-    directory = scratch()
-    root = directory.path()
+    root = scratch("out-committed")
     publish_libm(root)
-    mut fact = fact_with("release", [])
-    fact.set("out", JsonValue.array([JsonValue.object({
-        "name": JsonValue.string("private.rs"),
-        "path": JsonValue.string("out/private.rs"),
-        "digest": JsonValue.string(digest_text("pub const X: u8 = 1;\n")),
-    })])).unwrap()
+    mut fact = fact_with(Profile.Release, [])
+    fact.out = [generated("private.rs", "out/private.rs", "pub const X: u8 = 1;\n")]
     add_fact(root, fact)
-    assert_eq(refusal(root), "events/000002-fact-crates-io-libm-0.2.16.json: out `private.rs` names a missing committed file out/private.rs")
-    write_text(root / "crates-io" / "libm" / "0.2.16" / "out" / "private.rs", "pub const X: u8 = 2;\n", "out").unwrap()
-    assert_eq(refusal(root), "events/000002-fact-crates-io-libm-0.2.16.json: out `private.rs` digest does not match the committed bytes")
-    write_text(root / "crates-io" / "libm" / "0.2.16" / "out" / "private.rs", "pub const X: u8 = 1;\n", "out").unwrap()
+    assert_eq(refusal(root), event_file("000002", "fact") + ": out `private.rs` names a missing committed file out/private.rs")
+    write_text(out_path(root, "private.rs"), "pub const X: u8 = 2;\n", "out").unwrap()
+    assert_eq(refusal(root), event_file("000002", "fact") + ": out `private.rs` digest does not match the committed bytes")
+    write_text(out_path(root, "private.rs"), "pub const X: u8 = 1;\n", "out").unwrap()
     assert_eq(refusal(root), "")
 
 
 def test_a_generated_input_path_stays_under_the_record() -> None:
-    directory = scratch()
-    root = directory.path()
+    root = scratch("out-escape")
     publish_libm(root)
-    mut fact = fact_with("release", [])
-    fact.set("out", JsonValue.array([JsonValue.object({
-        "name": JsonValue.string("escape"),
-        "path": JsonValue.string("../../../etc/passwd"),
-        "digest": JsonValue.string(digest_text("")),
-    })])).unwrap()
+    mut fact = fact_with(Profile.Release, [])
+    fact.out = [generated("escape", "../../../etc/passwd", "")]
     add_fact(root, fact)
-    assert_eq(refusal(root), "events/000002-fact-crates-io-libm-0.2.16.json: out `escape` must be a plain relative path")
+    assert_eq(refusal(root), event_file("000002", "fact") + ": out `escape` must be a plain relative path")
 
 
 def test_a_fact_is_immutable_and_its_repetition_is_a_no_op() -> None:
-    directory = scratch()
-    root = directory.path()
+    root = scratch("immutable")
     publish_libm(root)
-    add_fact(root, fact_with("release", ["arch_enabled"]))
-    add_fact(root, fact_with("release", ["arch_enabled"]))
+    add_fact(root, fact_with(Profile.Release, ["arch_enabled"]))
+    add_fact(root, fact_with(Profile.Release, ["arch_enabled"]))
     assert_eq(refusal(root), "")
-    add_fact(root, fact_with("release", []))
-    assert_eq(refusal(root), "events/000004-fact-crates-io-libm-0.2.16.json: binding (" + toolchain() + ", " + target() + ", release, [arch, default]) already has a different record; a fact is immutable")
+    add_fact(root, fact_with(Profile.Release, []))
+    assert_eq(refusal(root), event_file("000004", "fact") + ": binding (" + toolchain() + ", " + target() + ", release, [arch, default]) already has a different record; a fact is immutable")
 
 
 def attest_release(root: Path, asset: str) -> None:
-    mut payload: Dict[str, JsonValue] = {}
-    payload["binding"] = JsonValue.object(binding("release"))
-    payload["attestation"] = JsonValue.object({
-        "asset": JsonValue.string(asset),
-        "unit_identity": JsonValue.string(digest_text("unit")),
-        "reference": JsonValue.string("attestations/1"),
-    })
-    append_event(root, "attest", "libm", "0.2.16", "tests", payload).unwrap()
+    append_event(root, Event.Attest(AttestEvent(
+        header=header(),
+        binding=binding(Profile.Release),
+        owners=[],
+        attestation=Attestation(asset=asset, unit_identity=digest_text("unit"), reference="attestations/1"),
+    ))).unwrap()
 
 
 def test_an_attestation_names_a_bound_fact_with_sha256_identities() -> None:
-    directory = scratch()
-    root = directory.path()
+    root = scratch("attest-unbound")
     publish_libm(root)
     attest_release(root, digest_text("asset"))
-    assert_eq(refusal(root), "events/000002-attest-crates-io-libm-0.2.16.json: attestation names a binding with no fact record")
+    assert_eq(refusal(root), event_file("000002", "attest") + ": attestation names a binding with no fact record")
 
 
 def test_an_attestation_turns_the_binding_attested() -> None:
-    directory = scratch()
-    root = directory.path()
+    root = scratch("attest-identity")
     publish_libm(root)
-    add_fact(root, fact_with("release", []))
+    add_fact(root, fact_with(Profile.Release, []))
     attest_release(root, "not-a-digest")
-    assert_eq(refusal(root), "events/000003-attest-crates-io-libm-0.2.16.json: attestation asset and unit identity must be `sha256:` identities")
-    directory_two = scratch()
-    root_two = directory_two.path()
-    publish_libm(root_two)
-    add_fact(root_two, fact_with("release", []))
-    attest_release(root_two, digest_text("asset"))
-    state = replay(load_events(root_two).unwrap(), root_two).unwrap()
+    assert_eq(refusal(root), event_file("000003", "attest") + ": attestation asset and unit identity must be `sha256:` identities")
+    other = scratch("attested")
+    publish_libm(other)
+    add_fact(other, fact_with(Profile.Release, []))
+    attest_release(other, digest_text("asset"))
+    state = replay(load_events(other).unwrap(), other).unwrap()
     record = state[record_key("libm", "0.2.16")]
-    assert_eq(record.sorted_facts()[0].status, "attested")
+    assert_true(record.sorted_facts()[0].status == FactStatus.Attested)
     assert_eq(len(record.sorted_facts()[0].attestations), 1)
-
-
-def test_an_asset_names_a_known_builder() -> None:
-    directory = scratch()
-    root = directory.path()
-    publish_libm(root)
-    add_fact(root, fact_with("release", []))
-    mut payload: Dict[str, JsonValue] = {}
-    payload["binding"] = JsonValue.object(binding("release"))
-    payload["asset"] = JsonValue.object({
-        "archive": JsonValue.string(digest_text("archive")),
-        "unit_identity": JsonValue.string(digest_text("unit")),
-        "entry": JsonValue.string(digest_text("entry")),
-        "payload": JsonValue.string(digest_text("payload")),
-        "builder": JsonValue.string("someone"),
-        "attestation": JsonValue.string("attestations/1"),
-    })
-    append_event(root, "asset", "libm", "0.2.16", "tests", payload).unwrap()
-    assert_eq(refusal(root), "events/000003-asset-crates-io-libm-0.2.16.json: asset builder must be publisher, registry or local")
 
 
 # ---------------------------------------------------------------- projections ------------------------------------
 
 
+def yank(root: Path) -> None:
+    append_event(root, Event.Yank(YankEvent(header=header(), reason="", request=None))).unwrap()
+
+
+def advise(root: Path, text: str) -> None:
+    append_event(root, Event.Advisory(AdvisoryEvent(header=header(), text=text))).unwrap()
+
+
+def wanted_projections(root: Path) -> Dict[str, bytes]:
+    events = load_events(root).unwrap()
+    return render_projections(replay(events, root).unwrap(), events).unwrap()
+
+
+def index_line(files: Dict[str, bytes]) -> IndexVersion:
+    return PackageIndex.read(files["index/crates-io/libm"], "crates-io/libm").unwrap().select("0.2.16", 0).unwrap()
+
+
 def test_projections_are_rendered_from_the_fold_and_compared_byte_for_byte() -> None:
-    directory = scratch()
-    root = directory.path()
+    root = scratch("projections")
     publish_libm(root)
-    add_fact(root, fact_with("release", ["arch_enabled", "optimizations_enabled"]))
-    add_fact(root, fact_with("debug", ["arch_enabled"]))
-    state = replay(load_events(root).unwrap(), root).unwrap()
-    wanted = render_projections(state, load_events(root).unwrap()).unwrap()
+    add_fact(root, fact_with(Profile.Release, ["arch_enabled", "optimizations_enabled"]))
+    add_fact(root, fact_with(Profile.Debug, ["arch_enabled"]))
+    wanted = wanted_projections(root)
     assert_eq(len(stale_projections(committed_projections(root).unwrap(), wanted)), 5)
-    assert_true(wanted["catalog/index.json"].contains("\"packages\": []"))
-    page = wanted["crates-io/libm/README.md"]
+    catalog = RecordCodec.read[Catalog](wanted["catalog/index.comic"]).unwrap()
+    assert_eq(len(catalog), 1)
+    assert_eq(len(catalog[0].packages), 0)
+    page = projection_text(wanted, "crates-io/libm/README.md")
     assert_true(page.startswith("# crates-io/libm\n\nThe crates.io package [libm](https://crates.io/crates/libm)"))
     assert_true(page.contains("\n| [0.2.16](0.2.16/loaf.toml) | not adopted |  | 2 | 0 |  |\n"))
     write_projections(root, committed_projections(root).unwrap(), wanted).unwrap()
     assert_eq(len(stale_projections(committed_projections(root).unwrap(), wanted)), 0)
-    manifest = wanted["crates-io/libm/0.2.16/loaf.toml"]
+    manifest = projection_text(wanted, "crates-io/libm/0.2.16/loaf.toml")
     assert_true(manifest.startswith("# A note.\n#\n# A second paragraph.\n#\n# Projection of the loaves.pub event log"))
     assert_true(manifest.contains("\n[project]\nname = \"libm\"\nversion = \"0.2.16\"\n"))
     assert_true(manifest.contains("\n[source]\nregistry = \"https://github.com/rust-lang/crates.io-index\"\nchecksum = \"" + libm_checksum() + "\"\n"))
     assert_true(manifest.contains("\n[[rust.facts]]\ntoolchain = \"" + toolchain() + "\"\ntarget = \"" + target() + "\"\nprofile = \"debug\"\nfeatures = [\"arch\", \"default\"]\ncfg = [\"arch_enabled\"]\n\n[[rust.facts]]"))
     assert_true(manifest.endswith("profile = \"release\"\nfeatures = [\"arch\", \"default\"]\ncfg = [\"arch_enabled\", \"optimizations_enabled\"]\n"))
-    index = wanted["index/crates-io/libm"]
-    assert_eq(index, "{\"adopter\":\"tests\",\"advisories\":0,\"assets\":0,\"cksum\":\"" + libm_checksum() + "\",\"facts\":[{\"features\":[\"arch\",\"default\"],\"profile\":\"debug\",\"status\":\"harvested\",\"target\":\"" + target() + "\",\"toolchain\":\"" + toolchain() + "\"},{\"features\":[\"arch\",\"default\"],\"profile\":\"release\",\"status\":\"harvested\",\"target\":\"" + target() + "\",\"toolchain\":\"" + toolchain() + "\"}],\"manifest\":\"crates-io/libm/0.2.16/loaf.toml\",\"name\":\"crates-io/libm\",\"source\":\"crates-io\",\"vers\":\"0.2.16\",\"yanked\":false}\n")
+    line = index_line(wanted)
+    assert_eq(line.name, "crates-io/libm")
+    assert_eq(line.cksum, libm_checksum())
+    assert_eq(line.publisher, "tests")
+    assert_eq(line.manifest, "crates-io/libm/0.2.16/loaf.toml")
+    assert_true(not line.yanked)
+    assert_eq(line.assets, 0)
+    assert_eq(line.advisories, 0)
+    assert_eq(len(line.facts), 2)
+    assert_eq(line.facts[0].profile, "debug")
+    assert_eq(line.facts[1].profile, "release")
+    for summary in line.facts:
+        assert_eq(summary.toolchain, toolchain())
+        assert_eq(summary.target, target())
+        assert_eq(summary.features, ["arch", "default"])
+        assert_eq(len(summary.owners), 0)
+        assert_true(summary.status == FactStatus.Harvested)
 
 
 def test_a_yank_shows_on_the_index_line_and_a_stale_projection_is_named() -> None:
-    directory = scratch()
-    root = directory.path()
+    root = scratch("yank")
     publish_libm(root)
-    state = replay(load_events(root).unwrap(), root).unwrap()
-    write_projections(root, committed_projections(root).unwrap(), render_projections(state, load_events(root).unwrap()).unwrap()).unwrap()
-    append_event(root, "yank", "libm", "0.2.16", "tests", {}).unwrap()
-    yanked = replay(load_events(root).unwrap(), root).unwrap()
-    wanted = render_projections(yanked, load_events(root).unwrap()).unwrap()
-    assert_true(wanted["index/crates-io/libm"].contains("\"yanked\":true"))
+    write_projections(root, committed_projections(root).unwrap(), wanted_projections(root)).unwrap()
+    yank(root)
+    wanted = wanted_projections(root)
+    assert_true(index_line(wanted).yanked)
     # The catalog names the last event, so every event restates it.
-    assert_eq(stale_projections(committed_projections(root).unwrap(), wanted), ["catalog/index.json", "crates-io/libm/README.md", "index/crates-io/libm"])
-    assert_true(wanted["crates-io/libm/README.md"].contains("[0.2.16](0.2.16/loaf.toml) (yanked)"))
+    assert_eq(stale_projections(committed_projections(root).unwrap(), wanted), ["catalog/index.comic", "crates-io/libm/README.md", "index/crates-io/libm"])
+    assert_true(projection_text(wanted, "crates-io/libm/README.md").contains("[0.2.16](0.2.16/loaf.toml) (yanked)"))
 
 
 def test_a_file_no_record_produces_goes_with_its_statement() -> None:
-    """A corrected revision moves `assets.json` to `r<N>/`; the old place's statement would sign a file not served."""
-    directory = scratch()
-    root = directory.path()
+    """A corrected revision moves `assets.comic` to `r<N>/`; the old place's statement would sign a file not served."""
+    root = scratch("statement")
     publish_libm(root)
-    state = replay(load_events(root).unwrap(), root).unwrap()
-    wanted = render_projections(state, load_events(root).unwrap()).unwrap()
+    wanted = wanted_projections(root)
     write_projections(root, committed_projections(root).unwrap(), wanted).unwrap()
-    write_text(root / "crates-io/libm/0.2.16/loaf.toml.statement", "{}\n", "statement").unwrap()
-    write_text(root / "index/crates-io/libm.statement", "{}\n", "statement").unwrap()
-    mut fewer: Dict[str, str] = {}
+    write_bytes(root.joinpath("crates-io/libm/0.2.16/loaf.toml.statement"), b"statement", "statement").unwrap()
+    write_bytes(root.joinpath("index/crates-io/libm.statement"), b"statement", "statement").unwrap()
+    mut fewer: Dict[str, bytes] = {}
     for path in keys_of(wanted):
         if path != "crates-io/libm/0.2.16/loaf.toml":
             fewer[path] = wanted[path]
     write_projections(root, committed_projections(root).unwrap(), fewer).unwrap()
-    assert_true(not (root / "crates-io/libm/0.2.16/loaf.toml").is_file())
-    assert_true(not (root / "crates-io/libm/0.2.16/loaf.toml.statement").is_file())
-    assert_true((root / "index/crates-io/libm.statement").is_file())
-
-
-# ---------------------------------------------------------------- proposals --------------------------------------
-
-
-def test_a_hazardous_harvest_is_named_in_its_evidence_and_refused_by_the_tool() -> None:
-    """`add-fact` refuses `evidence.hazards`; the library-level rule is that such a fact never reaches the log."""
-    proposal = parse("{\"evidence\": {\"method\": \"compatibility publisher observation\", \"hazards\": [\"RUSTC_BOOTSTRAP\"]}}").unwrap()
-    match string_list_member(proposal.get("evidence").unwrap(), "hazards"):
-        Some(names) => assert_eq(names, ["RUSTC_BOOTSTRAP"])
-        None => assert_true(false, "hazards is a list of names")
-    clean = parse("{\"evidence\": {\"hazards\": []}}").unwrap()
-    match string_list_member(clean.get("evidence").unwrap(), "hazards"):
-        Some(names) => assert_eq(len(names), 0)
-        None => assert_true(false, "an empty hazards list is still a list")
-
-
-def test_an_absent_out_and_an_empty_out_are_the_same_stated_absence() -> None:
-    directory = scratch()
-    root = directory.path()
-    publish_libm(root)
-    add_fact(root, fact_with("release", ["arch_enabled"]))
-    mut with_empty_out = fact_with("release", ["arch_enabled"])
-    with_empty_out.set("out", JsonValue.array([])).unwrap()
-    add_fact(root, with_empty_out)
-    assert_eq(refusal(root), "")
-    state = replay(load_events(root).unwrap(), root).unwrap()
-    assert_eq(len(state[record_key("libm", "0.2.16")].facts), 1)
+    assert_true(not root.joinpath("crates-io/libm/0.2.16/loaf.toml").is_file())
+    assert_true(not root.joinpath("crates-io/libm/0.2.16/loaf.toml.statement").is_file())
+    assert_true(root.joinpath("index/crates-io/libm.statement").is_file())
 
 
 def test_an_advisory_is_rendered_on_the_record_and_counted_on_the_index_line() -> None:
-    directory = scratch()
-    root = directory.path()
+    root = scratch("advisory")
     publish_libm(root)
-    mut payload: Dict[str, JsonValue] = {}
-    payload["advisory"] = JsonValue.object({"text": JsonValue.string("The release binding was typed, not observed.\nSee the fact events.")})
-    append_event(root, "advisory", "libm", "0.2.16", "tests", payload).unwrap()
-    state = replay(load_events(root).unwrap(), root).unwrap()
-    wanted = render_projections(state, load_events(root).unwrap()).unwrap()
-    manifest = wanted["crates-io/libm/0.2.16/loaf.toml"]
+    advise(root, "The release binding was typed, not observed.\nSee the fact events.")
+    wanted = wanted_projections(root)
+    manifest = projection_text(wanted, "crates-io/libm/0.2.16/loaf.toml")
     assert_true(manifest.contains("# A second paragraph.\n#\n# Advisory: The release binding was typed, not observed.\n# Advisory: See the fact events.\n#\n# Projection"))
-    assert_true(wanted["index/crates-io/libm"].contains("\"advisories\":1"))
-    mut empty: Dict[str, JsonValue] = {}
-    empty["advisory"] = JsonValue.object({"text": JsonValue.string("  ")})
-    append_event(root, "advisory", "libm", "0.2.16", "tests", empty).unwrap()
-    assert_eq(refusal(root), "events/000003-advisory-crates-io-libm-0.2.16.json: an advisory carries a non-empty `text`")
+    assert_eq(index_line(wanted).advisories, 1)
+    advise(root, "  ")
+    assert_eq(refusal(root), event_file("000003", "advisory") + ": an advisory carries a non-empty `text`")
 
 
 # ---------------------------------------------------------------- drops -----------------------------------------
 
 
+def proposal_for(name: str, version: str, profile: Profile) -> HarvestProposal:
+    return HarvestProposal(
+        project=ProposalProject(name=name, version=version),
+        source=ProposalSource(registry=crates_io_index(), checksum=libm_checksum()),
+        fact=fact_with(profile, []),
+        evidence=stated_evidence(),
+        graph=None,
+        notes="",
+    )
+
+
+def write_refusals(drop: Path, profile: str, refusals: list[Refusal]) -> None:
+    document = RecordCodec.comic[BakeRefusals]([BakeRefusals(refusals=refusals)]).unwrap()
+    write_bytes(drop.joinpath(f"refusals-{profile}.comic"), document, "refusals").unwrap()
+
+
 def test_a_drop_is_read_as_its_proposals_and_the_refusals_beside_them() -> None:
-    directory = scratch()
-    drop = directory.path()
+    drop = scratch("drop")
     # The third directory carries a suffix, as a harvest adds when one package version has two bindings in a
     # closure: the subject comes from the proposal, so the contradiction is caught by content, not by file name.
-    for subject in ["alpha-1.0.0-release", "alpha-1.0.0-debug", "gamma-3.0.0-release-9f2a"]:
-        name = subject.split("-")[0]
-        write_text(
-            drop / subject / "proposal.json",
-            "{\"project\": {\"name\": \"" + name + "\", \"version\": \"" + subject.split("-")[1] + "\"}, \"rust\": {\"facts\": [{\"profile\": \"" + subject.split("-")[2] + "\"}]}}\n",
-            "proposal",
-        ).unwrap()
-    write_text(drop / "refusals-release.json", "[{\"package\": \"gamma\", \"version\": \"3.0.0\", \"reason\": \"linked-libraries\"}]\n", "refusals").unwrap()
-    write_text(drop / "refusals-debug.json", "[]\n", "refusals").unwrap()
+    stated = [
+        ["alpha-1.0.0-release", "alpha", "1.0.0"],
+        ["alpha-1.0.0-debug", "alpha", "1.0.0"],
+        ["gamma-3.0.0-release-9f2a", "gamma", "3.0.0"],
+    ]
+    for subject in stated:
+        mut profile = Profile.Release
+        if subject[0].contains("-debug"):
+            profile = Profile.Debug
+        document = RecordCodec.comic[HarvestProposal]([proposal_for(subject[1], subject[2], profile)]).unwrap()
+        write_bytes(drop.joinpath(subject[0]).joinpath(PROPOSAL_FILE), document, "proposal").unwrap()
+    write_refusals(drop, "release", [Refusal(package="gamma", version="3.0.0", reason="linked-libraries")])
+    write_refusals(drop, "debug", [])
     proposals = drop_proposals(drop).unwrap()
     assert_eq(proposals, ["alpha-1.0.0-debug", "alpha-1.0.0-release", "gamma-3.0.0-release-9f2a"])
     refusals = drop_refusals(drop).unwrap()
@@ -782,177 +707,122 @@ def test_a_drop_is_read_as_its_proposals_and_the_refusals_beside_them() -> None:
 
 def test_a_generated_file_has_exactly_one_producer() -> None:
     """`out.name` and a tool output's path are one namespace: committed because observed, or produced by a tool."""
-    mut committed = fact_with("release", [])
-    committed.set("out", JsonValue.array([JsonValue.object({
-        "name": JsonValue.string("bindings.rs"),
-        "path": JsonValue.string("out/bindings.rs"),
-        "digest": JsonValue.string(digest_text("generated")),
-    })])).unwrap()
-    mut producing = tool_record()
-    producing.set("outputs", JsonValue.array([JsonValue.object({
-        "name": JsonValue.string("bindings"),
-        "kind": JsonValue.string("file"),
-        "path": JsonValue.string("bindings.rs"),
-    })])).unwrap()
-    committed.set("tool", JsonValue.array([producing])).unwrap()
-    directory = scratch()
-    root = directory.path()
+    mut committed = fact_with_producers([], [tool_record()])
+    committed.out = [generated("bindings.rs", "out/bindings.rs", "generated")]
+    root = scratch("one-producer")
     publish_libm(root)
-    write_text(root / "crates-io" / "libm" / "0.2.16" / "out" / "bindings.rs", "generated", "out").unwrap()
+    write_text(out_path(root, "bindings.rs"), "generated", "out").unwrap()
     add_fact(root, committed)
     assert_eq(
         refusal(root),
-        "events/000002-fact-crates-io-libm-0.2.16.json: generated file `bindings.rs` is declared by tool `bindgen` and committed as out `bindings.rs`",
+        event_file("000002", "fact") + ": generated file `bindings.rs` is declared by tool `bindgen` and committed as out `bindings.rs`",
     )
 
 
 def test_committed_bytes_no_record_names_are_named_by_check() -> None:
     """A file staged for a proposal that then refused is invisible to the projection comparison, so check names it."""
-    directory = scratch()
-    root = directory.path()
+    root = scratch("unclaimed")
     publish_libm(root)
     state = replay(load_events(root).unwrap(), root).unwrap()
     assert_eq(len(unclaimed_generated_inputs(root, state).unwrap()), 0)
-    write_text(root / "crates-io" / "libm" / "0.2.16" / "out" / "orphan.rs", "staged and never admitted", "out").unwrap()
+    write_text(out_path(root, "orphan.rs"), "staged and never admitted", "out").unwrap()
     assert_eq(unclaimed_generated_inputs(root, state).unwrap(), ["crates-io/libm/0.2.16/out/orphan.rs"])
 
 
 def test_a_committed_generated_input_may_be_any_bytes() -> None:
     """A build script writes what it writes: a protobuf descriptor is not text, and naming it must not read it."""
-    directory = scratch()
-    root = directory.path()
+    root = scratch("binary-out")
     publish_libm(root)
     state = replay(load_events(root).unwrap(), root).unwrap()
-    binary = root / "crates-io" / "libm" / "0.2.16" / "out" / "proto_descriptor.bin"
-    binary.parent().mkdir(parents=true, exist_ok=true).unwrap()
-    binary.write_bytes(b"\x00\x01\x80\xff").unwrap()
+    write_bytes(out_path(root, "proto_descriptor.bin"), b"\x00\x01\x80\xff", "out").unwrap()
     assert_eq(unclaimed_generated_inputs(root, state).unwrap(), ["crates-io/libm/0.2.16/out/proto_descriptor.bin"])
 
 
 def test_every_object_compiles_a_source_and_every_source_is_compiled() -> None:
     """The object closure is what makes a link record checkable: one compile per file, nothing unaccounted for."""
-    mut nameless = link_record()
-    nameless.set("objects", JsonValue.array([JsonValue.object({
-        "name": JsonValue.string("helper.o"),
-        "language": JsonValue.string("c"),
-        "arguments": JsonValue.array([JsonValue.object({"input": JsonValue.string("helper_c")})]),
-    })])).unwrap()
+    helper = source_artifact("helper_c", "c/helper.c")
+    nameless = link_with([helper], [CompiledObject(
+        name="helper.o", language=Language.C, arguments=[Argument.Input("helper_c")], reads=[]
+    )])
     assert_eq(
-        producer_refusal(fact_with_producers([nameless], [])),
-        "events/000002-fact-crates-io-libm-0.2.16.json: link `helper`: object `helper.o` argv names its own object file exactly once and no other output",
+        producer_refusal("object-nameless", fact_with_producers([nameless], [])),
+        event_file("000002", "fact") + ": link `helper`: object `helper.o` argv names its own object file exactly once and no other output",
     )
-    mut borrowed = link_record()
-    borrowed.set("objects", JsonValue.array([
+    borrowed = link_with([helper], [
         object_record("helper.o", "helper_c"),
-        JsonValue.object({
-            "name": JsonValue.string("other.o"),
-            "language": JsonValue.string("c"),
-            "arguments": JsonValue.array([
-                JsonValue.object({"input": JsonValue.string("helper_c")}),
-                JsonValue.object({"output": JsonValue.string("helper.o")}),
-            ]),
-        }),
-    ])).unwrap()
+        CompiledObject(
+            name="other.o", language=Language.C, arguments=[Argument.Input("helper_c"), Argument.Output("helper.o")],
+            reads=[],
+        ),
+    ])
     assert_eq(
-        producer_refusal(fact_with_producers([borrowed], [])),
-        "events/000002-fact-crates-io-libm-0.2.16.json: link `helper`: object `other.o`: argument references undeclared output `helper.o`",
+        producer_refusal("object-borrowed", fact_with_producers([borrowed], [])),
+        event_file("000002", "fact") + ": link `helper`: object `other.o`: argument references undeclared output `helper.o`",
     )
-    mut unread = link_record()
-    unread.set("sources", JsonValue.array([
-        source_artifact("helper_c", "c/helper.c"),
-        source_artifact("spare_c", "c/spare.c"),
-    ])).unwrap()
+    unread = link_with([helper, source_artifact("spare_c", "c/spare.c")], [object_record("helper.o", "helper_c")])
     assert_eq(
-        producer_refusal(fact_with_producers([unread], [])),
-        "events/000002-fact-crates-io-libm-0.2.16.json: link `helper`: source `spare_c` is named by no object's arguments or reads; sources is the closure, not a bag",
+        producer_refusal("object-unread", fact_with_producers([unread], [])),
+        event_file("000002", "fact") + ": link `helper`: source `spare_c` is named by no object's arguments or reads; sources is the closure, not a bag",
     )
-    mut read = link_record()
-    read.set("sources", JsonValue.array([
-        source_artifact("helper_c", "c/helper.c"),
-        source_artifact("helper_h", "c/helper.h"),
-    ])).unwrap()
-    mut reading = object_record("helper.o", "helper_c")
-    reading.set("reads", JsonValue.array([JsonValue.string("helper_h")])).unwrap()
-    read.set("objects", JsonValue.array([reading])).unwrap()
-    assert_eq(producer_refusal(fact_with_producers([read], [])), "")
-    mut misread = object_record("helper.o", "helper_c")
-    misread.set("reads", JsonValue.array([JsonValue.string("absent_h")])).unwrap()
-    read.set("objects", JsonValue.array([misread])).unwrap()
+    with_header = [helper, source_artifact("helper_h", "c/helper.h")]
+    read = link_with(with_header, [object_reading("helper.o", "helper_c", ["helper_h"])])
+    assert_eq(producer_refusal("object-read", fact_with_producers([read], [])), "")
+    misread = link_with(with_header, [object_reading("helper.o", "helper_c", ["absent_h"])])
     assert_eq(
-        producer_refusal(fact_with_producers([read], [])),
-        "events/000002-fact-crates-io-libm-0.2.16.json: link `helper`: object `helper.o` reads `absent_h`, which is not a declared source",
+        producer_refusal("object-misread", fact_with_producers([misread], [])),
+        event_file("000002", "fact") + ": link `helper`: object `helper.o` reads `absent_h`, which is not a declared source",
     )
-    mut collided = link_record()
-    collided.set("objects", JsonValue.array([object_record("helper_c", "helper_c")])).unwrap()
+    collided = link_with([helper], [object_record("helper_c", "helper_c")])
     assert_eq(
-        producer_refusal(fact_with_producers([collided], [])),
-        "events/000002-fact-crates-io-libm-0.2.16.json: link `helper`: logical name `helper_c` is claimed as both a source and an object",
+        producer_refusal("object-collided", fact_with_producers([collided], [])),
+        event_file("000002", "fact") + ": link `helper`: logical name `helper_c` is claimed as both a source and an object",
     )
 
 
 def test_a_crate_may_pass_its_own_root_as_an_include_tree() -> None:
     """A crate that keeps `config.h` beside its sources passes itself as `-I.`; only a tree may name the owner root."""
-    mut whole_crate = link_record()
-    whole_crate.set("sources", JsonValue.array([JsonValue.object({
-        "name": JsonValue.string("crate_root"),
-        "kind": JsonValue.string("tree"),
-        "path": JsonValue.string("."),
-        "digest": JsonValue.string(sha("root")),
-        "members": JsonValue.array([
-            JsonValue.object({"path": JsonValue.string("config.h"), "digest": JsonValue.string(sha("config.h"))}),
-            JsonValue.object({"path": JsonValue.string("src/lzma.c"), "digest": JsonValue.string(sha("src/lzma.c"))}),
-        ]),
-    })])).unwrap()
-    whole_crate.set("objects", JsonValue.array([object_record("lzma.o", "crate_root")])).unwrap()
-    directory = scratch()
-    root = directory.path()
-    publish_libm(root)
-    add_fact(root, fact_with_producers([whole_crate], []))
-    assert_eq(refusal(root), "")
-    mut as_a_file = link_record()
-    as_a_file.set("sources", JsonValue.array([source_artifact("crate_root", ".")])).unwrap()
-    as_a_file.set("objects", JsonValue.array([object_record("lzma.o", "crate_root")])).unwrap()
+    crate_root = Artifact(
+        name="crate_root",
+        kind=ArtifactKind.Tree,
+        path=".",
+        digest=sha("root"),
+        members=[
+            TreeMember(path="config.h", digest=sha("config.h")),
+            TreeMember(path="src/lzma.c", digest=sha("src/lzma.c")),
+        ],
+    )
+    whole_crate = link_with([crate_root], [object_record("lzma.o", "crate_root")])
+    assert_eq(producer_refusal("root-tree", fact_with_producers([whole_crate], [])), "")
+    as_a_file = link_with([source_artifact("crate_root", ".")], [object_record("lzma.o", "crate_root")])
     assert_eq(
-        producer_refusal(fact_with_producers([as_a_file], [])),
-        "events/000002-fact-crates-io-libm-0.2.16.json: link `helper`: sources `crate_root` path `.` must be a plain owner-relative path",
+        producer_refusal("root-file", fact_with_producers([as_a_file], [])),
+        event_file("000002", "fact") + ": link `helper`: sources `crate_root` path `.` must be a plain owner-relative path",
     )
 
 
 def test_an_argument_may_point_into_the_owner_the_executable_names() -> None:
     """An SDK or resource directory is owner-relative: the compile names it without knowing where the owner sits."""
-    mut with_sdk = link_record()
-    with_sdk.set("objects", JsonValue.array([JsonValue.object({
-        "name": JsonValue.string("helper.o"),
-        "language": JsonValue.string("c"),
-        "arguments": JsonValue.array([
-            JsonValue.object({"literal": JsonValue.string("-isysroot")}),
-            JsonValue.object({"owner": JsonValue.string("SDKs/MacOSX.sdk")}),
-            JsonValue.object({"input": JsonValue.string("helper_c")}),
-            JsonValue.object({"literal": JsonValue.string("-o")}),
-            JsonValue.object({"output": JsonValue.string("helper.o")}),
-        ]),
-    })])).unwrap()
-    directory = scratch()
-    root = directory.path()
+    helper = source_artifact("helper_c", "c/helper.c")
+    with_sdk = link_with([helper], [compile_with([
+        Argument.Literal("-isysroot"),
+        Argument.Owner("SDKs/MacOSX.sdk"),
+        Argument.Input("helper_c"),
+        Argument.Literal("-o"),
+        Argument.Output("helper.o"),
+    ])])
+    root = scratch("owner-argument")
     publish_libm(root)
     add_fact(root, fact_with_producers([with_sdk], []))
     assert_eq(refusal(root), "")
-    state = replay(load_events(root).unwrap(), root).unwrap()
-    manifest = render_projections(state, load_events(root).unwrap()).unwrap()["crates-io/libm/0.2.16/loaf.toml"]
-    assert_true(manifest.contains("{ owner = \"SDKs/MacOSX.sdk\" }"))
-    mut absolute = link_record()
-    absolute.set("objects", JsonValue.array([JsonValue.object({
-        "name": JsonValue.string("helper.o"),
-        "language": JsonValue.string("c"),
-        "arguments": JsonValue.array([
-            JsonValue.object({"owner": JsonValue.string("/Library/Developer/CommandLineTools")}),
-            JsonValue.object({"input": JsonValue.string("helper_c")}),
-            JsonValue.object({"output": JsonValue.string("helper.o")}),
-        ]),
-    })])).unwrap()
+    assert_true(manifest_of(root).contains("{ owner = \"SDKs/MacOSX.sdk\" }"))
+    absolute = link_with([helper], [compile_with([
+        Argument.Owner("/Library/Developer/CommandLineTools"),
+        Argument.Input("helper_c"),
+        Argument.Output("helper.o"),
+    ])])
     assert_eq(
-        producer_refusal(fact_with_producers([absolute], [])),
-        "events/000002-fact-crates-io-libm-0.2.16.json: link `helper`: object `helper.o`: owner argument `/Library/Developer/CommandLineTools` must be a plain owner-relative path",
+        producer_refusal("owner-absolute", fact_with_producers([absolute], [])),
+        event_file("000002", "fact") + ": link `helper`: object `helper.o`: owner argument `/Library/Developer/CommandLineTools` must be a plain owner-relative path",
     )
 
 
@@ -966,16 +836,13 @@ def test_folding_a_prefix_then_the_rest_equals_folding_the_whole_log() -> None:
     The log mixes a publish, facts, an attestation, an advisory and a yank, so every rule the fold applies is
     exercised on both sides of each split point.
     """
-    directory = scratch()
-    root = directory.path()
+    root = scratch("prefix-fold")
     publish_libm(root)
-    add_fact(root, fact_with("release", ["arch_enabled", "optimizations_enabled"]))
-    add_fact(root, fact_with("debug", ["arch_enabled"]))
+    add_fact(root, fact_with(Profile.Release, ["arch_enabled", "optimizations_enabled"]))
+    add_fact(root, fact_with(Profile.Debug, ["arch_enabled"]))
     attest_release(root, digest_text("asset"))
-    mut advisory: Dict[str, JsonValue] = {}
-    advisory["advisory"] = JsonValue.object({"text": JsonValue.string("A note for consumers.")})
-    append_event(root, "advisory", "libm", "0.2.16", "tests", advisory).unwrap()
-    append_event(root, "yank", "libm", "0.2.16", "tests", {}).unwrap()
+    advise(root, "A note for consumers.")
+    yank(root)
     events = load_events(root).unwrap()
     whole = render_projections(replay(events, root).unwrap(), events).unwrap()
     for split in range(7):
@@ -984,81 +851,67 @@ def test_folding_a_prefix_then_the_rest_equals_folding_the_whole_log() -> None:
         assert_eq(render_projections(folded, events).unwrap(), whole)
 
 
+def ring_header() -> str:
+    return "#define RING_PREFIX ring_core_0_17_14_\n"
 
-def ring_prefix_fact(source_digest: str) -> JsonValue:
+
+def ring_prefix_fact(source_digest: str) -> Fact:
     """A fact committing a generated header under `out`, and a link record whose compile reads it as an `out` source."""
-    header = "#define RING_PREFIX ring_core_0_17_14_\n"
-    mut fact = fact_with("release", [])
-    fact.set("out", JsonValue.array([JsonValue.object({
-        "name": JsonValue.string("ring_core_generated/prefix_symbols_asm.h"),
-        "path": JsonValue.string("out/prefix_symbols_asm.h"),
-        "digest": JsonValue.string(digest_text(header)),
-    })])).unwrap()
-    mut link = link_record()
-    link.set("sources", JsonValue.array([
-        source_artifact("helper_c", "c/helper.c"),
-        JsonValue.object({
-            "name": JsonValue.string("out_generated"),
-            "kind": JsonValue.string("out"),
-            "path": JsonValue.string("."),
-            "digest": JsonValue.string(sha("generated")),
-            "members": JsonValue.array([JsonValue.object({
-                "path": JsonValue.string("ring_core_generated/prefix_symbols_asm.h"),
-                "digest": JsonValue.string(source_digest),
-            })]),
-        }),
-    ])).unwrap()
-    link.set("objects", JsonValue.array([JsonValue.object({
-        "name": JsonValue.string("helper.o"),
-        "language": JsonValue.string("assembly"),
-        "arguments": JsonValue.array([
-            JsonValue.object({"literal": JsonValue.string("-I")}),
-            JsonValue.object({"input": JsonValue.string("out_generated")}),
-            JsonValue.object({"input": JsonValue.string("helper_c")}),
-            JsonValue.object({"literal": JsonValue.string("-o")}),
-            JsonValue.object({"output": JsonValue.string("helper.o")}),
-        ]),
-    })])).unwrap()
-    fact.set("link", JsonValue.array([link])).unwrap()
-    fact.set("tool", JsonValue.array([])).unwrap()
+    generated_tree = Artifact(
+        name="out_generated",
+        kind=ArtifactKind.Out,
+        path=".",
+        digest=sha("generated"),
+        members=[TreeMember(path="ring_core_generated/prefix_symbols_asm.h", digest=source_digest)],
+    )
+    link = link_with([source_artifact("helper_c", "c/helper.c"), generated_tree], [CompiledObject(
+        name="helper.o",
+        language=Language.Assembly,
+        arguments=[
+            Argument.Literal("-I"),
+            Argument.Input("out_generated"),
+            Argument.Input("helper_c"),
+            Argument.Literal("-o"),
+            Argument.Output("helper.o"),
+        ],
+        reads=[],
+    )])
+    mut fact = fact_with_producers([link], [])
+    fact.out = [generated("ring_core_generated/prefix_symbols_asm.h", "out/prefix_symbols_asm.h", ring_header())]
     return fact
 
 
 def test_a_link_compile_may_read_a_header_the_fact_commits_under_out() -> None:
     """ring's assembly includes a header its build script generates: an `out` source names it by path and digest."""
-    header = "#define RING_PREFIX ring_core_0_17_14_\n"
-    directory = scratch()
-    root = directory.path()
+    root = scratch("ring-header")
     publish_libm(root)
-    add_fact(root, ring_prefix_fact(digest_text(header)))
-    write_text(root / "crates-io" / "libm" / "0.2.16" / "out" / "prefix_symbols_asm.h", header, "out").unwrap()
+    add_fact(root, ring_prefix_fact(digest_text(ring_header())))
+    write_text(out_path(root, "prefix_symbols_asm.h"), ring_header(), "out").unwrap()
     assert_eq(refusal(root), "")
-    elsewhere = scratch()
-    other = elsewhere.path()
+    other = scratch("ring-header-other")
     publish_libm(other)
     add_fact(other, ring_prefix_fact(digest_text("another header\n")))
-    write_text(other / "crates-io" / "libm" / "0.2.16" / "out" / "prefix_symbols_asm.h", header, "out").unwrap()
+    write_text(out_path(other, "prefix_symbols_asm.h"), ring_header(), "out").unwrap()
     assert_eq(
         refusal(other),
-        "events/000002-fact-crates-io-libm-0.2.16.json: link `helper`: out source `out_generated` names `ring_core_generated/prefix_symbols_asm.h` with another digest than its `out` entry",
+        event_file("000002", "fact") + ": link `helper`: out source `out_generated` names `ring_core_generated/prefix_symbols_asm.h` with another digest than its `out` entry",
     )
 
 
 def test_an_out_source_names_only_what_the_fact_commits_and_only_a_link_reads_one() -> None:
-    mut uncommitted = ring_prefix_fact(digest_text("#define RING_PREFIX ring_core_0_17_14_\n"))
-    uncommitted.set("out", JsonValue.array([])).unwrap()
+    mut uncommitted = ring_prefix_fact(digest_text(ring_header()))
+    uncommitted.out = []
     assert_eq(
-        producer_refusal(uncommitted),
-        "events/000002-fact-crates-io-libm-0.2.16.json: link `helper`: out source `out_generated` names `ring_core_generated/prefix_symbols_asm.h`, which the fact commits under no `out` entry",
+        producer_refusal("out-uncommitted", uncommitted),
+        event_file("000002", "fact") + ": link `helper`: out source `out_generated` names `ring_core_generated/prefix_symbols_asm.h`, which the fact commits under no `out` entry",
     )
-    mut generated_input = tool_record()
-    generated_input.set("inputs", JsonValue.array([JsonValue.object({
-        "name": JsonValue.string("header"),
-        "kind": JsonValue.string("out"),
-        "path": JsonValue.string("prefix.h"),
-        "digest": JsonValue.string(sha("prefix.h")),
-    })])).unwrap()
+    generated_input = tool_of(
+        executable("bindgen"),
+        [Artifact(name="header", kind=ArtifactKind.Out, path="prefix.h", digest=sha("prefix.h"), members=[])],
+        [bindings_output()],
+        [Argument.Output("bindings")],
+    )
     assert_eq(
-        producer_refusal(fact_with_producers([], [generated_input])),
-        "events/000002-fact-crates-io-libm-0.2.16.json: tool `bindgen`: inputs `header` kind must be `file` or `tree`, or `out` among a link record's sources",
+        producer_refusal("out-tool-input", fact_with_producers([], [generated_input])),
+        event_file("000002", "fact") + ": tool `bindgen`: inputs `header` kind must be `file` or `tree`, or `out` among a link record's sources",
     )

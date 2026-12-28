@@ -2,12 +2,14 @@
 //
 //   node format-documents.mjs <checkout of index> <destination>
 //
-// Writes one fragment per document and format (<hex>.<format>.html) and per adopted manifest
+// Formats what `<destination>/documents.tsv` lists, which `loaves-pub site-documents` writes from the catalog first:
+// one fragment per document and format (<hex>.<format>.html) and per adopted manifest
 // (manifests/<scope>/<name>/<version>.html). Nothing here runs or interprets a package's content, and every document's
-// bytes are checked against the digest the index names before they are read.
+// bytes are checked against the digest the list names before they are read.
 import {readFile, writeFile, mkdir} from 'node:fs/promises';
 import {dirname, join, resolve} from 'node:path';
 import {createHash} from 'node:crypto';
+import {parseTable} from './assets/catalog-model.js';
 import MarkdownIt from 'markdown-it';
 import hljs from 'highlight.js/lib/core';
 import c from 'highlight.js/lib/languages/c';
@@ -16,7 +18,18 @@ import ini from 'highlight.js/lib/languages/ini';
 import python from 'highlight.js/lib/languages/python';
 import rust from 'highlight.js/lib/languages/rust';
 
-const tokens = JSON.parse(await readFile(new URL('./incan-tokens.json', import.meta.url), 'utf8'));
+// incan-tokens.tsv: the words the Incan highlighter marks, one `kind` and `word` row each, by the site's table rule.
+const TOKEN_CLASSES = {keyword: 'keyword', type: 'type', function: 'built_in'};
+export function parseTokens(text) {
+  const words = {keyword: [], type: [], built_in: []};
+  for (const {kind, word} of parseTable(text, ['kind', 'word'], new Set(), 'token list')) {
+    if (!Object.hasOwn(TOKEN_CLASSES, kind)) throw Error('Invalid token list');
+    words[TOKEN_CLASSES[kind]].push(word);
+  }
+  return words;
+}
+
+const tokens = parseTokens(await readFile(new URL('./incan-tokens.tsv', import.meta.url), 'utf8'));
 hljs.registerLanguage('rust', rust);
 hljs.registerLanguage('toml', ini);
 hljs.registerLanguage('c', c);
@@ -24,7 +37,7 @@ hljs.registerLanguage('cpp', cpp);
 hljs.registerLanguage('incan', language => ({
   ...python(language),
   name: 'Incan',
-  keywords: {keyword: tokens.keywords, type: tokens.types, built_in: tokens.functions},
+  keywords: tokens,
 }));
 const LANGUAGE_ALIASES = {rs: 'rust', incn: 'incan'};
 
@@ -64,7 +77,7 @@ async function readDocument(root, document) {
   if (!/^sha256:[0-9a-f]{64}$/.test(digest) || content !== `content/sha256/${digest.slice(7)}`) throw Error(`Invalid document identity: ${path}`);
   if (!['text', 'markdown', 'restructuredtext'].includes(format)) throw Error(`Unsupported document format: ${format}`);
   const bytes = await readFile(join(root, content));
-  if (bytes.length !== document.bytes || `sha256:${createHash('sha256').update(bytes).digest('hex')}` !== digest) throw Error(`Document integrity failure: ${path}`);
+  if (bytes.length !== Number(document.bytes) || `sha256:${createHash('sha256').update(bytes).digest('hex')}` !== digest) throw Error(`Document integrity failure: ${path}`);
   return new TextDecoder('utf-8', {fatal: true}).decode(bytes);
 }
 
@@ -73,26 +86,29 @@ async function write(path, text) {
   await writeFile(path, text);
 }
 
+// The work list's columns, as `FORMAT_COLUMNS` in src/site.incn names them. A `document` row names each document
+// once; a `manifest` row names one version's recorded loaf.toml.
+const LIST_COLUMNS = ['kind', 'name', 'version', 'path', 'digest', 'format', 'bytes', 'content'];
+
+export const parseDocumentList = text => parseTable(text, LIST_COLUMNS, new Set(), 'document list');
+
 async function formatIndex(root, destination) {
-  const catalog = JSON.parse(await readFile(join(root, 'catalog/index.json'), 'utf8'));
-  const done = new Set();
-  let manifests = 0;
-  for (const summary of catalog.packages) {
-    const page = JSON.parse(await readFile(join(root, summary.page), 'utf8'));
-    for (const version of page.versions) {
-      for (const document of version.documents || []) {
-        const name = `${document.digest.slice(7)}.${document.format}.html`;
-        if (done.has(name)) continue;
-        done.add(name);
-        await write(join(destination, name), renderDocument(await readDocument(root, document), document.format));
-      }
-      if (version.manifest.split('/').some(part => part === '.' || part === '..')) throw Error(`Unsafe manifest path: ${version.manifest}`);
-      const manifest = await readFile(join(root, version.manifest), 'utf8');
-      await write(join(destination, 'manifests', page.name, `${version.version}.html`), highlightBlock(escape(manifest), 'toml'));
+  const rows = parseDocumentList(await readFile(join(destination, 'documents.tsv'), 'utf8'));
+  let documents = 0, manifests = 0;
+  for (const row of rows) {
+    if (row.kind === 'document') {
+      await write(join(destination, `${row.digest.slice(7)}.${row.format}.html`), renderDocument(await readDocument(root, row), row.format));
+      documents += 1;
+    } else if (row.kind === 'manifest') {
+      if (row.path.split('/').some(part => part === '.' || part === '..')) throw Error(`Unsafe manifest path: ${row.path}`);
+      const manifest = await readFile(join(root, row.path), 'utf8');
+      await write(join(destination, 'manifests', row.name, `${row.version}.html`), highlightBlock(escape(manifest), 'toml'));
       manifests += 1;
+    } else {
+      throw Error(`Unknown document list row: ${row.kind}`);
     }
   }
-  console.log(`Verified and formatted ${done.size} documents and ${manifests} manifests`);
+  console.log(`Verified and formatted ${documents} documents and ${manifests} manifests`);
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === resolve(new URL(import.meta.url).pathname)) {

@@ -5,13 +5,16 @@ verifies them, each on a scratch log with keys OpenSSL generates for the test.
 """
 
 from std.fs import Path
-from std.json import JsonValue, parse
 from std.testing import assert_eq, assert_true
 
-from events import append_event, load_events, read_text, write_text
+from pub::incan_registry_contract import FileStatement
+from pub::incan_registry_contract.events import Event
+from pub::incan_registry_contract.event_publish import CratesSource, PublishEvent
+
+from events import append_event, load_events, new_header, read_bytes, read_text, write_text
 from host import environment_value, run_program
 from signing import OpenSsl, Signed, check_feed, delegate, openssl, sign_log
-from statements import check_statements, sign_statements, statement_targets
+from statements import check_statements, read_statement, sign_statements, statement_reader, statement_targets
 
 
 def scratch(name: str) -> str:
@@ -30,22 +33,34 @@ def new_key(ssl: OpenSsl, location: str, name: str) -> str:
     return key_file
 
 
+def publish_widget(root: Path, version: str) -> None:
+    publish = PublishEvent(
+        header=new_header("crates-io", "widget", version, "tests").unwrap(),
+        source=CratesSource(
+            registry="https://github.com/rust-lang/crates.io-index",
+            checksum="sha256:b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981",
+        ),
+        notes="",
+    )
+    append_event(root, Event.Publish(publish)).unwrap()
+
+
 def signed_registry(location: str, ssl: OpenSsl) -> Signed:
     """A published package with its index line and manifests, a delegated key, and the feed signed to the head."""
     root = Path(location + "/index")
-    mut payload: Dict[str, JsonValue] = {}
-    payload["source"] = JsonValue.object({
-        "registry": JsonValue.string("https://github.com/rust-lang/crates.io-index"),
-        "checksum": JsonValue.string("sha256:b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"),
-    })
-    append_event(root, "publish", "widget", "1.0.0", "tests", payload).unwrap()
-    write_text(root / "index" / "crates-io" / "widget", "{\"name\":\"crates-io/widget\",\"vers\":\"1.0.0\"}\n", "index").unwrap()
-    write_text(root / "crates-io" / "widget" / "1.0.0" / "loaf.toml", "[project]\nname = \"crates-io/widget\"\n", "loaf").unwrap()
-    write_text(root / "crates-io" / "widget" / "1.0.0" / "assets.json", "{\"assets\": []}\n", "assets").unwrap()
-    write_text(root / "crates-io" / "widget" / "1.0.0" / "out" / "assets.json", "generated\n", "out").unwrap()
+    publish_widget(root, "1.0.0")
+    version = root.joinpath("crates-io").joinpath("widget").joinpath("1.0.0")
+    write_text(root.joinpath("index").joinpath("crates-io").joinpath("widget"), "an index file\n", "index").unwrap()
+    write_text(version.joinpath("loaf.toml"), "[project]\nname = \"crates-io/widget\"\n", "loaf").unwrap()
+    write_text(version.joinpath("assets.comic"), "no assets\n", "assets").unwrap()
+    write_text(version.joinpath("out").joinpath("assets.comic"), "generated\n", "out").unwrap()
     online = new_key(ssl, location, "online")
     delegate(root, new_key(ssl, location, "root"), ssl.public_key(online).unwrap().text, ssl).unwrap()
     return sign_log(root, load_events(root).unwrap(), online, ssl).unwrap()
+
+
+def statement_at(root: Path, relative: str) -> FileStatement:
+    return read_statement(statement_reader().unwrap(), read_bytes(root.joinpath(relative), relative).unwrap(), relative).unwrap()
 
 
 def checked(root: Path, signed: Signed, at_head: bool, ssl: OpenSsl) -> str:
@@ -60,8 +75,8 @@ def test_the_index_files_and_manifests_are_the_targets_and_a_generated_input_is_
     signed_registry(location, ssl)
     mut listed: list[str] = []
     for target in statement_targets(Path(location + "/index")).unwrap():
-        listed.append(target.kind + " " + target.path)
-    assert_eq(listed, ["index index/crates-io/widget", "manifest crates-io/widget/1.0.0/assets.json", "manifest crates-io/widget/1.0.0/loaf.toml"])
+        listed.append(target.kind.value() + " " + target.path)
+    assert_eq(listed, ["index index/crates-io/widget", "manifest crates-io/widget/1.0.0/assets.comic", "manifest crates-io/widget/1.0.0/loaf.toml"])
 
 
 def test_sign_writes_a_statement_beside_each_file_and_check_verifies_them() -> None:
@@ -71,9 +86,9 @@ def test_sign_writes_a_statement_beside_each_file_and_check_verifies_them() -> N
     signed = signed_registry(location, ssl)
     online = location + "/online.pem"
     assert_eq(sign_statements(root, signed.verified, signed.key, online, signed.length, ssl).unwrap(), "signed 3 statement(s), kept 0, removed 0")
-    statement = parse(read_text(root / "index" / "crates-io" / "widget.statement", "statement").unwrap()).unwrap()
-    assert_eq(statement.get("kind").unwrap().as_str().unwrap(), "index")
-    assert_eq(statement.get("sequence").unwrap().as_int().unwrap(), signed.length)
+    statement = statement_at(root, "index/crates-io/widget.statement")
+    assert_eq(statement.kind.value(), "index")
+    assert_eq(statement.sequence, signed.length)
     assert_eq(checked(root, signed, true, ssl), "3 index and manifest statement(s) verified, 0 awaiting")
 
 
@@ -84,11 +99,38 @@ def test_a_changed_file_awaits_sign_and_only_it_is_signed_again() -> None:
     signed = signed_registry(location, ssl)
     online = location + "/online.pem"
     sign_statements(root, signed.verified, signed.key, online, signed.length, ssl).unwrap()
-    write_text(root / "crates-io" / "widget" / "1.0.0" / "assets.json", "{\"assets\": [1]}\n", "assets").unwrap()
+    write_text(root.joinpath("crates-io/widget/1.0.0/assets.comic"), "one asset\n", "assets").unwrap()
     assert_eq(checked(root, signed, false, ssl), "2 index and manifest statement(s) verified, 1 awaiting")
     assert_eq(checked(root, signed, true, ssl), "refused: 1 index or manifest file(s) await a statement; run loaves-pub sign")
     assert_eq(sign_statements(root, signed.verified, signed.key, online, signed.length, ssl).unwrap(), "signed 1 statement(s), kept 2, removed 0")
     assert_eq(checked(root, signed, true, ssl), "3 index and manifest statement(s) verified, 0 awaiting")
+
+
+def test_an_event_that_leaves_the_index_file_as_it_was_still_has_it_signed_again() -> None:
+    """
+    The index file here is fixed text, so a second publication leaves its bytes as they were, as a second attestation
+    or a repeated yank would: its statement predates the feed's latest envelope naming the package, `check --signed`
+    refuses it, and `sign` signs it again while keeping the manifests.
+    """
+    ssl = openssl().unwrap()
+    location = scratch("latest")
+    root = Path(location + "/index")
+    signed = signed_registry(location, ssl)
+    online = location + "/online.pem"
+    sign_statements(root, signed.verified, signed.key, online, signed.length, ssl).unwrap()
+    publish_widget(root, "1.0.1")
+    again = sign_log(root, load_events(root).unwrap(), online, ssl).unwrap()
+    assert_eq(checked(root, again, false, ssl), "2 index and manifest statement(s) verified, 1 awaiting")
+    stale = "refused: index/crates-io/widget.statement: signed at 2, before envelope 3 names its package; run loaves-pub sign"
+    assert_eq(checked(root, again, true, ssl), stale)
+    feed = check_feed(root, load_events(root).unwrap(), true).unwrap()
+    match check_statements(root, feed.verified.unwrap(), feed.length, true, ssl):
+        Ok(_) => assert_true(false)
+        Err(message) => assert_eq("refused: " + message, stale)
+    assert_eq(sign_statements(root, again.verified, again.key, online, again.length, ssl).unwrap(), "signed 1 statement(s), kept 2, removed 0")
+    assert_eq(statement_at(root, "index/crates-io/widget.statement").sequence, 3)
+    assert_eq(checked(root, again, true, ssl), "3 index and manifest statement(s) verified, 0 awaiting")
+    assert_eq(sign_statements(root, again.verified, again.key, online, again.length, ssl).unwrap(), "signed 0 statement(s), kept 3, removed 0")
 
 
 def test_a_statement_whose_signature_does_not_verify_is_refused() -> None:
@@ -97,10 +139,9 @@ def test_a_statement_whose_signature_does_not_verify_is_refused() -> None:
     root = Path(location + "/index")
     signed = signed_registry(location, ssl)
     sign_statements(root, signed.verified, signed.key, location + "/online.pem", signed.length, ssl).unwrap()
-    path = root / "index" / "crates-io" / "widget.statement"
+    path = root.joinpath("index/crates-io/widget.statement")
     text = read_text(path, "statement").unwrap()
-    statement = parse(text).unwrap()
-    raw = statement.get("signature").unwrap().get("raw").unwrap().as_str().unwrap()
+    raw = statement_at(root, "index/crates-io/widget.statement").signature
     mut forged = raw[0:126] + "00"
     if forged == raw:
         forged = raw[0:126] + "11"
@@ -115,18 +156,18 @@ def test_a_statement_for_no_served_file_is_refused_and_sign_removes_it() -> None
     signed = signed_registry(location, ssl)
     online = location + "/online.pem"
     sign_statements(root, signed.verified, signed.key, online, signed.length, ssl).unwrap()
-    (root / "crates-io" / "widget" / "1.0.0" / "assets.json").unlink().unwrap()
-    assert_eq(checked(root, signed, false, ssl), "refused: crates-io/widget/1.0.0/assets.json.statement: a statement for a file the registry does not serve")
+    root.joinpath("crates-io/widget/1.0.0/assets.comic").unlink().unwrap()
+    assert_eq(checked(root, signed, false, ssl), "refused: crates-io/widget/1.0.0/assets.comic.statement: a statement for a file the registry does not serve")
     assert_eq(sign_statements(root, signed.verified, signed.key, online, signed.length, ssl).unwrap(), "signed 0 statement(s), kept 2, removed 1")
     assert_eq(checked(root, signed, true, ssl), "2 index and manifest statement(s) verified, 0 awaiting")
 
 
 def test_the_published_fixture_s_index_statement_verifies() -> None:
-    """tests/fixtures/signed-feed carries an index file and its statement, signed by key B at the checkpoint's 7."""
+    """tests/fixtures/signed-feed carries two index files and their statements: widget's by key A at 3, gadget's by key B at 7."""
     ssl = openssl().unwrap()
     fixture = Path("tests/fixtures/signed-feed")
     feed = check_feed(fixture, load_events(fixture).unwrap(), true).unwrap()
-    assert_eq(check_statements(fixture, feed.verified.unwrap(), feed.length, true, ssl).unwrap(), "1 index and manifest statement(s) verified, 0 awaiting")
+    assert_eq(check_statements(fixture, feed.verified.unwrap(), feed.length, true, ssl).unwrap(), "2 index and manifest statement(s) verified, 0 awaiting")
 
 
 def test_a_statement_cannot_pass_for_another_file_with_the_same_bytes() -> None:
@@ -137,10 +178,10 @@ def test_a_statement_cannot_pass_for_another_file_with_the_same_bytes() -> None:
     signed = signed_registry(location, ssl)
     online = location + "/online.pem"
     sign_statements(root, signed.verified, signed.key, online, signed.length, ssl).unwrap()
-    line = read_text(root / "index" / "crates-io" / "widget", "index").unwrap()
-    write_text(root / "index" / "crates-io" / "gadget", line, "index").unwrap()
-    copied = read_text(root / "index" / "crates-io" / "widget.statement", "statement").unwrap()
-    write_text(root / "index" / "crates-io" / "gadget.statement", copied, "statement").unwrap()
+    line = read_text(root.joinpath("index/crates-io/widget"), "index").unwrap()
+    write_text(root.joinpath("index/crates-io/gadget"), line, "index").unwrap()
+    copied = read_text(root.joinpath("index/crates-io/widget.statement"), "statement").unwrap()
+    write_text(root.joinpath("index/crates-io/gadget.statement"), copied, "statement").unwrap()
     assert_eq(checked(root, signed, false, ssl), f"refused: index/crates-io/gadget.statement: the signature does not verify under key {signed.key.id}")
 
 
@@ -149,12 +190,11 @@ def test_the_policy_carries_a_statement_of_its_own_kind() -> None:
     location = scratch("policy")
     root = Path(location + "/index")
     signed = signed_registry(location, ssl)
-    write_text(root / "catalog" / "policy.json", "{\"registry-builder\": {}}\n", "policy").unwrap()
+    write_text(root.joinpath("catalog/policy.comic"), "a policy\n", "policy").unwrap()
     mut listed: list[str] = []
     for target in statement_targets(root).unwrap():
-        listed.append(target.kind + " " + target.path)
-    assert_eq(listed[len(listed) - 1], "policy catalog/policy.json")
+        listed.append(target.kind.value() + " " + target.path)
+    assert_eq(listed[len(listed) - 1], "policy catalog/policy.comic")
     assert_eq(sign_statements(root, signed.verified, signed.key, location + "/online.pem", signed.length, ssl).unwrap(), "signed 4 statement(s), kept 0, removed 0")
-    statement = parse(read_text(root / "catalog" / "policy.json.statement", "statement").unwrap()).unwrap()
-    assert_eq(statement.get("kind").unwrap().as_str().unwrap(), "policy")
+    assert_eq(statement_at(root, "catalog/policy.comic.statement").kind.value(), "policy")
     assert_eq(checked(root, signed, true, ssl), "4 index and manifest statement(s) verified, 0 awaiting")

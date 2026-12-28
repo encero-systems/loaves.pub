@@ -1,0 +1,134 @@
+"""
+What the workflows ask the tool instead of running `jq`: a value of a pin on `main` (`pin`), the units a bake's closure
+refused (`refusals`), and the record published beside a C sysroot archive (`sysroot-record`).
+"""
+
+from std.fs import Path
+
+from pub::incan_registry_contract import RecordCodec
+from pub::incan_registry_contract.c_sysroot import CSysroot, SysrootPackage
+from pub::incan_registry_contract.pins import BakeToolchain, CToolchainRelease, ImageRef, LinuxImages
+
+from events import read_bytes, read_text, write_bytes
+from oven_records import CLOSURE_RESULT, read_closure_result
+
+# A refusal's reason is cut to its first line and to this many characters, so one line of the report names one unit.
+pub const REASON_CHARACTERS: int = 300
+
+
+pub def pin_values(file: Path, label: str, path: str) -> Result[list[str], str]:
+    """
+    What `loaves-pub pin FILE PATH` prints, one line each: the text at PATH, or the keys of the map at PATH, sorted.
+    In a map of images, `<map>.<key>` answers the `repository@digest` reference and `<map>.<key>.<field>` one field.
+    The file's name says which pin it is: `toolchain.comic`, `release.comic` or `linux-images.comic`.
+    """
+    data = read_bytes(file, label)?
+    parts = path.split(".")
+    name = file.name()
+    if name == "toolchain.comic":
+        match RecordCodec.read[BakeToolchain](data):
+            Ok(found) => return bake_values(one(found, label)?, parts, label, path)
+            Err(error) => return Err(f"{label}: {error}")
+    if name == "release.comic":
+        match RecordCodec.read[CToolchainRelease](data):
+            Ok(found) => return release_values(one(found, label)?, parts, label, path)
+            Err(error) => return Err(f"{label}: {error}")
+    if name == "linux-images.comic":
+        match RecordCodec.read[LinuxImages](data):
+            Ok(found) => return text_map_values(one(found, label)?.images, parts, 1, label, path)
+            Err(error) => return Err(f"{label}: {error}")
+    return Err(f"{label}: not a pin (toolchain.comic, release.comic or linux-images.comic)")
+
+
+def bake_values(pin: BakeToolchain, parts: list[str], label: str, path: str) -> Result[list[str], str]:
+    if parts == ["commit"]:
+        return Ok([pin.commit])
+    if parts[0] == "bundles":
+        return text_map_values(pin.bundles, parts, 1, label, path)
+    return Err(no_value(label, path))
+
+
+def release_values(pin: CToolchainRelease, parts: list[str], label: str, path: str) -> Result[list[str], str]:
+    if parts == ["llvm"]:
+        return Ok([pin.llvm])
+    if parts == ["llvm_source_sha256"]:
+        return Ok([pin.llvm_source_sha256])
+    if parts[0] == "clang":
+        return image_map_values(pin.clang, parts, label, path)
+    if parts[0] == "sysroots":
+        return image_map_values(pin.sysroots, parts, label, path)
+    return Err(no_value(label, path))
+
+
+def text_map_values(values: Dict[str, str], parts: list[str], at: int, label: str, path: str) -> Result[list[str], str]:
+    """A map of text: its keys when the path ends at it, else the text under one key."""
+    if len(parts) == at:
+        return Ok(sorted(list(values.keys())))
+    if len(parts) == at + 1 and parts[at] in values:
+        return Ok([values[parts[at]]])
+    return Err(no_value(label, path))
+
+
+def image_map_values(images: Dict[str, ImageRef], parts: list[str], label: str, path: str) -> Result[list[str], str]:
+    """A map of images: its keys, one image's `repository@digest`, or one field of it."""
+    if len(parts) == 1:
+        return Ok(sorted(list(images.keys())))
+    if parts[1] not in images:
+        return Err(no_value(label, path))
+    image = images[parts[1]]
+    if len(parts) == 2:
+        return Ok([f"{image.repository}@{image.digest}"])
+    if parts == [parts[0], parts[1], "repository"]:
+        return Ok([image.repository])
+    if parts == [parts[0], parts[1], "tag"]:
+        return Ok([image.tag])
+    if parts == [parts[0], parts[1], "digest"]:
+        return Ok([image.digest])
+    return Err(no_value(label, path))
+
+
+def no_value(label: str, path: str) -> str:
+    return f"{label}: no value at `{path}`"
+
+
+def one[T with Clone](records: list[T], label: str) -> Result[T, str]:
+    if len(records) != 1:
+        return Err(f"{label}: holds one record, not {len(records)}")
+    return Ok(records[0].clone())
+
+
+pub def refusal_lines(result: Path, label: str) -> Result[list[str], str]:
+    """
+    `loaves-pub refusals RESULT`: one line per unit the `oven compile-closure` result directory RESULT refused, its
+    Loaf, its version and the first line of its reason, cut to `REASON_CHARACTERS`, separated by tabs.
+    """
+    closure = read_closure_result(result.joinpath(CLOSURE_RESULT), label)?
+    mut lines: list[str] = []
+    for refusal in closure.refused:
+        reason = refusal.reason.split("\n")[0]
+        mut shown = reason.clone()
+        if len(reason) > REASON_CHARACTERS:
+            shown = reason[0:REASON_CHARACTERS]
+        lines.append(f"{refusal.loaf}\t{refusal.version}\t{shown}")
+    return Ok(lines)
+
+
+pub def write_sysroot_record(
+    out: Path, target: str, glibc: str, image: str, archive: str, packages: Path, os_release: Path
+) -> Result[None, str]:
+    """
+    `loaves-pub sysroot-record`: the `CSysroot` published beside a sysroot archive, from the image's package list
+    (`name`, `version` and `arch` per line, tab-separated) and its `os-release` text.
+    """
+    mut installed: list[SysrootPackage] = []
+    for line in read_text(packages, "--packages")?.split("\n"):
+        if len(line) == 0:
+            continue
+        fields = line.split("\t")
+        if len(fields) != 3:
+            return Err(f"--packages: `{line}` is not a name, a version and an arch, tab-separated")
+        installed.append(SysrootPackage(name=fields[0], version=fields[1], arch=fields[2]))
+    record = CSysroot(
+        target=target, glibc=glibc, image=image, archive=archive, os=read_text(os_release, "--os-release")?, packages=installed,
+    )
+    return write_bytes(out, RecordCodec.comic[CSysroot]([record])?, "--out")

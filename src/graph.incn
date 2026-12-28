@@ -2,154 +2,173 @@
 Selection graphs: the roots a bound fact's feature set was resolved from, and the domain its unit sat in.
 
 A fact recorded from a resolution names, in its evidence, the `domain` its unit was compiled in (`host` or `target`)
-and the `graph` it came from: the digest of a graph file committed once under `graphs/`, holding the resolution's root
-requests as Loaf dependencies and its target and host triples. A resolver can then reproduce the fact's feature set
-from the graph alone, for every fact that names one. Both describe how a selection was reached, not what a
-compilation observes, so they are evidence and not fact keys; the fact vocabulary stays the compiler's.
+and the `graph` it came from: the identity of a graph file committed once under `graphs/`, one `ResolutionGraph`
+document holding the resolution's root requests as Loaf dependencies and its target and host triples. A graph file is
+`graphs/<hex>.comic`, the hex the SHA-256 of the file, so a graph has one name and one spelling. A resolver can then
+reproduce the fact's feature set from the graph alone, for every fact that names one. Both describe how a selection
+was reached, not what a compilation observes, so they are evidence and not fact keys; the fact vocabulary stays the
+compiler's.
 """
 
 from std.fs import Path
-from std.json import JsonValue, parse
 
-from canonical import canonical, digest_text, is_sha256_identity
-from events import Event, member, read_text, string_list_member, string_member, write_text
+from pub::incan_registry_contract import RecordCodec
+from pub::incan_registry_contract.event_fact import Evidence
+from pub::incan_registry_contract.events import Event
+from pub::incan_registry_contract.graph import GraphRoot, ResolutionGraph
+from pub::incan_registry_contract.handoffs import HarvestProposal
+
+from canonical import digest_bytes, is_sha256_identity
+from events import LoggedEvent, read_bytes, write_bytes
 from semver import parse_requirement
 from target import normalize_target
 
 
+pub def graph_document(graph: ResolutionGraph) -> Result[bytes, str]:
+    """A graph file's bytes: one `ResolutionGraph` document in the codec's one spelling."""
+    return RecordCodec.comic[ResolutionGraph]([graph])
+
+
+pub def graph_path(document: bytes) -> str:
+    """Where a graph document is committed: `graphs/<hex>.comic`, named by the SHA-256 of its bytes."""
+    return graph_relative(digest_bytes(document))
+
+
 pub def graph_relative(digest: str) -> str:
-    """Where a graph file is committed: `graphs/<hex>.json`."""
-    return "graphs/" + digest[7:] + ".json"
+    """Where the graph a fact's evidence names by its identity is committed."""
+    return "graphs/" + digest[7:] + ".comic"
 
 
-pub def graph_text(graph: JsonValue) -> Result[str, str]:
-    """A graph file's bytes: its canonical JSON on one line. Its identity is the digest of that line."""
-    return Ok(canonical(graph)? + "\n")
-
-
-pub def validate_evidence(evidence: JsonValue, root: Path, label: str) -> Result[None, str]:
+pub def validate_evidence(evidence: Evidence, root: Path, label: str) -> Result[None, str]:
     """A fact's `domain` and `graph`, which come together or not at all, and the committed graph they name."""
-    named_domain = evidence.contains_key("domain")
-    named_graph = evidence.contains_key("graph")
-    if not named_domain and not named_graph:
-        return Ok(None)
-    if named_domain != named_graph:
-        return Err(f"{label}: evidence names a `domain` and a `graph` together, or neither")
-    domain = string_member(evidence, "domain")
-    if domain != "host" and domain != "target":
-        return Err(f"{label}: evidence `domain` must be host or target")
-    digest = string_member(evidence, "graph")
+    match evidence.graph:
+        Some(digest) =>
+            match evidence.domain:
+                Some(_) => return check_named_graph(digest, root, label)
+                None => pass
+        None =>
+            match evidence.domain:
+                Some(_) => pass
+                None => return Ok(None)
+    return Err(f"{label}: evidence names a `domain` and a `graph` together, or neither")
+
+
+def check_named_graph(digest: str, root: Path, label: str) -> Result[None, str]:
+    """The graph an evidence names is committed under its identity and holds a graph in shape."""
     if not is_sha256_identity(digest):
         return Err(f"{label}: evidence `graph` must be a `sha256:` identity")
     relative = graph_relative(digest)
-    path = root / relative
+    path = root.joinpath(relative)
     if not path.is_file():
         return Err(f"{label}: evidence names graph {digest}, but {relative} is not committed")
-    check_graph_text(read_text(path, relative)?, digest, relative)?
+    _ = check_graph_document(read_bytes(path, relative)?, digest, relative)?
     return Ok(None)
 
 
-def check_graph_text(text: str, digest: str, label: str) -> Result[None, str]:
-    """A graph file in its one spelling, with the identity it is named by, and in shape."""
-    mut graph = JsonValue.null()
-    match parse(text):
-        Ok(value) => graph = value
-        Err(error) => return Err(f"{label}: not valid JSON: {error.message()}")
-    if graph_text(graph)? != text:
-        return Err(f"{label}: a graph file is its canonical JSON on one line")
-    if digest_text(canonical(graph)?) != digest:
+def check_graph_document(data: bytes, digest: str, label: str) -> Result[ResolutionGraph, str]:
+    """A graph file in the codec's one spelling, with the identity it is named by, and in shape."""
+    graph = read_graph(data, label)?
+    # Two spellings of one graph would give it two names; only the codec's own is committed.
+    if graph_document(graph)? != data:
+        return Err(f"{label}: a graph file is its graph's one COMIC document")
+    if digest_bytes(data) != digest:
         return Err(f"{label}: the file is not the graph {digest}")
-    return validate_graph(graph, label)
+    validate_graph(graph, label)?
+    return Ok(graph)
 
 
-pub def validate_graph(graph: JsonValue, label: str) -> Result[None, str]:
-    """`roots`, `target` and `host`, and nothing else; every root a Loaf dependency in the index line's spelling."""
-    if not graph.is_object():
-        return Err(f"{label}: a graph is a JSON object")
-    for key in graph.keys():
-        if key != "roots" and key != "target" and key != "host":
-            return Err(f"{label}: a graph holds `roots`, `target` and `host` only, not `{key}`")
-    for key in ["target", "host"]:
-        triple = string_member(graph, key)
-        if len(triple) == 0 or triple.contains(" "):
-            return Err(f"{label}: graph `{key}` must be a target triple")
-    mut roots: list[JsonValue] = []
-    match graph.get("roots"):
-        Some(value) =>
-            match value.as_array():
-                Some(items) => roots = items
-                None => return Err(f"{label}: graph `roots` must be a list")
-        None => return Err(f"{label}: graph `roots` is required")
-    if len(roots) == 0:
+pub def read_graph(data: bytes, label: str) -> Result[ResolutionGraph, str]:
+    match RecordCodec.read[ResolutionGraph](data):
+        Ok(graphs) =>
+            if len(graphs) != 1:
+                return Err(f"{label}: a graph file holds exactly one graph, not {len(graphs)}")
+            return Ok(graphs[0].clone())
+        Err(error) => return Err(f"{label}: not a resolution graph: {error}")
+
+
+pub def validate_graph(graph: ResolutionGraph, label: str) -> Result[None, str]:
+    """A target and a host triple, and at least one root; every root a Loaf dependency in the index line's spelling."""
+    check_triple("target", graph.target, label)?
+    check_triple("host", graph.host, label)?
+    if len(graph.roots) == 0:
         return Err(f"{label}: a graph has at least one root")
-    for root_request in roots:
-        validate_root(root_request, label)?
+    for request in graph.roots:
+        validate_root(request, label)?
     return Ok(None)
 
 
-def validate_root(request: JsonValue, label: str) -> Result[None, str]:
-    for key in request.keys():
-        if not ["name", "loaf", "req", "features", "default-features", "optional", "target"].contains(key):
-            return Err(f"{label}: a root holds name, loaf, req, features, default-features, optional and target only, not `{key}`")
-    name = string_member(request, "name")
-    loaf = string_member(request, "loaf")
-    pieces = loaf.split("/")
-    if len(name) == 0 or len(pieces) != 2 or len(pieces[0]) == 0 or len(pieces[1]) == 0:
+def check_triple(key: str, triple: str, label: str) -> Result[None, str]:
+    if len(triple) == 0 or triple.contains(" "):
+        return Err(f"{label}: graph `{key}` must be a target triple")
+    return Ok(None)
+
+
+def validate_root(request: GraphRoot, label: str) -> Result[None, str]:
+    """A root names its key and a `<scope>/<name>` Loaf, a requirement that parses, and a target in canonical spelling."""
+    pieces = request.loaf.split("/")
+    if len(request.name) == 0 or len(pieces) != 2 or len(pieces[0]) == 0 or len(pieces[1]) == 0:
         return Err(f"{label}: a root names its key and a `<scope>/<name>` Loaf")
-    parse_requirement(string_member(request, "req"))?
-    if string_list_member(request, "features") == None:
-        return Err(f"{label}: root `{name}` features must be a list of strings")
-    match request.get("default-features"):
-        Some(value) =>
-            if value.as_bool() == None:
-                return Err(f"{label}: root `{name}` default-features must be a boolean")
-        None => return Err(f"{label}: root `{name}` must state default-features")
-    match request.get("target"):
-        Some(value) =>
-            match value.as_str():
-                Some(text) =>
-                    if normalize_target(text)? != text:
-                        return Err(f"{label}: root `{name}` target must be in its canonical spelling")
-                None => return Err(f"{label}: root `{name}` target must be a string")
+    parse_requirement(request.req)?
+    match request.target:
+        Some(text) =>
+            if normalize_target(text)? != text:
+                return Err(f"{label}: root `{request.name}` target must be in its canonical spelling")
         None => pass
     return Ok(None)
 
 
-pub def stage_graph(evidence: JsonValue, proposal_dir: Path, root: Path) -> Result[None, str]:
-    """Commit the `graph.json` a proposal ships beside itself, when its evidence names one."""
-    if not evidence.contains_key("graph"):
-        return Ok(None)
-    digest = string_member(evidence, "graph")
-    if not is_sha256_identity(digest):
-        return Err("evidence `graph` must be a `sha256:` identity")
-    staged = proposal_dir / "graph.json"
-    if not staged.is_file():
-        return Err(f"the proposal's evidence names graph {digest}, but it ships no graph.json")
-    text = read_text(staged, "graph.json")?
-    check_graph_text(text, digest, "graph.json")?
+pub def stage_graph(proposal: HarvestProposal, root: Path) -> Result[None, str]:
+    """
+    Commit the graph a proposal carries, when its evidence names one, under the identity the evidence names. Evidence
+    names a `domain` and a `graph` together or neither, as the replay requires, so a proposal that does not is refused
+    here, before anything is appended.
+    """
+    if proposal.evidence.graph.is_none() != proposal.evidence.domain.is_none():
+        return Err("evidence names a `domain` and a `graph` together, or neither")
+    match proposal.evidence.graph:
+        Some(digest) =>
+            if not is_sha256_identity(digest):
+                return Err("evidence `graph` must be a `sha256:` identity")
+            match proposal.graph:
+                Some(graph) => return commit_graph(graph, digest, root)
+                None => return Err(f"the proposal's evidence names graph {digest}, but the proposal carries no graph")
+        None => return Ok(None)
+
+
+def commit_graph(graph: ResolutionGraph, digest: str, root: Path) -> Result[None, str]:
+    """Write one graph document under `graphs/` unless it is there already; it must be the graph `digest` names."""
+    document = graph_document(graph)?
+    if digest_bytes(document) != digest:
+        return Err(f"the proposal's graph is {digest_bytes(document)}, not the graph {digest} its evidence names")
+    validate_graph(graph, "the proposal's graph")?
     relative = graph_relative(digest)
-    if not (root / relative).is_file():
-        write_text(root / relative, text, relative)?
+    path = root.joinpath(relative)
+    if not path.is_file():
+        write_bytes(path, document, relative)?
     return Ok(None)
 
 
-pub def unclaimed_graphs(root: Path, events: list[Event]) -> Result[list[str], str]:
+pub def unclaimed_graphs(root: Path, events: list[LoggedEvent]) -> Result[list[str], str]:
     """Committed graph files no fact names."""
-    mut claimed: list[str] = []
+    mut claimed: Dict[str, bool] = {}
     for event in events:
-        if event.kind == "fact":
-            digest = string_member(member(event.body, "evidence"), "graph")
-            if is_sha256_identity(digest):
-                claimed.append(graph_relative(digest))
+        match event.event:
+            Event.Fact(found) =>
+                match found.evidence.graph:
+                    Some(digest) =>
+                        if is_sha256_identity(digest):
+                            claimed[graph_relative(digest)] = true
+                    None => pass
+            _ => pass
     mut unclaimed: list[str] = []
-    directory = root / "graphs"
+    directory = root.joinpath("graphs")
     if not directory.is_dir():
         return Ok(unclaimed)
     match directory.iterdir():
         Ok(children) =>
             for child in children:
                 relative = "graphs/" + child.name()
-                if not claimed.contains(relative):
+                if relative not in claimed:
                     unclaimed.append(relative)
         Err(error) => return Err(f"graphs/: {error.message()}")
     return Ok(sorted(unclaimed))

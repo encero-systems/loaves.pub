@@ -5,11 +5,16 @@ An axum-shaped package is the case that stopped a release: its modules include p
 `include_str!`, which Oven's governed compile refuses to read unless the Loaf declares them.
 """
 
-from std.json import JsonValue, parse
 from std.testing import assert_eq, assert_true
 
-from adoption import adoption_from_payload, adoption_payload, render_adopted_manifest, translate
-from canonical import canonical, digest_text
+from pub::incan_registry_contract import RecordCodec
+from pub::incan_registry_contract.common import EventHeader, RecordedUnder, Subject
+from pub::incan_registry_contract.event_adopt import AdoptEvent
+from pub::incan_registry_contract.events import Event
+
+from adoption import adopt_event, adoption_from_event, render_adopted_manifest, translate
+from canonical import digest_text
+from cratesio import CratesLine, read_index_line
 from source_inputs import named_files, normalized, source_inputs
 from tar import TarEntry
 
@@ -18,8 +23,20 @@ def entry(path: str, text: str) -> TarEntry:
     return TarEntry(path=path, executable=false, data=text.encode())
 
 
-def axum_line() -> str:
-    return """{"name":"web","vers":"0.8.8","cksum":"2222222222222222222222222222222222222222222222222222222222222222","deps":[],"features":{},"yanked":false,"v":2}"""
+def axum_line() -> CratesLine:
+    return read_index_line("""{"name":"web","vers":"0.8.8","cksum":"2222222222222222222222222222222222222222222222222222222222222222","deps":[],"features":{},"yanked":false,"v":2}""", "web 0.8.8").unwrap()
+
+
+def header() -> EventHeader:
+    return EventHeader(
+        at="2026-12-27T00:00:00Z", actor="test", subject=Subject(scope="crates-io", name="web", version="0.8.8"),
+        recorded_under=RecordedUnder.LoavesPub,
+    )
+
+
+def through_file(adopt: AdoptEvent) -> AdoptEvent:
+    """An adopt event as its file reads back."""
+    return RecordCodec.read[AdoptEvent](RecordCodec.comic[AdoptEvent]([adopt]).unwrap()).unwrap()[0]
 
 
 def axum_files() -> list[TarEntry]:
@@ -69,7 +86,7 @@ def including_files() -> list[TarEntry]:
 
 def test_a_second_implementations_package_declares_the_same_files() -> None:
     """The package another implementation of this rule was tested on declares what that one declared."""
-    adoption = translate(parse(axum_line()).unwrap(), including_files()).unwrap()
+    adoption = translate(axum_line(), including_files()).unwrap()
     want = ["README.md", "data/table.bin", "shared/notes.txt", "shared/util.rs", "src/docs/intro.md", "src/docs/routing.md"]
     assert_eq(adoption.inputs, want)
     manifest = render_adopted_manifest(adoption)
@@ -79,7 +96,7 @@ def test_a_second_implementations_package_declares_the_same_files() -> None:
 
 
 def test_an_axum_shaped_package_declares_the_pages_its_modules_include() -> None:
-    adoption = translate(parse(axum_line()).unwrap(), axum_files()).unwrap()
+    adoption = translate(axum_line(), axum_files()).unwrap()
     assert_eq(adoption.inputs, ["README.md", "src/docs/handlers_intro.md", "src/docs/routing/route.md"])
     manifest = render_adopted_manifest(adoption)
     assert_true(manifest.contains(
@@ -87,31 +104,26 @@ def test_an_axum_shaped_package_declares_the_pages_its_modules_include() -> None
     ))
     assert_true(not manifest.contains("root = "))
     # The adopt event states them, and the manifest it renders is the one adoption wrote.
-    payload = adoption_payload(adoption, digest_text(manifest), digest_text("archive"))
-    read = adoption_from_payload(parse(canonical_text(payload)).unwrap(), "web 0.8.8").unwrap()
+    adopt = adopt_event(adoption, header(), digest_text(manifest), digest_text("archive"))
+    read = adoption_from_event(through_file(adopt), "web 0.8.8").unwrap()
     assert_eq(read.inputs, adoption.inputs)
     assert_eq(render_adopted_manifest(read), manifest)
 
 
-def canonical_text(payload: Dict[str, JsonValue]) -> str:
-    return canonical(JsonValue.object(payload)).unwrap()
-
-
 def test_a_package_that_reads_nothing_more_declares_nothing() -> None:
     files = [entry("Cargo.toml", "[package]\nname = \"web\"\nversion = \"0.8.8\"\n"), entry("src/lib.rs", "pub fn x() {}\n")]
-    adoption = translate(parse(axum_line()).unwrap(), files).unwrap()
+    adoption = translate(axum_line(), files).unwrap()
     assert_eq(adoption.inputs, [])
     assert_true(not render_adopted_manifest(adoption).contains("[rust.source]"))
 
 
 def test_an_event_states_its_inputs_once_in_one_spelling() -> None:
-    adoption = translate(parse(axum_line()).unwrap(), axum_files()).unwrap()
-    for listed in ["[\"src/docs/routing/route.md\",\"README.md\"]", "[\"README.md\",\"README.md\"]", "[\"./README.md\"]", "[\"../README.md\"]", "[]"]:
-        mut payload = adoption_payload(adoption, digest_text("m"), digest_text("a"))
-        mut facet = payload["rust"]
-        facet.set("inputs", parse(listed).unwrap()).unwrap()
-        payload["rust"] = facet
-        match adoption_from_payload(parse(canonical_text(payload)).unwrap(), "web 0.8.8"):
+    adoption = translate(axum_line(), axum_files()).unwrap()
+    unordered = ["src/docs/routing/route.md", "README.md"]
+    for listed in [unordered, ["README.md", "README.md"], ["./README.md"], ["../README.md"]]:
+        mut adopt = adopt_event(adoption, header(), digest_text("m"), digest_text("a"))
+        adopt.rust_facet.inputs = listed
+        match adoption_from_event(through_file(adopt), "web 0.8.8"):
             Ok(_) => assert_true(false)
             Err(message) => assert_true(message.contains("rust.inputs"))
 

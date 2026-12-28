@@ -1,15 +1,32 @@
 """
 Reading a harvest drop: the proposals it holds, the refusals beside them, and the contradiction between the two.
 
-A drop is a directory the release bake writes: one `<name>-<version>-<profile>/` per proposed binding, each with its
-`proposal.json` and the `out/` files it names, plus one `refusals-<profile>.json` per capture naming what the harvest
-declined to propose and why. Admission reads one proposal at a time and cannot see across them, so the one check that
-needs the whole drop lives here.
+A drop is a directory a harvest writes: one `<name>-<version>-<profile>/` per proposed binding, each with its
+`proposal.comic` (one `HarvestProposal`) and the `out/` files it names, plus one `refusals-<profile>.comic` (one
+`BakeRefusals`) per capture naming what the harvest declined to propose and why. Admission reads one proposal at a
+time and cannot see across them, so the one check that needs the whole drop lives here.
 """
 
 from std.fs import Path
 
-from events import member, parse_event, read_text, string_member
+from pub::incan_registry_contract import RecordCodec
+from pub::incan_registry_contract.handoffs import BakeRefusals, HarvestProposal
+
+from events import read_bytes
+
+pub const PROPOSAL_FILE: str = "proposal.comic"
+const REFUSALS_PREFIX: str = "refusals-"
+const REFUSALS_SUFFIX: str = ".comic"
+
+
+pub def read_proposal(path: Path, label: str) -> Result[HarvestProposal, str]:
+    """One proposal file: exactly one `HarvestProposal` document."""
+    match RecordCodec.read[HarvestProposal](read_bytes(path, label)?):
+        Ok(proposals) =>
+            if len(proposals) != 1:
+                return Err(f"{label}: a proposal file holds exactly one proposal, not {len(proposals)}")
+            return Ok(proposals[0].clone())
+        Err(error) => return Err(f"{label}: not a harvest proposal: {error}")
 
 
 pub def drop_proposals(drop: Path) -> Result[list[str], str]:
@@ -18,7 +35,7 @@ pub def drop_proposals(drop: Path) -> Result[list[str], str]:
     match drop.iterdir():
         Ok(children) =>
             for child in children:
-                if child.is_dir() and (child / "proposal.json").is_file():
+                if child.is_dir() and child.joinpath(PROPOSAL_FILE).is_file():
                     names.append(child.name())
         Err(error) => return Err(f"{drop.name()}: {error.message()}")
     return Ok(sorted(names))
@@ -28,31 +45,32 @@ pub def drop_refusals(drop: Path) -> Result[list[str], str]:
     """
     What the harvest refused, as the `<name>-<version>-<profile>` subjects a proposal directory would be named.
 
-    A refusal entry states `package`, `version` and `reason`; the profile comes from the file it sits in, because a
-    refusal is per capture.
+    A refusal states `package`, `version` and `reason`; the profile comes from the file it sits in, because a refusal
+    is per capture.
     """
     mut subjects: list[str] = []
     match drop.iterdir():
         Ok(children) =>
             for child in children:
                 name = child.name()
-                if not child.is_file() or not name.startswith("refusals-") or not name.endswith(".json"):
+                if not child.is_file() or not name.startswith(REFUSALS_PREFIX) or not name.endswith(REFUSALS_SUFFIX):
                     continue
-                profile = name[9:len(name) - 5]
-                entries = parse_event("{\"entries\": " + read_text(child, name)? + "}", name)?
-                match entries.get("entries"):
-                    Some(value) =>
-                        match value.as_array():
-                            Some(items) =>
-                                for item in items:
-                                    package = string_member(item, "package")
-                                    version = string_member(item, "version")
-                                    if len(package) > 0 and len(version) > 0:
-                                        subjects.append(f"{package}-{version}-{profile}")
-                            None => return Err(f"{name}: a refusals file is a list of entries")
-                    None => pass
+                profile = name[len(REFUSALS_PREFIX):len(name) - len(REFUSALS_SUFFIX)]
+                for refusal in read_refusals(child, name)?.refusals:
+                    if len(refusal.package) > 0 and len(refusal.version) > 0:
+                        subjects.append(f"{refusal.package}-{refusal.version}-{profile}")
         Err(error) => return Err(f"{drop.name()}: {error.message()}")
     return Ok(subjects)
+
+
+def read_refusals(path: Path, label: str) -> Result[BakeRefusals, str]:
+    """One refusals file: exactly one `BakeRefusals` document."""
+    match RecordCodec.read[BakeRefusals](read_bytes(path, label)?):
+        Ok(found) =>
+            if len(found) != 1:
+                return Err(f"{label}: a refusals file holds exactly one list of refusals, not {len(found)}")
+            return Ok(found[0].clone())
+        Err(error) => return Err(f"{label}: not a list of bake refusals: {error}")
 
 
 pub def proposal_subjects(drop: Path, directories: list[str]) -> Result[list[str], str]:
@@ -64,21 +82,9 @@ pub def proposal_subjects(drop: Path, directories: list[str]) -> Result[list[str
     """
     mut subjects: list[str] = []
     for directory in directories:
-        path = drop / directory / "proposal.json"
-        proposal = parse_event(read_text(path, directory)?, directory)?
-        project = member(proposal, "project")
-        mut profile = ""
-        match member(proposal, "rust").get("facts"):
-            Some(value) =>
-                match value.as_array():
-                    Some(items) =>
-                        if len(items) > 0:
-                            profile = string_member(items[0], "profile")
-                    None => pass
-            None => pass
-        name = string_member(project, "name")
-        version = string_member(project, "version")
-        subjects.append(f"{name}-{version}-{profile}")
+        proposal = read_proposal(drop.joinpath(directory).joinpath(PROPOSAL_FILE), directory)?
+        profile = proposal.fact.binding.profile.value()
+        subjects.append(f"{proposal.project.name}-{proposal.project.version}-{profile}")
     return Ok(subjects)
 
 

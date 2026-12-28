@@ -22,16 +22,23 @@ path every other fact takes.
 """
 
 from std.fs import Path
-from std.json import JsonValue
 from std.toml import TomlValue
 
-from canonical import canonical, digest_bytes, digest_text, pretty
+from pub::incan_registry_contract import RecordCodec
+from pub::incan_registry_contract.common import Binding, Profile
+from pub::incan_registry_contract.event_adopt import AdoptEvent
+from pub::incan_registry_contract.event_fact import Domain, Evidence, Fact, FactEnvironment, FactValue, OutFile
+from pub::incan_registry_contract.graph import GraphRoot, ResolutionGraph
+from pub::incan_registry_contract.handoffs import HarvestProposal, NativeTrace, ProposalProject, ProposalSource
+
+from canonical import digest_bytes
 from adoption import build_activations, declared_build_script
 from closure import crates_io_lines, find_line
-from events import member, string_list_member, string_member, write_text
-from graph import graph_text
+from events import write_bytes
+from graph import graph_document
 from host import Ran, canonical_path, environment_value, executable_path, run_program
-from native import Compiler, Conversion, Invocation, convert, read_traces, trace_variable
+from native import Compiler, Conversion, convert, read_traces, trace_variable
+from oven_records import CLOSURE_RESULT, read_closure_result
 from registry import crates_io_index
 from semver import parse_version
 from tar import TarEntry, read_archive
@@ -45,10 +52,10 @@ pub model Selection:
     pub rustc: str
     pub target: str
     pub host: str
-    pub profile: str
+    pub profile: Profile
     pub features: list[str]
-    pub domain: str
-    pub graph: JsonValue
+    pub domain: Domain
+    pub graph: ResolutionGraph
     pub cc: str
     pub cxx: str
     pub ar: str
@@ -61,7 +68,7 @@ pub model Selection:
 pub def record_proposal(
     package: str,
     version: str,
-    adopt: JsonValue,
+    adopt: AdoptEvent,
     checksum: str,
     blobs: str,
     cache: str,
@@ -73,11 +80,11 @@ pub def record_proposal(
     build script, so no fact is needed.
     """
     label = f"{package} {version}"
-    files = archive_files(blobs, string_member(adopt, "archive"), label)?
+    files = archive_files(blobs, adopt.archive, label)?
     manifest = cargo_manifest(files, label)?
     match build_script(manifest, files, label)?:
         Some(script) =>
-            base = work + "/" + package + "-" + version + "-" + selection.profile
+            base = work + "/" + package + "-" + version + "-" + selection.profile.value()
             reset(base)?
             # Before anything runs: compiling the build dependencies already uses this TMPDIR and HOME.
             for directory in ["out", "tmp", "home", "proposal"]:
@@ -88,7 +95,7 @@ pub def record_proposal(
             for file in files:
                 write_file(package_dir + "/" + file.path, file.data)?
             package_environment = package_variables(package, version, manifest, package_dir, base)?
-            edition = string_member(member(adopt, "rust"), "edition")
+            edition = adopt.rust_facet.edition
             executable = compile_script(script, package_dir, base, edition, linked, package_environment, selection, label)?
             ran = run_script(executable, package, version, manifest, package_dir, base, selection, label)?
             observed = directives(ran, label, manifest_string(manifest, "package.links") != "", base + "/out")?
@@ -188,39 +195,30 @@ def build_dependencies(
     return closure_links(base + "/closure", roots, label)
 
 
-pub def closure_links(directory: str, roots: list[JsonValue], label: str) -> Result[list[list[str]], str]:
+pub def closure_links(directory: str, roots: list[GraphRoot], label: str) -> Result[list[list[str]], str]:
     """
     `--extern` for each root, by the unit compiled for the Loaf it requests, and `-L dependency=` for the directory of
     every unit's library, from a compile-closure result that refused nothing.
     """
-    mut result = JsonValue.null()
-    match Path(directory + "/closure.json").read_text("utf-8", "strict"):
-        Ok(text) =>
-            match JsonValue.parse(text):
-                Ok(value) => result = value
-                Err(error) => return Err(f"{label}: closure.json: {error.message()}")
-        Err(error) => return Err(f"{label}: closure.json: {error.message()}")
-    if string_member(result, "schema") != "incan.oven.closure/1":
-        return Err(f"{label}: closure.json is not an incan.oven.closure/1 result")
-    match result.get("refused"):
-        Some(refused) =>
-            if refused.len() > 0:
-                return Err(f"{label}: Oven refused build dependencies: {canonical(refused)?}")
-        None => pass
-    units = member(result, "units").as_array().unwrap_or([])
+    result = read_closure_result(Path(directory).joinpath(CLOSURE_RESULT), f"{label}: {CLOSURE_RESULT}")?
+    if len(result.refused) > 0:
+        mut refused: list[str] = []
+        for refusal in result.refused:
+            refused.append(f"{refusal.loaf} {refusal.version}: {refusal.reason}")
+        listed = "; ".join(refused)
+        return Err(f"{label}: Oven refused build dependencies: {listed}")
     mut out: list[list[str]] = []
     for root in roots:
-        loaf = string_member(root, "loaf")
         mut artifact = ""
-        for unit in units:
-            if string_member(unit, "loaf") == loaf:
-                artifact = string_member(unit, "artifact")
+        for unit in result.units:
+            if unit.loaf == root.loaf:
+                artifact = unit.artifact
         if len(artifact) == 0:
-            return Err(f"{label}: the closure compiled no unit of {loaf}")
-        out.append(["--extern", string_member(root, "name").replace("-", "_") + "=" + directory + "/" + artifact])
+            return Err(f"{label}: the closure compiled no unit of {root.loaf}")
+        out.append(["--extern", root.name.replace("-", "_") + "=" + directory + "/" + artifact])
     mut searched: list[str] = []
-    for unit in units:
-        parts = string_member(unit, "artifact").split("/")
+    for unit in result.units:
+        parts = unit.artifact.split("/")
         folder = directory + "/" + "/".join(parts[0:len(parts) - 1])
         if not searched.contains(folder):
             searched.append(folder)
@@ -229,38 +227,39 @@ pub def closure_links(directory: str, roots: list[JsonValue], label: str) -> Res
     return Ok(out)
 
 
-pub def build_roots(cache: str, package: str, version: str, features: list[str], label: str) -> Result[list[JsonValue], str]:
+pub def build_roots(
+    cache: str, package: str, version: str, features: list[str], label: str
+) -> Result[list[GraphRoot], str]:
     """
     The build dependencies active for the binding's features, as Loaf root requests for the host, each with the
     features the binding enables on it: a feature's `dep/f` reaches a build dependency too (cranelift-codegen's `pulley`
     asks cranelift-codegen-meta for its own `pulley`), decided by the rule adoption plans with.
     """
     line = find_line(crates_io_lines(cache, package)?, package, version)?
-    mut roots: list[JsonValue] = []
+    mut roots: list[GraphRoot] = []
     for activation in build_activations(line, features, label)?:
         dependency = activation.dependency
         match dependency.target:
-            Some(_) => return Err(f"{label}: build dependency `{dependency.key}` is target-conditional, which this recorder cannot select yet")
+            Some(_) =>
+                name = dependency.name
+                return Err(
+                    f"{label}: build dependency `{name}` is target-conditional, which this recorder cannot select yet"
+                )
             None => pass
         mut requested: list[str] = []
         for feature in activation.features:
             if feature != "default":
                 requested.append(feature)
-        roots.append(JsonValue.object({
-            "name": JsonValue.string(dependency.key),
-            "loaf": JsonValue.string("crates-io/" + dependency.package),
-            "req": JsonValue.string(dependency.req),
-            "features": JsonValue.array([JsonValue.string(item) for item in requested]),
-            "default-features": JsonValue.bool(activation.features.contains("default")),
-            "optional": JsonValue.bool(false),
-        }))
+        roots.append(GraphRoot(
+            name=dependency.name,
+            loaf=dependency.loaf,
+            req=dependency.req,
+            features=requested,
+            default_features=activation.features.contains("default"),
+            optional=false,
+            target=None,
+        ))
     return Ok(roots)
-
-
-def flag_value(value: JsonValue, key: str, absent: bool) -> bool:
-    match value.get(key):
-        Some(found) => return found.as_bool().unwrap_or(absent)
-        None => return absent
 
 
 def compile_script(
@@ -394,14 +393,14 @@ def script_environment(
     cfg = target_cfg(selection, base, label)?
     for key in cfg.keys():
         environment[key] = cfg[key]
-    if selection.profile == "debug":
+    if selection.profile.value() == "debug":
         environment["CARGO_CFG_DEBUG_ASSERTIONS"] = ""
         environment["OPT_LEVEL"] = "0"
         environment["DEBUG"] = "true"
     else:
         environment["OPT_LEVEL"] = "3"
         environment["DEBUG"] = "false"
-    environment["PROFILE"] = selection.profile
+    environment["PROFILE"] = selection.profile.value()
     environment["OUT_DIR"] = base + "/out"
     environment["TARGET"] = selection.target
     environment["HOST"] = selection.host
@@ -429,11 +428,11 @@ pub def machine_triple(rustc: str) -> Result[str, str]:
     return Err(f"{rustc} -vV names no host")
 
 
-pub def unit_triple(graph: JsonValue, domain: str) -> str:
+pub def unit_triple(graph: ResolutionGraph, domain: Domain) -> str:
     """The triple a unit of `graph` compiles for: the graph's host in the host domain, its target in the target domain."""
-    if domain == "host":
-        return string_member(graph, "host")
-    return string_member(graph, "target")
+    match domain:
+        Domain.Host => return graph.host.clone()
+        Domain.Target => return graph.target.clone()
 
 
 def require_target_library(selection: Selection, base: str, label: str) -> Result[None, str]:
@@ -653,7 +652,7 @@ def resource_directory(compiler: str, base: str) -> Result[str, str]:
     return canonical_path(text_of(ran.stdout).strip())
 
 
-def compile_outputs(trace: Invocation) -> list[str]:
+def compile_outputs(trace: NativeTrace) -> list[str]:
     """The files a compile wrote, probes included, so none of them is mistaken for a committed input."""
     mut out: list[str] = []
     mut index = 0
@@ -681,13 +680,14 @@ def write_proposal(
     selection: Selection,
 ) -> Result[str, str]:
     """
-    A proposal directory in the harvest shape: proposal.json, its `out` files and the graph it names. `out` is the
-    `OUT_DIR` files the crate's own sources include and those its `link` records' compiles read (their `out` sources);
-    what the script leaves there for C dependents, its compiler probes and its native products are not inputs.
+    A proposal directory in the harvest shape: `proposal.comic` (a `HarvestProposal`, the graph its fact was selected
+    from inside it) and its `out` files. `out` is the `OUT_DIR` files the crate's own sources include and those its
+    `link` records' compiles read (their `out` sources); what the script leaves there for C dependents, its compiler
+    probes and its native products are not inputs.
     """
     proposal_dir = base + "/proposal"
     out_dir = canonical_path(base + "/out")?
-    mut out: list[JsonValue] = []
+    mut out: list[OutFile] = []
     for relative in files_below(Path(base + "/out"), "")?:
         if native.products.contains(out_dir + "/" + relative):
             continue
@@ -702,51 +702,52 @@ def write_proposal(
         # each target's fact other bytes under one name, and each fact keeps its own.
         path = "out/" + digest[7:19] + "/" + relative
         write_file(proposal_dir + "/" + path, data)?
-        out.append(JsonValue.object({
-            "name": JsonValue.string(relative),
-            "path": JsonValue.string(path),
-            "digest": JsonValue.string(digest),
-        }))
-    mut features: list[JsonValue] = []
-    for feature in sorted(selection.features):
-        features.append(JsonValue.string(feature))
-    mut cfg_values: list[JsonValue] = []
-    for value in cfg:
-        cfg_values.append(JsonValue.string(value))
-    mut fact: Dict[str, JsonValue] = {
-        "toolchain": JsonValue.string(selection.toolchain),
-        "target": JsonValue.string(selection.target),
-        "profile": JsonValue.string(selection.profile),
-        "features": JsonValue.array(features),
-        "cfg": JsonValue.array(cfg_values),
-    }
-    if len(out) > 0:
-        fact["out"] = JsonValue.array(out)
-    if len(environment) > 0:
-        mut variables: list[JsonValue] = []
-        for variable in environment:
-            variables.append(JsonValue.object({"name": JsonValue.string(variable[0]), variable[1]: JsonValue.string(variable[2])}))
-        fact["environment"] = JsonValue.array(variables)
-    if len(native.records) > 0:
-        fact["link"] = JsonValue.array(native.records)
-    graph_line = graph_text(selection.graph)?
-    write_text(Path(proposal_dir + "/graph.json"), graph_line, "graph.json")?
-    proposal = JsonValue.object({
-        "project": JsonValue.object({"name": JsonValue.string(package), "version": JsonValue.string(version)}),
-        "source": JsonValue.object({"registry": JsonValue.string(crates_io_index()), "checksum": JsonValue.string(checksum)}),
-        "rust": JsonValue.object({"facts": JsonValue.array([JsonValue.object(fact)])}),
-        "evidence": JsonValue.object({
-            "method": JsonValue.string("registry build-script run"),
-            "domain": JsonValue.string(selection.domain),
-            "graph": JsonValue.string(digest_text(canonical(selection.graph)?)),
-            "host": JsonValue.string(selection.host),
-            "sandbox": JsonValue.string(sandbox_description()),
-            "hazards": JsonValue.array([]),
-            "compiler_probes": JsonValue.array([JsonValue.string(probe) for probe in native.probes]),
-        }),
-    })
-    write_text(Path(proposal_dir + "/proposal.json"), pretty(proposal)? + "\n", "proposal.json")?
-    return Ok(proposal_dir + "/proposal.json")
+        out.append(OutFile(name=relative, path=path, digest=digest))
+    mut variables: list[FactEnvironment] = []
+    for variable in environment:
+        if variable[1] == "out":
+            variables.append(FactEnvironment(name=variable[0], value=FactValue.Out(variable[2])))
+        else:
+            variables.append(FactEnvironment(name=variable[0], value=FactValue.Literal(variable[2])))
+    fact = Fact(
+        binding=Binding(
+            toolchain=selection.toolchain,
+            target=selection.target,
+            profile=selection.profile,
+            features=sorted(selection.features),
+        ),
+        cfg=cfg,
+        out=out,
+        environment=variables,
+        link=native.records,
+        tool=[],
+        harvested_from=None,
+    )
+    evidence = Evidence(
+        method=Some("registry build-script run"),
+        receipt=None,
+        host=Some(selection.host),
+        domain=Some(selection.domain),
+        graph=Some(digest_bytes(graph_document(selection.graph)?)),
+        hazards=[],
+        rustc_identity=None,
+        cargo_version=None,
+        cargo_lock_digest=None,
+        cargo_manifest_digest=None,
+        sandbox=Some(sandbox_description()),
+        compiler_probes=native.probes,
+    )
+    proposal = HarvestProposal(
+        project=ProposalProject(name=package, version=version),
+        source=ProposalSource(registry=crates_io_index(), checksum=checksum),
+        fact=fact,
+        evidence=evidence,
+        graph=Some(selection.graph),
+        notes="",
+    )
+    location = proposal_dir + "/proposal.comic"
+    write_bytes(Path(location), RecordCodec.comic[HarvestProposal]([proposal])?, "proposal.comic")?
+    return Ok(location)
 
 
 pub def out_dir_includes(files: list[TarEntry], script: str, environment: list[list[str]]) -> list[str]:

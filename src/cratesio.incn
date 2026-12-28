@@ -1,16 +1,262 @@
 """
-The crates.io cross-check: a record's checksum must be the one crates.io publishes for that version.
+crates.io's index, read: one line per published version, turned straight into the `CratesLine` model.
 
-The registry never mirrors archives and this tool never opens a socket: CI snapshots the index lines the log names
-(`loaves-pub index-urls` lists them) and `check --crates-io-index DIR` reads the snapshot. A snapshot is a directory
-laid out like the crates.io sparse index, one file per package, one JSON line per version.
+This is one of the four places the tool reads another system's JSON; it reads, never writes. A line keeps only the
+fields the tool reads: adoption (src/adoption.incn) its dependencies and feature tables, intake (src/intake.incn) its
+publish time, yank flag and dependencies, and the closure walk (src/closure.incn) its version and checksum.
+Adoption also reads here the `.cargo_vcs_info.json` Cargo packs into a crate.
+
+It also holds the crates.io cross-check: a record's checksum must be the one crates.io publishes for that version.
+The registry never mirrors archives and this tool never opens a socket for it: CI snapshots the index lines the log
+names (`loaves-pub index-urls` lists them) and `check --crates-io-index DIR` reads the snapshot, a directory laid out
+like the crates.io sparse index, one file per package, one JSON line per version.
 """
 
 from std.fs import Path
-from std.json import parse_jsonl
+from std.json import JsonValue, parse, parse_jsonl
 
-from events import read_text, string_member
-from registry import Record, crates_io_sparse_url, has_key, keys_of, sparse_index_path
+from pub::incan_registry_contract.event_adopt import Vcs
+
+from events import read_text
+from registry import Record, crates_io_sparse_url, keys_of, sparse_index_path
+
+# The record `cargo package` writes into a crate: the commit and directory it was packaged from.
+pub const CARGO_VCS_INFO: str = ".cargo_vcs_info.json"
+
+
+@derive(Eq)
+pub enum DependencyKind(str):
+    """What a dependency is declared for; crates.io omits it on lines that predate it, which means `normal`."""
+
+    Normal = "normal"
+    Dev = "dev"
+    Build = "build"
+
+
+@derive(Clone)
+pub model CratesDependency:
+    """
+    One dependency declaration of a crates.io version, under its key: `name` is the extern name the package's code
+    uses, and `package` the crate it names when the declaration renames it. `target` is the predicate or triple as
+    crates.io writes it, not normalized.
+    """
+
+    pub name: str
+    pub package: Option[str]
+    pub req: str
+    pub features: list[str]
+    pub optional: bool
+    pub default_features: bool
+    pub target: Option[str]
+    pub kind: DependencyKind
+
+    pub def crate_name(self) -> str:
+        """The crates.io package the declaration builds with: the renamed package, or its key."""
+        match self.package:
+            Some(package) => return package
+            None => return self.name
+
+
+@derive(Clone)
+pub model CratesLine:
+    """
+    One version as crates.io's sparse index states it, in the index's own field names. `features2` is the table
+    crates.io splits off for features using `dep:` or `?/` syntax; it is empty on lines without one. `pubtime` is
+    absent on versions published before crates.io recorded it.
+    """
+
+    pub name: str
+    pub vers: str
+    pub cksum: str
+    pub deps: list[CratesDependency]
+    pub features: Dict[str, list[str]]
+    pub features2: Dict[str, list[str]]
+    pub yanked: bool
+    pub pubtime: Option[str]
+
+    pub def feature_table(self) -> Dict[str, list[str]]:
+        """The whole feature table crates.io publishes: `features`, with `features2` read over it."""
+        mut table: Dict[str, list[str]] = {}
+        for name in self.features.keys():
+            table[name] = self.features[name]
+        for name in self.features2.keys():
+            table[name] = self.features2[name]
+        return table
+
+
+pub def read_index_lines(text: str, label: str) -> Result[list[CratesLine], str]:
+    """Every version of one sparse-index file, one JSON line each."""
+    mut lines: list[CratesLine] = []
+    match parse_jsonl(text):
+        Ok(values) =>
+            for value in values:
+                lines.append(crates_line(value, label)?)
+        Err(error) => return Err(f"{label}: not a crates.io index file: {error.message()}")
+    return Ok(lines)
+
+
+pub def read_index_line(text: str, label: str) -> Result[CratesLine, str]:
+    """One version's line."""
+    match parse(text):
+        Ok(value) => return crates_line(value, label)
+        Err(error) => return Err(f"{label}: not a crates.io index line: {error.message()}")
+
+
+def crates_line(value: JsonValue, label: str) -> Result[CratesLine, str]:
+    """
+    A line's fields as the tool reads them. A version, its name and checksum are required; a line names no
+    dependencies, features or yank only when it has none.
+    """
+    name = text_member(value, "name", label)?
+    vers = text_member(value, "vers", label)?
+    where = f"{label}: {name} {vers}"
+    mut deps: list[CratesDependency] = []
+    for item in list_member(value, "deps", where)?:
+        deps.append(crates_dependency(item, where)?)
+    return Ok(CratesLine(
+        name=name,
+        vers=vers,
+        cksum=text_member(value, "cksum", where)?,
+        deps=deps,
+        features=feature_member(value, "features", where)?,
+        features2=feature_member(value, "features2", where)?,
+        yanked=flag_member(value, "yanked", false, where)?,
+        pubtime=optional_text(value, "pubtime", where)?,
+    ))
+
+
+def crates_dependency(value: JsonValue, label: str) -> Result[CratesDependency, str]:
+    """
+    One declaration; the flags crates.io always writes default as Cargo reads a declaration without them: not
+    optional, with default features.
+    """
+    mut kind = DependencyKind.Normal
+    match optional_text(value, "kind", label)?:
+        Some(stated) =>
+            match DependencyKind.from_value(stated):
+                Some(found) => kind = found
+                None => return Err(f"{label}: dependency kind `{stated}` is not normal, dev or build")
+        None => pass
+    return Ok(CratesDependency(
+        name=text_member(value, "name", label)?,
+        package=optional_text(value, "package", label)?,
+        req=text_member(value, "req", label)?,
+        features=text_list(value, "features", label)?,
+        optional=flag_member(value, "optional", false, label)?,
+        default_features=flag_member(value, "default_features", true, label)?,
+        target=optional_text(value, "target", label)?,
+        kind=kind,
+    ))
+
+
+# ---------------------------------------------------------------- the packaged VCS record -----------------------
+
+
+pub def read_cargo_vcs_info(data: bytes) -> Option[Vcs]:
+    """
+    Where a package was packaged from, as `cargo package` recorded it in the crate's `.cargo_vcs_info.json`: the git
+    commit, the package's path in the repository (empty at its root) and, when recorded, whether the tree was dirty.
+    None when the record is unreadable or names no commit, since a repository URL alone does not say which commit or
+    directory.
+    """
+    mut text = ""
+    match data.decode():
+        Ok(decoded) => text = decoded
+        Err(_) => return None
+    match parse(text):
+        Ok(record) =>
+            match present(record, "git"):
+                Some(git) =>
+                    commit = loose_text(git, "sha1")
+                    if len(commit) == 0:
+                        return None
+                    mut dirty: Option[bool] = None
+                    match present(git, "dirty"):
+                        Some(flag) => dirty = flag.as_bool()
+                        None => pass
+                    return Some(Vcs(system="git", commit=commit, path=loose_text(record, "path_in_vcs"), dirty=dirty))
+                None => return None
+        Err(_) => return None
+
+
+def loose_text(value: JsonValue, key: str) -> str:
+    """A text member of a record Cargo wrote and nothing checks, empty when absent or not text."""
+    match present(value, key):
+        Some(found) => return found.as_str().unwrap_or("")
+        None => return ""
+
+
+# ---------------------------------------------------------------- JSON members ----------------------------------
+#
+# A member that is absent and one that is `null` read alike: crates.io writes `"target": null` for an unconditional
+# dependency and omits `package` for one it does not rename.
+
+
+def present(value: JsonValue, key: str) -> Option[JsonValue]:
+    match value.get(key):
+        Some(found) =>
+            if found.is_null():
+                return None
+            return Some(found)
+        None => return None
+
+
+def text_member(value: JsonValue, key: str, label: str) -> Result[str, str]:
+    match optional_text(value, key, label)?:
+        Some(found) => return Ok(found)
+        None => return Err(f"{label}: the index line has no `{key}`")
+
+
+def optional_text(value: JsonValue, key: str, label: str) -> Result[Option[str], str]:
+    match present(value, key):
+        Some(found) =>
+            match found.as_str():
+                Some(text) => return Ok(Some(text))
+                None => return Err(f"{label}: `{key}` is not a string")
+        None => return Ok(None)
+
+
+def flag_member(value: JsonValue, key: str, absent: bool, label: str) -> Result[bool, str]:
+    match present(value, key):
+        Some(found) =>
+            match found.as_bool():
+                Some(flag) => return Ok(flag)
+                None => return Err(f"{label}: `{key}` is not a boolean")
+        None => return Ok(absent)
+
+
+def list_member(value: JsonValue, key: str, label: str) -> Result[list[JsonValue], str]:
+    match present(value, key):
+        Some(found) =>
+            match found.as_array():
+                Some(items) => return Ok(items)
+                None => return Err(f"{label}: `{key}` is not a list")
+        None => return Ok([])
+
+
+def text_list(value: JsonValue, key: str, label: str) -> Result[list[str], str]:
+    mut out: list[str] = []
+    for item in list_member(value, key, label)?:
+        match item.as_str():
+            Some(text) => out.append(text)
+            None => return Err(f"{label}: `{key}` is not a list of strings")
+    return Ok(out)
+
+
+def feature_member(value: JsonValue, key: str, label: str) -> Result[Dict[str, list[str]], str]:
+    """A feature table: each feature's members, by name."""
+    mut table: Dict[str, list[str]] = {}
+    match present(value, key):
+        Some(found) =>
+            if not found.is_object():
+                return Err(f"{label}: `{key}` is not a table")
+            for name in found.keys():
+                table[name] = text_list(found, name, f"{label}: feature")?
+        None => pass
+    return Ok(table)
+
+
+# ---------------------------------------------------------------- the cross-check -------------------------------
 
 
 pub def verify_checksums(state: Dict[str, Record], snapshot: Path) -> Result[list[str], str]:
@@ -19,11 +265,11 @@ pub def verify_checksums(state: Dict[str, Record], snapshot: Path) -> Result[lis
     mut published_by_name: Dict[str, Dict[str, str]] = {}
     for key in sorted(keys_of(state)):
         record = state[key]
-        if not has_key(published_by_name, record.name):
+        if record.name not in published_by_name:
             published_by_name[record.name] = read_snapshot(snapshot, record.name)?
         published = published_by_name[record.name]
         expected = record.checksum[7:]
-        if not has_key(published, record.version):
+        if record.version not in published:
             problems.append(f"{record.name} {record.version}: crates.io publishes no such version")
         elif published[record.version] != expected:
             problems.append(
@@ -35,16 +281,12 @@ pub def verify_checksums(state: Dict[str, Record], snapshot: Path) -> Result[lis
 def read_snapshot(snapshot: Path, name: str) -> Result[Dict[str, str], str]:
     """The checksums crates.io publishes for `name`, by version, from the snapshot file."""
     relative = sparse_index_path(name)
-    path = snapshot / relative
+    path = snapshot.joinpath(relative)
     if not path.is_file():
         return Err(f"the crates.io index snapshot has no file for `{name}` ({relative}); fetch {crates_io_sparse_url(name)}")
-    text = read_text(path, relative)?
     mut checksums: Dict[str, str] = {}
-    match parse_jsonl(text):
-        Ok(lines) =>
-            for line in lines:
-                checksums[string_member(line, "vers")] = string_member(line, "cksum")
-        Err(error) => return Err(f"{relative}: not a crates.io index file: {error.message()}")
+    for line in read_index_lines(read_text(path, relative)?, relative)?:
+        checksums[line.vers] = line.cksum
     return Ok(checksums)
 
 

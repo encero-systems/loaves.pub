@@ -1,99 +1,219 @@
 """
 The web surface: every value an upstream package supplies is escaped, a link out must be `http` or `https`, and the pages
-come from the catalog alone.
+come from the catalog alone, which the formatter's work list is read from too.
 """
 
 from std.fs import Path
-from std.json import parse
 from std.tempfile import TemporaryDirectory
 from std.testing import assert_eq, assert_is_err, assert_true
 
-from events import read_text, write_text
-from site import activated_dependencies, checked_component, checked_identity, escape, expand, feature_paths, render_site, safe_link
+from pub::incan_registry_contract import RecordCodec
+from pub::incan_registry_contract.asset_manifest import ManifestAsset
+from pub::incan_registry_contract.catalog import (
+    Catalog,
+    CatalogCounts,
+    CatalogDocument,
+    CatalogEntry,
+    CatalogLog,
+    CatalogPage,
+    CatalogRust,
+    CatalogVersion,
+    RegistryRoles,
+    RevisionSummary,
+    UpstreamLink,
+)
+from pub::incan_registry_contract.common import Binding, Location, Profile
+from pub::incan_registry_contract.event_adopt import (
+    About,
+    Dependency,
+    Document,
+    DocumentFormat,
+    DocumentRole,
+    FileOrigin,
+    RustKind,
+    UpstreamPackage,
+)
+from pub::incan_registry_contract.event_asset import AssetRecord, Builder
+
+from events import read_text, write_bytes, write_text
+from site import (
+    SearchEntry, activated_dependencies, checked_component, checked_identity, escape, expand, feature_paths, render_site,
+    safe_link, search_text, write_format_list,
+)
 
 
-def catalog() -> str:
-    return (
-        "{\"schema\":\"loaves.pub/catalog/1\",\"log\":{\"events\":7},\"counts\":{\"packages\":1,\"versions\":2,\"facts\":3,\"assets\":4},"
-        + "\"packages\":[{\"name\":\"crates-io/demo-kit\",\"latest\":\"1.1.0\",\"versions\":2,\"description\":\"<script>x</script>\","
-        + "\"license\":\"MIT\",\"build-targets\":[],\"page\":\"catalog/crates-io/demo-kit.json\"}]}"
+def catalog() -> Catalog:
+    return Catalog(
+        log=CatalogLog(events=7, last=None),
+        counts=CatalogCounts(packages=1, versions=2, facts=3, assets=4),
+        packages=[CatalogEntry(
+            name="crates-io/demo-kit",
+            latest="1.1.0",
+            versions=2,
+            description="<script>x</script>",
+            license="MIT",
+            build_targets=[],
+            page="catalog/crates-io/demo-kit.comic",
+        )],
     )
 
 
-def version(number: str, repository: str, yanked: str, advisory: str) -> str:
-    return (
-        "{\"version\":\"" + number + "\",\"revision\":2,\"revisions\":[{\"revision\":2,\"reason\":\"the features were wrong\"}],"
-        + "\"yanked\":" + yanked + ",\"yank-reason\":\"it <broke>\",\"adopted\":\"2026-11-07T00:00:00Z\","
-        + "\"advisories\":0,\"advisory-notes\":[" + advisory + "],"
-        + "\"about\":{\"description\":\"<b>a demo</b>\",\"license\":\"MIT\",\"repository\":\"" + repository + "\",\"authors\":[]},"
-        + "\"rust\":{\"name\":\"demo_kit\"},\"archive\":\"sha256:b\",\"registry\":{\"adopter\":\"the maintainers\"},\"manifest\":\"m\","
-        + "\"upstream\":{\"package\":\"Demo\",\"version\":\"" + number + "\",\"checksum\":\"sha256:c\"},\"vcs\":null,"
-        + "\"features\":{\"default\":[\"std\"],\"std\":[\"dep:leaf\"],\"extra\":[]},\"categories\":[\"web\"],\"keywords\":[],"
-        + "\"dependencies\":[{\"loaf\":\"crates-io/leaf\",\"name\":\"leaf\",\"req\":\"^1\",\"optional\":true,\"features\":[]},"
-        + "{\"loaf\":\"crates-io/demo-kit\",\"name\":\"own\",\"req\":\"^1\",\"optional\":false,\"features\":[]}],"
-        + "\"documents\":[{\"role\":\"readme\",\"format\":\"markdown\",\"path\":\"README.md\",\"origin\":\"package\",\"digest\":\"sha256:abc\"}],"
-        + "\"facts\":[],"
-        + "\"assets\":[{\"binding\":{\"target\":\"aarch64-apple-darwin\",\"profile\":\"debug\",\"toolchain\":\"incan@abc\",\"features\":[]},"
-        + "\"builder\":\"registry\",\"unit_identity\":\"sha256:u\",\"archive\":\"sha256:a\",\"attestation\":\"https://example.test/a\"}]}"
+def about(repository: str) -> About:
+    return About(
+        authors=[],
+        description="<b>a demo</b>",
+        documentation="",
+        homepage="",
+        license="MIT",
+        license_file="",
+        readme="",
+        repository=repository,
+        rust_version="",
     )
 
 
-def package(repository: str, yanked: str, advisory: str) -> str:
-    return (
-        "{\"name\":\"crates-io/demo-kit\",\"upstream\":{\"registry\":\"crates.io\",\"package\":\"Demo\",\"url\":\"https://crates.io/crates/Demo\"},\"versions\":["
-        + version("1.1.0", repository, yanked, advisory)
-        + ","
-        + version("1.0.0", repository, yanked, advisory)
-        + "]}"
+def unit() -> ManifestAsset:
+    return ManifestAsset(
+        binding=Binding(toolchain="incan@abc", target="aarch64-apple-darwin", profile=Profile.Debug, features=[]),
+        asset=AssetRecord(
+            archive="sha256:a",
+            unit_identity="sha256:u",
+            entry="sha256:e",
+            payload="sha256:p",
+            builder=Builder.Registry(None),
+            attestation="https://example.test/a",
+            location=Location(registry="ghcr.io", repository="encero-systems/loaves.pub/crates-io/demo-kit", tag="u"),
+            toolchain=None,
+            revision=None,
+        ),
+    )
+
+
+def version(number: str, repository: str, yanked: bool, advisory: list[str]) -> CatalogVersion:
+    features: Dict[str, list[str]] = {"default": ["std"], "std": ["dep:leaf"], "extra": []}
+    return CatalogVersion(
+        version=number,
+        revision=2,
+        revisions=[RevisionSummary(
+            revision=2, adopted="2026-11-07T00:00:00Z", archive="sha256:b", manifest="m", reason="the features were wrong",
+        )],
+        yanked=yanked,
+        yank_reason="it <broke>",
+        adopted="2026-11-07T00:00:00Z",
+        registry=RegistryRoles(adopter="the maintainers", publisher="the maintainers"),
+        manifest="m",
+        archive="sha256:b",
+        upstream=UpstreamPackage(registry="crates-io", package="Demo", version=number, checksum="sha256:c"),
+        rust_facet=CatalogRust(name="demo_kit", kind=RustKind.Lib, edition="2021", build_script=None),
+        features=features,
+        dependencies=[
+            Dependency(name="leaf", loaf="crates-io/leaf", req="^1", features=[], default_features=true, optional=true, target=None),
+            Dependency(name="own", loaf="crates-io/demo-kit", req="^1", features=[], default_features=true, optional=false, target=None),
+        ],
+        about=Some(about(repository)),
+        keywords=[],
+        categories=["web"],
+        vcs=None,
+        files=None,
+        documents=[CatalogDocument(
+            document=Document(
+                role=DocumentRole.Readme,
+                path="README.md",
+                digest="sha256:abc",
+                bytes=10,
+                format=DocumentFormat.Markdown,
+                origin=FileOrigin.Package,
+            ),
+            content="content/sha256/abc",
+        )],
+        facts=[],
+        assets=[unit()],
+        advisories=0,
+        advisory_notes=advisory,
+    )
+
+
+def package(repository: str, yanked: bool, advisory: list[str]) -> CatalogPage:
+    return CatalogPage(
+        name="crates-io/demo-kit",
+        upstream=UpstreamLink(registry="crates.io", package="Demo", url="https://crates.io/crates/Demo"),
+        versions=[version("1.1.0", repository, yanked, advisory), version("1.0.0", repository, yanked, advisory)],
     )
 
 
 def templates(directory: Path) -> None:
-    write_text(directory / "head.html", "<link href=\"{{root}}assets/site.css\">", "head").unwrap()
-    write_text(directory / "header.html", "<a href=\"{{root}}catalog/\"{{current}}>Catalog</a>", "header").unwrap()
-    write_text(directory / "footer.html", "<a href=\"{{root}}\">{{short}} {{checkpoint}}</a>", "footer").unwrap()
+    write_text(directory.joinpath("head.html"), "<link href=\"{{root}}assets/site.css\">", "head").unwrap()
+    write_text(directory.joinpath("header.html"), "<a href=\"{{root}}catalog/\"{{current}}>Catalog</a>", "header").unwrap()
+    write_text(directory.joinpath("footer.html"), "<a href=\"{{root}}\">{{short}} {{checkpoint}}</a>", "footer").unwrap()
     write_text(
-        directory / "package.html",
+        directory.joinpath("package.html"),
         "{{head}}{{header}}{{scope}}{{name}}{{key}}{{id}}{{version}}{{versions}}{{description}}{{license}}{{warning}}{{rail}}{{main}}{{metadata}}{{root}}{{footer}}",
         "package",
     ).unwrap()
     write_text(
-        directory / "catalog.html",
+        directory.joinpath("catalog.html"),
         "{{head}}{{header}}{{seal}}{{packages}}{{categories}}{{licenses}}{{pagination}}{{count}}{{page}}{{checkpoint}}{{root}}{{footer}}",
         "catalog",
     ).unwrap()
-    write_text(directory / "home.html", "{{head}}{{header}}{{starters}}{{packages}}{{versions}}{{facts}}{{assets}}{{root}}{{footer}}", "home").unwrap()
-    write_text(directory / "loaf-run.html", "{{head}}{{header}}game{{root}}{{footer}}", "game").unwrap()
-    write_text(directory / "404.html", "{{head}}{{header}}gone{{root}}{{footer}}", "404").unwrap()
+    write_text(directory.joinpath("home.html"), "{{head}}{{header}}{{starters}}{{packages}}{{versions}}{{facts}}{{assets}}{{root}}{{footer}}", "home").unwrap()
+    write_text(directory.joinpath("loaf-run.html"), "{{head}}{{header}}game{{root}}{{footer}}", "game").unwrap()
+    write_text(directory.joinpath("404.html"), "{{head}}{{header}}gone{{root}}{{footer}}", "404").unwrap()
 
 
-def rendered(repository: str, yanked: str, advisory: str) -> tuple[str, str, str]:
+def index_checkout(root: Path, repository: str, yanked: bool, advisory: list[str]) -> None:
+    """The catalog files of a one-package index."""
+    catalog_bytes = RecordCodec.comic[Catalog]([catalog()]).unwrap()
+    page_bytes = RecordCodec.comic[CatalogPage]([package(repository, yanked, advisory)]).unwrap()
+    write_bytes(root.joinpath("catalog").joinpath("index.comic"), catalog_bytes, "catalog").unwrap()
+    write_bytes(root.joinpath("catalog").joinpath("crates-io").joinpath("demo-kit.comic"), page_bytes, "page").unwrap()
+
+
+def rendered(repository: str, yanked: bool, advisory: list[str]) -> tuple[str, str, str]:
     """A one-package site, as its landing page, its older version's page and its catalog page."""
     work = TemporaryDirectory.try_new().unwrap()
-    root = work.path() / "index"
-    formatted = work.path() / "formatted"
-    out = work.path() / "out"
-    templates(work.path() / "templates")
-    write_text(root / "catalog" / "index.json", catalog(), "catalog").unwrap()
-    write_text(root / "catalog" / "crates-io" / "demo-kit.json", package(repository, yanked, advisory), "page").unwrap()
-    write_text(formatted / "abc.markdown.html", "<p><a href=\"docs/x.md\">x</a> <a href=\"https://example.test/y\">y</a></p>", "readme").unwrap()
-    write_text(formatted / "manifests" / "crates-io" / "demo-kit" / "1.1.0.html", "<pre>manifest</pre>", "manifest").unwrap()
-    write_text(formatted / "manifests" / "crates-io" / "demo-kit" / "1.0.0.html", "<pre>manifest</pre>", "manifest").unwrap()
-    assert_eq(render_site(root, formatted, work.path() / "templates", out, "0123456789abcdef").unwrap(), 2)
-    assert_true((out / "index.html").is_file())
-    assert_true((out / "assets" / "search.json").is_file())
-    assert_true((out / "arcade" / "loaf-run" / "index.html").is_file())
-    assert_true((out / "404.html").is_file())
+    root = work.path().joinpath("index")
+    formatted = work.path().joinpath("formatted")
+    out = work.path().joinpath("out")
+    templates(work.path().joinpath("templates"))
+    index_checkout(root, repository, yanked, advisory)
+    write_text(formatted.joinpath("abc.markdown.html"), "<p><a href=\"docs/x.md\">x</a> <a href=\"https://example.test/y\">y</a></p>", "readme").unwrap()
+    manifests = formatted.joinpath("manifests").joinpath("crates-io").joinpath("demo-kit")
+    write_text(manifests.joinpath("1.1.0.html"), "<pre>manifest</pre>", "manifest").unwrap()
+    write_text(manifests.joinpath("1.0.0.html"), "<pre>manifest</pre>", "manifest").unwrap()
+    assert_eq(render_site(root, formatted, work.path().joinpath("templates"), out, "0123456789abcdef").unwrap(), 2)
+    assert_true(out.joinpath("index.html").is_file())
+    assert_true(out.joinpath("assets").joinpath("search.tsv").is_file())
+    assert_true(out.joinpath("arcade").joinpath("loaf-run").joinpath("index.html").is_file())
+    assert_true(out.joinpath("404.html").is_file())
+    landing = out.joinpath("packages").joinpath("crates-io").joinpath("demo-kit")
     return (
-        read_text(out / "packages" / "crates-io" / "demo-kit" / "index.html", "landing").unwrap(),
-        read_text(out / "packages" / "crates-io" / "demo-kit" / "versions" / "1.0.0" / "index.html", "older").unwrap(),
-        read_text(out / "catalog" / "index.html", "catalog").unwrap(),
+        read_text(landing.joinpath("index.html"), "landing").unwrap(),
+        read_text(landing.joinpath("versions").joinpath("1.0.0").joinpath("index.html"), "older").unwrap(),
+        read_text(out.joinpath("catalog").joinpath("index.html"), "catalog").unwrap(),
     )
+
+
+def test_the_search_file_keeps_one_line_and_eight_fields_per_package() -> None:
+    entry = SearchEntry(
+        entry=CatalogEntry(
+            name="crates-io/a\tb", latest="1.0.0", versions=2, description="one\ttab, one\nbreak, one \\ backslash; done",
+            license="MIT", build_targets=[], page="catalog/crates-io/a.comic",
+        ),
+        categories=["parsing", "a;b"],
+        keywords=["key"],
+    )
+    lines = search_text([entry]).split("\n")
+    assert_eq(len(lines), 3)
+    assert_eq(lines[2], "")
+    for line in lines[0:2]:
+        assert_eq(len(line.split("\t")), 8)
+    assert_eq(lines[1].split("\t")[3], "one\\ttab, one\\nbreak, one \\\\ backslash\\; done")
+    assert_eq(lines[1].split("\t")[6], "parsing;a\\;b")
 
 
 def test_everything_an_upstream_supplies_is_escaped() -> None:
     assert_eq(escape("<a href=\"x\">&'"), "&lt;a href=&quot;x&quot;&gt;&amp;&#39;")
-    pages = rendered("https://example.test/demo", "false", "\"<i>careful</i>\"")
+    pages = rendered("https://example.test/demo", false, ["<i>careful</i>"])
     landing = pages[0]
     listing = pages[2]
     assert_true(landing.contains("&lt;b&gt;a demo&lt;/b&gt;"))
@@ -107,7 +227,7 @@ def test_a_link_out_must_be_http_or_https() -> None:
     assert_eq(safe_link("javascript:alert(1)", "x"), "x")
     assert_eq(safe_link("data:text/html,x", "x"), "x")
     assert_true(safe_link("https://example.test/?a=\"b", "x").contains("&quot;"))
-    landing = rendered("javascript:alert(1)", "false", "")[0]
+    landing = rendered("javascript:alert(1)", false, [])[0]
     assert_true(not landing.contains("javascript:"))
 
 
@@ -127,7 +247,13 @@ def test_a_value_is_never_expanded_again() -> None:
 
 
 def test_defaults_follow_the_whole_feature_graph() -> None:
-    features = parse("{\"default\":[\"std\"],\"std\":[\"alloc\",\"dep:libc\",\"memchr?/std\"],\"alloc\":[\"serde/alloc\"],\"loop\":[\"default\"],\"other\":[\"dep:other\"]}").unwrap()
+    features: Dict[str, list[str]] = {
+        "default": ["std"],
+        "std": ["alloc", "dep:libc", "memchr?/std"],
+        "alloc": ["serde/alloc"],
+        "loop": ["default"],
+        "other": ["dep:other"],
+    }
     paths = feature_paths(features)
     assert_eq(paths["alloc"], "default → std → alloc")
     assert_true(not paths.contains_key("other"))
@@ -139,7 +265,7 @@ def test_defaults_follow_the_whole_feature_graph() -> None:
 
 
 def test_a_package_page_shows_what_rfc_125_asks_for() -> None:
-    pages = rendered("https://example.test/demo", "false", "")
+    pages = rendered("https://example.test/demo", false, [])
     landing = pages[0]
     older = pages[1]
     # Versions, with a correction's reason; the asset matrix with its builders; dependencies; scope owner and publishers.
@@ -163,15 +289,33 @@ def test_a_package_page_shows_what_rfc_125_asks_for() -> None:
 
 
 def test_a_yank_and_an_advisory_show_their_text() -> None:
-    landing = rendered("https://example.test/demo", "true", "\"read this first\"")[0]
+    landing = rendered("https://example.test/demo", true, ["read this first"])[0]
     assert_true(landing.contains("This version is yanked"))
     assert_true(landing.contains("it &lt;broke&gt;"))
     assert_true(landing.contains("read this first"))
 
 
 def test_the_catalog_lists_every_package_without_a_script() -> None:
-    listing = rendered("https://example.test/demo", "false", "")[2]
+    listing = rendered("https://example.test/demo", false, [])[2]
     assert_true(listing.contains("<strong>demo-kit</strong>"))
     assert_true(listing.contains("../packages/crates-io/demo-kit/"))
     assert_true(listing.contains("1–1 of 1 items"))
     assert_true(listing.contains("Page 1 of 1"))
+
+
+def test_the_formatter_s_list_names_each_document_once_and_every_manifest() -> None:
+    work = TemporaryDirectory.try_new().unwrap()
+    root = work.path().joinpath("index")
+    formatted = work.path().joinpath("formatted")
+    index_checkout(root, "https://example.test/demo", false, [])
+    # Both versions record the same README, which is formatted once.
+    assert_eq(write_format_list(root, formatted).unwrap(), 3)
+    lines = read_text(formatted.joinpath("documents.tsv"), "list").unwrap().split("\n")
+    assert_eq(len(lines), 5)
+    assert_eq(lines[0], "kind\tname\tversion\tpath\tdigest\tformat\tbytes\tcontent")
+    assert_eq(lines[1], "document\t\t\tREADME.md\tsha256:abc\tmarkdown\t10\tcontent/sha256/abc")
+    assert_eq(lines[2], "manifest\tcrates-io/demo-kit\t1.1.0\tm\t\t\t\t")
+    assert_eq(lines[3], "manifest\tcrates-io/demo-kit\t1.0.0\tm\t\t\t\t")
+    assert_eq(lines[4], "")
+    # Nothing is written into the checkout.
+    assert_true(not root.joinpath("documents.tsv").is_file())

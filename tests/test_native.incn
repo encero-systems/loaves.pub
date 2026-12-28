@@ -6,13 +6,18 @@ wrappers; these tests pin the pieces it is made of, on scratch trees whose expec
 """
 
 from std.fs import Path
-from std.json import JsonValue
 from std.testing import assert_eq, assert_is_err, assert_true
+
+from pub::incan_registry_contract.event_fact import (
+    Artifact, ArtifactKind, Executable, Library, LibraryKind, LinkRecord, TreeMember,
+)
 
 from canonical import digest_bytes, digest_text
 from host import environment_value
-from native import common_ancestor, logical_name, out_reads_of, owner_identity, portable_beneath, stable_object_name, tree_artifact
-from events import string_member
+from native import (
+    common_ancestor, logical_name, oven_preimage_string, out_reads_of, owner_identity, portable_beneath,
+    stable_object_name, tree_artifact,
+)
 
 
 def scratch(name: str) -> str:
@@ -49,10 +54,12 @@ def test_a_tree_digest_covers_every_member_by_path_then_digest() -> None:
     Path(root + "/sub").mkdir(parents=true, exist_ok=true).unwrap()
     Path(root + "/b.h").write_bytes(b"B").unwrap()
     Path(root + "/sub/a.h").write_bytes(b"A").unwrap()
-    tree = tree_artifact("include-x", "x", root).unwrap()
+    tree = tree_artifact("include-x", ArtifactKind.Tree, "x", root).unwrap()
     expected = "[\"incan.oven.publisher-artifact-tree/1\",[{\"path\":\"b.h\",\"digest\":\"" + digest_bytes(b"B") + "\"},{\"path\":\"sub/a.h\",\"digest\":\"" + digest_bytes(b"A") + "\"}]]"
-    assert_eq(string_member(tree, "digest"), digest_text(expected))
-    assert_eq(string_member(tree, "kind"), "tree")
+    assert_eq(tree.digest, digest_text(expected))
+    assert_eq(tree.kind.value(), "tree")
+    assert_eq(len(tree.members), 2)
+    assert_eq(tree.members[1].path, "sub/a.h")
     Path(root).remove_tree().unwrap()
 
 
@@ -75,22 +82,33 @@ def test_an_owner_identity_inventories_files_directories_and_symlinks() -> None:
     Path(root).remove_tree().unwrap()
 
 
+def test_an_oven_preimage_string_escapes_as_oven_does() -> None:
+    assert_eq(oven_preimage_string("a\"b\\c"), "\"a\\\"b\\\\c\"")
+    assert_eq(oven_preimage_string("tab\tline\n"), "\"tab\\tline\\n\"")
+    assert_eq(oven_preimage_string("\u{1}é"), "\"\\u0001é\"")
+
+
+def source(name: str, kind: ArtifactKind, path: str, members: list[str]) -> Artifact:
+    mut listed: list[TreeMember] = []
+    for member in members:
+        listed.append(TreeMember(path=member, digest=digest_text(member)))
+    return Artifact(name=name, kind=kind, path=path, digest=digest_text(name), members=listed)
+
+
 def test_the_out_files_a_record_reads_are_its_out_sources_files() -> None:
     """A fact commits under `out` every file its link records' `out` sources hold, files and tree members alike."""
-    record = JsonValue.object({"sources": JsonValue.array([
-        JsonValue.object({"name": JsonValue.string("source-a-c"), "kind": JsonValue.string("file"), "path": JsonValue.string("a.c")}),
-        JsonValue.object({"name": JsonValue.string("out-config-h"), "kind": JsonValue.string("out"), "path": JsonValue.string("config.h")}),
-        JsonValue.object({
-            "name": JsonValue.string("out--"),
-            "kind": JsonValue.string("out"),
-            "path": JsonValue.string("."),
-            "members": JsonValue.array([JsonValue.object({"path": JsonValue.string("ring_core_generated/prefix_symbols_asm.h")})]),
-        }),
-        JsonValue.object({
-            "name": JsonValue.string("out-gen"),
-            "kind": JsonValue.string("out"),
-            "path": JsonValue.string("gen"),
-            "members": JsonValue.array([JsonValue.object({"path": JsonValue.string("x.h")})]),
-        }),
-    ])})
+    record = LinkRecord(
+        name="x",
+        target="aarch64-apple-darwin",
+        executable=Executable(name="clang", path="bin/clang", digest=digest_text("clang"), owner=digest_text("owner")),
+        environment=[],
+        sources=[
+            source("source-a-c", ArtifactKind.File, "a.c", []),
+            source("out-config-h", ArtifactKind.Out, "config.h", []),
+            source("out--", ArtifactKind.Out, ".", ["ring_core_generated/prefix_symbols_asm.h"]),
+            source("out-gen", ArtifactKind.Out, "gen", ["x.h"]),
+        ],
+        objects=[],
+        library=Library(name="x", kind=LibraryKind.Static),
+    )
     assert_eq(out_reads_of([record]), ["config.h", "gen/x.h", "ring_core_generated/prefix_symbols_asm.h"])

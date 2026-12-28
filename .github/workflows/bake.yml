@@ -21,7 +21,7 @@ name: bake
 # The run proposes; it does not record. It uploads the asset proposals as the `asset-proposals` artifact, with the
 # Sigstore bundle of its attestation, and `loaves-pub admit-assets --bundle` on a checkout of `index` records them after
 # pulling each archive anonymously and verifying it against the bundle, so the index stays the authority. Each asset
-# records this run, which must be this workflow on `main` (`registry-builder` in catalog/policy.json): dispatch it there. Packages this workflow creates take the visibility of this public repository; a package first
+# records this run, which must be this workflow on `main` (`registry_builder` in catalog/policy.comic): dispatch it there. Packages this workflow creates take the visibility of this public repository; a package first
 # pushed from anywhere else comes out private.
 #
 # Only GitHub-hosted runners run this. A self-hosted runner never attaches to this public repository, where pull
@@ -61,7 +61,7 @@ permissions:
 
 env:
   # The Incan toolchain bundle whose `oven compile-closure` compiles the closure (`incan`, `incan-lsp` and
-  # `toolchain.tar.zst`) is pinned in bake/toolchain.json, which record-facts reads too: `commit` is the commit it was
+  # `toolchain.tar.zst`) is pinned in bake/toolchain.comic, which record-facts reads too: `commit` is the commit it was
   # built from, the toolchain every asset of the run names, and each target triple maps to the digest of that target's
   # `toolchain/incan` image, so a tag pushed again cannot change what compiles a unit. A target is offered above once
   # its bundle is pinned there. The tool itself is the binary the check workflow published for this commit's tool key
@@ -94,14 +94,15 @@ jobs:
       - name: Download the tool and the toolchain bundle
         # oras checks every file it pulls against the digest the pinned manifest lists for it.
         run: |
-          bundle="$(jq -r --arg target "$TARGET" '.[$target] // ""' tool/bake/toolchain.json)"
-          [ -n "$(jq -r '.commit // ""' tool/bake/toolchain.json)" ] && [ -n "$bundle" ] \
-            || { echo "::error::bake/toolchain.json pins no toolchain bundle for $TARGET"; exit 1; }
-          key="$(git -C tool ls-tree HEAD -- build.sh loaf.toml src tests .github/workflows/check.yml | git hash-object --stdin)"
+          key="$(git -C tool ls-tree HEAD -- build.sh loaf.toml src tests .github/actions/build-tool | git hash-object --stdin)"
           oras pull "ghcr.io/encero-systems/loaves.pub/toolchain/loaves-pub:$key-$TARGET" \
             --output "$RUNNER_TEMP/tool" \
             || { echo "::error::no loaves-pub binary for tool key $key yet; the check workflow publishes it when it passes"; exit 1; }
           tar -xzf "$RUNNER_TEMP/tool/loaves-pub.tar.gz" -C "$RUNNER_TEMP/tool"
+          commit="$("$RUNNER_TEMP/tool/loaves-pub" pin tool/bake/toolchain.comic commit)"
+          bundle="$("$RUNNER_TEMP/tool/loaves-pub" pin tool/bake/toolchain.comic "bundles.$TARGET")"
+          [ -n "$commit" ] && [ -n "$bundle" ] \
+            || { echo "::error::bake/toolchain.comic pins no toolchain bundle for $TARGET"; exit 1; }
           oras pull "ghcr.io/encero-systems/loaves.pub/toolchain/incan@$bundle" --output "$RUNNER_TEMP/bundle"
           for file in incan incan-lsp toolchain.tar.zst; do
             [ -f "$RUNNER_TEMP/bundle/$file" ] || { echo "::error::the pinned bundle has no $file"; exit 1; }
@@ -109,10 +110,11 @@ jobs:
       - name: Install the Rust toolchain the units are compiled with, twice
         # The second root compiles with a second copy at another path that also carries rust-src, so the gate below
         # proves a unit depends on neither where the toolchain is installed nor which components it has.
+        # Both carry `rustc-dev`: the bundle's `toolchain install` refuses a Rust without it.
         run: |
-          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component rustc-dev
           RUSTUP_HOME="$RUNNER_TEMP/rustup-src" CARGO_HOME="$RUNNER_TEMP/cargo-src" \
-            rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component rust-src
+            rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component rust-src --component rustc-dev
       - name: Install the bundle into one fresh home per root
         # A home's sysroot is fixed when the bundle is installed (`INCAN_SYSROOT`), and every compile in that home runs
         # its `rustc`: the first root links the default rustup's toolchain, the second the copy at the other path.
@@ -172,8 +174,8 @@ jobs:
           # A unit the closure refuses (one that does not compile, or misses a fact) and every unit that links it is
           # listed in the artifact, and nothing is published: pack-units takes only a closure that refused nothing.
           mkdir -p "$RUNNER_TEMP/units" "$RUNNER_TEMP/proposals"
-          jq -r '.refused[] | "\(.loaf)\t\(.version)\t\(.reason | split("\n")[0] | .[0:300])"' \
-            "$RUNNER_TEMP/first/result/closure.json" > "$RUNNER_TEMP/proposals/refused.tsv"
+          # One line per refused unit: its Loaf, its version and the first line of the reason, cut to 300 characters.
+          "$RUNNER_TEMP/tool/loaves-pub" refusals "$RUNNER_TEMP/first/result" > "$RUNNER_TEMP/proposals/refused.tsv"
           if [ -s "$RUNNER_TEMP/proposals/refused.tsv" ]; then
             echo "::error::$(wc -l < "$RUNNER_TEMP/proposals/refused.tsv") unit(s) refused; see refused.tsv in the packed-units artifact"
             cat "$RUNNER_TEMP/proposals/refused.tsv"
@@ -212,7 +214,7 @@ jobs:
         uses: oras-project/setup-oras@22ce207df3b08e061f537244349aac6ae1d214f6 # v1.2.4
       - name: Download the tool
         run: |
-          key="$(git -C tool ls-tree HEAD -- build.sh loaf.toml src tests .github/workflows/check.yml | git hash-object --stdin)"
+          key="$(git -C tool ls-tree HEAD -- build.sh loaf.toml src tests .github/actions/build-tool | git hash-object --stdin)"
           oras pull "ghcr.io/encero-systems/loaves.pub/toolchain/loaves-pub:$key-$TARGET" \
             --output "$RUNNER_TEMP/tool" \
             || { echo "::error::no loaves-pub binary for tool key $key yet; the check workflow publishes it when it passes"; exit 1; }
@@ -234,7 +236,7 @@ jobs:
           ATTESTATION: ${{ steps.attest.outputs.attestation-url }}
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
         run: |
-          commit="$(jq -r .commit tool/bake/toolchain.json)"
+          commit="$("$RUNNER_TEMP/tool/loaves-pub" pin tool/bake/toolchain.comic commit)"
           "$RUNNER_TEMP/tool/loaves-pub" push-units "$RUNNER_TEMP/units/closure" --builder registry \
             --attestation "$ATTESTATION" --toolchain "incan@$commit" \
             --proposals "$RUNNER_TEMP/proposals" --work "$RUNNER_TEMP/push"

@@ -1,5 +1,5 @@
 // Search, filters and Pull from the oven. Without this script the numbered catalog pages still list every item.
-import {PAGE_SIZE, licenseIdentifiers, pullFromOven, selectPackages} from './catalog-model.js';
+import {PAGE_SIZE, licenseIdentifiers, parseSearch, pullFromOven, selectPackages} from './catalog-model.js';
 
 const shell = document.getElementById('directory');
 const root = new URL(shell.dataset.root, location.href);
@@ -9,8 +9,8 @@ const form = document.getElementById('filters');
 async function loadPackages() {
   const response = await fetch(shell.dataset.searchIndex);
   if (!response.ok) throw Error('Search index unavailable');
-  const packages = await response.json();
-  if (!Array.isArray(packages) || packages.some(item => !/^[a-z0-9-]+\/[a-z0-9_.+-]+$/.test(item.name))) throw Error('Invalid search index');
+  const packages = parseSearch(await response.text());
+  if (packages.some(item => !/^[a-z0-9-]+\/[a-z0-9_.+-]+$/.test(item.name))) throw Error('Invalid search index');
   return packages;
 }
 

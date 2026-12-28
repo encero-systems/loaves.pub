@@ -3,8 +3,8 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync, readdirSync, readFileSync} from 'node:fs';
 import {join} from 'node:path';
-import {licenseIdentifiers, matchingPackages, pullFromOven, selectPackages} from '../assets/catalog-model.js';
-import {highlightBlock, renderDocument, renderMarkdown} from '../format-documents.mjs';
+import {licenseIdentifiers, matchingPackages, parseSearch, pullFromOven, selectPackages} from '../assets/catalog-model.js';
+import {highlightBlock, parseDocumentList, parseTokens, renderDocument, renderMarkdown} from '../format-documents.mjs';
 
 const item = (name, extra = {}) => ({name: `crates-io/${name}`, description: '', license: 'MIT', versions: 1, 'build-targets': [], ...extra});
 const params = text => new URLSearchParams(text);
@@ -12,6 +12,35 @@ const params = text => new URLSearchParams(text);
 test('a license expression names its identifiers, without its exceptions', () => {
   assert.deepEqual(licenseIdentifiers('(Apache-2.0 WITH LLVM-exception OR MIT) AND BSD-3-Clause'), ['Apache-2.0', 'MIT', 'BSD-3-Clause']);
   assert.deepEqual(licenseIdentifiers(''), []);
+});
+
+test('the search file reads back what the tool escaped', () => {
+  const text = 'name\tlatest\tversions\tdescription\tlicense\tbuild-targets\tcategories\tkeywords\n'
+    + 'crates-io/a\t1.0.0\t2\tone\\ttab\\nbreak \\\\ slash\\; semi\tMIT\t\tparsing;no-std\tkey\n';
+  assert.deepEqual(parseSearch(text), [{
+    name: 'crates-io/a', latest: '1.0.0', versions: 2, description: 'one\ttab\nbreak \\ slash; semi', license: 'MIT',
+    'build-targets': [], categories: ['parsing', 'no-std'], keywords: ['key'],
+  }]);
+  assert.throws(() => parseSearch('name\n'), /Invalid search index/);
+});
+
+test('the formatter reads its work list by the search file\'s rule', () => {
+  const text = 'kind\tname\tversion\tpath\tdigest\tformat\tbytes\tcontent\n'
+    + 'document\t\t\tdocs/a\\;b.md\tsha256:ab\tmarkdown\t3\tcontent/sha256/ab\n'
+    + 'manifest\tcrates-io/a\t1.0.0\tcrates-io/a/1.0.0/loaf.toml\t\t\t\t\n';
+  assert.deepEqual(parseDocumentList(text), [
+    {kind: 'document', name: '', version: '', path: 'docs/a;b.md', digest: 'sha256:ab', format: 'markdown', bytes: '3', content: 'content/sha256/ab'},
+    {kind: 'manifest', name: 'crates-io/a', version: '1.0.0', path: 'crates-io/a/1.0.0/loaf.toml', digest: '', format: '', bytes: '', content: ''},
+  ]);
+  assert.throws(() => parseDocumentList('kind\n'), /Invalid document list/);
+});
+
+test('the highlighter reads its words by the table rule and refuses an unknown kind', () => {
+  assert.deepEqual(parseTokens('kind\tword\nkeyword\tdef\ntype\tResult\nfunction\tprintln\n'), {
+    keyword: ['def'], type: ['Result'], built_in: ['println'],
+  });
+  assert.throws(() => parseTokens('kind\tword\nmacro\tx\n'), /Invalid token list/);
+  assert.throws(() => parseTokens('kind\tword\ntoString\tx\n'), /Invalid token list/);
 });
 
 test('a search ranks the exact name first and folds dashes and underscores', () => {
@@ -90,16 +119,18 @@ test('the design carries no third-party request and no preview text', () => {
 
 test('a rendered site has a page for every package and version', {skip: !process.env.SITE_OUT}, () => {
   const out = process.env.SITE_OUT;
-  const catalog = JSON.parse(readFileSync(join(out, 'catalog/index.json'), 'utf8'));
-  assert.equal(JSON.parse(readFileSync(join(out, 'assets/search.json'), 'utf8')).length, catalog.packages.length);
-  for (const summary of catalog.packages) {
-    assert.ok(existsSync(join(out, 'packages', summary.name, 'index.html')), summary.name);
-    const page = JSON.parse(readFileSync(join(out, summary.page), 'utf8'));
-    for (const version of page.versions) {
-      assert.ok(existsSync(join(out, 'packages', summary.name, 'versions', version.version, 'index.html')), `${summary.name} ${version.version}`);
+  const packages = parseSearch(readFileSync(join(out, 'assets/search.tsv'), 'utf8'));
+  assert.ok(packages.length > 0);
+  for (const item of packages) {
+    assert.ok(existsSync(join(out, 'packages', item.name, 'index.html')), item.name);
+    const versions = readdirSync(join(out, 'packages', item.name, 'versions'));
+    assert.equal(versions.length, item.versions, item.name);
+    assert.ok(versions.includes(item.latest), `${item.name} ${item.latest}`);
+    for (const version of versions) {
+      assert.ok(existsSync(join(out, 'packages', item.name, 'versions', version, 'index.html')), `${item.name} ${version}`);
     }
   }
-  for (const relative of ['index.html', 'catalog/index.html', '404.html', 'arcade/loaf-run/index.html', 'assets/site.css', 'catalog/policy.json']) {
+  for (const relative of ['index.html', 'catalog/index.html', '404.html', 'arcade/loaf-run/index.html', 'assets/site.css', 'catalog/index.comic', 'catalog/policy.comic']) {
     assert.ok(existsSync(join(out, relative)), relative);
   }
 });

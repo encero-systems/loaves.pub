@@ -52,7 +52,7 @@ jobs:
           version: 1.3.0
       - name: Pull the tool of this commit's key
         run: |
-          key="$(git -C tool ls-tree HEAD -- build.sh loaf.toml src tests .github/workflows/check.yml | git hash-object --stdin)"
+          key="$(git -C tool ls-tree HEAD -- build.sh loaf.toml src tests .github/actions/build-tool | git hash-object --stdin)"
           oras pull "ghcr.io/encero-systems/loaves.pub/toolchain/loaves-pub:$key-$TRIPLE" --output "$RUNNER_TEMP/tool" \
             || { echo "::error::no loaves-pub binary for tool key $key yet; the check workflow publishes it when it passes"; exit 1; }
           tar -xzf "$RUNNER_TEMP/tool/loaves-pub.tar.gz" -C "$RUNNER_TEMP/tool"
@@ -63,6 +63,9 @@ jobs:
       - name: Install the formatter's pinned packages
         working-directory: tool/site
         run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: List the documents to format
+        run: |
+          "$RUNNER_TEMP/tool/loaves-pub" site-documents --root index --formatted "$RUNNER_TEMP/formatted"
       - name: Format the documents
         working-directory: tool/site
         run: node format-documents.mjs "$GITHUB_WORKSPACE/index" "$RUNNER_TEMP/formatted"
@@ -72,7 +75,7 @@ jobs:
             --templates tool/site/templates --checkpoint "$(git -C index rev-parse HEAD)" --out out
           cp -R tool/site/assets tool/site/arcade out/
           cp -R index/catalog index/index index/crates-io index/content index/graphs index/events out/
-          # The signed audit feed (docs/signing.md), at <base>/audit/v1.json, and the root it is verified from, and every
+          # The signed audit feed (docs/signing.md), at <base>/audit/v2/, and the root it is verified from, and every
           # authored scope (docs/authored-loaves.md) that holds a publication.
           for served in audit keys encero encero-systems incan oven std; do
             [ ! -d "index/$served" ] || cp -R "index/$served" out/

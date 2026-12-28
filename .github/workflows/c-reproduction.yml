@@ -1,6 +1,6 @@
 name: c-reproduction
 
-# RFC 159's cross-host reproduction gate: every build host of the toolchain release in bake/c-toolchain/release.json
+# RFC 159's cross-host reproduction gate: every build host of the toolchain release in bake/c-toolchain/release.comic
 # compiles the same inputs with its own Clang build, and the gate passes only if every host produces byte-identical
 # results. A unit's identity can then name the release rather than the host that compiled it.
 #
@@ -18,6 +18,11 @@ on:
       - bake/c-toolchain/**
   workflow_dispatch:
 
+# A newer commit on a pull request replaces the run still going.
+concurrency:
+  group: c-reproduction-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -26,21 +31,57 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.plan.outputs.matrix }}
+      sysroots: ${{ steps.plan.outputs.sysroots }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-      - id: plan
+      - name: Install oras
+        uses: oras-project/setup-oras@22ce207df3b08e061f537244349aac6ae1d214f6 # v1.2.4
+      - name: Download the tool
+        # The tool reads the release's pins here, once: not every build host has a tool binary. The check workflow
+        # publishes the binary once its tool is on main, so a change that carries the tool itself has none yet, and the
+        # next step builds it from this commit the way check.yml does.
+        id: tool
         run: |
-          # The release's build hosts, each on the runner that is that host.
-          matrix="$(jq -c '{
-              "x86_64-unknown-linux-gnu": "ubuntu-latest",
-              "aarch64-unknown-linux-gnu": "ubuntu-24.04-arm",
-              "aarch64-apple-darwin": "macos-latest",
-              "x86_64-pc-windows-msvc": "windows-latest"
-            } as $runners
-            | {include: [.clang | keys[] | {host: ., runner: ($runners[.] // error("no runner for build host \(.)"))}]}' \
-            bake/c-toolchain/release.json)"
+          key="$(git ls-tree HEAD -- build.sh loaf.toml src tests .github/actions/build-tool | git hash-object --stdin)"
+          if oras pull "ghcr.io/encero-systems/loaves.pub/toolchain/loaves-pub:$key-x86_64-unknown-linux-gnu" --output "$RUNNER_TEMP/tool"; then
+            tar -xzf "$RUNNER_TEMP/tool/loaves-pub.tar.gz" -C "$RUNNER_TEMP/tool"
+            echo "binary=$RUNNER_TEMP/tool/loaves-pub" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice title=The plan builds the tool::no loaves-pub binary is published for tool key $key, so this run builds it"
+          fi
+      - name: Build the tool
+        if: steps.tool.outputs.binary == ''
+        uses: ./.github/actions/build-tool
+      - id: plan
+        env:
+          TOOL: ${{ steps.tool.outputs.binary || format('{0}/target/loaves-pub', github.workspace) }}
+        run: |
+          pin() { "$TOOL" pin bake/c-toolchain/release.comic "$1"; }
+          # The release's build hosts, each on the runner that is that host, with the Clang build it pins.
+          hosts="$(pin clang)"
+          include="[]"
+          for host in $hosts; do
+            case "$host" in
+              x86_64-unknown-linux-gnu) runner=ubuntu-latest ;;
+              aarch64-unknown-linux-gnu) runner=ubuntu-24.04-arm ;;
+              aarch64-apple-darwin) runner=macos-latest ;;
+              x86_64-pc-windows-msvc) runner=windows-latest ;;
+              *) echo "::error::no runner for build host $host"; exit 1 ;;
+            esac
+            clang="$(pin "clang.$host")"
+            include="$(jq -c --arg host "$host" --arg runner "$runner" --arg clang "$clang" \
+              '. + [{host: $host, runner: $runner, clang: $clang}]' <<< "$include")"
+          done
+          matrix="{\"include\":$include}"
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
           echo "$matrix"
+          # Each Linux target and its sysroot, `<target> <repository@digest>` per line.
+          targets="$(pin sysroots)"
+          {
+            echo "sysroots<<PINS"
+            for target in $targets; do echo "$target $(pin "sysroots.$target")"; done
+            echo "PINS"
+          } >> "$GITHUB_OUTPUT"
   compile:
     needs: plan
     strategy:
@@ -52,6 +93,8 @@ jobs:
         shell: bash
     env:
       HOST: ${{ matrix.host }}
+      CLANG: ${{ matrix.clang }}
+      SYSROOT_PINS: ${{ needs.plan.outputs.sysroots }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Install oras
@@ -62,8 +105,7 @@ jobs:
           work="$RUNNER_TEMP"
           [ "$RUNNER_OS" != Windows ] || work="$(cygpath -m "$RUNNER_TEMP")"
           echo "WORK=$work" >> "$GITHUB_ENV"
-          ref="$(jq -r --arg host "$HOST" '.clang[$host] | "\(.repository)@\(.digest)"' bake/c-toolchain/release.json)"
-          oras pull "ghcr.io/encero-systems/loaves.pub/$ref" -o "$work/clang-pull"
+          oras pull "ghcr.io/encero-systems/loaves.pub/$CLANG" -o "$work/clang-pull"
           mkdir -p "$work/clang" "$work/out"
           # Relative names only: GNU tar reads `D:` in an archive name as a remote host.
           ( cd "$work" && tar -xzf clang-pull/*.tar.gz -C clang --strip-components=1 )
@@ -98,13 +140,12 @@ jobs:
             hdiutil attach "$WORK/sysroots.sparseimage" -mountpoint "$sysroots" -nobrowse > /dev/null
           fi
           echo "SYSROOTS=$sysroots" >> "$GITHUB_ENV"
-          for target in $(jq -r '.sysroots | keys[]' bake/c-toolchain/release.json); do
-            ref="$(jq -r --arg t "$target" '.sysroots[$t] | "\(.repository)@\(.digest)"' bake/c-toolchain/release.json)"
+          while read -r target ref; do
             oras pull "ghcr.io/encero-systems/loaves.pub/$ref" -o "$WORK/sysroot-pull-$target"
             mkdir -p "$sysroots/$target"
             tar -xzf "$WORK/sysroot-pull-$target"/*.tar.gz -C "$sysroots/$target"
             echo "$target $(find "$sysroots/$target" -type f | wc -l | tr -d ' ') files"
-          done
+          done <<< "$SYSROOT_PINS"
       - name: Compile the corpus for every Linux target
         if: runner.os != 'Windows'
         run: |
@@ -124,7 +165,7 @@ jobs:
             flags=(-O2 -fPIC)
             for dir in $include; do flags+=("-I$dir"); done
             for define in $defines; do flags+=("-D$define"); done
-            for target in $(jq -r '.sysroots | keys[]' bake/c-toolchain/release.json); do
+            for target in $(cut -d ' ' -f1 <<< "$SYSROOT_PINS"); do
               objects="$WORK/obj/$target/$name"
               mkdir -p "$objects"
               files="$(cd "$src" && for pattern in $sources; do printf '%s\n' $pattern; done | LC_ALL=C sort -u)"
