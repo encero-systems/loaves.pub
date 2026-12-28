@@ -1,7 +1,8 @@
 """
 Signed statements on the files a resolver reads one at a time (RFC 125, "Registry identity and signing";
-docs/signing.md): every index file as a statement of kind `index`, and every rendered `loaf.toml` and `assets.json` as
-one of kind `manifest`.
+docs/signing.md): every index file as a statement of kind `index`, every rendered `loaf.toml` and `assets.json` as one
+of kind `manifest`, and the registry's policy, `catalog/policy.json`, as one of kind `policy`: a consumer holds its
+`registry-builder` to the bake identity it pins.
 
 A statement is the audit wire's `incan-registry-statement-v1` preimage over the file's exact bytes, with a `path=`
 line after `kind=` naming the file below the served base, signed by a delegated key; it lives beside its file as
@@ -41,8 +42,8 @@ pub model Target:
 
 pub def statement_targets(root: Path) -> Result[list[Target], str]:
     """
-    Every index file, and every rendered manifest (`loaf.toml` and `assets.json`) under `crates-io/` and the authored
-    scopes, sorted within each.
+    Every index file, every rendered manifest (`loaf.toml` and `assets.json`) under `crates-io/` and the authored
+    scopes, sorted within each, and `catalog/policy.json` once it is rendered.
     """
     mut targets: list[Target] = []
     for path in files_below(root / "index", "index")?:
@@ -52,6 +53,8 @@ pub def statement_targets(root: Path) -> Result[list[Target], str]:
             name = path.split("/")[len(path.split("/")) - 1]
             if (name == "loaf.toml" or name == "assets.json") and is_projection_file(path):
                 targets.append(Target(path=path, kind="manifest"))
+    if (root / "catalog" / "policy.json").is_file():
+        targets.append(Target(path="catalog/policy.json", kind="policy"))
     return Ok(targets)
 
 

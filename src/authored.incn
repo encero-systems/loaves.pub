@@ -370,7 +370,7 @@ pub def parse_yank_request(text: str, label: str) -> Result[YankRequest, str]:
     return Ok(YankRequest(action=action, package=package, version=version, reason=reason))
 
 
-def stored_text(root: Path, digest: str, what: str, label: str) -> Result[str, str]:
+pub def stored_text(root: Path, digest: str, what: str, label: str) -> Result[str, str]:
     """The UTF-8 text `content/` holds under `digest`, refused unless its bytes have that digest."""
     if not is_sha256_identity(digest):
         return Err(f"{label}: the {what} is named by its `sha256:` digest")
@@ -731,13 +731,19 @@ pub def admit_publication_verb(
     return Ok(f"published: {written}")
 
 
-pub def verified_run(gh: str, archive_file: str, bundle_file: str, publishers: list[TrustedPublisher]) -> Result[WorkflowRun, str]:
-    """The workflow run a trusted publisher's bundle verifies as, through `gh attestation verify`."""
+pub def gh_environment() -> Dict[str, str]:
+    """What `gh` runs with: its credentials, caches and the search path, and nothing else of this process."""
     mut environment: Dict[str, str] = {}
     for key in ["HOME", "PATH", "GH_TOKEN", "GITHUB_TOKEN", "XDG_CACHE_HOME", "XDG_CONFIG_HOME"]:
         match environment_value(key):
             Some(value) => environment[key] = value
             None => pass
+    return environment
+
+
+pub def verified_run(gh: str, archive_file: str, bundle_file: str, publishers: list[TrustedPublisher]) -> Result[WorkflowRun, str]:
+    """The workflow run a trusted publisher's bundle verifies as, through `gh attestation verify`."""
+    environment = gh_environment()
     mut refusals: list[str] = []
     for publisher in publishers:
         arguments = [

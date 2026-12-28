@@ -22,7 +22,7 @@ loaves-pub: the interim registry's tool. Admission (`check`), projection (`build
     loaves-pub push-source NAME VERSION [--revision N] --cache DIR --blobs DIR --work DIR [--registry HOST] [--namespace NS]
     loaves-pub pack-units RESULT --out DIR [--only NAME@VERSION,...] [--reproduces RESULT]
     loaves-pub push-units DIR --builder KIND --attestation REF --toolchain ID --proposals DIR --work DIR [--registry HOST] [--namespace NS]
-    loaves-pub admit-assets DIR --work DIR [--actor ACTOR] [--root DIR]
+    loaves-pub admit-assets DIR --bundle FILE --work DIR [--gh PATH] [--actor ACTOR] [--root DIR]
     loaves-pub fetch-sources LOCK --blobs DIR --work DIR [--registry HOST] [--namespace NS]
     loaves-pub describe-packages --work DIR [--registry HOST] [--namespace NS] [--root DIR]
     loaves-pub site --formatted DIR --templates DIR --checkpoint COMMIT --out DIR [--root DIR]
@@ -118,6 +118,7 @@ from events import (
     string_member,
 )
 from authored_intake import admit_publisher_assets_verb, admit_registry_asset, admit_yank_verb
+from builder_runs import BakeRun, check_registry_runs, registry_run_bundles
 from authored import (
     Authored,
     admit_publication_verb,
@@ -293,7 +294,9 @@ def check(invocation: Invocation) -> Result[None, str]:
     if len(stale) > 0:
         listed = ", ".join(stale)
         return Err(f"projections are out of date for [{listed}]; run loaves-pub build")
-    unclaimed = unclaimed_generated_inputs(root, state)? + unclaimed_graphs(root, events)? + unclaimed_content(root, state, authored.claimed_content())?
+    check_registry_runs(root, state, authored)?
+    also = authored.claimed_content() + registry_run_bundles(state, authored)
+    unclaimed = unclaimed_generated_inputs(root, state)? + unclaimed_graphs(root, events)? + unclaimed_content(root, state, also)?
     if len(unclaimed) > 0:
         listed = ", ".join(unclaimed)
         return Err(f"committed bytes no record names: [{listed}]; remove them or admit the fact that names them")
@@ -1164,14 +1167,17 @@ def admit_assets(invocation: Invocation) -> Result[None, str]:
 
     Each proposal is decided against the folded log before anything is written, and its archive is then pulled
     without credentials, as any consumer would, and must arrive with its digest: the index never names an asset that
-    is private, missing or other bytes.
+    is private, missing or other bytes. The pulled archive is then verified against `--bundle`, the Sigstore bundle the
+    bake run attested its units with, which must be the policy's bake workflow; the bundle is stored under `content/`
+    and the asset records the run (src/builder_runs.incn).
     """
     if len(invocation.positional) != 1:
-        return Err("usage: loaves-pub admit-assets DIR --work DIR [--actor ACTOR] [--root DIR]")
+        return Err("usage: loaves-pub admit-assets DIR --bundle FILE --work DIR [--gh PATH] [--actor ACTOR] [--root DIR]")
     directory = invocation.positional[0]
     root = invocation.root()
     mut state = replay(load_events(root)?, root)?
     work = make_directory(invocation.require("work")?)?
+    bake = BakeRun(gh=invocation.option("gh").unwrap_or("gh"), bundle_file=invocation.require("bundle")?)
     mut names: list[str] = []
     match Path(directory).iterdir():
         Ok(children) =>
@@ -1188,7 +1194,7 @@ def admit_assets(invocation: Invocation) -> Result[None, str]:
         if scope_name != "crates-io":
             location = member(member(proposal, "asset"), "location")
             source = Registry(host=string_member(location, "registry"), namespace="", work=work)
-            println(admit_registry_asset(root, proposal, source, invocation.actor(), label)?)
+            println(admit_registry_asset(root, proposal, source, bake, invocation.actor(), label)?)
             continue
         name = string_member(proposal, "name")
         version = string_member(proposal, "version")
@@ -1208,11 +1214,12 @@ def admit_assets(invocation: Invocation) -> Result[None, str]:
         location = member(asset, "location")
         source = Registry(host=string_member(location, "registry"), namespace="", work=work)
         anonymous_fetch(source, string_member(location, "repository"), string_member(asset, "archive"), work + "/fetched.tar")?
+        asset.set("run", bake.record(root, work + "/fetched.tar")?).unwrap()
         mut payload: Dict[str, JsonValue] = {}
         payload["binding"] = member(proposal, "binding")
         payload["asset"] = asset
         written = append_event(root, "asset", name, version, invocation.actor(), payload)?
-        state[key] = record
+        state[key] = admit_asset(state[key], member(proposal, "binding"), asset, label)?
         println(f"admitted asset: {written}")
     return build(invocation)
 

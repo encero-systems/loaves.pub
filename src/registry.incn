@@ -205,7 +205,8 @@ pub class Asset:
     payload digest inside it, who built it and on what attestation, where the archive is pushed, the full toolchain
     that built it (empty on an asset recorded before asset records named it), the revisions of the version it serves,
     and for a publisher-built unit `publisher`: the trusted publisher's verified run and the digest of the stored bundle
-    that attests the archive, which a consumer verifies the unit's provenance against.
+    that attests the archive, which a consumer verifies the unit's provenance against; for a registry-built unit
+    admitted since runs are recorded, `run`: the registry's bake run and its stored bundle, in the same form.
     """
 
     pub binding: Binding
@@ -219,6 +220,7 @@ pub class Asset:
     pub toolchain: str
     pub revisions: list[int]
     pub publisher: JsonValue
+    pub run: JsonValue
 
     def to_json(self) -> JsonValue:
         mut fields: Dict[str, JsonValue] = {
@@ -235,6 +237,8 @@ pub class Asset:
             fields["toolchain"] = JsonValue.string(self.toolchain)
         if self.publisher.is_object():
             fields["publisher"] = self.publisher
+        if self.run.is_object():
+            fields["run"] = self.run
         return JsonValue.object(fields)
 
 
