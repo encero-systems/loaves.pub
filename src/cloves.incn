@@ -43,10 +43,10 @@ pub class DerivedFrom:
     pub cksum: str
     pub subtree: str
 
-    def crate_name(self) -> str:
+    pub def crate_name(self) -> str:
         return self.loaf[len(scope()) + 1:]
 
-    def to_json(self) -> JsonValue:
+    pub def to_json(self) -> JsonValue:
         return JsonValue.object({
             "loaf": JsonValue.string(self.loaf),
             "version": JsonValue.string(self.version),
@@ -82,13 +82,13 @@ pub class Clove:
     pub publisher: str
     pub registry: str
 
-    def package(self) -> str:
+    pub def package(self) -> str:
         return CLOVE_SCOPE + "/" + self.name
 
-    def directory(self) -> str:
+    pub def directory(self) -> str:
         return f"{CLOVE_SCOPE}/{self.name}/{self.version}"
 
-    def derivation(self) -> Derivation:
+    pub def derivation(self) -> Derivation:
         return Derivation(
             package=self.package(),
             version=self.version,
@@ -97,7 +97,7 @@ pub class Clove:
             registry=self.registry,
         )
 
-    def index_line(self) -> JsonValue:
+    pub def index_line(self) -> JsonValue:
         """The version's line of `index/c/<name>` (docs/cloves.md, "The index line")."""
         return JsonValue.object({
             "name": JsonValue.string(self.package()),
@@ -465,7 +465,7 @@ pub def derive_clove(
     digest = digest_bytes(archive)
     write_file(blob_path(blobs, digest), archive, f"{package} {version}")?
     manifest = digest_text(manifest_text)
-    write_file(root / content_path(manifest), manifest_text.encode(), content_path(manifest))?
+    write_file(root.joinpath(content_path(manifest)), manifest_text.encode(), content_path(manifest))?
     payload: Dict[str, JsonValue] = {
         "archive": JsonValue.string(digest),
         "manifest": JsonValue.string(manifest),
@@ -479,10 +479,10 @@ pub def derive_clove(
             match fold_cloves(events, state, root):
                 Ok(_) => return Ok(f"derived: {package} {version} {digest} from {derived_from.loaf} {crate_version} `{subtree}/`, {written}; run loaves-pub build")
                 Err(message) =>
-                    (root / written).unlink().unwrap()
+                    root.joinpath(written).unlink().unwrap()
                     return Err(message)
         Err(message) =>
-            (root / written).unlink().unwrap()
+            root.joinpath(written).unlink().unwrap()
             return Err(message)
 
 

@@ -152,7 +152,7 @@ pub def admit_registry_asset(
     if recorded(publication, asset.unit_identity, asset.archive, label)?:
         return Ok(f"no-op: {label} is already recorded")
     anonymous_fetch(source, string_member(asset.location, "repository"), asset.archive, source.work + "/fetched.tar")?
-    mut recorded_value = value
+    mut recorded_value = value.clone()
     recorded_value.set("run", bake.record(root, source.work + "/fetched.tar")?).unwrap()
     payload: Dict[str, JsonValue] = {"binding": member(proposal, "binding"), "asset": recorded_value}
     written = append_scoped_event(root, "asset", publication.scope, publication.name, version, actor, payload)?

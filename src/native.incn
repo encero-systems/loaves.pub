@@ -100,7 +100,7 @@ pub def run_wrapper(role: str) -> Result[int, str]:
     directory = working_directory()?
     # A compile also writes its dependency file, the exact set of files it read; the object is unchanged.
     mut depfile = ""
-    mut actual = arguments
+    mut actual = arguments.clone()
     if role != "ar" and arguments.contains("-c") and not names_dependency_output(arguments):
         depfile = trace + "/" + digest_text(directory + "\n" + "\n".join(arguments))[7:] + ".d"
         actual = arguments + ["-MD", "-MF", depfile]
@@ -614,7 +614,7 @@ def implicit_reads(
             if beneath(path, owner_root):
                 continue
             return Err(f"the compile reads `{path}`, outside the package, OUT_DIR and the compiler owner")
-        mut root = manifest_dir
+        mut root = manifest_dir.clone()
         if generated:
             root = out_dir
         holders = holding_sources(path, sources, root, generated)
@@ -656,7 +656,7 @@ def holding_sources(path: str, sources: Dict[str, JsonValue], root: str, generat
         if (kind == "out") != generated:
             continue
         relative = string_member(source, "path")
-        mut absolute = root
+        mut absolute = root.clone()
         if relative != ".":
             absolute = root + "/" + relative
         # A tree holds what lies below it: a package `tree`, or an `out` source that catalogs members.
@@ -828,7 +828,7 @@ pub def portable_beneath(owner: str, path: str, field: str) -> Result[str, str]:
 
 pub def common_ancestor(paths: list[str]) -> Result[str, str]:
     """The longest directory every path lies beneath."""
-    mut candidate = paths[0]
+    mut candidate = paths[0].clone()
     while len(candidate) > 1:
         mut all_beneath = true
         for path in paths:

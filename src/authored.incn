@@ -49,10 +49,10 @@ pub class TrustedPublisher:
     pub workflow: str
     pub git_ref: str
 
-    def same_entry(self, other: TrustedPublisher) -> bool:
+    pub def same_entry(self, other: TrustedPublisher) -> bool:
         return self.scope == other.scope and self.repository == other.repository and self.workflow == other.workflow and self.git_ref == other.git_ref
 
-    def accepts(self, repository: str, workflow: str, git_ref: str) -> bool:
+    pub def accepts(self, repository: str, workflow: str, git_ref: str) -> bool:
         """Whether a run of `repository`'s `workflow` at `git_ref` is this publisher; a `ref` ending in `*` is a prefix."""
         if repository != self.repository or workflow != self.workflow:
             return false
@@ -84,13 +84,13 @@ pub class Publication:
     # The digests of what later events stored under `content/`: asset bundles, yank requests and their bundles.
     pub evidence: list[str]
 
-    def package(self) -> str:
+    pub def package(self) -> str:
         return self.scope + "/" + self.name
 
-    def directory(self) -> str:
+    pub def directory(self) -> str:
         return f"{self.scope}/{self.name}/{self.version}"
 
-    def index_line(self) -> JsonValue:
+    pub def index_line(self) -> JsonValue:
         """The version's line of `index/<scope>/<name>` (docs/authored-loaves.md, "The index line")."""
         mut facets: list[JsonValue] = []
         for facet in self.facets:
@@ -119,14 +119,14 @@ pub class Authored:
     pub publishers: list[TrustedPublisher]
     pub publications: Dict[str, Publication]
 
-    def publishers_of(self, scope_name: str) -> list[TrustedPublisher]:
+    pub def publishers_of(self, scope_name: str) -> list[TrustedPublisher]:
         mut out: list[TrustedPublisher] = []
         for publisher in self.publishers:
             if publisher.scope == scope_name:
                 out.append(publisher)
         return out
 
-    def claimed_content(self) -> list[str]:
+    pub def claimed_content(self) -> list[str]:
         """The `content/` files the publications name: each manifest, attestation bundle and later evidence."""
         mut out: list[str] = []
         for key in keys_of(self.publications):
@@ -276,7 +276,7 @@ def fold_publication(publishers: list[TrustedPublisher], event: Event, root: Pat
 
 def fold_publication_event(publishers: list[TrustedPublisher], initial: Publication, event: Event, root: Path) -> Result[Publication, str]:
     """An asset, a yank or unyank, or an advisory about a published authored version."""
-    mut publication = initial
+    mut publication = initial.clone()
     if event.kind == "asset":
         require_toolchain(event.payload("asset"), event.label)?
         asset = asset_from_event(event.payload("binding"), event.payload("asset"), 1, event.label)?
@@ -604,7 +604,7 @@ def is_workflow_path(text: str) -> bool:
 def is_ref_pattern(text: str) -> bool:
     if not text.startswith("refs/") or len(text) < 6 or text.contains(" ") or text.contains("@"):
         return false
-    mut stem = text
+    mut stem = text.clone()
     if text.endswith("*"):
         stem = text[0:len(text) - 1]
     return not stem.contains("*")
@@ -700,8 +700,8 @@ pub def admit_publication_verb(
     archive = digest_bytes(data)
     manifest = digest_bytes(manifest_data)
     bundle = digest_bytes(bundle_data)
-    write_file(root / content_path(manifest), manifest_data, content_path(manifest))?
-    write_file(root / content_path(bundle), bundle_data, content_path(bundle))?
+    write_file(root.joinpath(content_path(manifest)), manifest_data, content_path(manifest))?
+    write_file(root.joinpath(content_path(bundle)), bundle_data, content_path(bundle))?
     write_file(blob_path(Path(blobs), archive), data, archive_file)?
     mut facet_values: list[JsonValue] = []
     for facet in sorted(facets):

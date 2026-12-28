@@ -27,11 +27,7 @@ def error_of[T](result: Result[T, str]) -> str:
 
 
 def text_of(data: bytes) -> str:
-    # Unwrapping `decode()` stops the 0.6.0-dev.8 test build (encero-systems/incan#2499, fixed after dev.8: native
-    # lowering rejects `unwrap` through `ValidationError` Debug), so the error is matched away until the pin moves.
-    match data.decode():
-        Ok(text) => return text
-        Err(_) => return ""
+    return data.decode().unwrap()
 
 
 def crate_archive() -> bytes:
@@ -146,8 +142,8 @@ def adopted_root(root: Path, blobs: Path) -> None:
 
 def test_a_derived_clove_folds_projects_and_derives_again() -> None:
     directory = TemporaryDirectory.try_new().unwrap()
-    root = directory.path() / "index"
-    blobs = directory.path() / "blobs"
+    root = directory.path().joinpath("index")
+    blobs = directory.path().joinpath("blobs")
     adopted_root(root, blobs)
     state = replay(load_events(root).unwrap(), root).unwrap()
     said = derive_clove(root, "c/demo", "1.0.0", manifest(""), "crates-io/vendorer@0.3.0", "vendor", blobs, state, "tests").unwrap()
@@ -173,7 +169,7 @@ def test_a_derived_clove_folds_projects_and_derives_again() -> None:
     assert_eq(len(verify_clove_archives(cloves, blobs).unwrap()), 0)
     # The projections are signed like every other reserved scope's.
     for path in ["index/c/demo", "c/demo/1.0.0/loaf.toml"]:
-        write_text(root / path, files[path], path).unwrap()
+        write_text(root.joinpath(path), files[path], path).unwrap()
     mut targets: list[str] = []
     for target in statement_targets(root).unwrap():
         targets.append(target.path)

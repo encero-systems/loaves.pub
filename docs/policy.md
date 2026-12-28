@@ -32,7 +32,7 @@ A crates.io version enters adoption only once it is 72 hours old (`release-age-f
 
 An asset is kept while its toolchain is supported, and its record names that toolchain as `incan@<commit>`. Once a toolchain leaves this list, the bytes of its assets may be removed by a signed `retire` event; a removed asset is an ordinary miss, and the consumer bakes from source. Nothing is removed because of age or total size.
 
-The supported set is the release the project's CI builds with: `incan@0cb030e9c6d9817c620e481854e7d6f6440fd9d6`, the 0.6.0-dev.8 bundles.
+The supported set is `incan@0cb030e9c6d9817c620e481854e7d6f6440fd9d6`, the 0.6.0-dev.8 bundles. The release the tool itself is built with does not change it.
 
 ## Registry builder
 

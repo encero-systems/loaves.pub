@@ -34,7 +34,7 @@ pub class Event:
     pub version: str
     pub body: JsonValue
 
-    def payload(self, key: str) -> JsonValue:
+    pub def payload(self, key: str) -> JsonValue:
         """The named payload member, or an empty object when the event has none."""
         match self.body.get(key):
             Some(value) => return value
@@ -172,7 +172,7 @@ pub def append_scoped_event(
     Write the next event of the log and return its path relative to the root. An empty `name` and `version` make the
     subject the scope alone, as a `trusted-publisher` event's is.
     """
-    events_dir = root / "events"
+    events_dir = root.joinpath("events")
     match events_dir.mkdir(parents=true, exist_ok=true):
         Ok(_) => pass
         Err(error) => return Err(f"events/: {error.message()}")
@@ -183,7 +183,7 @@ pub def append_scoped_event(
     body["at"] = JsonValue.string(timestamp()?)
     body["actor"] = JsonValue.string(actor)
     mut subject: Dict[str, JsonValue] = {"scope": JsonValue.string(subject_scope)}
-    mut slug = subject_scope
+    mut slug = subject_scope.clone()
     if len(name) > 0:
         subject["name"] = JsonValue.string(name)
         subject["version"] = JsonValue.string(version)
@@ -196,7 +196,7 @@ pub def append_scoped_event(
     body["signature"] = JsonValue.null()
     file_name = f"{sequence_text(sequence)}-{kind}-{slug}.json"
     relative = f"events/{file_name}"
-    write_text(root / "events" / file_name, pretty(JsonValue.object(body))? + "\n", relative)?
+    write_text(root.joinpath("events").joinpath(file_name), pretty(JsonValue.object(body))? + "\n", relative)?
     return Ok(relative)
 
 

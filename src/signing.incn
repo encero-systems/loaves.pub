@@ -135,7 +135,7 @@ pub model OpenSsl:
     pub program: str
     pub work: str
 
-    def sign(self, key_file: str, message: bytes) -> Result[str, str]:
+    pub def sign(self, key_file: str, message: bytes) -> Result[str, str]:
         """The Ed25519 signature of `message` by the private key in `key_file`, as lowercase hex."""
         write_bytes(self.work + "/message", message)?
         ran = run_program(self.program, [
@@ -145,7 +145,7 @@ pub model OpenSsl:
             return Err(f"{key_file}: OpenSSL could not sign with it: {text_of(ran.stderr).strip()}")
         return Ok(hex.hexlify(read_bytes(self.work + "/signature")?))
 
-    def verify(self, key: PublicKey, message: bytes, signature: str, label: str) -> Result[None, str]:
+    pub def verify(self, key: PublicKey, message: bytes, signature: str, label: str) -> Result[None, str]:
         """Refuse unless `signature` (hex) is `key`'s signature over `message`."""
         mut value = b""
         match hex.unhexlify(signature):
@@ -166,7 +166,7 @@ pub model OpenSsl:
             return Err(f"{label}: the signature does not verify under key {key.id}")
         return Ok(None)
 
-    def public_key(self, key_file: str) -> Result[PublicKey, str]:
+    pub def public_key(self, key_file: str) -> Result[PublicKey, str]:
         """The public half of the private key in `key_file`."""
         ran = run_program(self.program, ["pkey", "-in", canonical_path(key_file)?, "-pubout", "-outform", "DER", "-out", self.work + "/public.der"], {}, self.work)?
         if not ran.success:
@@ -234,7 +234,7 @@ pub model Entry:
     pub payload: str
     pub signature: str
 
-    def preimage(self, registry: str, payload: bytes) -> bytes:
+    pub def preimage(self, registry: str, payload: bytes) -> bytes:
         """The exact bytes this entry's signature covers; `payload` is a statement's decoded payload."""
         if self.kind == "delegate":
             return delegation_preimage(registry, self.key)
@@ -242,7 +242,7 @@ pub model Entry:
             return revocation_preimage(registry, self.key, self.sequence, self.reason)
         return statement_preimage(registry, self.key, "event", self.sequence, payload)
 
-    def json(self) -> JsonValue:
+    pub def json(self) -> JsonValue:
         mut members: Dict[str, JsonValue] = {
             "sequence": JsonValue.int(self.sequence),
             "kind": JsonValue.string(self.kind),
@@ -266,7 +266,7 @@ pub model Checkpoint:
     pub key: str
     pub signature: str
 
-    def json(self) -> JsonValue:
+    pub def json(self) -> JsonValue:
         return JsonValue.object({
             "head": JsonValue.string(self.head),
             "length": JsonValue.int(self.length),
@@ -284,7 +284,7 @@ pub model Feed:
     pub checkpoint: Option[Checkpoint]
     pub entries: list[Entry]
 
-    def text(self) -> Result[str, str]:
+    pub def text(self) -> Result[str, str]:
         """The served document: one envelope per line, so a new day's feed differs from the last by its tail."""
         mut checkpoint = "null"
         match self.checkpoint:
@@ -400,13 +400,13 @@ pub model Verified:
     pub head: str
     pub checkpoint: Option[Checkpoint]
 
-    def active(self, key_id: str, position: int) -> bool:
+    pub def active(self, key_id: str, position: int) -> bool:
         """Whether `key_id` may sign at `position`; a key revoked at sequence r signs nothing after r."""
         if not has_key(self.delegated, key_id):
             return false
         return not has_key(self.revoked, key_id) or position <= self.revoked[key_id]
 
-    def in_force_after(self, key_id: str, length: int) -> bool:
+    pub def in_force_after(self, key_id: str, length: int) -> bool:
         """Whether `key_id` signs what holds after envelope `length`: delegated by then, and not revoked by then."""
         if not has_key(self.delegated_at, key_id) or self.delegated_at[key_id] > length:
             return false
@@ -513,7 +513,7 @@ pub def check_feed(root: Path, events: list[Event], at_head: bool) -> Result[Che
     """`check`'s verdict on the feed. With `at_head`, it must cover every event under a checkpoint of all of it."""
     match read_root(root)?:
         None =>
-            if (root / FEED_PATH).is_file():
+            if root.joinpath(FEED_PATH).is_file():
                 return Err(f"{FEED_PATH}: a feed, but keys/root.json names no root to verify it from")
             if at_head:
                 return Err("keys/root.json names no root, so nothing is signed")
@@ -547,8 +547,8 @@ pub def sign_log(root: Path, events: list[Event], key_file: str, ssl: OpenSsl) -
     key = ssl.public_key(key_file)?
     if not verified.active(key.id, len(feed.entries) + 1):
         return Err(f"{key_file}: key {key.id} is not one the root delegated and has not revoked")
-    mut entries = feed.entries
-    mut head = verified.head
+    mut entries = feed.entries.clone()
+    mut head = verified.head.clone()
     for event in events[covered:]:
         sequence = len(entries) + 1
         payload = event_payload(event)?
@@ -566,7 +566,7 @@ pub def sign_log(root: Path, events: list[Event], key_file: str, ssl: OpenSsl) -
     signed = statement_preimage(feed.registry, key.id, "checkpoint", length, payload)
     checkpoint = Checkpoint(head=head, length=length, timestamp=timestamp, key=key.id, signature=ssl.sign(key_file, signed)?)
     updated = Feed(registry=feed.registry, checkpoint=Some(checkpoint), entries=entries)
-    write_text(root / FEED_PATH, updated.text()?, FEED_PATH)?
+    write_text(root.joinpath(FEED_PATH), updated.text()?, FEED_PATH)?
     return Ok(Signed(
         message=f"signed {len(events) - covered} event(s); checkpoint {timestamp} at {length}",
         verified=verified,
@@ -592,7 +592,7 @@ pub def delegate(root: Path, root_key_file: str, key_text: str, ssl: OpenSsl) ->
             feed = required_feed(root)?
             verify_feed(feed, root_key, load_events(root)?, ssl)?
         None =>
-            if (root / FEED_PATH).is_file():
+            if root.joinpath(FEED_PATH).is_file():
                 return Err(f"{FEED_PATH}: a feed, but keys/root.json names no root to verify it from")
             write_root(root, signer)?
     sequence = len(feed.entries) + 1
@@ -600,7 +600,7 @@ pub def delegate(root: Path, root_key_file: str, key_text: str, ssl: OpenSsl) ->
     mut entries = feed.entries
     entries.append(Entry(sequence=sequence, kind="delegate", key=key.raw, reason="", payload="", signature=signature))
     updated = Feed(registry=feed.registry, checkpoint=feed.checkpoint, entries=entries)
-    write_text(root / FEED_PATH, updated.text()?, FEED_PATH)?
+    write_text(root.joinpath(FEED_PATH), updated.text()?, FEED_PATH)?
     return Ok(f"delegated {key.id} at {sequence}; run loaves-pub sign for a checkpoint")
 
 
@@ -617,10 +617,10 @@ pub def revoke(root: Path, root_key_file: str, key_id: str, reason: str, ssl: Op
     if not verified.active(key_id, sequence):
         return Err(f"--key: {key_id} is not a key in force")
     signature = ssl.sign(root_key_file, revocation_preimage(feed.registry, key_id, sequence, reason))?
-    mut entries = feed.entries
+    mut entries = feed.entries.clone()
     entries.append(Entry(sequence=sequence, kind="revoke-key", key=key_id, reason=reason, payload="", signature=signature))
     updated = Feed(registry=feed.registry, checkpoint=feed.checkpoint, entries=entries)
-    write_text(root / FEED_PATH, updated.text()?, FEED_PATH)?
+    write_text(root.joinpath(FEED_PATH), updated.text()?, FEED_PATH)?
     return Ok(f"revoked {key_id} at {sequence}; run loaves-pub sign with a key in force for a checkpoint")
 
 

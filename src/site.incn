@@ -80,7 +80,7 @@ pub def checked_identity(name: str) -> Result[str, str]:
 pub def expand(template: str, values: Dict[str, str]) -> Result[str, str]:
     """Fill a template's `{{token}}`s once: a value is never expanded again, so a README can say `{{root}}`."""
     chunks = template.split("{{")
-    mut out = chunks[0]
+    mut out = chunks[0].clone()
     for chunk in chunks[1:]:
         parts = chunk.split("}}")
         if len(parts) < 2 or not has_key(values, parts[0]):
@@ -144,11 +144,11 @@ def source_url(version: JsonValue, document: JsonValue, url: str) -> str:
     package_path = string_member(member(version, "vcs"), "path")
     document_path = string_member(document, "path")
     if url.startswith("#"):
-        mut full = document_path
+        mut full = document_path.clone()
         if len(package_path) > 0:
             full = package_path + "/" + document_path
         return repository + "/blob/" + commit + "/" + full + url
-    mut directory = package_path
+    mut directory = package_path.clone()
     parts = document_path.split("/")
     if len(parts) > 1:
         if len(directory) > 0:
@@ -162,10 +162,10 @@ def source_url(version: JsonValue, document: JsonValue, url: str) -> str:
 def rewrite_links(fragment: str, version: JsonValue, document: JsonValue) -> str:
     """A document's relative links resolved against its source: on this site they would point nowhere."""
     chunks = fragment.split("href=\"")
-    mut out = chunks[0]
+    mut out = chunks[0].clone()
     for chunk in chunks[1:]:
         parts = chunk.split("\"")
-        mut destination = parts[0]
+        mut destination = parts[0].clone()
         if not destination.contains(":") and not destination.startswith("//"):
             destination = escape(source_url(version, document, destination))
         out = out + "href=\"" + destination + "\"" + "\"".join(parts[1:])
@@ -201,7 +201,7 @@ pub def feature_paths(features: JsonValue) -> Dict[str, str]:
         pending.append("default")
     mut cursor = 0
     while cursor < len(pending):
-        name = pending[cursor]
+        name = pending[cursor].clone()
         cursor += 1
         mut edges: list[str] = []
         for edge in items_of(features, name):
@@ -356,7 +356,7 @@ def builds_markup(version: JsonValue) -> str:
         if group != current_group:
             out = out + "<details class=\"profile-group\"><summary><strong>" + escape(parts[1]) + "</strong><span>" + plural(groups[group], "feature set") + "</span></summary><p class=\"build-tool\">" + escape(parts[2]) + "</p><ul class=\"build-variants\">"
             current_group = group
-        mut label = parts[3]
+        mut label = parts[3].clone()
         if len(label) == 0:
             label = "No enabled features"
         out = out + "<li><details><summary><span>" + escape(label) + "</span><small>" + plural(counts[key], "unit") + "</small></summary><ul class=\"unit-list\">" + units[key] + "</ul></details></li>"
@@ -440,7 +440,7 @@ def provenance_section(site: Site, package: JsonValue, version: JsonValue) -> Re
         if len(reason) > 0:
             body = body + "<p class=\"table-note\">Revision " + int_text(revision, "revision") + " corrected the one before it: " + escape(reason) + "</p>"
     fragment = "manifests/" + name + "/" + number + ".html"
-    body = body + "<details><summary>Recorded loaf.toml</summary>" + read_text(site.formatted / fragment, fragment)? + "</details>"
+    body = body + "<details><summary>Recorded loaf.toml</summary>" + read_text(site.formatted.joinpath(fragment), fragment)? + "</details>"
     return Ok(body)
 
 
@@ -691,7 +691,7 @@ def searchable(summary: JsonValue, latest: JsonValue) -> JsonValue:
 
 pub def render_site(root: Path, formatted: Path, templates: Path, out: Path, checkpoint: str) -> Result[int, str]:
     """Write every page under `out` from the catalog at `root`, and return how many version pages it wrote."""
-    catalog = read_json(root / "catalog" / "index.json", "catalog/index.json")?
+    catalog = read_json(root.joinpath("catalog").joinpath("index.json"), "catalog/index.json")?
     mut packages: list[JsonValue] = []
     mut summaries: list[JsonValue] = []
     mut known: Dict[str, bool] = {}
@@ -699,7 +699,7 @@ pub def render_site(root: Path, formatted: Path, templates: Path, out: Path, che
     for summary in items_of(catalog, "packages"):
         name = checked_identity(string_member(summary, "name"))?
         known[name] = true
-        package = read_json(root / string_member(summary, "page"), string_member(summary, "page"))?
+        package = read_json(root.joinpath(string_member(summary, "page")), string_member(summary, "page"))?
         packages.append(package)
         for version in items_of(package, "versions"):
             number = checked_component(string_member(version, "version"))?
@@ -714,14 +714,14 @@ pub def render_site(root: Path, formatted: Path, templates: Path, out: Path, che
         root=root,
         formatted=formatted,
         checkpoint=checkpoint,
-        package_template=read_text(templates / "package.html", "package.html")?,
-        head=read_text(templates / "head.html", "head.html")?,
-        header=read_text(templates / "header.html", "header.html")?,
-        footer=read_text(templates / "footer.html", "footer.html")?.replace("{{checkpoint}}", escape(checkpoint)).replace("{{short}}", escape(checkpoint[0:12])),
+        package_template=read_text(templates.joinpath("package.html"), "package.html")?,
+        head=read_text(templates.joinpath("head.html"), "head.html")?,
+        header=read_text(templates.joinpath("header.html"), "header.html")?,
+        footer=read_text(templates.joinpath("footer.html"), "footer.html")?.replace("{{checkpoint}}", escape(checkpoint)).replace("{{short}}", escape(checkpoint[0:12])),
         known=known,
         dependents=dependents,
     )
-    write_text(out / "assets" / "search.json", JsonValue.array(summaries).to_json().unwrap() + "\n", "assets/search.json")?
+    write_text(out.joinpath("assets").joinpath("search.json"), JsonValue.array(summaries).to_json().unwrap() + "\n", "assets/search.json")?
     mut written = 0
     for index in range(len(packages)):
         package = packages[index]
@@ -730,11 +730,11 @@ pub def render_site(root: Path, formatted: Path, templates: Path, out: Path, che
         for version in items_of(package, "versions"):
             number = string_member(version, "version")
             relative = "packages/" + name + "/versions/" + number + "/index.html"
-            write_text(out / relative, package_page(site, package, version, latest, "../../../../../")?, relative)?
+            write_text(out.joinpath(relative), package_page(site, package, version, latest, "../../../../../")?, relative)?
             written += 1
             if number == latest:
                 landing = "packages/" + name + "/index.html"
-                write_text(out / landing, package_page(site, package, version, latest, "../../../")?, landing)?
+                write_text(out.joinpath(landing), package_page(site, package, version, latest, "../../../")?, landing)?
     catalog_pages(site, summaries, templates, out)?
     home_page(site, summaries, member(catalog, "counts"), templates, out)?
     shell_page(site, "loaf-run.html", "../../", templates, out, "arcade/loaf-run/index.html")?
