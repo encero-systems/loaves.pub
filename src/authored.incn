@@ -447,6 +447,8 @@ def index_dependency(key: str, value: TomlValue, label: str) -> Result[IndexDepe
         Err(_) => return Err(f"{where} is a table naming `loaf` and `version`")
     if has_key(table, "path"):
         return Err(f"{where}: a published Loaf has no `path` dependency")
+    if has_key(table, "git"):
+        return Err(f"{where}: a published Loaf has no Git dependency; it depends on registry Loaves only")
     if has_key(table, "crate"):
         return Err(f"{where}: a crates.io crate is named by the Loaf adopted from it, `loaf = \"crates-io/<crate>\"`, as Oven requires")
     if not has_key(table, "loaf") or not has_key(table, "version"):
@@ -605,6 +607,46 @@ def is_commit(text: str) -> bool:
     return true
 
 
+# What a license file at a Loaf's root is called, without regard to case; Oven's publication uses the same names.
+const LICENSE_PREFIXES: FrozenList[str] = ["license", "licence", "copying", "unlicense"]
+const README_PREFIX: str = "readme"
+const CLOSURE_LOCK: str = "oven.lock"
+
+
+pub def require_carried(members: list[str], manifest: str, label: str) -> Result[None, str]:
+    """
+    Refuse a source Loaf archive that lacks what RFC 125 says a published one carries: a license file and a README,
+    each at the root or at the path the manifest names (`license-file`, `readme`), and the lock of its own resolved
+    closure. `oven publish` refuses the same before it packs, so only an archive made another way gets this far.
+    """
+    document = parse_manifest(manifest, label)?
+    named_license = manifest_text_at(document, "project.license-file")
+    named_readme = manifest_text_at(document, "project.readme")
+    mut license = false
+    mut readme = false
+    mut lock = false
+    for member in members:
+        if member == CLOSURE_LOCK:
+            lock = true
+        at_root = not member.contains("/")
+        lowered = member.lower()
+        if member == named_readme or (at_root and lowered.startswith(README_PREFIX)):
+            readme = true
+        if member == named_license:
+            license = true
+        elif at_root:
+            for prefix in LICENSE_PREFIXES:
+                if lowered.startswith(prefix):
+                    license = true
+    if not license:
+        return Err(f"{label}: a published Loaf carries a license file at its root, or names one as `license-file`")
+    if not readme:
+        return Err(f"{label}: a published Loaf carries a README at its root, or names one as `readme`")
+    if not lock:
+        return Err(f"{label}: a published Loaf carries `{CLOSURE_LOCK}`, the lock of its own resolved closure")
+    return Ok(None)
+
+
 def parse_manifest(text: str, label: str) -> Result[TomlValue, str]:
     match TomlValue.parse(text):
         Ok(document) => return Ok(document)
@@ -664,7 +706,9 @@ pub def admit_publication_verb(
     mut manifest_data = b""
     mut has_manifest = false
     mut incan_sources = false
+    mut members: list[str] = []
     for entry in read_archive(data)?:
+        members.append(entry.path)
         if entry.path == "loaf.toml":
             manifest_data = entry.data
             has_manifest = true
@@ -672,6 +716,7 @@ pub def admit_publication_verb(
             incan_sources = true
     if not has_manifest:
         return Err(f"{archive_file}: a source Loaf holds its `loaf.toml` at the root")
+    require_carried(members, manifest_data.decode().unwrap_or(""), archive_file)?
     # In the order of their names, which a publication's facets keep: `incan`, then `rust`.
     mut facets: list[Facet] = []
     if incan_sources:
