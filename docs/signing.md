@@ -74,7 +74,7 @@ Sequences count from 1 across the whole feed, one per envelope. An envelope is o
 | `revoke-key` (`RevokeKey`) | `sequence`, `key` (a key id), `reason`, `signature` | the root ends `key`: it signs no envelope after this position, and no checkpoint after it |
 | `statement` (`Statement`) | `sequence`, `key`, `kind` (the event's kind), `file` (its file name under `events/`), `event_id` (`sha256:` and the SHA-256 of the file's bytes), `subject` (the event's scope, name and version), `signature` | a delegated key in force states one event of the log other than an advisory |
 | `advisory` (`Advisory`) | `sequence`, `key`, `file`, `event_id`, `subject` (`scope`, `name`, `version`), `action` (`Publish` or `Withdraw`), `reason`, `signature`, and for a withdrawal `withdraws` (the event id of the advisory it withdraws) | a delegated key in force states one `advisory` event, carrying every field its signature covers, so a consumer acts on it without fetching the event. A withdrawal is a log event of its own: `file` and `event_id` name its own event file, and a reader clears the advisory `withdraws` names. `loaves-pub` writes no withdrawal yet |
-| `revoke` (`Revoke`) | `sequence`, `key`, `kind` (`Publisher` or `Artifact`), `target`, `reason`, `signature` | a delegated key in force withdraws trust from a publisher identity or an artifact; no event file stands behind it, and `loaves-pub` writes none |
+| `revoke` (`Revoke`) | `sequence`, `key`, `kind` (`Publisher` or `Artifact`), `target`, `reason`, `signature` | a delegated key in force withdraws trust from a publisher identity or an artifact; no event file stands behind it; `loaves-pub revoke` writes it ([Revoking a publisher or an artifact](#revoking-a-publisher-or-an-artifact)) |
 
 Statements and advisories state the events of `events/` in log order: the k-th of them states the k-th event, a statement naming exactly its kind, file, id and subject, and an advisory its file, id, subject and text with action `Publish`. Key envelopes and revocations live only in the feed, so sequence numbers count envelopes, not events. Events the feed does not state yet are not part of the registry's signed state.
 
@@ -153,6 +153,19 @@ payload-sha256=<SHA-256 of the file>
 ```
 
 `payload_sha256` is repeated in the statement only so a stale one is found without verifying it. `sequence` is the length of the audit feed when the file was signed. A file whose bytes have not changed keeps its statement from an earlier length; `sign` signs a new statement for every file whose bytes changed and removes the statement of a file that is gone. An index file's statement is current only from the latest `statement` or `advisory` envelope naming its package (`scope` and `name` both present) on: `sign` signs it again when its `sequence` is earlier than that envelope's, bytes changed or not, since an event can leave the file's bytes as they were (a second attestation of a binding, a repeated fact or asset, a yank of a yanked version, or a yank and unyank in one run). A scope-only subject names no package. Envelope and checkpoint statements have no `path=` line.
+
+## Revoking a publisher or an artifact
+
+`loaves-pub revoke publisher|artifact TARGET --key PEM --reason TEXT` appends one `revoke` envelope, signed by a delegated key in force, and `sign` then gives the checkpoint that puts it in force for readers. The `revoke` workflow does both with the online key, verifies the result with `check --signed` and pushes `index`.
+
+A reader compares a revocation with an authored version by exact text, and Oven refuses a revocation in any other spelling as malformed, together with every authored version it was about to select. So `revoke` writes a target only in its one spelling:
+
+| kind | target | what a reader then refuses |
+|---|---|---|
+| `publisher` | the workflow identity an authored index line records as `publisher`: `https://github.com/OWNER/REPOSITORY/.github/workflows/FILE@REF`, with a full `refs/` name | every authored version that identity published |
+| `artifact` | a source Loaf digest, `sha256:` and 64 lowercase hex digits, as an index line's `cksum` | the version whose source Loaf it is |
+
+A target is revoked once; a second `revoke` of it is refused. The root key signs key envelopes only, so it does not revoke a publisher or an artifact. A revocation does not change the log or the index: the version stays listed, and a `trusted-publisher remove` event is what stops further publications by an identity ([authored-loaves.md](authored-loaves.md)).
 
 ## Verifying
 

@@ -45,7 +45,7 @@ from pub::incan_registry_contract.audit_feed import (
     Statement,
     Transition,
 )
-from canonical import digest_bytes
+from canonical import digest_bytes, is_sha256_identity
 from events import LoggedEvent, load_events, read_bytes, write_bytes
 from host import canonical_path, environment_value, process_id, run_program
 from registry import has_key
@@ -820,6 +820,72 @@ pub def revoke(root: Path, root_key_file: str, key_id: str, reason: str, ssl: Op
         registry=feed.registry, transition=feed.transition, checkpoint=feed.checkpoint, envelopes=envelopes, summaries=feed.summaries,
     ))?
     return Ok(f"revoked {key_id} at {sequence}; run loaves-pub sign with a key in force for a checkpoint")
+
+
+const WORKFLOW_HOST: str = "https://github.com/"
+# OWNER, REPOSITORY, `.github`, `workflows` and FILE.
+const WORKFLOW_PARTS: int = 5
+
+
+pub def workflow_identity(value: str) -> bool:
+    """
+    Whether `value` is a workflow run's identity as an authored index line records its publisher, the text of the
+    run's Sigstore certificate: `https://github.com/OWNER/REPOSITORY/.github/workflows/FILE@REF` with a full `refs/` name.
+    """
+    if not value.startswith(WORKFLOW_HOST) or value.contains(" ") or value.contains("\t"):
+        return false
+    sides = value[len(WORKFLOW_HOST):].split("@")
+    parts = sides[0].split("/")
+    if len(parts) != WORKFLOW_PARTS or parts.contains("") or parts[2] != ".github" or parts[3] != "workflows":
+        return false
+    git_ref = "@".join(sides[1:])
+    return git_ref.startswith("refs/") and len(git_ref) > len("refs/")
+
+
+pub def canonical_target(kind: RevocationKind, target: str) -> bool:
+    """
+    Whether `target` has the one spelling a reader compares a revocation of `kind` by: a publisher's workflow identity,
+    or an artifact's `sha256:` digest. Oven refuses a revocation in any other spelling as malformed, and with it every
+    authored version of the batch, so the registry never writes one.
+    """
+    match kind:
+        RevocationKind.Publisher => return workflow_identity(target)
+        RevocationKind.Artifact => return is_sha256_identity(target)
+
+
+pub def withdraw(root: Path, key_file: str, kind: RevocationKind, target: str, reason: str, ssl: OpenSsl) -> Result[str, str]:
+    """
+    Append a `revoke` signed by a delegated key in force: it withdraws trust from the publisher identity or the
+    artifact `target` names, and a reader refuses every authored version published by that identity, or the version
+    whose source Loaf that artifact is, from the next checkpoint on. The checkpoint waits for `sign`.
+    """
+    root_key = required_root(root)?
+    bounded_reason(reason, "--reason")?
+    if not canonical_target(kind, target):
+        match kind:
+            RevocationKind.Publisher =>
+                return Err(f"{target}: a publisher is revoked by its workflow identity, https://github.com/OWNER/REPOSITORY/.github/workflows/FILE@refs/...")
+            RevocationKind.Artifact => return Err(f"{target}: an artifact is revoked by its digest, sha256: and 64 lowercase hex digits")
+    feed = required_feed(root)?
+    verified = verify_feed(feed, root_key, load_events(root)?, ssl)?
+    key = ssl.public_key(key_file)?
+    sequence = len(feed.envelopes) + 1
+    if not verified.active(key.id, sequence):
+        return Err(f"{key_file}: key {key.id} is not one the root delegated and has not revoked")
+    for envelope in feed.envelopes:
+        match envelope:
+            Envelope.Revoke(found) =>
+                if found.kind.value() == kind.value() and found.target == target:
+                    return Err(f"{target}: already revoked at {found.sequence}")
+            _ => pass
+    payload = withdrawal_payload(kind.value(), target, reason)
+    signature = ssl.sign(key_file, statement_preimage(feed.registry, key.id, "event", sequence, payload))?
+    mut envelopes = feed.envelopes.clone()
+    envelopes.append(Envelope.Revoke(Revocation(sequence=sequence, key=key.id, kind=kind, target=target, reason=reason, signature=signature)))
+    write_feed(root, Feed(
+        registry=feed.registry, transition=feed.transition, checkpoint=feed.checkpoint, envelopes=envelopes, summaries=feed.summaries,
+    ))?
+    return Ok(f"revoked {kind.value()} {target} at {sequence}; run loaves-pub sign for a checkpoint")
 
 
 def required_root(root: Path) -> Result[PublicKey, str]:

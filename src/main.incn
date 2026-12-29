@@ -31,6 +31,7 @@ loaves-pub: the interim registry's tool. Admission (`check`), projection (`build
     loaves-pub site --formatted DIR --templates DIR --checkpoint COMMIT --out DIR [--root DIR]
     loaves-pub delegate --root-key PEM --key ed25519:... [--root DIR]
     loaves-pub revoke-key --root-key PEM --key KEY-ID --reason TEXT [--root DIR]
+    loaves-pub revoke publisher|artifact TARGET --key PEM --reason TEXT [--root DIR]
     loaves-pub sign --key PEM [--root DIR]
     loaves-pub trusted-publisher add|remove SCOPE --repository OWNER/NAME --workflow PATH --ref REF [--actor ACTOR] [--root DIR]
     loaves-pub admit-publication SCOPE/NAME VERSION --archive FILE --bundle FILE --attestation-url URL --blobs DIR
@@ -52,7 +53,7 @@ as well as their defaults), the newest stable version intake lets in of each pac
 with `--records` every record not yet adopted, together with their dependency closure; `--cache` keeps what it
 downloads from crates.io and `--blobs` is the store source Loaf archives are written to by digest. `derive-clove`
 derives a Clove from the tree an adopted crate vendors (src/cloves.incn, docs/cloves.md), and `push-source c/NAME
-VERSION` pushes one. `delegate`, `revoke-key` and `sign` write the signed audit feed (src/signing.incn,
+VERSION` pushes one. `delegate`, `revoke-key`, `revoke` and `sign` write the signed audit feed (src/signing.incn,
 docs/signing.md); `check` verifies it whenever `keys/root` names a root, and with `--signed` refuses a feed short of
 the log. `site-documents` lists what the site formats; `pin`, `refusals` and `sysroot-record` answer the workflows
 (src/workflow_io.incn).
@@ -61,6 +62,7 @@ the log. `site-documents` lists what the site formats; `pin`, `refusals` and `sy
 from std.fs import Path
 
 from pub::incan_registry_contract import RecordCodec
+from pub::incan_registry_contract.audit_feed import RevocationKind
 from pub::incan_registry_contract.common import Binding, Profile
 from pub::incan_registry_contract.events import Event
 from pub::incan_registry_contract.event_adopt import AdoptEvent, Correction, Document
@@ -156,7 +158,7 @@ from projection import (
     write_projections,
 )
 from registry import Record, crates_io_index, fact_key, has_key, is_toolchain_identity, keys_of, parse_digits, record_key, scope
-from signing import check_feed, delegate, openssl, revoke, sign_log
+from signing import check_feed, delegate, openssl, revoke, sign_log, withdraw
 from statements import check_statements, sign_statements
 from intake import now_seconds
 from site import render_site, write_format_list
@@ -293,7 +295,7 @@ def run(arguments: list[str]) -> Result[None, str]:
         return describe_packages(invocation)
     if invocation.command == "build-roots":
         return print_build_roots(invocation)
-    if ["delegate", "revoke-key", "sign"].contains(invocation.command):
+    if ["delegate", "revoke-key", "revoke", "sign"].contains(invocation.command):
         return key_verb(invocation)
     if invocation.command == "site":
         return write_site(invocation)
@@ -376,7 +378,18 @@ def check(invocation: Invocation) -> Result[None, str]:
 
 
 def key_verb(invocation: Invocation) -> Result[None, str]:
-    """`delegate`, `revoke-key` and `sign`: the signed audit feed (src/signing.incn)."""
+    """`delegate`, `revoke-key`, `revoke` and `sign`: the signed audit feed (src/signing.incn)."""
+    if invocation.command == "revoke":
+        usage = "usage: loaves-pub revoke publisher|artifact TARGET --key PEM --reason TEXT [--root DIR]"
+        if len(invocation.positional) != 2:
+            return Err(usage)
+        match RevocationKind.from_value(invocation.positional[0]):
+            Some(kind) =>
+                println(withdraw(
+                    invocation.root(), invocation.require("key")?, kind, invocation.positional[1], invocation.require("reason")?, openssl()?,
+                )?)
+                return Ok(None)
+            None => return Err(usage)
     if len(invocation.positional) != 0:
         return Err("the feed verbs take no positional arguments; see the usage at the top of src/main.incn")
     root = invocation.root()

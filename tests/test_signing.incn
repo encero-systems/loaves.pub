@@ -1,6 +1,6 @@
 """
 The signed audit feed, version 2: the preimages and accumulator lines Oven verifies, byte for byte, then `delegate`,
-`revoke-key` and `sign` on a scratch log with keys OpenSSL generates for the test, the transition a converted feed
+`revoke-key`, `revoke` and `sign` on a scratch log with keys OpenSSL generates for the test, the transition a converted feed
 opens with, segments that fill and never change, and every refusal `check` gives for a feed.
 """
 
@@ -13,7 +13,7 @@ from pub::incan_registry_contract.events import Event
 from pub::incan_registry_contract.event_advisory import AdvisoryEvent
 from pub::incan_registry_contract.event_publish import CratesSource, PublishEvent
 
-from pub::incan_registry_contract.audit_feed import SEGMENT_SIZE, Advisory, AdvisoryAction, Checkpoint, Delegation, Envelope, KeyKind, KeyRevocation, Transition
+from pub::incan_registry_contract.audit_feed import SEGMENT_SIZE, Advisory, AdvisoryAction, Checkpoint, Delegation, Envelope, KeyKind, KeyRevocation, RevocationKind, Transition
 from events import append_event, encode_event, load_events, new_header, read_bytes, write_bytes
 from host import environment_value, run_program
 from signing import (
@@ -39,6 +39,7 @@ from signing import (
     sign_log,
     statement_preimage,
     transition_preimage,
+    withdraw,
     withdrawal_payload,
     write_feed,
     write_root,
@@ -600,3 +601,41 @@ def test_each_tampered_fixture_feed_is_refused_for_its_tampering() -> None:
         "refused: audit/v2/segments: envelope 6: signed by 5991e3d24321715953aa8c257e374c1d78a4f3e308767b55b703da4f2ec0a034, "
         + "which is not a key the root delegated and has not revoked",
     )
+
+
+def refusal(root: Path, key_file: str, kind: RevocationKind, target: str, ssl: OpenSsl) -> str:
+    match withdraw(root, key_file, kind, target, "why", ssl):
+        Ok(note) => return "written: " + note
+        Err(message) => return message
+
+
+def test_a_delegated_key_revokes_a_publisher_or_an_artifact_in_its_canonical_spelling() -> None:
+    ssl = openssl().unwrap()
+    directory = scratch("withdraw")
+    root = directory.root()
+    online = signed_log(directory, ssl)
+    publisher = "https://github.com/encero-systems/graphlib/.github/workflows/publish.yml@refs/tags/v0.1.0"
+    archive = "sha256:" + ZERO
+    note = withdraw(root, online, RevocationKind.Publisher, publisher, "The workflow's repository changed hands.", ssl).unwrap()
+    assert_eq(note, "revoked publisher " + publisher + " at 4; run loaves-pub sign for a checkpoint")
+    withdraw(root, online, RevocationKind.Artifact, archive, "The archive holds a credential.", ssl).unwrap()
+    # One target is revoked once.
+    assert_true(refusal(root, online, RevocationKind.Artifact, archive, ssl).endswith("already revoked at 5"))
+    # A reader compares by exact text, so a spelling it could not compare is never written.
+    for target in ["encero-systems/graphlib", publisher.replace("@refs/tags/v0.1.0", ""), publisher.replace("refs/tags/", "")]:
+        assert_true(refusal(root, online, RevocationKind.Publisher, target, ssl).contains("a publisher is revoked by its workflow identity"))
+    assert_true(refusal(root, online, RevocationKind.Artifact, ZERO, ssl).contains("an artifact is revoked by its digest"))
+    # The root signs key envelopes only.
+    other = "sha256:" + ZERO.replace("0", "1")
+    assert_true(refusal(root, directory.location + "/root.pem", RevocationKind.Artifact, other, ssl).endswith("is not one the root delegated and has not revoked"))
+    sign_log(root, load_events(root).unwrap(), online, ssl).unwrap()
+    feed = feed_of(root)
+    match feed.envelopes[3]:
+        Envelope.Revoke(found) =>
+            assert_eq(found.target, publisher)
+            assert_eq(found.kind.value(), "publisher")
+        _ => assert_true(false)
+    match feed.envelopes[4]:
+        Envelope.Revoke(found) => assert_eq(found.target, archive)
+        _ => assert_true(false)
+    assert_true(checked(root, true).endswith(" at 5 of 5 envelope(s), 0 event(s) awaiting signature"))
