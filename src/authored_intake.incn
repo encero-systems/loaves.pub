@@ -10,7 +10,7 @@ verified run and the stored bundle, so `check` re-reads the authorization offlin
 
 from std.fs import Path
 
-from pub::incan_registry_contract import AssetProposal
+from pub::incan_registry_contract import AssetProposal, ClosureResult, ClosureUnit, RecordCodec
 from pub::incan_registry_contract.common import AttestedRun, Binding, Profile, WorkflowRun
 from pub::incan_registry_contract.events import Event
 from pub::incan_registry_contract.event_asset import AssetEvent, AssetRecord, Builder
@@ -23,26 +23,27 @@ from builder_runs import BakeRun, store_content
 from canonical import digest_bytes, is_sha256_identity
 from events import append_event, load_events, new_header
 from oci import Registry, anonymous_fetch
-from oven_records import STORE_ARTIFACT, read_store_artifact
-from registry import has_key, is_toolchain_identity, record_key
+from oven_records import CLOSURE_RESULT, STORE_ARTIFACT, closure_result, read_store_artifact
+from registry import has_key, is_compiler_identity, record_key
 from tar import read_archive
 from units import Packed, push_units
 
 
 @derive(Clone)
 pub model PublisherAsset:
-    """One unit a publisher baked: its archive as `push_units` takes it, and the Incan toolchain that baked it."""
+    """One unit a publisher baked: its archive as `push_units` takes it, and the compiler that baked it."""
 
     pub packed: Packed
     pub toolchain: str
 
 
-pub def publisher_asset(path: str, package: str, version: str, source: str) -> Result[PublisherAsset, str]:
+pub def publisher_asset(path: str, package: str, version: str, source: str, closure: ClosureResult) -> Result[PublisherAsset, str]:
     """
-    Read one asset archive a publisher baked and check what it says about itself against the publication: the archive
-    obeys the source Loaf archive rules and holds Oven's store record (`STORE_ARTIFACT`), `payload` and files under
-    `artifacts/` only, and the record names this version's Loaf, its source Loaf digest, the unit, the payload's digest,
-    the binding and the Incan toolchain.
+    Read one asset archive a publisher baked and check what it says about itself against the publication and against
+    the result of its bake: the archive obeys the source Loaf archive rules and holds Oven's unit record
+    (`STORE_ARTIFACT`), `payload` and files under `artifacts/` only; the record names this version's Loaf, its source
+    Loaf digest as `checksum`, the unit and the payload's digest; and the bake's closure result lists the unit exactly
+    as the record states it. The closure result names the Rust compiler of the binding and the compiler that baked it.
     """
     data = file_bytes(Path(path), path)?
     mut artifact_data = b""
@@ -61,23 +62,25 @@ pub def publisher_asset(path: str, package: str, version: str, source: str) -> R
     artifact = read_store_artifact(artifact_data, f"{path}: {STORE_ARTIFACT}")?
     if artifact.loaf != package or artifact.version != version:
         return Err(f"{path}: {STORE_ARTIFACT} names {artifact.loaf} {artifact.version}, not {package} {version}")
-    if artifact.source_digest != Some(source):
+    if artifact.checksum != source:
         return Err(f"{path}: the unit was not baked from the published source Loaf {source}")
-    if not is_sha256_identity(artifact.unit) or artifact.entry != artifact.unit:
-        return Err(f"{path}: {STORE_ARTIFACT} names the unit as one `sha256:` identity in both `unit` and `entry`")
-    mut declared = artifact.payload_digest.clone()
-    if not declared.startswith("sha256:"):
-        declared = "sha256:" + declared
-    if declared != payload:
-        return Err(f"{path}: payload is {payload}, not the {declared} {STORE_ARTIFACT} names")
-    toolchain = artifact.incan.unwrap_or("")
-    if not is_toolchain_identity(toolchain):
-        return Err(f"{path}: {STORE_ARTIFACT} names the Incan toolchain that baked the unit in `incan`: `incan@` and its 40-digit commit")
+    if artifact.payload_digest != payload:
+        return Err(f"{path}: payload is {payload}, not the {artifact.payload_digest} {STORE_ARTIFACT} names")
+    stated = RecordCodec.comic[ClosureUnit]([artifact.clone()])?
+    mut listed = false
+    for unit in closure.units:
+        if unit.entry == artifact.entry and RecordCodec.comic[ClosureUnit]([unit.clone()])? == stated:
+            listed = true
+    if not listed:
+        return Err(f"{path}: the bake's {CLOSURE_RESULT} does not list this unit as {STORE_ARTIFACT} states it")
+    toolchain = "compiler@" + closure.toolchain.compiler
+    if not is_compiler_identity(toolchain):
+        return Err(f"{path}: the bake's {CLOSURE_RESULT} names its compiler by a 64-digit fingerprint, not `{closure.toolchain.compiler}`")
     mut profile = Profile.Release
     match Profile.from_value(artifact.profile):
         Some(found) => profile = found
         None => return Err(f"{path}: {STORE_ARTIFACT} names the profile `{artifact.profile}`, not debug or release")
-    binding = Binding(toolchain=artifact.toolchain.unwrap_or(""), target=artifact.target, profile=profile, features=artifact.features)
+    binding = Binding(toolchain=closure.toolchain.rustc, target=artifact.target, profile=profile, features=artifact.features)
     validate_binding(binding, path)?
     unit = PackedUnit(
         scope=package.split("/")[0],
@@ -92,15 +95,24 @@ pub def publisher_asset(path: str, package: str, version: str, source: str) -> R
     return Ok(PublisherAsset(packed=Packed(unit=unit, path=path), toolchain=toolchain))
 
 
+@derive(Clone)
+pub model AttestedFile:
+    """A file a publisher's release carries, with the Sigstore bundle that attests it."""
+
+    pub file: str
+    pub bundle: str
+
+
 pub def admit_publisher_assets_verb(
-    root: Path, positional: list[str], assets: str, bundle_file: str, url: str, registry: Registry, gh: str, actor: str
+    root: Path, positional: list[str], assets: str, bundle_file: str, url: str, bake: AttestedFile, registry: Registry, gh: str, actor: str
 ) -> Result[str, str]:
     """
-    `admit-publisher-assets SCOPE/NAME VERSION`: verify every asset archive in `assets` against the bundle with
-    `gh attestation verify`, push the units the version does not have yet to its repository, check that each can be
-    pulled without credentials, and append one `asset` event per unit, built by `publisher`.
+    `admit-publisher-assets SCOPE/NAME VERSION`: verify the bake's closure result and every asset archive in `assets`
+    against their bundles with `gh attestation verify`, push the units the version does not have yet to its
+    repository, check that each can be pulled without credentials, and append one `asset` event per unit, built by
+    `publisher`. The closure result is verified before it is read: it says which Rust compiler a unit's binding names.
     """
-    usage = "usage: loaves-pub admit-publisher-assets SCOPE/NAME VERSION --assets DIR --bundle FILE --attestation-url URL --work DIR [--gh PATH]"
+    usage = "usage: loaves-pub admit-publisher-assets SCOPE/NAME VERSION --assets DIR --bundle FILE --attestation-url URL --closure FILE --closure-bundle FILE --work DIR [--gh PATH]"
     if len(positional) != 2 or len(positional[0].split("/")) != 2:
         return Err(usage)
     package = positional[0]
@@ -110,8 +122,10 @@ pub def admit_publisher_assets_verb(
     mut fresh: list[Packed] = []
     mut toolchains: Dict[str, str] = {}
     mut runs: Dict[str, WorkflowRun] = {}
+    verified_run(gh, bake.file, bake.bundle, publishers)?
+    closure = closure_result(file_bytes(Path(bake.file), bake.file)?, bake.file)?
     for path in files_in(assets)?:
-        asset = publisher_asset(path, package, version, publication.archive())?
+        asset = publisher_asset(path, package, version, publication.archive(), closure.clone())?
         archive = asset.packed.unit.archive
         if recorded(publication, asset.packed.unit.unit, archive, path)?:
             continue

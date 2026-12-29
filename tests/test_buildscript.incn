@@ -5,8 +5,10 @@ Build-script recording: how the environment a script prints for the crate's comp
 from std.fs import Path
 from std.testing import assert_eq, assert_is_err
 
+from pub::incan_registry_contract import ClosureResult, ClosureUnit, RecordCodec
 from pub::incan_registry_contract.event_fact import Domain
 from pub::incan_registry_contract.graph import GraphRoot, ResolutionGraph
+from pub::incan_registry_contract.oven_closure import ClosureCompiler, ClosureRefusal
 
 from host import environment_value
 from oven_records import CLOSURE_RESULT
@@ -46,18 +48,16 @@ def test_a_path_below_out_dir_is_stated_relative_to_it() -> None:
     assert_eq("\t".join(environment_entry("FAMILY=unix", "/work/out", "c 1.0.0").unwrap()), "FAMILY\tliteral\tunix")
 
 
-def closure_result(units: str, refused: str) -> str:
+def closure_result(units: list[ClosureUnit], refused: list[ClosureRefusal]) -> str:
     """A compile-closure result directory holding only its closure result, as `oven compile-closure` writes it."""
     directory = environment_value("TMPDIR").unwrap_or("/tmp").strip() + "/loaves-pub-buildscript-closure"
     path = Path(directory)
     if path.is_dir():
         path.remove_tree().unwrap()
     path.mkdir(parents=true, exist_ok=true).unwrap()
-    document = (
-        "{\"schema\": \"incan.oven.closure/1\", \"profile\": \"debug\", \"toolchain\": {\"rustc\": \"rustc 1.98.0\"}, "
-        + "\"units\": [" + units + "], \"refused\": [" + refused + "]}"
-    )
-    Path(directory).joinpath(CLOSURE_RESULT).write_text(document, "utf-8", "strict", None).unwrap()
+    compiler = ClosureCompiler(rustc="rustc 1.98.0", target="aarch64-apple-darwin", compiler="0123")
+    result = ClosureResult(profile="debug", toolchain=compiler, locks=[], units=units, externs=[], refused=refused, release_roots=None)
+    Path(directory).joinpath(CLOSURE_RESULT).write_bytes(RecordCodec.comic[ClosureResult]([result]).unwrap()).unwrap()
     return directory
 
 
@@ -65,19 +65,19 @@ def cc_root() -> GraphRoot:
     return GraphRoot(name="cc", loaf="crates-io/cc", req="^1", features=[], default_features=true, optional=false, target=None)
 
 
-def closure_unit(name: str, entry: str) -> str:
-    """One unit as `incan.oven.closure/1` lists it."""
+def closure_unit(name: str, entry: str) -> ClosureUnit:
+    """One unit as a closure result lists it."""
     identity = "sha256:" + entry
-    return (
-        "{\"loaf\": \"crates-io/" + name + "\", \"version\": \"1.0.0\", \"name\": \"" + name + "\", "
-        + "\"entry\": \"" + identity + "\", \"unit\": \"" + identity + "\", \"payload_digest\": \"" + entry + "\", "
-        + "\"artifact\": \"entries/sha256-" + entry + "/artifacts/lib" + name + ".rlib\", \"target\": \"aarch64-apple-darwin\", "
-        + "\"profile\": \"debug\", \"features\": [\"default\"]}"
+    return ClosureUnit(
+        entry=identity, unit=identity, payload_digest=identity, loaf="crates-io/" + name, version="1.0.0",
+        registry="loaves.pub", revision=1, checksum=identity, domain="host", kind="lib", profile="debug",
+        target="aarch64-apple-darwin", name=name, crate_hash="0123", artifact="entries/sha256-" + entry + "/artifacts/lib" + name + ".rlib",
+        refusal=None, features=["default"], dependencies=[],
     )
 
 
 def test_a_build_script_links_the_units_compile_closure_compiled_for_its_roots() -> None:
-    directory = closure_result(closure_unit("cc", "aa") + ", " + closure_unit("shlex", "bb"), "")
+    directory = closure_result([closure_unit("cc", "aa"), closure_unit("shlex", "bb")], [])
     flags = closure_links(directory, [cc_root()], "ring 0.17.14").unwrap()
     assert_eq(len(flags), 3)
     assert_eq(" ".join(flags[0]), f"--extern cc={directory}/entries/sha256-aa/artifacts/libcc.rlib")
@@ -86,11 +86,11 @@ def test_a_build_script_links_the_units_compile_closure_compiled_for_its_roots()
 
 
 def test_a_closure_that_refused_or_missed_a_root_is_refused() -> None:
-    refused = closure_result("", "{\"loaf\": \"crates-io/cc\", \"version\": \"1.2.57\", \"reason\": \"no fact\"}")
+    refused = closure_result([], [ClosureRefusal(loaf="crates-io/cc", version="1.2.57", reason="no fact")])
     match closure_links(refused, [cc_root()], "ring 0.17.14"):
         Ok(_) => assert_eq("refused", "accepted")
         Err(message) => assert_eq(message, "ring 0.17.14: Oven refused build dependencies: crates-io/cc 1.2.57: no fact")
-    missing = closure_result(closure_unit("shlex", "bb"), "")
+    missing = closure_result([closure_unit("shlex", "bb")], [])
     match closure_links(missing, [cc_root()], "ring 0.17.14"):
         Ok(_) => assert_eq("refused", "accepted")
         Err(message) => assert_eq(message, "ring 0.17.14: the closure compiled no unit of crates-io/cc")

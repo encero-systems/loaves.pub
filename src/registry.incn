@@ -79,6 +79,20 @@ pub def is_toolchain_identity(text: str) -> bool:
     return true
 
 
+pub def is_compiler_identity(text: str) -> bool:
+    """
+    Whether `text` names the compiler of a unit a publisher baked: `compiler@` and the 64-digit fingerprint Oven
+    gives its compiler in a closure result. The prefix keeps it apart from a toolchain identity, a commit, which the
+    registry states for its own bakes: the two are never compared.
+    """
+    if not text.startswith("compiler@") or len(text) != 73:
+        return false
+    for character in text[9:]:
+        if not "0123456789abcdef".contains(character):
+            return false
+    return true
+
+
 pub def binding_key(binding: Binding) -> str:
     """
     A sort and lookup key that orders bindings as the tuple (toolchain, target, profile, features) would.

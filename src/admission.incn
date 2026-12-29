@@ -15,7 +15,7 @@ from pub::incan_registry_contract.common import Binding, EventHeader, RecordedUn
 from pub::incan_registry_contract.events import Event
 from pub::incan_registry_contract.event_adopt import AdoptEvent, Document
 from pub::incan_registry_contract.event_advisory import AdvisoryEvent
-from pub::incan_registry_contract.event_asset import AssetRecord
+from pub::incan_registry_contract.event_asset import AssetRecord, Builder
 from pub::incan_registry_contract.event_attest import AttestEvent
 from pub::incan_registry_contract.event_fact import (
     Argument,
@@ -48,6 +48,7 @@ from registry import (
     crates_io_index,
     fact_key,
     first_recorded_form,
+    is_compiler_identity,
     is_toolchain_identity,
     name_under,
     record_key,
@@ -480,8 +481,8 @@ pub def asset_from_event(binding: Binding, record: AssetRecord, revision: int, l
     validate_binding(binding, label)?
     match record.toolchain:
         Some(toolchain) =>
-            if len(toolchain) > 0 and not is_toolchain_identity(toolchain):
-                return Err(f"{label}: an asset's toolchain is `incan@` and the 40-digit commit it was built from, not `{toolchain}`")
+            if len(toolchain) > 0:
+                named_toolchain(record.builder, toolchain, label)?
         None => pass
     return Ok(Asset(binding=binding.clone(), record=record.clone(), revisions=[revision]))
 
@@ -507,6 +508,22 @@ pub def with_asset(assets: list[Asset], asset: Asset, label: str) -> Result[list
         index += 1
     out.append(asset.clone())
     return Ok(out)
+
+
+def named_toolchain(builder: Builder, toolchain: str, label: str) -> Result[None, str]:
+    """
+    What an asset's `toolchain` says, by who baked the unit. The registry states the commit its bake's toolchain was
+    built from; a publisher's unit states the compiler fingerprint its closure result carries, since nobody could
+    check a commit a publisher claims.
+    """
+    match builder:
+        Builder.Publisher(_) =>
+            if not is_compiler_identity(toolchain):
+                return Err(f"{label}: a unit a publisher baked names its compiler, `compiler@` and Oven's 64-digit fingerprint, not `{toolchain}`")
+        _ =>
+            if not is_toolchain_identity(toolchain):
+                return Err(f"{label}: an asset's toolchain is `incan@` and the 40-digit commit it was built from, not `{toolchain}`")
+    return Ok(None)
 
 
 pub def require_toolchain(record: AssetRecord, label: str) -> Result[None, str]:

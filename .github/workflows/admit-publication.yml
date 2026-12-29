@@ -32,8 +32,12 @@ on:
         description: "A pattern naming the release assets that hold the units the publisher baked, such as *.loaf; empty for none"
         required: false
         default: ""
+      closure:
+        description: "The release asset holding the closure result of the bake that compiled the units, closure.comic; empty for none"
+        required: false
+        default: ""
       bundle:
-        description: The release asset holding the Sigstore bundle that attests the archive and the units
+        description: The release asset holding the Sigstore bundle that attests the archive, the units and the closure result
         required: true
       attestation-url:
         description: "The attestation's page, https://github.com/OWNER/NAME/attestations/N"
@@ -83,9 +87,11 @@ jobs:
           TAG: ${{ inputs.tag }}
           ARCHIVE: ${{ inputs.archive }}
           ASSETS: ${{ inputs.assets }}
+          CLOSURE: ${{ inputs.closure }}
           BUNDLE: ${{ inputs.bundle }}
         run: |
           [ -n "$ARCHIVE" ] || [ -n "$ASSETS" ] || { echo "::error::name the source Loaf archive, the units, or both"; exit 1; }
+          [ -z "$ASSETS" ] || [ -n "$CLOSURE" ] || { echo "::error::units come with the closure result of their bake"; exit 1; }
           mkdir -p "$RUNNER_TEMP/release" "$RUNNER_TEMP/assets"
           gh release download "$TAG" --repo "$REPOSITORY" --pattern "$BUNDLE" --dir "$RUNNER_TEMP/release"
           if [ -n "$ARCHIVE" ]; then
@@ -93,6 +99,7 @@ jobs:
           fi
           if [ -n "$ASSETS" ]; then
             gh release download "$TAG" --repo "$REPOSITORY" --pattern "$ASSETS" --dir "$RUNNER_TEMP/assets"
+            gh release download "$TAG" --repo "$REPOSITORY" --pattern "$CLOSURE" --dir "$RUNNER_TEMP/release"
           fi
       # `check` runs without `--blobs`: the job's blob store holds this release's archive only, and push-authored
       # refuses unless it holds exactly the bytes the index names.
@@ -119,8 +126,8 @@ jobs:
         run: |
           "$RUNNER_TEMP/tool/loaves-pub" push-authored "$PACKAGE" "$VERSION" --blobs "$RUNNER_TEMP/blobs" \
             --work "$RUNNER_TEMP/work" --root index
-      # Each unit is verified against the bundle before any is pushed, and recorded only once it can be pulled without
-      # credentials.
+      # The closure result and each unit are verified against the bundle before any unit is pushed, and a unit is
+      # recorded only once it can be pulled without credentials.
       - name: Verify, push and admit the publisher's units
         if: inputs.assets != ''
         env:
@@ -129,11 +136,13 @@ jobs:
           LOAVES_PUB_REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PACKAGE: ${{ inputs.package }}
           VERSION: ${{ inputs.version }}
+          CLOSURE: ${{ inputs.closure }}
           BUNDLE: ${{ inputs.bundle }}
           URL: ${{ inputs.attestation-url }}
         run: |
           "$RUNNER_TEMP/tool/loaves-pub" admit-publisher-assets "$PACKAGE" "$VERSION" --assets "$RUNNER_TEMP/assets" \
-            --bundle "$RUNNER_TEMP/release/$BUNDLE" --attestation-url "$URL" --work "$RUNNER_TEMP/work" --root index
+            --bundle "$RUNNER_TEMP/release/$BUNDLE" --attestation-url "$URL" --closure "$RUNNER_TEMP/release/$CLOSURE" \
+            --closure-bundle "$RUNNER_TEMP/release/$BUNDLE" --work "$RUNNER_TEMP/work" --root index
           "$RUNNER_TEMP/tool/loaves-pub" check --root index
       - name: Push the publication to index
         working-directory: index

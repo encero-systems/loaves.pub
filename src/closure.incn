@@ -32,7 +32,7 @@ from canonical import digest_bytes, digest_text, is_sha256_identity
 from cratesio import CratesLine, read_index_lines
 from events import read_text
 from host import download
-from oven_records import read_resolution
+from oven_records import RESOLUTION_SUFFIX, read_resolution
 from registry import crates_io_sparse_url, registry_name, scope, sparse_index_path
 from intake import intake_problems
 from semver import Version, compare, parse_requirement, parse_version, satisfies
@@ -421,14 +421,18 @@ pub model LockedArchive:
     pub digest: str
 
 
-pub def locked_archives(text: str, label: str) -> Result[list[LockedArchive], str]:
+pub def locked_archives(data: bytes, label: str) -> Result[list[LockedArchive], str]:
     """
     The crates.io source archives a lock pins. The lock is an `oven.lock` (format 1, what `oven compile-closure`
-    compiles), whose `[[loaf]]` entries name each archive by `checksum`, or a resolution (`incan.oven.loaf-resolution/1`,
-    the lock beside a fact's graph), whose `units` name it by `archive_digest`.
+    compiles), whose `[[loaf]]` entries name each archive by `checksum`, or, in a file named `*.comic`, a source
+    resolution (`OvenResolution`, the lock beside a fact's graph), whose `units` name it by `archive_digest`.
     """
-    if text.strip().startswith("{"):
-        return resolution_archives(text, label)
+    if label.endswith(RESOLUTION_SUFFIX):
+        return resolution_archives(data, label)
+    mut text = ""
+    match data.decode():
+        Ok(decoded) => text = decoded
+        Err(_) => return Err(f"{label}: an oven.lock is UTF-8 text")
     match TomlValue.parse(text):
         Ok(document) => return oven_lock_archives(document, label)
         Err(error) => return Err(f"{label}: neither a resolution nor an oven.lock: {error.message()}")
@@ -473,10 +477,10 @@ def toml_text(entry: TomlValue, key: str, label: str) -> Result[str, str]:
         Err(error) => return Err(f"{label}: `{key}`: {error.message()}")
 
 
-def resolution_archives(text: str, label: str) -> Result[list[LockedArchive], str]:
-    """Every unit of a resolution (src/oven_records.incn), by its `archive_digest`."""
+def resolution_archives(data: bytes, label: str) -> Result[list[LockedArchive], str]:
+    """Every unit of a source resolution (src/oven_records.incn), by its `archive_digest`."""
     mut out: list[LockedArchive] = []
-    for unit in read_resolution(text, label)?.units:
+    for unit in read_resolution(data, label)?.units:
         if not unit.loaf.startswith("crates-io/") or not is_sha256_identity(unit.archive_digest):
             return Err(f"{label}: unit {unit.loaf} {unit.version} names no crates.io Loaf archive")
         out.append(LockedArchive(loaf=unit.loaf, version=unit.version, digest=unit.archive_digest))

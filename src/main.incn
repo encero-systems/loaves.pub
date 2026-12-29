@@ -37,8 +37,9 @@ loaves-pub: the interim registry's tool. Admission (`check`), projection (`build
     loaves-pub admit-publication SCOPE/NAME VERSION --archive FILE --bundle FILE --attestation-url URL --blobs DIR
         [--gh PATH] [--actor ACTOR] [--root DIR]
     loaves-pub push-authored SCOPE/NAME VERSION --blobs DIR --work DIR [--registry HOST] [--namespace NS] [--root DIR]
-    loaves-pub admit-publisher-assets SCOPE/NAME VERSION --assets DIR --bundle FILE --attestation-url URL --work DIR
-        [--registry HOST] [--namespace NS] [--gh PATH] [--actor ACTOR] [--root DIR]
+    loaves-pub admit-publisher-assets SCOPE/NAME VERSION --assets DIR --bundle FILE --attestation-url URL
+        --closure FILE --closure-bundle FILE --work DIR [--registry HOST] [--namespace NS] [--gh PATH] [--actor ACTOR]
+        [--root DIR]
     loaves-pub admit-yank SCOPE/NAME VERSION --request FILE --bundle FILE --attestation-url URL [--gh PATH] [--actor ACTOR]
         [--root DIR]
     loaves-pub site-documents --formatted DIR [--root DIR]
@@ -124,7 +125,7 @@ from tar import TarEntry, read_archive
 from host_folders import host_folders
 from units import Packed, pack_closure, push_units, read_units, reproduction_differences, write_proposals, write_units
 from events import LoggedEvent, append_event, event_files, load_events, load_events_after, new_header, read_bytes, read_text
-from authored_intake import admit_publisher_assets_verb, admit_registry_asset, admit_yank_verb
+from authored_intake import AttestedFile, admit_publisher_assets_verb, admit_registry_asset, admit_yank_verb
 from builder_runs import BakeRun, check_registry_runs, registry_run_bundles
 from cloves import (
     CLOVE_SCOPE,
@@ -442,7 +443,8 @@ def authored_verb(invocation: Invocation) -> Result[None, str]:
         assets = invocation.require("assets")?
         bundle = invocation.require("bundle")?
         url = invocation.require("attestation-url")?
-        println(admit_publisher_assets_verb(root, invocation.positional, assets, bundle, url, registry_of(invocation)?, gh, invocation.actor())?)
+        bake = AttestedFile(file=invocation.require("closure")?, bundle=invocation.require("closure-bundle")?)
+        println(admit_publisher_assets_verb(root, invocation.positional, assets, bundle, url, bake, registry_of(invocation)?, gh, invocation.actor())?)
         return build(invocation)
     if invocation.command == "admit-yank":
         request = invocation.require("request")?
@@ -1357,12 +1359,12 @@ def fetch_sources(invocation: Invocation) -> Result[None, str]:
     """
     Put the source Loaf archive of every crates.io Loaf a lock pins into `--blobs`, pulled from the registry without
     credentials and checked against the digest the lock gives it; an archive already there is kept. The lock is an
-    oven.lock or a resolution (`locked_archives`), and `--blobs` is then what `oven compile-closure --sources` reads.
+    oven.lock or a source resolution (`locked_archives`), and `--blobs` is then what `oven compile-closure --sources` reads.
     """
     if len(invocation.positional) != 1:
         return Err("usage: loaves-pub fetch-sources LOCK --blobs DIR --work DIR [--registry HOST] [--namespace NS]")
     label = invocation.positional[0]
-    archives = locked_archives(read_text(Path(label), label)?, label)?
+    archives = locked_archives(read_bytes(Path(label), label)?, label)?
     blobs = canonical_path(make_directory(invocation.require("blobs")? + "/sha256")?)?
     registry = registry_of(invocation)?
     for archive in archives:
