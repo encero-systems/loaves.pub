@@ -32,8 +32,8 @@ from registry import Asset, Record, binding_key, record_key
 from tar import read_archive
 from host_folders import HostFolders
 from units import (
-    Packed, closure_units, named_archives, not_listed, pack_closure, planned_units, proposals_of, read_units, reproduction_differences,
-    unit_tag, write_units,
+    Packed, UNIT_LAYER, closure_units, named_archives, named_asset, not_listed, pack_closure, planned_units, proposals_of, read_units,
+    relist_rows, relisted_layer, reproduction_differences, unit_tag, write_units,
 )
 
 
@@ -330,6 +330,44 @@ def test_an_archive_the_log_names_that_its_tag_does_not_list_is_reported() -> No
     assert_eq(not_listed(place, named[place], dropped), [f"ghcr.io/encero-systems/loaves.pub/crates-io/leaf:1.2.0-000000000000 {second}"])
     empty: Dict[str, list[str]] = {}
     assert_eq(len(not_listed(place, named[place], empty)), 2)
+
+
+def test_a_relisting_file_names_archives_by_loaf_version_and_digest() -> None:
+    one = digest_text("first archive")
+    two = digest_text("second archive")
+    rows = relist_rows(f"# why these rows are here\ncrates-io/leaf\t1.2.0\t{one}\n\nencero/tool\t0.1.0+build.1\t{two}\n", "relist.tsv").unwrap()
+    assert_eq(len(rows), 2)
+    assert_eq(rows[0].package, "crates-io/leaf")
+    assert_eq(rows[0].version, "1.2.0")
+    assert_eq(rows[0].archive, one)
+    assert_eq(rows[1].version, "0.1.0+build.1")
+    assert_eq(len(relist_rows("# nothing to list again\n", "relist.tsv").unwrap()), 0)
+    assert_true(error_of(relist_rows("crates-io/leaf\t1.2.0\n", "relist.tsv")).contains("relist.tsv line 1: a row is `<scope>/<name>`, a version and an archive digest"))
+    assert_true(error_of(relist_rows(f"crates-io/leaf 1.2.0 {one}\n", "relist.tsv")).contains("separated by tabs"))
+    assert_true(error_of(relist_rows(f"leaf\t1.2.0\t{one}\n", "relist.tsv")).contains("`leaf` is not a Loaf's `<scope>/<name>`"))
+    assert_true(error_of(relist_rows("crates-io/leaf\t1.2.0\tlatest\n", "relist.tsv")).contains("`latest` is not a `sha256:` digest"))
+    assert_true(error_of(relist_rows(f"crates-io/leaf\t1.2.0\t{one}\ncrates-io/leaf\t1.2.1\t{one}\n", "relist.tsv")).contains("line 2: the archive " + one + " is named twice"))
+
+
+def test_a_relisted_layer_is_the_layer_a_push_wrote_for_the_events_unit() -> None:
+    binding = binding_of(Profile.Release)
+    assets = [
+        Asset(binding=binding.clone(), record=asset_of("one", "first archive"), revisions=[1]),
+        Asset(binding=binding.clone(), record=asset_of("two", "second archive"), revisions=[1]),
+    ]
+    # Only an archive an asset event names is found.
+    assert_true(named_asset(assets, digest_text("no such archive")).is_none())
+    found = named_asset(assets, digest_text("second archive")).unwrap()
+    layer = relisted_layer("crates-io/leaf", "1.2.0", found, 4096)
+    unit = digest_text("two")
+    assert_eq(layer.digest, digest_text("second archive"))
+    assert_eq(layer.media_type, UNIT_LAYER)
+    assert_eq(layer.size, 4096)
+    assert_eq(len(layer.annotations), 4)
+    assert_eq(layer.annotations["org.opencontainers.image.title"], f"leaf-1.2.0-{unit[7:19]}.tar")
+    assert_eq(layer.annotations["dev.incan.unit.identity"], unit)
+    assert_eq(layer.annotations["dev.incan.unit.entry"], digest_text("entry two"))
+    assert_eq(layer.annotations["dev.incan.binding"], binding_tag_preimage(binding))
 
 
 def result_unit(library: str) -> ClosureUnit:

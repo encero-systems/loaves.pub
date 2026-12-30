@@ -8,8 +8,8 @@ from pub::incan_registry_contract.common import Binding, Profile
 
 from canonical import digest_text
 from oci import (
-    Descriptor, PUSH_WRITES, Registry, SOURCE_ARTIFACT, TagStore, binding_tag_preimage, descriptor, manifest, manifest_body, merged_layers,
-    missing_layers, package_description, repository, settle_tag, version_tag,
+    Descriptor, PUSH_WRITES, Registry, Relisting, SOURCE_ARTIFACT, TagStore, binding_tag_preimage, descriptor, manifest, manifest_body,
+    merged_layers, missing_layers, package_description, relist_tag, repository, settle_tag, version_tag,
 )
 
 
@@ -184,6 +184,81 @@ def test_a_tag_that_already_holds_the_manifest_is_not_written() -> None:
     assert_eq(tag.writes, 0)
     assert_eq(tag.pauses, 0)
     assert_eq(settled.unwrap(), digest_text(present))
+
+
+def relisting_error(result: Result[Relisting, str]) -> str:
+    match result:
+        Ok(_) => return ""
+        Err(message) => return message
+
+
+def test_an_archive_a_tag_no_longer_lists_is_listed_again_by_one_added_layer() -> None:
+    first = unit_layer("first", 10)
+    second = unit_layer("second", 20)
+    lost = unit_layer("lost", 30)
+    annotations = {"dev.incan.binding": "the binding", "dev.incan.loaf.name": "crates-io/leaf"}
+    held = manifest_body(manifest(SOURCE_ARTIFACT, [first, second], annotations))
+    with_lost = manifest_body(manifest(SOURCE_ARTIFACT, [first, second, lost], annotations))
+    assert_true(not held.contains(lost.digest))
+    assert_true(with_lost.contains(lost.digest))
+    # A run that does not write says which manifest it would put, and leaves the tag alone.
+    mut read_only = MemoryTag(body=held, other="", replaced=0, writes=0, pauses=0)
+    dry = relist_tag(read_only, "leaf:tag", lost, "the binding", false, "loaves-pub relist-units").unwrap()
+    assert_eq(dry.before, 2)
+    assert_eq(dry.after, 3)
+    assert_eq(dry.written, false)
+    assert_eq(dry.manifest, digest_text(with_lost))
+    assert_eq(read_only.writes, 0)
+    assert_eq(read_only.body, held)
+    # A run that writes puts exactly that manifest, once.
+    mut store = MemoryTag(body=held, other="", replaced=0, writes=0, pauses=0)
+    done = relist_tag(store, "leaf:tag", lost, "the binding", true, "loaves-pub relist-units").unwrap()
+    assert_eq(done.written, true)
+    assert_eq(done.after, 3)
+    assert_eq(done.manifest, dry.manifest)
+    assert_eq(store.writes, 1)
+    assert_eq(store.body, with_lost)
+    # Run again, the tag lists the archive: nothing is written and the manifest is the one it holds.
+    again = relist_tag(store, "leaf:tag", lost, "the binding", true, "loaves-pub relist-units").unwrap()
+    assert_eq(again.written, false)
+    assert_eq(again.before, 3)
+    assert_eq(again.after, 3)
+    assert_eq(again.manifest, dry.manifest)
+    assert_eq(store.writes, 1)
+
+
+def test_a_push_that_lands_while_an_archive_is_listed_again_keeps_both() -> None:
+    first = unit_layer("first", 10)
+    lost = unit_layer("lost", 30)
+    theirs = unit_layer("theirs", 40)
+    annotations = {"dev.incan.binding": "the binding"}
+    held = manifest_body(manifest(SOURCE_ARTIFACT, [first], annotations))
+    # Another push read the same tag and wrote `first` and its own unit after our write.
+    other = manifest_body(manifest(SOURCE_ARTIFACT, [first, theirs], annotations))
+    mut store = MemoryTag(body=held, other=other, replaced=1, writes=0, pauses=0)
+    done = relist_tag(store, "leaf:tag", lost, "the binding", true, "loaves-pub relist-units").unwrap()
+    assert_eq(store.writes, 2)
+    assert_eq(done.after, 3)
+    assert_eq(store.body, manifest_body(manifest(SOURCE_ARTIFACT, [first, theirs, lost], annotations)))
+
+
+def test_an_archive_is_listed_again_only_in_a_manifest_this_tool_wrote_for_its_binding() -> None:
+    first = unit_layer("first", 10)
+    lost = unit_layer("lost", 30)
+    annotations = {"dev.incan.binding": "the binding"}
+    held = manifest_body(manifest(SOURCE_ARTIFACT, [first], annotations))
+    # No tag: there is no manifest to add a layer to.
+    mut gone = MemoryTag(body="", other="", replaced=0, writes=0, pauses=0)
+    assert_true(relisting_error(relist_tag(gone, "leaf:tag", lost, "the binding", true, "x")).contains("the tag does not exist"))
+    # A manifest spelled another way would change in more than the one layer.
+    mut spaced = MemoryTag(body=held.replace(",\"layers\"", ", \"layers\""), other="", replaced=0, writes=0, pauses=0)
+    assert_true(relisting_error(relist_tag(spaced, "leaf:tag", lost, "the binding", true, "x")).contains("not spelled as this tool writes one"))
+    assert_eq(spaced.writes, 0)
+    # A tag of another binding does not gather this unit.
+    mut other = MemoryTag(body=held, other="", replaced=0, writes=0, pauses=0)
+    refused = relisting_error(relist_tag(other, "leaf:tag", lost, "another binding", true, "x"))
+    assert_true(refused.contains("is for the binding `the binding`"))
+    assert_eq(other.writes, 0)
 
 
 def test_a_binding_tag_preimage_is_the_spelling_tags_were_named_from() -> None:

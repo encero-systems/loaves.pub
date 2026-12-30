@@ -3,6 +3,7 @@ loaves-pub: the interim registry's tool. Admission (`check`), projection (`build
 
     loaves-pub check [--signed] [--root DIR] [--crates-io-index DIR]
     loaves-pub listed-units --work DIR [--root DIR]
+    loaves-pub relist-units --list FILE --work DIR [--write] [--root DIR]
     loaves-pub build [--root DIR]
     loaves-pub index-urls [--root DIR]
     loaves-pub publish NAME VERSION CHECKSUM [--notes FILE] [--actor ACTOR] [--root DIR]
@@ -62,7 +63,9 @@ VERSION` pushes one. `delegate`, `revoke-key`, `revoke` and `sign` write the sig
 docs/signing.md); `check` verifies it whenever `keys/root` names a root, and with `--signed` refuses a feed short of
 the log and opens no socket. `listed-units` is the report on what `check` cannot see from a checkout: it reads every
 unit tag the log names from its registry, without credentials, and fails naming each archive the log names that its
-tag's manifest does not list. `site-documents` lists what the site formats; `pin`, `refusals`, `binding-sources` and `sysroot-record` answer
+tag's manifest does not list, and `relist-units` lists such an archive under its tag again: only one a file of this
+repository names and an asset event names, by adding its one layer; it uploads nothing, deletes nothing, and writes
+only with `--write`. `site-documents` lists what the site formats; `pin`, `refusals`, `binding-sources` and `sysroot-record` answer
 the workflows (src/workflow_io.incn).
 """
 
@@ -123,6 +126,7 @@ from oci import (
     anonymous_fetch,
     listed_layers,
     package_description,
+    relist,
     source_tag,
     push,
     repository,
@@ -131,8 +135,8 @@ from oci import (
 from tar import TarEntry, read_archive
 from host_folders import host_folders
 from units import (
-    Packed, named_archives, not_listed, pack_closure, planned_units, proposals_of, push_units, read_units, reproduction_differences,
-    write_proposals, write_units,
+    Packed, loaf_name_of, loaf_scope, named_archives, named_asset, not_listed, pack_closure, planned_units, proposals_of, push_units,
+    read_units, relist_rows, relisted_layer, reproduction_differences, unit_tag, write_proposals, write_units,
 )
 from events import LoggedEvent, append_event, event_files, load_events, load_events_after, new_header, read_bytes, read_text
 from authored_intake import (
@@ -180,7 +184,7 @@ from workflow_io import binding_sources, pin_values, refusal_lines, write_sysroo
 
 def flags() -> list[str]:
     """Options that take no value."""
-    return ["accept-hazards", "propose", "publish", "records", "signed"]
+    return ["accept-hazards", "propose", "publish", "records", "signed", "write"]
 
 
 def default_actor() -> str:
@@ -302,6 +306,8 @@ def run(arguments: list[str]) -> Result[None, str]:
         return push_units_verb(invocation)
     if invocation.command == "listed-units":
         return listed_units(invocation)
+    if invocation.command == "relist-units":
+        return relist_units(invocation)
     if invocation.command == "admit-assets":
         return admit_assets(invocation)
     if invocation.command == "fetch-sources":
@@ -428,6 +434,66 @@ def listed_units(invocation: Invocation) -> Result[None, str]:
             println("not listed: " + line)
         return Err(f"{len(unlisted)} unit archive(s) the log names are not listed by their tag's manifest")
     println(f"ok: {len(assets)} asset(s) under {tags} tag(s) in {len(named)} repositories, each archive listed by its tag")
+    return Ok(None)
+
+
+def relist_units(invocation: Invocation) -> Result[None, str]:
+    """
+    `relist-units`: list under its tag again each unit archive the file `--list` names that the tag's manifest no
+    longer lists (what `listed-units` reports). A row is honored only when an asset event of that version names the
+    archive; the repository, the tag and the layer's annotations all come from that event, none from the file. The
+    archive is pulled without credentials first, so it is still there with its digest, and nothing is uploaded: an
+    archive the registry no longer holds has to be baked again. Without `--write` nothing is written and each line says
+    which manifest a write would put; with it the one layer is added, the tag is read back, and it is read once more
+    as a consumer reads it.
+    """
+    root = invocation.root()
+    listing = invocation.require("list")?
+    rows = relist_rows(read_text(Path(listing), listing)?, listing)?
+    events = load_events(root)?
+    state = replay(events, root)?
+    authored = fold_authored(events, root)?
+    work = canonical_path(make_directory(invocation.require("work")?)?)?
+    write = invocation.flag("write")
+    mut number = 0
+    for row in rows:
+        number += 1
+        label = f"{row.package} {row.version}"
+        mut assets: list[Asset] = []
+        if loaf_scope(row.package) == "crates-io":
+            key = record_key(loaf_name_of(row.package), row.version)
+            if has_key(state, key):
+                assets = state[key].assets
+        elif has_key(authored.publications, record_key(row.package, row.version)):
+            assets = authored.publications[record_key(row.package, row.version)].assets
+        match named_asset(assets, row.archive):
+            Some(asset) =>
+                location = asset.record.location.clone()
+                place = f"{location.registry}/{location.repository}:{location.tag}"
+                if unit_tag(row.version, asset.binding.clone())? != location.tag:
+                    return Err(f"{label}: the event names the tag `{location.tag}`, which is not the tag of the unit's binding")
+                registry = Registry(host=location.registry, namespace="", work=canonical_path(make_directory(f"{work}/{number}")?)?)
+                held = registry.work + "/archive.tar"
+                match anonymous_fetch(registry.clone(), location.repository, row.archive, held):
+                    Ok(_) => pass
+                    Err(error) => return Err(f"{label}: the archive cannot be listed again and has to be baked again: {error}")
+                layer = relisted_layer(row.package, row.version, asset.clone(), len(read_bytes(Path(held), held)?))
+                binding_text = layer.annotations["dev.incan.binding"]
+                done = relist(registry.clone(), location.repository, location.tag, layer, binding_text, write, "loaves-pub relist-units")?
+                if done.before == done.after:
+                    println(f"listed: {place} {row.archive} ({done.after} layer(s), manifest {done.manifest})")
+                elif not done.written:
+                    println(f"would list: {place} {row.archive}: {done.before} to {done.after} layer(s), manifest {done.manifest}")
+                else:
+                    seen = listed_layers(registry, location.repository, [location.tag])?
+                    if not seen[location.tag].contains(row.archive):
+                        return Err(f"{label}: {place} was written, but read without credentials it does not list {row.archive}")
+                    println(f"listed again: {place} {row.archive}: {done.before} to {done.after} layer(s), manifest {done.manifest}")
+            None => return Err(f"{label}: no asset event names {row.archive}; only an archive the index names is listed again")
+    if write:
+        println(f"ok: {len(rows)} archive(s) of {listing}, each listed by its tag")
+    else:
+        println(f"ok: {len(rows)} archive(s) of {listing} read; nothing was written")
     return Ok(None)
 
 

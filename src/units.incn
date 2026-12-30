@@ -27,7 +27,7 @@ from host_folders import HostFolders
 from canonical import digest_bytes, digest_text, is_sha256_identity
 from events import read_bytes, write_bytes
 from oci import (
-    Layer, Registry, SOURCE_REPOSITORY, binding_tag_preimage, package_description, push, repository, version_tag,
+    Descriptor, Layer, Registry, SOURCE_REPOSITORY, binding_tag_preimage, descriptor, package_description, push, repository, version_tag,
 )
 from oven_records import CLOSURE_RESULT, STORE_ARTIFACT, checked_unit, read_closure_result, read_store_artifact
 from policy import adoption_scopes, is_reserved_scope
@@ -381,12 +381,11 @@ pub def push_units(registry: Registry, packed: list[Packed], again: str) -> Resu
         tag = location.tag
         mut layers: list[Layer] = []
         for item in members:
-            layers.append(Layer(path=item.path, media_type=UNIT_LAYER, annotations={
-                "org.opencontainers.image.title": f"{item.unit.name}-{item.unit.version}-{item.unit.unit[7:19]}.tar",
-                "dev.incan.unit.identity": item.unit.unit,
-                "dev.incan.unit.entry": item.unit.entry,
-                "dev.incan.binding": binding_text,
-            }))
+            layers.append(Layer(
+                path=item.path,
+                media_type=UNIT_LAYER,
+                annotations=unit_annotations(item.unit.name, item.unit.version, item.unit.unit, item.unit.entry, binding_text),
+            ))
         annotations: Dict[str, str] = {
             "org.opencontainers.image.source": SOURCE_REPOSITORY,
             "org.opencontainers.image.description": loaf_description(first.scope, first.name),
@@ -399,6 +398,66 @@ pub def push_units(registry: Registry, packed: list[Packed], again: str) -> Resu
             units.append(PushedUnit(packed=item, location=location))
         tags.append(f"{registry.host}/{repository_name}:{tag} {manifest_digest}")
     return Ok(Pushes(units=units, tags=tags))
+
+
+def unit_annotations(name: str, version: str, unit: str, entry: str, binding_text: str) -> Dict[str, str]:
+    """What a unit's layer says about itself: its file name, its unit and entry identities and its binding."""
+    return {
+        "org.opencontainers.image.title": f"{name}-{version}-{unit[7:19]}.tar",
+        "dev.incan.unit.identity": unit,
+        "dev.incan.unit.entry": entry,
+        "dev.incan.binding": binding_text,
+    }
+
+
+@derive(Clone)
+pub model RelistRow:
+    """One line of a re-listing file: a version's Loaf, the version, and the unit archive to list under its tag again."""
+
+    pub package: str
+    pub version: str
+    pub archive: str
+
+
+pub def relist_rows(text: str, label: str) -> Result[list[RelistRow], str]:
+    """
+    The rows of a re-listing file: `<scope>/<name>`, a version and a unit archive's `sha256:` digest, separated by
+    tabs, one archive per line. A line that starts with `#` says what the file is for and names nothing.
+    """
+    mut rows: list[RelistRow] = []
+    mut seen: list[str] = []
+    mut number = 0
+    for line in text.split("\n"):
+        number += 1
+        if len(line) == 0 or line.startswith("#"):
+            continue
+        fields = line.split("\t")
+        if len(fields) != 3 or len(fields[1]) == 0:
+            return Err(f"{label} line {number}: a row is `<scope>/<name>`, a version and an archive digest, separated by tabs")
+        if len(loaf_scope(fields[0])) == 0 or len(loaf_name_of(fields[0])) == 0 or fields[0].contains(" "):
+            return Err(f"{label} line {number}: `{fields[0]}` is not a Loaf's `<scope>/<name>`")
+        if not is_sha256_identity(fields[2]):
+            return Err(f"{label} line {number}: `{fields[2]}` is not a `sha256:` digest")
+        if seen.contains(fields[2]):
+            return Err(f"{label} line {number}: the archive {fields[2]} is named twice")
+        seen.append(fields[2])
+        rows.append(RelistRow(package=fields[0], version=fields[1], archive=fields[2]))
+    return Ok(rows)
+
+
+pub def named_asset(assets: list[Asset], archive: str) -> Option[Asset]:
+    """The asset among `assets` whose event names `archive`."""
+    for asset in assets:
+        if asset.record.archive == archive:
+            return Some(asset.clone())
+    return None
+
+
+pub def relisted_layer(package: str, version: str, asset: Asset, size: int) -> Descriptor:
+    """The layer `push-units` wrote for `asset`'s unit, from what its event records and the archive's size."""
+    return descriptor(UNIT_LAYER, asset.record.archive, size, unit_annotations(
+        loaf_name_of(package), version, asset.record.unit_identity, asset.record.entry, binding_tag_preimage(asset.binding.clone()),
+    ))
 
 
 def loaf_description(scope: str, name: str) -> str:
