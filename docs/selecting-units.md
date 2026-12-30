@@ -22,7 +22,7 @@ The binding (toolchain, target, profile and features) is part of the unit identi
 3. Check the entry's `asset` against the consumer's own policy before fetching anything:
    - `builder`: `Registry`, `Publisher` or `Local`;
    - `attestation`: the reference the builder gave;
-   - `toolchain`: the Incan toolchain that built it, `incan@` and its commit.
+   - `toolchain`: what baked it, in one of two spellings that are told apart by their prefix and never compared with each other. `incan@` and a 40-digit commit, on a unit the registry baked, is the commit the bake's toolchain was built from, which the registry pins and states itself. `compiler@` and 64 hex digits, on a unit a publisher baked, is the fingerprint Oven gave the compiler in that bake's closure result; it says which compiler the publisher's attested bake ran, and proves nothing about the source that compiler was built from.
    - on a unit built by `Publisher`, the builder carries the trusted publisher's verified run as `run` (`identity`, `issuer`, `repository`, `workflow`, `ref`, `commit`) and `bundle`, the digest of the Sigstore bundle that attests the archive. [authored-loaves.md](authored-loaves.md#units-a-publisher-bakes) says how a consumer verifies it.
    - on a unit built by `Registry`, the builder carries the registry's bake run in the same form, which must be the bake workflow `registry_builder` names in `catalog/policy.comic`. It is verified the same way. A unit admitted before runs were recorded has none.
 4. Pull the archive by digest from `asset.location`. With `repository` written as `R` and `archive` as `D`:
@@ -32,10 +32,10 @@ The binding (toolchain, target, profile and features) is part of the unit identi
    
    `location.tag`, `<version>-<12 hex>`, lists every unit built under one binding. It helps with browsing, but it is not authority.
 5. Read the archive with the rules of a source Loaf archive. Refuse it unless:
-   - `artifact.json` names the identity as its `entry`;
+   - `artifact.comic`, one `ClosureUnit` of the registry contract, names the identity as its `entry` (an archive baked by a toolchain before 0.6.0-dev.17 holds `artifact.json` instead);
    - `payload` has the SHA-256 the entry's `payload` gives.
    
-   Then install it: `payload` goes to the path `artifact.json` names in `artifact`, and every file under `artifacts/` goes to its path in the unit's store entry.
+   Then install it: `payload` goes to the path that record names in `artifact`, and every file under `artifacts/` goes to its path in the unit's store entry.
 
 ## What the archive carries
 

@@ -72,34 +72,36 @@ The workflow then runs `check`, pushes the archive with `loaves-pub push-authore
 
 ## Units a publisher bakes
 
-A publisher may bake units of its own version and publish them beside the source Loaf, at publication or later, from the same kind of release: the asset archives and one Sigstore bundle whose subjects name every archive (and the source Loaf, when both arrive together). The `admit-publication` workflow takes the asset names as a pattern, `assets`, and runs `loaves-pub admit-publisher-assets SCOPE/NAME VERSION --assets DIR --bundle FILE --attestation-url URL`, after the source Loaf when the release carries one; a release that only adds units names no `archive`.
+A publisher may bake units of its own version and publish them beside the source Loaf, at publication or later, from the same kind of release: the asset archives, the closure result of the bake that compiled them, and one Sigstore bundle whose subjects name every archive and the closure result (and the source Loaf, when both arrive together). The `admit-publication` workflow takes the asset names as a pattern, `assets`, and the closure result's asset name, `closure`, and runs `loaves-pub admit-publisher-assets SCOPE/NAME VERSION --assets DIR --bundle FILE --attestation-url URL --closure FILE --closure-bundle FILE`, with the closure result of the bake and its bundle, after the source Loaf when the release carries one; a release that only adds units names no `archive`.
 
 An asset archive is written with the rules of a source Loaf archive and holds nothing but:
 
 | member | content |
 |---|---|
-| `artifact.json` | what the unit says about itself, as Oven's store records it |
+| `artifact.comic` | what the unit says about itself: Oven's record of the unit, as its store entry holds it |
 | `payload` | the unit's library |
 | `artifacts/…` | the unit's other files, at their paths in its store entry |
 
-`artifact.json` is Oven's record, a JSON object read at the tool's Oven boundary, with at least these members; others are Oven's own and are not read:
+`artifact.comic` is one `ClosureUnit` of the registry contract. The registry reads:
 
-| member | value |
+| field | value |
 |---|---|
 | `loaf`, `version` | the published version: `<scope>/<name>` and its version |
-| `source_digest` | the digest of the published source Loaf the unit was baked from |
+| `checksum` | the digest of the published source Loaf the unit was baked from |
 | `unit`, `entry` | the unit's identity (RFC 124), the same `sha256:` identity in both |
-| `payload_digest` | the digest of `payload`, with or without its `sha256:` prefix |
-| `toolchain`, `target`, `profile`, `features` | the binding: the exact Rust compiler, the target triple, `debug` or `release`, and the sorted feature list |
-| `incan` | the Incan toolchain that baked it: `incan@` and its 40-digit commit |
+| `payload_digest` | the `sha256:` digest of `payload` |
+| `target`, `profile`, `features` | the unit's part of the binding: the target triple, `debug` or `release`, and the sorted feature list |
+| `refusal` | absent: a unit Oven refused is no unit to publish |
+
+The rest of the binding and the compiler come from the result of the bake, `closure.comic`, one `ClosureResult`, which the publisher's workflow attests like the archives. Its `toolchain` names the exact Rust compiler as `rustc` and the compiler that baked the units as `compiler`, a 64-digit fingerprint, and its `units` list every unit it compiled. A unit is admitted only if that list holds it exactly as its own `artifact.comic` states it.
 
 `admit-publisher-assets`:
 
-1. Reads every archive and checks the above against the publication, so a unit baked from another source Loaf, or for another version, is refused.
+1. Verifies the closure result against its bundle with `gh attestation verify`, then reads every archive and checks the above against the publication and the closure result, so a unit baked from another source Loaf, for another version, or by another bake is refused.
 2. Skips a unit the version already has in the same archive, and refuses another archive for it: one unit identity names one archive.
 3. Verifies the bundle against each new archive with `gh attestation verify`, as for the source Loaf.
 4. Stores the bundle under `content/`, pushes the units to the version's repository under each binding's tag, and pulls each back without credentials.
-5. Appends one `asset` event per unit: `attestation` the attestation page, `toolchain` the Incan toolchain, and builder `Publisher`, carrying the verified run as `run` (`identity`, `issuer`, `repository`, `workflow`, `ref`, `commit`) and `bundle`, the stored bundle's digest.
+5. Appends one `asset` event per unit: `attestation` the attestation page, `toolchain` the compiler that baked it, `compiler@` and the closure result's fingerprint, and builder `Publisher`, carrying the verified run as `run` (`identity`, `issuer`, `repository`, `workflow`, `ref`, `commit`) and `bundle`, the stored bundle's digest.
 
 Each publisher-built unit's entry in the version's signed `assets.comic` carries that same builder. A consumer verifies the unit's provenance from the manifest alone:
 - it reads the bundle at `content/sha256/<hex>` on `index`, and checks its bytes against `bundle`;

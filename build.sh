@@ -9,13 +9,13 @@ cd "$(dirname "$0")"
 export INCAN_NO_BANNER=1
 INCAN="${INCAN:-incan}"
 # JSON is another system's format here, never the registry's. The tool reads it only where one arrives: crates.io's
-# index and a crate's Cargo VCS file (src/cratesio.incn), Sigstore bundles (src/sigstore.incn), OCI manifests
-# (src/oci.incn) and Oven's records (src/oven_records.incn). It writes it only as the OCI manifests it pushes to a
-# registry (src/oci.incn). Every record it publishes or keeps is COMIC.
+# index and a crate's Cargo VCS file (src/cratesio.incn), Sigstore bundles (src/sigstore.incn) and OCI manifests
+# (src/oci.incn). It writes it only as the OCI manifests it pushes to a registry (src/oci.incn). Every record it
+# publishes or keeps is COMIC, and so is every record of Oven's it reads (src/oven_records.incn).
 readers="$(grep -l -E 'std\.(serde\.)?json|from std\.serde import json|JsonValue' src/*.incn tests/*.incn \
-  | grep -v -x -E 'src/(cratesio|sigstore|oci|oven_records)\.incn' || true)"
+  | grep -v -x -E 'src/(cratesio|sigstore|oci)\.incn' || true)"
 if [ -n "$readers" ]; then
-  printf 'build.sh: only the four boundary modules read JSON; refused: %s\n' "$(echo $readers)" >&2
+  printf 'build.sh: only the three boundary modules read JSON; refused: %s\n' "$(echo $readers)" >&2
   exit 1
 fi
 writers="$(grep -l -E 'to_json\(|Serialize|@derive\([^)]*json' src/*.incn tests/*.incn | grep -v -x 'src/oci.incn' || true)"

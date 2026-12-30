@@ -6,7 +6,7 @@ from std.fs import Path
 from std.tempfile import TemporaryDirectory
 from std.testing import assert_eq, assert_true
 
-from pub::incan_registry_contract import RecordCodec
+from pub::incan_registry_contract import ClosureResult, ClosureUnit, OvenResolution, RecordCodec
 from pub::incan_registry_contract.asset_manifest import AssetManifest
 from pub::incan_registry_contract.common import Binding, EventHeader, Location, Profile
 from pub::incan_registry_contract.event_adopt import Correction, RustKind
@@ -15,13 +15,15 @@ from pub::incan_registry_contract.event_fact import Evidence, Fact, FactEvent
 from pub::incan_registry_contract.event_publish import CratesSource, PublishEvent
 from pub::incan_registry_contract.events import Event
 from pub::incan_registry_contract.handoffs import PackedUnit
+from pub::incan_registry_contract.oven_closure import ClosureCompiler, ClosureRefusal
+from pub::incan_registry_contract.oven_resolution import ResolutionUnit
 from pub::incan_registry_contract.registry_models import IndexVersion
 
 from admission import admit_asset, replay, require_toolchain
 from adoption import Adoption, adopt_event, render_adopted_manifest
 from canonical import digest_bytes, digest_text
 from closure import locked_archives
-from events import append_event, load_events, new_header, write_text
+from events import append_event, load_events, new_header
 from projection import render_projections
 from host import environment_value
 from oci import binding_tag_preimage, source_tag
@@ -179,6 +181,11 @@ def test_an_asset_names_an_existing_revision_and_a_well_formed_toolchain() -> No
         error_of_record(admit_asset(record, binding_of(Profile.Debug), recorded_asset("unit", 1, "rustc 1.98.0"), "new"))
         .contains("an asset's toolchain is `incan@`")
     )
+    # A compiler fingerprint is what a publisher's unit states; the registry's own bake states its commit.
+    assert_true(
+        error_of_record(admit_asset(record, binding_of(Profile.Debug), recorded_asset("unit", 1, "compiler@" + digest_text("compiler")[7:]), "new"))
+        .contains("an asset's toolchain is `incan@`")
+    )
     assert_eq(error_of_none(require_toolchain(recorded_asset("unit", 1, TOOLCHAIN), "new")), "")
     assert_eq(
         error_of_none(require_toolchain(recorded_asset("unit", 1, ""), "new")),
@@ -284,36 +291,33 @@ def test_a_binding_tag_is_the_version_tag_and_twelve_hex_digits_of_the_binding()
     assert_eq(unit_tag("2.1.0+zstd.1.5.7", binding).unwrap(), "2.1.0_zstd.1.5.7-b7ec5f648463")
 
 
-def result_unit(library: str) -> str:
-    """One unit as `oven compile-closure` lists it in `incan.oven.closure/1`, in Oven's own format."""
+def result_unit(library: str) -> ClosureUnit:
+    """One unit as `oven compile-closure` lists it in its closure result and writes it into the unit's store entry."""
     unit = digest_text("unit")
-    return (
-        "{\"entry\":\"" + unit + "\",\"unit\":\"" + unit + "\",\"payload_digest\":\"" + digest_bytes(b"rlib")[7:] + "\","
-        + "\"loaf\":\"crates-io/leaf\",\"version\":\"1.2.0\",\"registry\":\"loaves.pub\",\"revision\":1,"
-        + "\"features\":[\"default\"],\"domain\":\"target\",\"kind\":\"lib\",\"profile\":\"release\","
-        + "\"target\":\"aarch64-apple-darwin\",\"name\":\"leaf-0123456789abcdef\",\"artifact\":\"" + library + "\","
-        + "\"dependencies\":[],\"refusal\":\"\"}"
+    return ClosureUnit(
+        entry=unit, unit=unit, payload_digest=digest_bytes(b"rlib"), loaf="crates-io/leaf", version="1.2.0",
+        registry="loaves.pub", revision=1, checksum=digest_text("leaf"), domain="target", kind="lib", profile="release",
+        target="aarch64-apple-darwin", name="leaf-0123456789abcdef", crate_hash="0123456789abcdef", artifact=library,
+        refusal=None, features=["default"], dependencies=[],
     )
 
 
-def closure_text(units: str, refused: str) -> str:
-    """A compile-closure result's `incan.oven.closure/1` document, in Oven's own format."""
-    return (
-        "{\"schema\":\"incan.oven.closure/1\",\"profile\":\"release\","
-        + "\"toolchain\":{\"rustc\":\"rustc 1.98.0 (88d9e12ae 2026-08-18)\",\"target\":\"aarch64-apple-darwin\"},"
-        + "\"units\":[" + units + "],\"refused\":" + refused + "}"
-    )
+def closure_bytes(units: list[ClosureUnit], refused: list[ClosureRefusal]) -> bytes:
+    """A compile-closure result's `closure.comic`, as Oven writes it."""
+    compiler = ClosureCompiler(rustc="rustc 1.98.0 (88d9e12ae 2026-08-18)", target="aarch64-apple-darwin", compiler=digest_text("compiler")[7:])
+    result = ClosureResult(profile="release", toolchain=compiler, locks=[], units=units, externs=[], refused=refused, release_roots=None)
+    return RecordCodec.comic[ClosureResult]([result]).unwrap()
 
 
-def result_with(directory: str, rlib: bytes, refused: str) -> str:
+def result_with(directory: str, rlib: bytes, refused: list[ClosureRefusal]) -> str:
     """A compile-closure result directory holding one unit: its closure result and its store entry."""
     unit = digest_text("unit")
     entry = "entries/sha256-" + unit[7:]
     library = entry + "/artifacts/libleaf-0123456789abcdef.rlib"
     record = result_unit(library)
-    write_text(Path(directory + "/" + CLOSURE_RESULT), closure_text(record, refused), CLOSURE_RESULT).unwrap()
+    Path(directory + "/" + CLOSURE_RESULT).write_bytes(closure_bytes([record.clone()], refused)).unwrap()
     Path(directory + "/" + entry + "/artifacts").mkdir(parents=true, exist_ok=true).unwrap()
-    write_text(Path(directory + "/" + entry + "/" + STORE_ARTIFACT), record, STORE_ARTIFACT).unwrap()
+    Path(directory + "/" + entry + "/" + STORE_ARTIFACT).write_bytes(RecordCodec.comic[ClosureUnit]([record]).unwrap()).unwrap()
     Path(directory + "/" + library).write_bytes(rlib).unwrap()
     Path(directory + "/" + entry + "/artifacts/leaf.incngraph").write_bytes(b"graph").unwrap()
     Path(directory + "/" + entry + "/artifacts/library.portable-inputs").write_bytes(b"inputs").unwrap()
@@ -322,7 +326,7 @@ def result_with(directory: str, rlib: bytes, refused: str) -> str:
 
 def test_a_store_entry_packs_into_one_deterministic_archive() -> None:
     host = HostFolders(spellings=["/runner/home"])
-    result = result_with(scratch("pack"), b"rlib", "[]")
+    result = result_with(scratch("pack"), b"rlib", [])
     first = pack_closure(result, [], result, host).unwrap()
     second = pack_closure(result, [], result, host).unwrap()
     assert_eq(len(first), 1)
@@ -346,13 +350,13 @@ def test_a_store_entry_packs_into_one_deterministic_archive() -> None:
     for selector in ["crates-io/leaf@1.2.0", "leaf@1.2.0"]:
         assert_eq(pack_closure(result, [selector], result, host).unwrap()[0].unit.archive, packed.archive)
     assert_eq(error_of(pack_closure(result, ["incan/leaf@1.2.0"], result, host)), "--only names incan/leaf@1.2.0, which " + result + " did not compile")
-    corrupt = result_with(scratch("corrupt"), b"not the rlib", "[]")
+    corrupt = result_with(scratch("corrupt"), b"not the rlib", [])
     assert_eq(error_of(pack_closure(corrupt, [], corrupt, host)), "crates-io/leaf 1.2.0: its library is not " + digest_bytes(b"rlib"))
 
 
 def test_packed_units_read_back_as_written() -> None:
     host = HostFolders(spellings=["/runner/home"])
-    result = result_with(scratch("listed"), b"rlib", "[]")
+    result = result_with(scratch("listed"), b"rlib", [])
     packed = pack_closure(result, [], result, host).unwrap()
     write_units(result, packed).unwrap()
     listed = read_units(result).unwrap()
@@ -365,7 +369,7 @@ def test_packed_units_read_back_as_written() -> None:
 
 def test_a_unit_that_names_a_folder_of_its_host_is_not_packed() -> None:
     host = HostFolders(spellings=["/runner/home", "/runner/temp"])
-    result = result_with(scratch("host"), b"rlib", "[]")
+    result = result_with(scratch("host"), b"rlib", [])
     inputs = Path(result + "/entries/sha256-" + digest_text("unit")[7:] + "/artifacts/library.portable-inputs")
     inputs.write_bytes("source/src/lib.rs\n/runner/temp/first/work/build.rs\n".encode()).unwrap()
     assert_eq(
@@ -378,21 +382,33 @@ def test_a_unit_that_names_a_folder_of_its_host_is_not_packed() -> None:
     assert_eq(len(pack_closure(result, [], result, host).unwrap()), 1)
 
 
+def resolution_bytes() -> bytes:
+    """A source resolution that selects one crates.io Loaf, as Oven writes `source-resolution.comic`."""
+    unit = ResolutionUnit(loaf="crates-io/leaf", version="1.2.0", archive_digest=digest_text("leaf"), domain="target", features=[], target_predicates=[])
+    return RecordCodec.comic[OvenResolution]([OvenResolution(units=[unit], reused_roots=None)]).unwrap()
+
+
 def test_a_result_publishes_only_what_compile_closure_wrote_whole() -> None:
-    refused = result_with(scratch("refused"), b"rlib", "[{\"loaf\":\"crates-io/zstd-sys\",\"version\":\"2.0.15\",\"reason\":\"link work\"}]")
-    assert_true(error_of(closure_units(refused)).contains("the closure refused"))
-    other = scratch("schema")
-    resolution = "{\"schema\":\"incan.oven.loaf-resolution/1\",\"toolchain\":{\"rustc\":\"rustc 1.98.0\"},\"units\":[],\"refused\":[]}"
-    write_text(Path(other + "/" + CLOSURE_RESULT), resolution, CLOSURE_RESULT).unwrap()
-    assert_eq(
-        error_of(closure_units(other)),
-        other + "/" + CLOSURE_RESULT + ": schema must be incan.oven.closure/1, the result `oven compile-closure` writes",
-    )
+    refused = result_with(scratch("refused"), b"rlib", [ClosureRefusal(loaf="crates-io/zstd-sys", version="2.0.15", reason="link work")])
+    assert_true(error_of(closure_units(refused)).contains("the closure refused crates-io/zstd-sys 2.0.15: link work"))
+    # Another record under the closure result's name is refused by the record it is.
+    other = scratch("another-record")
+    Path(other + "/" + CLOSURE_RESULT).write_bytes(resolution_bytes()).unwrap()
+    assert_true(error_of(closure_units(other)).startswith(other + "/" + CLOSURE_RESULT + ": not the closure result `oven compile-closure` writes: "))
     # A library outside the unit's own entry is refused before anything is read.
     outside = scratch("outside")
     record = result_unit("entries/sha256-" + digest_text("another")[7:] + "/artifacts/libleaf.rlib")
-    write_text(Path(outside + "/" + CLOSURE_RESULT), closure_text(record, "[]"), CLOSURE_RESULT).unwrap()
+    Path(outside + "/" + CLOSURE_RESULT).write_bytes(closure_bytes([record], [])).unwrap()
     assert_true(error_of(closure_units(outside)).contains("`artifact` must name a file directly in entries/sha256-"))
+    # A unit the closure refused is no unit to publish, and a library is named by its `sha256:` digest.
+    mut declined = result_unit("entries/sha256-" + digest_text("unit")[7:] + "/artifacts/libleaf.rlib")
+    declined.refusal = Some("no fact")
+    Path(outside + "/" + CLOSURE_RESULT).write_bytes(closure_bytes([declined], [])).unwrap()
+    assert_true(error_of(closure_units(outside)).contains("the unit was refused, not compiled: no fact"))
+    mut bare = result_unit("entries/sha256-" + digest_text("unit")[7:] + "/artifacts/libleaf.rlib")
+    bare.payload_digest = digest_bytes(b"rlib")[7:]
+    Path(outside + "/" + CLOSURE_RESULT).write_bytes(closure_bytes([bare], [])).unwrap()
+    assert_true(error_of(closure_units(outside)).contains("`payload_digest` must be a `sha256:` digest"))
 
 
 def test_a_lock_names_the_archives_to_fetch() -> None:
@@ -401,14 +417,15 @@ def test_a_lock_names_the_archives_to_fetch() -> None:
         + "registry = \"loaves.pub\"\nrevision = 1\nchecksum = \"" + digest_text("leaf") + "\"\ndependencies = []\n\n"
         + "[[loaf]]\nname = \"std.toml\"\nversion = \"0.6.0\"\norigin = \"toolchain\"\ndependencies = []\n"
     )
-    archives = locked_archives(lock, "oven.lock").unwrap()
+    archives = locked_archives(lock.encode(), "oven.lock").unwrap()
     assert_eq(len(archives), 1)
     assert_eq(archives[0].loaf, "crates-io/leaf")
     assert_eq(archives[0].digest, digest_text("leaf"))
-    assert_true(error_of(locked_archives(lock.replace("checksum", "unchecked"), "oven.lock")).contains("names no `sha256:` checksum"))
-    assert_true(error_of(locked_archives("format = 2\n", "oven.lock")).contains("format 1"))
-    resolution = "{\"schema\":\"incan.oven.loaf-resolution/1\",\"units\":[{\"loaf\":\"crates-io/leaf\",\"version\":\"1.2.0\",\"archive_digest\":\"" + digest_text("leaf") + "\"}]}"
-    assert_eq(locked_archives(resolution, "loaf resolution").unwrap()[0].digest, digest_text("leaf"))
+    assert_true(error_of(locked_archives(lock.replace("checksum", "unchecked").encode(), "oven.lock")).contains("names no `sha256:` checksum"))
+    assert_true(error_of(locked_archives("format = 2\n".encode(), "oven.lock")).contains("format 1"))
+    # A file named `*.comic` is a source resolution, and nothing else is.
+    assert_eq(locked_archives(resolution_bytes(), "shard/source-resolution.comic").unwrap()[0].digest, digest_text("leaf"))
+    assert_true(error_of(locked_archives(lock.encode(), "shard/source-resolution.comic")).startswith("shard/source-resolution.comic: not the source resolution Oven writes: "))
 
 
 def packed_as(unit: str, archive: str) -> Packed:

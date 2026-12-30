@@ -1,8 +1,8 @@
 """
 Compiled units as registry assets: one Oven store entry, packed into one deterministic archive.
 
-`oven compile-closure` writes a result directory: its closure result (`CLOSURE_RESULT`, `incan.oven.closure/1`, read
-by src/oven_records.incn), which lists every unit it compiled with its Loaf, version, features, domain, profile,
+`oven compile-closure` writes a result directory: its closure result (`CLOSURE_RESULT`, one `ClosureResult`, read by
+src/oven_records.incn), which lists every unit it compiled with its Loaf, version, features, domain, profile,
 target, unit identity and library, and `entries/`, one directory per unit named by its identity. An asset is one unit.
 Its archive holds the entry's store artifact record (`STORE_ARTIFACT`), its library once, as `payload` (installing it
 checks the digest and writes it back to the unit's `artifact` path), and every other file under its `artifacts/`,
@@ -16,7 +16,7 @@ asset proposal per pushed unit, `<archive hex>.comic` (`AssetProposal`), for `ad
 
 from std.fs import Path
 
-from pub::incan_registry_contract import RecordCodec
+from pub::incan_registry_contract import ClosureUnit, RecordCodec
 from pub::incan_registry_contract.common import Binding, Location, Profile
 from pub::incan_registry_contract.event_asset import AssetRecord, Builder
 from pub::incan_registry_contract.handoffs import AssetProposal, PackedUnit, PackedUnits
@@ -29,7 +29,7 @@ from events import read_bytes, write_bytes
 from oci import (
     Layer, Registry, SOURCE_REPOSITORY, binding_tag_preimage, package_description, push, repository, version_tag,
 )
-from oven_records import CLOSURE_RESULT, STORE_ARTIFACT, ClosureUnit, read_closure_result, read_store_artifact
+from oven_records import CLOSURE_RESULT, STORE_ARTIFACT, checked_unit, read_closure_result, read_store_artifact
 from policy import adoption_scopes, is_reserved_scope
 from registry import binding_key
 from tar import TarEntry, write_archive
@@ -87,14 +87,9 @@ def compiled_unit(item: ClosureUnit, rustc: str, label: str) -> Result[CompiledU
     if not is_reserved_scope(loaf_scope(item.loaf)) or len(loaf_name_of(item.loaf)) == 0 or len(item.version) == 0:
         return Err(f"{label}: unit `{item.loaf}` `{item.version}` names no Loaf of a reserved scope")
     where = f"{label}: {item.loaf} {item.version}"
+    checked_unit(item, where)?
     unit = item.entry
-    if not is_sha256_identity(unit) or item.unit != unit:
-        return Err(f"{where}: `entry` and `unit` must be the same `sha256:` identity")
-    mut payload = item.payload_digest.clone()
-    if not payload.startswith("sha256:"):
-        payload = "sha256:" + payload
-    if not is_sha256_identity(payload):
-        return Err(f"{where}: `payload_digest` must be a SHA-256 digest")
+    payload = item.payload_digest
     library = item.artifact
     entry_files = "entries/sha256-" + unit[7:] + "/artifacts/"
     if not library.startswith(entry_files) or len(library) == len(entry_files) or library[len(entry_files):].contains("/"):

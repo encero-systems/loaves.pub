@@ -269,6 +269,11 @@ def attested(root: Path, subject: str, git_ref: str) -> AttestedRun:
 
 def add_asset(root: Path, subject: str, git_ref: str) -> None:
     """Append a publisher-built asset of `incan/graphlib` 0.1.0 whose archive digest is the hash of `unit archive`."""
+    add_asset_baked_by(root, subject, git_ref, "compiler@" + digest_bytes(b"compiler")[7:])
+
+
+def add_asset_baked_by(root: Path, subject: str, git_ref: str, toolchain: str) -> None:
+    """`add_asset`, naming what baked the unit as `toolchain`."""
     record = AssetRecord(
         archive=digest_bytes(b"unit archive"),
         unit_identity=digest_bytes(b"unit"),
@@ -277,7 +282,7 @@ def add_asset(root: Path, subject: str, git_ref: str) -> None:
         builder=Builder.Publisher(attested(root, subject, git_ref)),
         attestation="https://github.com/encero-systems/graphlib/attestations/2",
         location=Location(registry="ghcr.io", repository="encero-systems/loaves.pub/incan/graphlib", tag="0.1.0-0123456789ab"),
-        toolchain=Some("incan@" + commit()),
+        toolchain=Some(toolchain),
         revision=None,
     )
     binding = Binding(toolchain="rustc 1.98.0 (88d9e12ae 2026-08-18)", target="aarch64-apple-darwin", profile=Profile.Release, features=[])
@@ -337,6 +342,10 @@ def test_a_publisher_built_asset_is_attested_by_a_trusted_publisher_in_force() -
     other = published_root("publisher-asset-unattested")
     add_asset(other, digest_bytes(b"another archive"), "refs/tags/v0.1.0")
     assert_true(folded(other).contains("the attestation's subjects do not include the asset archive " + digest_bytes(b"unit archive")))
+    # A publisher's unit names the compiler that baked it; a commit is what the registry states for its own bakes.
+    claimed = published_root("publisher-asset-commit")
+    add_asset_baked_by(claimed, digest_bytes(b"unit archive"), "refs/tags/v0.1.0", "incan@" + commit())
+    assert_true(folded(claimed).contains("a unit a publisher baked names its compiler, `compiler@` and Oven's 64-digit fingerprint, not `incan@" + commit() + "`"))
     branch = published_root("publisher-asset-branch")
     add_asset(branch, digest_bytes(b"unit archive"), "refs/heads/main")
     assert_true(folded(branch).contains("@refs/heads/main is not a trusted publisher of `incan` at this position"))

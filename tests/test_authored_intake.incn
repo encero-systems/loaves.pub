@@ -7,14 +7,15 @@ read and checked against the publication before anything is verified or pushed, 
 from std.fs import Path
 from std.testing import assert_eq, assert_true
 
-from pub::incan_registry_contract import RecordCodec
+from pub::incan_registry_contract import ClosureResult, ClosureUnit, RecordCodec
 from pub::incan_registry_contract.handoffs import YankAction, YankRequest
+from pub::incan_registry_contract.oven_closure import ClosureCompiler
 
 from authored import read_yank_request
 from authored_intake import publisher_asset
 from canonical import digest_bytes
 from host import environment_value
-from oven_records import STORE_ARTIFACT
+from oven_records import CLOSURE_RESULT, STORE_ARTIFACT
 from tar import TarEntry, write_archive
 
 
@@ -31,21 +32,31 @@ def source() -> str:
     return digest_bytes(b"source")
 
 
-def artifact(loaf: str, payload: str, incan: str) -> str:
-    """Oven's store record as it writes it into a baked asset (tests/fixtures/authored)."""
-    return (
-        Path("tests/fixtures/authored/artifact.template").read_text("utf-8", "strict").unwrap()
-        .replace("@LOAF@", loaf)
-        .replace("@UNIT@", digest_bytes(b"unit"))
-        .replace("@PAYLOAD@", payload)
-        .replace("@SOURCE@", source())
-        .replace("@INCAN@", incan)
+def fingerprint() -> str:
+    """The compiler fingerprint a closure result carries: 64 hex digits."""
+    return digest_bytes(b"compiler")[7:]
+
+
+def artifact(loaf: str, payload: str) -> ClosureUnit:
+    """Oven's unit record as it writes it into a store entry, and so into a baked asset."""
+    unit = digest_bytes(b"unit")
+    return ClosureUnit(
+        entry=unit, unit=unit, payload_digest=payload, loaf=loaf, version="1.0.0", registry="loaves.pub", revision=1,
+        checksum=source(), domain="target", kind="lib", profile="release", target="aarch64-apple-darwin", name="widgets",
+        crate_hash="0123", artifact="entries/sha256-" + unit[7:] + "/artifacts/libwidgets.rlib", refusal=None, features=[],
+        dependencies=[],
     )
 
 
-def archive_at(directory: str, artifact_text: str, extra: str) -> str:
+def bake(units: list[ClosureUnit], compiler: str) -> ClosureResult:
+    """The closure result of the bake that compiled `units`."""
+    toolchain = ClosureCompiler(rustc="rustc 1.98.0 (88d9e12ae 2026-08-18)", target="aarch64-apple-darwin", compiler=compiler)
+    return ClosureResult(profile="release", toolchain=toolchain, locks=[], units=units, externs=[], refused=[], release_roots=None)
+
+
+def archive_at(directory: str, record: ClosureUnit, extra: str) -> str:
     mut entries = [
-        TarEntry(path=STORE_ARTIFACT, executable=false, data=artifact_text.encode()),
+        TarEntry(path=STORE_ARTIFACT, executable=false, data=RecordCodec.comic[ClosureUnit]([record]).unwrap()),
         TarEntry(path="payload", executable=false, data=b"library"),
         TarEntry(path="artifacts/widgets.incngraph", executable=false, data=b"graph"),
     ]
@@ -56,16 +67,17 @@ def archive_at(directory: str, artifact_text: str, extra: str) -> str:
     return path
 
 
-def refusal(path: str, package: str) -> str:
-    match publisher_asset(path, package, "1.0.0", source()):
+def refusal(path: str, package: str, closure: ClosureResult) -> str:
+    match publisher_asset(path, package, "1.0.0", source(), closure):
         Ok(_) => return ""
         Err(message) => return message
 
 
-def test_a_baked_asset_names_its_unit_binding_source_and_toolchain() -> None:
-    incan = "incan@0123456789abcdef0123456789abcdef01234567"
-    path = archive_at(scratch("asset"), artifact("acme/widgets", digest_bytes(b"library"), incan), "")
-    asset = publisher_asset(path, "acme/widgets", "1.0.0", source()).unwrap()
+def test_a_baked_asset_names_its_unit_and_source_and_its_bake_names_the_binding_and_compiler() -> None:
+    record = artifact("acme/widgets", digest_bytes(b"library"))
+    closure = bake([record.clone()], fingerprint())
+    path = archive_at(scratch("asset"), record.clone(), "")
+    asset = publisher_asset(path, "acme/widgets", "1.0.0", source(), closure.clone()).unwrap()
     unit = asset.packed.unit
     assert_eq(unit.scope, "acme")
     assert_eq(unit.name, "widgets")
@@ -75,14 +87,24 @@ def test_a_baked_asset_names_its_unit_binding_source_and_toolchain() -> None:
     assert_eq(unit.binding.profile.value(), "release")
     assert_eq(unit.binding.toolchain, "rustc 1.98.0 (88d9e12ae 2026-08-18)")
     assert_eq(asset.packed.path, path)
-    assert_eq(asset.toolchain, incan)
-    assert_true(refusal(path, "acme/gadgets").contains(f"{STORE_ARTIFACT} names acme/widgets 1.0.0, not acme/gadgets 1.0.0"))
-    wrong = archive_at(scratch("payload"), artifact("acme/widgets", digest_bytes(b"other"), incan), "")
-    assert_true(refusal(wrong, "acme/widgets").contains("payload is " + digest_bytes(b"library")))
-    unnamed = archive_at(scratch("toolchain"), artifact("acme/widgets", digest_bytes(b"library"), ""), "")
-    assert_true(refusal(unnamed, "acme/widgets").contains("names the Incan toolchain that baked the unit in `incan`"))
-    stray = archive_at(scratch("stray"), artifact("acme/widgets", digest_bytes(b"library"), incan), "build.rs")
-    assert_true(refusal(stray, "acme/widgets").contains("not build.rs"))
+    # A publisher's unit names the compiler that baked it, never a commit: nobody could check one it claims.
+    assert_eq(asset.toolchain, "compiler@" + fingerprint())
+    assert_true(refusal(path, "acme/gadgets", closure.clone()).contains(f"{STORE_ARTIFACT} names acme/widgets 1.0.0, not acme/gadgets 1.0.0"))
+    wrong = archive_at(scratch("payload"), artifact("acme/widgets", digest_bytes(b"other")), "")
+    assert_true(refusal(wrong, "acme/widgets", closure.clone()).contains("payload is " + digest_bytes(b"library")))
+    stray = archive_at(scratch("stray"), record.clone(), "build.rs")
+    assert_true(refusal(stray, "acme/widgets", closure.clone()).contains("not build.rs"))
+    mut elsewhere = record.clone()
+    elsewhere.checksum = digest_bytes(b"another source")
+    unsourced = archive_at(scratch("source"), elsewhere, "")
+    assert_true(refusal(unsourced, "acme/widgets", closure.clone()).contains("the unit was not baked from the published source Loaf " + source()))
+    # The bake's closure result lists the unit exactly as the archive states it, and names its compiler.
+    mut retargeted = record.clone()
+    retargeted.target = "x86_64-unknown-linux-gnu"
+    unlisted = f"the bake's {CLOSURE_RESULT} does not list this unit as {STORE_ARTIFACT} states it"
+    assert_true(refusal(path, "acme/widgets", bake([retargeted], fingerprint())).contains(unlisted))
+    assert_true(refusal(path, "acme/widgets", bake([], fingerprint())).contains(unlisted))
+    assert_true(refusal(path, "acme/widgets", bake([record], "incan-0.6")).contains("names its compiler by a 64-digit fingerprint, not `incan-0.6`"))
 
 
 def request(action: YankAction, reason: str) -> bytes:
