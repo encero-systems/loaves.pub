@@ -1,0 +1,107 @@
+"""What the workflows ask the tool: the files a record-facts bindings file reads, and what it refuses."""
+
+from std.fs import Path
+from std.testing import assert_eq
+
+from host import environment_value
+from workflow_io import SOURCE_RESOLUTION, binding_sources
+
+
+def scratch(name: str) -> str:
+    """A fresh directory under the system temporary directory, as a path string."""
+    location = environment_value("TMPDIR").unwrap_or("/tmp").strip() + "/loaves-pub-workflow-io-" + name
+    path = Path(location)
+    if path.is_dir():
+        path.remove_tree().unwrap()
+    path.mkdir(parents=true, exist_ok=true).unwrap()
+    return location
+
+
+def repository_with(name: str, files: list[str]) -> str:
+    """A repository checkout holding `files`, each with some bytes."""
+    root = scratch(name)
+    for file in files:
+        path = Path(root + "/" + file)
+        path.parent().mkdir(parents=true, exist_ok=true).unwrap()
+        path.write_bytes(b"x").unwrap()
+    return root
+
+
+def sources_of(root: str, rows: list[str]) -> Result[list[str], str]:
+    """`binding_sources` over a bindings file of `rows` in the repository `root`."""
+    Path(root + "/bindings.tsv").write_bytes(("\n".join(rows) + "\n").encode()).unwrap()
+    return binding_sources(Path(root + "/bindings.tsv"), Path(root), "bindings.tsv")
+
+
+def refusal(root: str, rows: list[str]) -> str:
+    match sources_of(root, rows):
+        Ok(_) => return ""
+        Err(message) => return message
+
+
+def test_bindings_read_the_resolution_beside_each_graph_and_then_their_build_locks() -> None:
+    root = repository_with(
+        "sources",
+        [
+            "bake/shard/leaf/graph.comic",
+            "bake/shard/leaf/" + SOURCE_RESOLUTION,
+            "bake/shard/twig/graph.comic",
+            "bake/shard/twig/" + SOURCE_RESOLUTION,
+            "bake/facts/build-locks/twig.oven.lock",
+        ],
+    )
+    rows = [
+        "leaf\t1.2.0\tdefault,std\tdebug\ttarget\tbake/shard/leaf/graph.comic",
+        "leaf\t1.2.0\t\trelease\thost\tbake/shard/leaf/graph.comic\t",
+        "twig\t0.3.1\t\tdebug\ttarget\tbake/shard/twig/graph.comic\tbake/facts/build-locks/twig.oven.lock\tpinned-clang",
+    ]
+    assert_eq(
+        "\n".join(sources_of(root, rows).unwrap()),
+        "bake/shard/leaf/" + SOURCE_RESOLUTION + "\nbake/shard/twig/" + SOURCE_RESOLUTION + "\nbake/facts/build-locks/twig.oven.lock",
+    )
+
+
+def test_bindings_that_name_an_input_the_repository_lacks_are_refused_with_each_one_named() -> None:
+    root = repository_with("missing", ["bake/shard/leaf/graph.comic"])
+    rows = [
+        "leaf\t1.2.0\t\tdebug\ttarget\tbake/shard/leaf/graph.comic",
+        "leaf\t1.2.0\t\trelease\ttarget\tbake/shard/leaf/graph.comic",
+        "twig\t0.3.1\t\tdebug\ttarget\tbake/shard/twig/graph.comic\tbake/facts/build-locks/twig.oven.lock",
+    ]
+    assert_eq(
+        refusal(root, rows),
+        "bindings.tsv: 4 input(s) the bindings name are not in the repository: "
+        + "bake/shard/leaf/" + SOURCE_RESOLUTION + " (line 1, leaf 1.2.0); "
+        + "bake/shard/twig/graph.comic (line 3, twig 0.3.1); "
+        + "bake/shard/twig/" + SOURCE_RESOLUTION + " (line 3, twig 0.3.1); "
+        + "bake/facts/build-locks/twig.oven.lock (line 3, twig 0.3.1)",
+    )
+    assert_eq(refusal(root, []), "bindings.tsv: names no binding")
+
+
+def test_a_binding_names_typed_inputs_inside_the_repository() -> None:
+    root = repository_with("shape", ["graph.comic", SOURCE_RESOLUTION])
+    where = "bindings.tsv line 1 (leaf 1.2.0)"
+    assert_eq(
+        refusal(root, ["leaf\t1.2.0\t\tdebug\ttarget\tbake/shard/leaf/roots.json"]),
+        where + ": the graph `bake/shard/leaf/roots.json` is a JSON file; a graph is a COMIC `ResolutionGraph` and a build lock is an `oven.lock`",
+    )
+    assert_eq(
+        refusal(root, ["leaf\t1.2.0\t\tdebug\ttarget\tgraph.comic\tbake/facts/build-locks/leaf.json"]),
+        where + ": the build lock `bake/facts/build-locks/leaf.json` is a JSON file; a graph is a COMIC `ResolutionGraph` and a build lock is an `oven.lock`",
+    )
+    assert_eq(
+        refusal(root, ["leaf\t1.2.0\t\tdebug\ttarget\tbake/shard/leaf/oven.lock"]),
+        where + ": the graph `bake/shard/leaf/oven.lock` is a COMIC `ResolutionGraph`, in a file named `*.comic`",
+    )
+    for outside in ["/tmp/graph.comic", "../graph.comic", "bake/../../graph.comic"]:
+        assert_eq(refusal(root, ["leaf\t1.2.0\t\tdebug\ttarget\t" + outside]), where + f": the graph is named by its path in this repository, not `{outside}`")
+    assert_eq(refusal(root, ["leaf\t1.2.0\t\tfast\ttarget\tgraph.comic"]), where + ": the profile is debug or release, not `fast`")
+    assert_eq(refusal(root, ["leaf\t1.2.0\t\tdebug\tbuild\tgraph.comic"]), where + ": the domain is host or target, not `build`")
+    assert_eq(refusal(root, ["leaf\t1.2.0\t\tdebug\ttarget\tgraph.comic\t\tgcc"]), where + ": the compiler is `pinned-clang` or left out, not `gcc`")
+    assert_eq(
+        refusal(root, ["leaf\t1.2.0\tdebug\ttarget"]),
+        "bindings.tsv line 1: a binding is a name, a version, features, a profile, a domain and a graph, then a build lock and `pinned-clang` where the script needs them, separated by tabs",
+    )
+    # A graph at the repository's root has its resolution beside it there.
+    assert_eq("\n".join(sources_of(root, ["leaf\t1.2.0\t\tdebug\ttarget\tgraph.comic"]).unwrap()), SOURCE_RESOLUTION)

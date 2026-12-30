@@ -9,6 +9,12 @@ name: record-facts
 # release's Clang compiles (RFC 159): on macOS that is the Clang beside this host's Xcode SDK, staged as one owner by
 # scripts/stage-pinned-clang.sh, and the `link` records the script's compiles become name that owner.
 #
+# A graph is a COMIC `ResolutionGraph` in a file named `*.comic`, with the `source-resolution.comic` of the same
+# resolution beside it; both, and each build lock, are files of this repository. `loaves-pub binding-sources` reads the
+# whole bindings file before anything is installed and refuses it with every missing input named. No bindings file is
+# in the repository now: the ones recorded so far named graphs and locks in formats that were removed, and their
+# facts are on `index`, each naming its graph under `graphs/`.
+#
 # `loaves-pub record-fact --propose` compiles and runs each build script in the platform's sandbox (bubblewrap on Linux,
 # sandbox-exec on macOS) and leaves a proposal; the run uploads them as the `fact-proposals` artifact, and `loaves-pub
 # add-fact` on a checkout of `index` admits them, so the index stays the authority. A binding the recorder refuses is
@@ -62,6 +68,9 @@ jobs:
           oras pull "ghcr.io/encero-systems/loaves.pub/toolchain/loaves-pub:$key-$TARGET" --output "$RUNNER_TEMP/tool" \
             || { echo "::error::no loaves-pub binary for tool key $key yet; the check workflow publishes it when it passes"; exit 1; }
           tar -xzf "$RUNNER_TEMP/tool/loaves-pub.tar.gz" -C "$RUNNER_TEMP/tool"
+      - name: Check the bindings and list the files they read
+        run: |
+          "$RUNNER_TEMP/tool/loaves-pub" binding-sources "tool/$BINDINGS" --repository tool > "$RUNNER_TEMP/sources.txt"
       - name: Install the Rust toolchain the build scripts are compiled with
         # `rustc-dev`: the bundle's `toolchain install` refuses a Rust without it.
         run: rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component rustc-dev
@@ -95,15 +104,11 @@ jobs:
           fi
       - name: Fetch the source Loaf archives of the bindings' shards
         run: |
-          [ -s "tool/$BINDINGS" ] || { echo "::error::no bindings at $BINDINGS; name the file by its path in this repository"; exit 1; }
-          cut -f6 "tool/$BINDINGS" | sort -u | while read -r graph; do
-            "$RUNNER_TEMP/tool/loaves-pub" fetch-sources "tool/$(dirname "$graph")/source-resolution.comic" \
-              --blobs "$RUNNER_TEMP/blobs" --work "$RUNNER_TEMP/fetch"
-          done
-          # The build locks a binding names in its seventh field resolve its build dependencies for this host.
-          cut -f7 "tool/$BINDINGS" | grep . | sort -u | while read -r lock; do
-            "$RUNNER_TEMP/tool/loaves-pub" fetch-sources "tool/$lock" --blobs "$RUNNER_TEMP/blobs" --work "$RUNNER_TEMP/fetch"
-          done
+          # The source resolution beside each graph, then the build locks, which resolve a script's build dependencies
+          # for this host.
+          while read -r source; do
+            "$RUNNER_TEMP/tool/loaves-pub" fetch-sources "tool/$source" --blobs "$RUNNER_TEMP/blobs" --work "$RUNNER_TEMP/fetch"
+          done < "$RUNNER_TEMP/sources.txt"
       - name: Record each binding's fact as a proposal
         env:
           INCAN_HOME: ${{ runner.temp }}/incan-home

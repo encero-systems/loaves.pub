@@ -1,6 +1,7 @@
 """
 What the workflows ask the tool instead of running `jq`: a value of a pin on `main` (`pin`), the units a bake's closure
-refused (`refusals`), and the record published beside a C sysroot archive (`sysroot-record`).
+refused (`refusals`), the files a record-facts bindings file reads (`binding-sources`), and the record published
+beside a C sysroot archive (`sysroot-record`).
 """
 
 from std.fs import Path
@@ -132,3 +133,86 @@ pub def write_sysroot_record(
         target=target, glibc=glibc, image=image, archive=archive, os=read_text(os_release, "--os-release")?, packages=installed,
     )
     return write_bytes(out, RecordCodec.comic[CSysroot]([record])?, "--out")
+
+
+# The file `fetch-sources` reads beside a binding's graph: the source Loaves the graph's resolution selected.
+pub const SOURCE_RESOLUTION: str = "source-resolution.comic"
+# The one compiler a binding may name in its eighth field.
+pub const PINNED_CLANG: str = "pinned-clang"
+
+
+def repository_file(path: str, what: str, where: str) -> Result[str, str]:
+    """A binding's path to a file of this repository: relative, inside it, and never a JSON file."""
+    if len(path) == 0 or path.startswith("/") or path.split("/").contains(".."):
+        return Err(f"{where}: the {what} is named by its path in this repository, not `{path}`")
+    if path.endswith(".json"):
+        return Err(f"{where}: the {what} `{path}` is a JSON file; a graph is a COMIC `ResolutionGraph` and a build lock is an `oven.lock`")
+    return Ok(path)
+
+
+pub def binding_sources(bindings: Path, repository: Path, label: str) -> Result[list[str], str]:
+    """
+    `loaves-pub binding-sources FILE --repository DIR`: what `fetch-sources` reads for the record-facts bindings file
+    FILE, one path in the repository DIR per line: the `source-resolution.comic` beside each graph, then each build
+    lock. A line of FILE is a name, a version, a feature list, a profile, a domain and a graph, then for a script with
+    build dependencies the `oven.lock` that resolves them and `pinned-clang` for one whose C the pinned Clang compiles,
+    separated by tabs. Every line is read before anything runs, and one refusal names every input that is not in the
+    repository.
+    """
+    mut resolutions: list[str] = []
+    mut locks: list[str] = []
+    mut missing: list[str] = []
+    mut number = 0
+    for line in read_text(bindings, label)?.split("\n"):
+        if len(line) == 0:
+            continue
+        number += 1
+        fields = line.split("\t")
+        if len(fields) < 6 or len(fields) > 8 or len(fields[0]) == 0 or len(fields[1]) == 0:
+            return Err(f"{label} line {number}: a binding is a name, a version, features, a profile, a domain and a graph, then a build lock and `{PINNED_CLANG}` where the script needs them, separated by tabs")
+        where = f"{label} line {number} ({fields[0]} {fields[1]})"
+        if fields[3] != "debug" and fields[3] != "release":
+            return Err(f"{where}: the profile is debug or release, not `{fields[3]}`")
+        if fields[4] != "host" and fields[4] != "target":
+            return Err(f"{where}: the domain is host or target, not `{fields[4]}`")
+        if len(fields) == 8 and len(fields[7]) > 0 and fields[7] != PINNED_CLANG:
+            return Err(f"{where}: the compiler is `{PINNED_CLANG}` or left out, not `{fields[7]}`")
+        graph = repository_file(fields[5], "graph", where)?
+        if not graph.endswith(".comic"):
+            return Err(f"{where}: the graph `{graph}` is a COMIC `ResolutionGraph`, in a file named `*.comic`")
+        resolution = beside(graph, SOURCE_RESOLUTION)
+        mut inputs = [graph.clone(), resolution.clone()]
+        if not resolutions.contains(resolution):
+            resolutions.append(resolution)
+        if len(fields) > 6 and len(fields[6]) > 0:
+            lock = repository_file(fields[6], "build lock", where)?
+            inputs.append(lock)
+            if not locks.contains(lock):
+                locks.append(lock)
+        for input in inputs:
+            named = f"{input} (line {number}, {fields[0]} {fields[1]})"
+            if not repository.joinpath(input).is_file() and not names_input(missing, input):
+                missing.append(named)
+    if number == 0:
+        return Err(f"{label}: names no binding")
+    if len(missing) > 0:
+        return Err(f"{label}: {len(missing)} input(s) the bindings name are not in the repository: " + "; ".join(missing))
+    mut sources = resolutions.clone()
+    sources.extend(locks)
+    return Ok(sources)
+
+
+def beside(path: str, name: str) -> str:
+    """The file `name` in the folder that holds `path`."""
+    parts = path.split("/")
+    if len(parts) == 1:
+        return name
+    return "/".join(parts[0:len(parts) - 1]) + "/" + name
+
+
+def names_input(missing: list[str], input: str) -> bool:
+    """Whether `missing` already names `input`, by the first line that named it."""
+    for named in missing:
+        if named.startswith(input + " (line "):
+            return true
+    return false

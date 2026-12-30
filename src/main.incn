@@ -45,6 +45,7 @@ loaves-pub: the interim registry's tool. Admission (`check`), projection (`build
     loaves-pub site-documents --formatted DIR [--root DIR]
     loaves-pub pin FILE PATH
     loaves-pub refusals RESULT
+    loaves-pub binding-sources FILE --repository DIR
     loaves-pub sysroot-record --target TRIPLE --glibc VERSION --image REF --archive DIGEST --packages TSV --os-release FILE
         --out FILE
 
@@ -56,8 +57,8 @@ downloads from crates.io and `--blobs` is the store source Loaf archives are wri
 derives a Clove from the tree an adopted crate vendors (src/cloves.incn, docs/cloves.md), and `push-source c/NAME
 VERSION` pushes one. `delegate`, `revoke-key`, `revoke` and `sign` write the signed audit feed (src/signing.incn,
 docs/signing.md); `check` verifies it whenever `keys/root` names a root, and with `--signed` refuses a feed short of
-the log. `site-documents` lists what the site formats; `pin`, `refusals` and `sysroot-record` answer the workflows
-(src/workflow_io.incn).
+the log. `site-documents` lists what the site formats; `pin`, `refusals`, `binding-sources` and `sysroot-record` answer
+the workflows (src/workflow_io.incn).
 """
 
 from std.fs import Path
@@ -163,7 +164,7 @@ from signing import check_feed, delegate, openssl, revoke, sign_log, withdraw
 from statements import check_statements, sign_statements
 from intake import now_seconds
 from site import render_site, write_format_list
-from workflow_io import pin_values, refusal_lines, write_sysroot_record
+from workflow_io import binding_sources, pin_values, refusal_lines, write_sysroot_record
 
 
 def flags() -> list[str]:
@@ -316,6 +317,12 @@ def run(arguments: list[str]) -> Result[None, str]:
             return Err("usage: loaves-pub refusals RESULT")
         for line in refusal_lines(Path(invocation.positional[0]), invocation.positional[0])?:
             println(line)
+        return Ok(None)
+    if invocation.command == "binding-sources":
+        if len(invocation.positional) != 1:
+            return Err("usage: loaves-pub binding-sources FILE --repository DIR")
+        for source in binding_sources(Path(invocation.positional[0]), Path(invocation.require("repository")?), invocation.positional[0])?:
+            println(source)
         return Ok(None)
     if invocation.command == "sysroot-record":
         return sysroot_record(invocation)
