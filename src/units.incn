@@ -31,7 +31,7 @@ from oci import (
 )
 from oven_records import CLOSURE_RESULT, STORE_ARTIFACT, checked_unit, read_closure_result, read_store_artifact
 from policy import adoption_scopes, is_reserved_scope
-from registry import binding_key
+from registry import Asset, binding_key
 from tar import TarEntry, write_archive
 
 pub const UNIT_ARTIFACT: str = "application/vnd.incan.unit.v1"
@@ -303,6 +303,45 @@ pub model Pushes:
     pub tags: list[str]
 
 
+pub def named_archives(assets: list[Asset]) -> Dict[str, Dict[str, list[str]]]:
+    """
+    The unit archives asset events name, by where they are: for each `<host>` and `<repository>`, joined by a tab,
+    the archives named under each tag.
+    """
+    mut named: Dict[str, Dict[str, list[str]]] = {}
+    for asset in assets:
+        location = asset.record.location
+        place = location.registry + "\t" + location.repository
+        mut tags: Dict[str, list[str]] = {}
+        if place in named:
+            tags = named[place]
+        mut archives: list[str] = []
+        if location.tag in tags:
+            archives = tags[location.tag]
+        if not archives.contains(asset.record.archive):
+            archives.append(asset.record.archive)
+        tags[location.tag] = archives
+        named[place] = tags
+    return named
+
+
+pub def not_listed(place: str, named: Dict[str, list[str]], listed: Dict[str, list[str]]) -> list[str]:
+    """
+    The archives `named` under the tags of one place that those tags' manifests in `listed` do not list, one
+    `<host>/<repository>:<tag> <archive>` each. A registry may remove a blob no manifest lists, so each is an asset the
+    index names that could stop being pullable.
+    """
+    mut lines: list[str] = []
+    for tag in sorted(list(named.keys())):
+        mut present: list[str] = []
+        if tag in listed:
+            present = listed[tag]
+        for archive in sorted(named[tag]):
+            if not present.contains(archive):
+                lines.append(place.replace("\t", "/") + ":" + tag + " " + archive)
+    return lines
+
+
 pub def unit_location(registry: Registry, unit: PackedUnit) -> Result[Location, str]:
     """Where a unit is pushed: its Loaf's repository, under the tag of its binding."""
     return Ok(Location(registry=registry.host, repository=repository(registry, unit.scope, unit.name), tag=unit_tag(unit.version, unit.binding)?))
@@ -316,7 +355,7 @@ pub def planned_units(registry: Registry, packed: list[Packed]) -> Result[list[P
     return Ok(planned)
 
 
-pub def push_units(registry: Registry, packed: list[Packed]) -> Result[Pushes, str]:
+pub def push_units(registry: Registry, packed: list[Packed], again: str) -> Result[Pushes, str]:
     """
     Push every binding's units under that binding's tag in their Loaf's repository, one layer per unit.
 
@@ -355,7 +394,7 @@ pub def push_units(registry: Registry, packed: list[Packed]) -> Result[Pushes, s
             "dev.incan.loaf.version": first.version,
             "dev.incan.binding": binding_text,
         }
-        manifest_digest = push(registry, repository_name, tag, UNIT_ARTIFACT, layers, annotations, true)?
+        manifest_digest = push(registry, repository_name, tag, UNIT_ARTIFACT, layers, annotations, true, again)?
         for item in members:
             units.append(PushedUnit(packed=item, location=location))
         tags.append(f"{registry.host}/{repository_name}:{tag} {manifest_digest}")

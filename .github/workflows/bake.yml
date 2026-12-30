@@ -197,6 +197,15 @@ jobs:
   publish:
     needs: compile
     runs-on: macos-latest
+    # One publish per target at a time. A tag gathers every unit of one binding, and a binding names its target; two
+    # pushes that add to one tag at the same moment would each write the manifest they read plus their own unit, and
+    # the later write would drop the earlier unit. `push` reads the tag back and repairs that; this keeps it from
+    # coming to that. `queue: max` lets every bake of the target wait its turn (up to 100): without it only one run
+    # waits, and a third bake would cancel the second with its units packed and not pushed.
+    concurrency:
+      group: bake-publish-${{ inputs.target }}
+      cancel-in-progress: false
+      queue: max
     permissions:
       contents: read
       packages: write

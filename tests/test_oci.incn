@@ -8,9 +8,44 @@ from pub::incan_registry_contract.common import Binding, Profile
 
 from canonical import digest_text
 from oci import (
-    Registry, SOURCE_ARTIFACT, binding_tag_preimage, descriptor, manifest, manifest_body, merged_layers, package_description, repository,
-    version_tag,
+    Descriptor, PUSH_WRITES, Registry, SOURCE_ARTIFACT, TagStore, binding_tag_preimage, descriptor, manifest, manifest_body, merged_layers,
+    missing_layers, package_description, repository, settle_tag, version_tag,
 )
+
+
+class MemoryTag with TagStore:
+    """A tag held in memory. Another push replaces the next `replaced` writes with `other`, as a write that lands later does."""
+
+    pub body: str
+    pub other: str
+    pub replaced: int
+    pub writes: int
+    pub pauses: int
+
+    def held(self) -> Result[str, str]:
+        return Ok(self.body.clone())
+
+    def put(mut self, body: str) -> Result[None, str]:
+        self.writes += 1
+        if self.replaced > 0:
+            self.replaced -= 1
+            self.body = self.other.clone()
+        else:
+            self.body = body
+        return Ok(None)
+
+    def pause(mut self) -> None:
+        self.pauses += 1
+
+
+def unit_layer(name: str, size: int) -> Descriptor:
+    return descriptor("application/x", digest_text(name + " archive"), size, {"dev.incan.unit.identity": digest_text(name + " unit")})
+
+
+def error_of(result: Result[str, str]) -> str:
+    match result:
+        Ok(_) => return ""
+        Err(message) => return message
 
 
 def test_a_version_becomes_a_tag_with_plus_mapped_to_underscore() -> None:
@@ -70,6 +105,85 @@ def test_a_push_repeated_after_a_run_that_stopped_short_writes_the_manifest_the_
         manifest_body(manifest(SOURCE_ARTIFACT, merged_layers(grown, [second, first]), annotations)),
         manifest_body(manifest(SOURCE_ARTIFACT, grown, annotations)),
     )
+
+
+def test_a_push_whose_layer_another_push_dropped_sees_it_and_merges_again() -> None:
+    first = descriptor("application/x", digest_text("first archive"), 10, {"dev.incan.unit.identity": digest_text("first unit")})
+    ours = descriptor("application/x", digest_text("our archive"), 20, {"dev.incan.unit.identity": digest_text("our unit")})
+    theirs = descriptor("application/x", digest_text("their archive"), 30, {"dev.incan.unit.identity": digest_text("their unit")})
+    # Both pushes read a tag that lists `first`; each wants it to list `first` and its own unit.
+    wanted = merged_layers([first], [ours])
+    # The other push wrote last, so the tag read back lists its unit and not ours.
+    replaced = merged_layers([first], [theirs])
+    assert_eq(missing_layers(replaced, wanted), [ours.digest])
+    # The second write keeps what the tag lists now and adds what went missing.
+    again = merged_layers(replaced, wanted)
+    assert_eq(len(again), 3)
+    assert_eq(again[1].digest, theirs.digest)
+    assert_eq(again[2].digest, ours.digest)
+    assert_eq(len(missing_layers(again, wanted)), 0)
+    # A tag that only gained a layer since the write lost nothing.
+    assert_eq(len(missing_layers(merged_layers(wanted, [theirs]), wanted)), 0)
+    # A layer the tag listed before the push counts as lost too, not only this push's own.
+    assert_eq(missing_layers([ours], wanted), [first.digest])
+
+
+def test_a_tag_that_loses_a_layer_once_is_merged_and_written_again() -> None:
+    annotations = {"dev.incan.loaf.name": "crates-io/leaf", "dev.incan.loaf.version": "1.2.0"}
+    first = unit_layer("first", 10)
+    ours = unit_layer("our", 20)
+    theirs = unit_layer("their", 30)
+    # Both pushes read a tag that lists `first`. Ours writes, the other's write lands after it and drops our layer.
+    present = manifest_body(manifest(SOURCE_ARTIFACT, [first], annotations))
+    other = manifest_body(manifest(SOURCE_ARTIFACT, [first, theirs], annotations))
+    mut tag = MemoryTag(body=present, other=other, replaced=1, writes=0, pauses=0)
+    settled = settle_tag(tag, "leaf:1.2.0", manifest(SOURCE_ARTIFACT, merged_layers([first], [ours]), annotations), present, true, "loaves-pub push-units")
+    # The second write keeps the other push's layer and lists ours after it.
+    repaired = manifest_body(manifest(SOURCE_ARTIFACT, [first, theirs, ours], annotations))
+    assert_eq(tag.body, repaired)
+    assert_eq(tag.writes, 2)
+    assert_eq(tag.pauses, 1)
+    assert_eq(settled.unwrap(), digest_text(repaired))
+
+
+def test_a_tag_that_loses_a_layer_every_time_fails_naming_the_archive() -> None:
+    annotations = {"dev.incan.loaf.name": "crates-io/leaf", "dev.incan.loaf.version": "1.2.0"}
+    first = unit_layer("first", 10)
+    ours = unit_layer("our", 20)
+    theirs = unit_layer("their", 30)
+    present = manifest_body(manifest(SOURCE_ARTIFACT, [first], annotations))
+    other = manifest_body(manifest(SOURCE_ARTIFACT, [first, theirs], annotations))
+    wanted = manifest(SOURCE_ARTIFACT, merged_layers([first], [ours]), annotations)
+    mut always = MemoryTag(body=present, other=other, replaced=100, writes=0, pauses=0)
+    message = error_of(settle_tag(always, "leaf:1.2.0", wanted.clone(), present, true, "loaves-pub push-units"))
+    assert_true(message.contains(ours.digest), message)
+    assert_true(message.contains(f"after {PUSH_WRITES} writes"), message)
+    assert_true(message.contains("Run `loaves-pub push-units` again"), message)
+    assert_eq(always.writes, PUSH_WRITES)
+    # It waits between its writes, not after the last one.
+    assert_eq(always.pauses, PUSH_WRITES - 1)
+    # The tag is left as the other push wrote it: nothing of its own is lost by the push that gave up.
+    assert_eq(always.body, other)
+    # A tag that is replaced on all writes but the last allowed one is still repaired.
+    mut nearly = MemoryTag(body=present, other=other, replaced=PUSH_WRITES - 1, writes=0, pauses=0)
+    settle_tag(nearly, "leaf:1.2.0", wanted.clone(), present, true, "loaves-pub push-units").unwrap()
+    assert_eq(nearly.body, manifest_body(manifest(SOURCE_ARTIFACT, [first, theirs, ours], annotations)))
+    assert_eq(nearly.writes, PUSH_WRITES)
+    # A layer the tag listed before the push counts as lost too: the other push here wrote a manifest without `first`.
+    mut without = MemoryTag(body=present, other=manifest_body(manifest(SOURCE_ARTIFACT, [theirs], annotations)), replaced=1, writes=0, pauses=0)
+    settle_tag(without, "leaf:1.2.0", wanted, present, true, "loaves-pub push-units").unwrap()
+    assert_eq(without.body, manifest_body(manifest(SOURCE_ARTIFACT, [theirs, first, ours], annotations)))
+
+
+def test_a_tag_that_already_holds_the_manifest_is_not_written() -> None:
+    annotations = {"dev.incan.loaf.name": "crates-io/leaf", "dev.incan.loaf.version": "1.2.0"}
+    first = unit_layer("first", 10)
+    present = manifest_body(manifest(SOURCE_ARTIFACT, [first], annotations))
+    mut tag = MemoryTag(body=present, other="", replaced=0, writes=0, pauses=0)
+    settled = settle_tag(tag, "leaf:1.2.0", manifest(SOURCE_ARTIFACT, merged_layers([first], [first]), annotations), present, true, "loaves-pub push-units")
+    assert_eq(tag.writes, 0)
+    assert_eq(tag.pauses, 0)
+    assert_eq(settled.unwrap(), digest_text(present))
 
 
 def test_a_binding_tag_preimage_is_the_spelling_tags_were_named_from() -> None:
