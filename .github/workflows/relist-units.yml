@@ -1,0 +1,76 @@
+name: relist-units
+
+# List under its tag again a unit archive that the index names and the tag's manifest no longer lists
+# (`loaves-pub relist-units`). A tag gathers every unit of one binding and grows by one push after another; two pushes
+# that added to it at the same moment could drop a unit, which `loaves-pub listed-units` reports. The archive still
+# pulls by its digest, but a registry may remove a blob no manifest lists, and a consumer that reads the tag does not
+# find the unit.
+#
+# The archives it may list are the rows of bake/relist-units.tsv on `main`, and only those an asset event on `index`
+# names: the repository, the tag and the layer all come from the event. It adds that one layer to the manifest the tag
+# holds, uploads no archive and deletes nothing; an archive the registry no longer holds has to be baked again. The
+# manifest the tag held before stays in the registry as an untagged version.
+#
+# A run only reads unless `write` is chosen: it pulls each archive without credentials and prints the digest of the
+# manifest a write would put. With `write` it puts that manifest, reads the tag back, and reads it once more without
+# credentials. The run takes no text input, so nothing a caller types reaches a command. It runs from `main` only.
+
+on:
+  workflow_dispatch:
+    inputs:
+      write:
+        description: "Write the manifests; without it the run only reads and says what it would put"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: relist-units
+  cancel-in-progress: false
+
+env:
+  TRIPLE: x86_64-unknown-linux-gnu
+
+jobs:
+  relist:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Refuse a run from another branch than main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::relist-units runs from main only: its list and its tool are main's"
+          exit 1
+      - name: Check out the tool
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: tool
+          persist-credentials: false
+      - name: Check out the index branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: index
+          path: index
+          persist-credentials: false
+      - name: Install oras
+        uses: oras-project/setup-oras@22ce207df3b08e061f537244349aac6ae1d214f6 # v1.2.4
+      - name: Pull the tool of this commit's key
+        run: |
+          key="$(git -C tool ls-tree HEAD -- build.sh loaf.toml src tests .github/actions/build-tool | git hash-object --stdin)"
+          oras pull "ghcr.io/encero-systems/loaves.pub/toolchain/loaves-pub:$key-$TRIPLE" --output "$RUNNER_TEMP/tool" \
+            || { echo "::error::no loaves-pub binary for tool key $key yet; the check workflow publishes it when it passes"; exit 1; }
+          tar -xzf "$RUNNER_TEMP/tool/loaves-pub.tar.gz" -C "$RUNNER_TEMP/tool"
+      - name: Read what a write would put
+        if: ${{ !inputs.write }}
+        run: '"$RUNNER_TEMP/tool/loaves-pub" relist-units --list tool/bake/relist-units.tsv --work "$RUNNER_TEMP/relist" --root index'
+      - name: List the archives under their tags again
+        if: ${{ inputs.write }}
+        env:
+          LOAVES_PUB_REGISTRY_USER: ${{ github.actor }}
+          LOAVES_PUB_REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: '"$RUNNER_TEMP/tool/loaves-pub" relist-units --list tool/bake/relist-units.tsv --work "$RUNNER_TEMP/relist" --root index --write'

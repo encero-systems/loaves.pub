@@ -362,6 +362,74 @@ pub def settle_tag[S with TagStore](
     )
 
 
+@derive(Clone)
+pub model Relisting:
+    """
+    What re-listing one archive under a tag found or did: the layers the tag listed, the layers it lists with the
+    archive, the digest of the manifest that lists it, and whether this run wrote that manifest.
+    """
+
+    pub before: int
+    pub after: int
+    pub manifest: str
+    pub written: bool
+
+
+pub def relist(
+    registry: Registry, repository_name: str, tag: str, layer: Descriptor, binding: str, write: bool, again: str
+) -> Result[Relisting, str]:
+    """
+    List `layer` under `tag` again: an archive the repository holds that the tag's manifest no longer lists. Nothing
+    is uploaded and nothing is deleted; see `relist_tag`. Without `write` the tag is read as any consumer reads it,
+    without credentials, and nothing is written.
+    """
+    mut auth = ""
+    if write:
+        token = bearer(registry, repository_name)?
+        auth = registry.work + "/auth.curl"
+        write_text(Path(auth), "header = \"Authorization: Bearer " + token + "\"\n", "auth.curl")?
+    else:
+        auth = anonymous_auth(registry, repository_name)?
+    mut store = RegistryTag(registry=registry.clone(), repository_name=repository_name, tag=tag, auth=auth)
+    relisting = relist_tag(store, f"{repository_name}:{tag}", layer, binding, write, again)
+    remove(auth)
+    return relisting
+
+
+pub def relist_tag[S with TagStore](
+    mut store: S, label: str, layer: Descriptor, binding: str, write: bool, again: str
+) -> Result[Relisting, str]:
+    """
+    Add `layer` as the last layer of the manifest the tag holds, and change nothing else in it.
+
+    A tag that already lists the archive is left as it is. The manifest must be one this tool wrote for the binding
+    `binding`: spelled back by `manifest_body` it has to be the bytes the tag holds, so that the manifest put differs
+    from them by the one layer and nothing else. With `write` the manifest is put by `settle_tag`, which reads the tag
+    back and keeps a layer another push adds meanwhile; without it the result says what a write would put.
+    """
+    present = store.held()?
+    if len(present) == 0:
+        return Err(f"{label}: the tag does not exist, so no manifest is left to list the archive in; bake the unit again")
+    found = read_manifest(present, label)?
+    before = len(found.layers)
+    if listed_digests(found.layers.clone()).contains(layer.digest):
+        return Ok(Relisting(before=before, after=before, manifest=digest_bytes(present.encode()), written=false))
+    same = manifest(found.artifact_type, found.layers.clone(), found.annotations.clone())
+    if manifest_body(same) != present:
+        return Err(f"{label}: the tag's manifest is not spelled as this tool writes one, so listing {layer.digest} in it would change more than one layer")
+    mut bound = ""
+    if "dev.incan.binding" in found.annotations:
+        bound = found.annotations["dev.incan.binding"]
+    if bound != binding:
+        return Err(f"{label}: the tag's manifest is for the binding `{bound}`, and {layer.digest} was baked under `{binding}`")
+    wanted = manifest(found.artifact_type, merged_layers(found.layers.clone(), [layer.clone()]), found.annotations.clone())
+    if not write:
+        return Ok(Relisting(before=before, after=before + 1, manifest=digest_bytes(manifest_body(wanted).encode()), written=false))
+    settled = settle_tag(store, label, wanted, present, true, again)?
+    after = len(read_manifest(store.held()?, label)?.layers)
+    return Ok(Relisting(before=before, after=after, manifest=settled, written=true))
+
+
 pub def missing_layers(listed: list[Descriptor], wanted: list[Descriptor]) -> list[str]:
     """The digests of the layers in `wanted` that `listed` lacks: what a tag lost if it lists `listed`."""
     mut missing: list[str] = []
