@@ -17,7 +17,7 @@ from pub::incan_registry_contract.event_publish import AuthoredPublishEvent, Aut
 from pub::incan_registry_contract.event_yank import PublisherRequest, UnyankEvent, YankEvent
 from pub::incan_registry_contract.handoffs import YankAction, YankRequest
 
-from authored import check_bundle, fold_authored, render_authored, trusted_publisher_verb
+from authored import check_bundle, fold_authored, render_authored, require_carried, trusted_publisher_verb
 from adoption import content_path
 from canonical import digest_bytes
 from events import append_event, load_events, new_header, write_bytes
@@ -193,6 +193,35 @@ def test_a_manifest_naming_another_package_or_a_crate_is_refused() -> None:
     text = manifest("incan/graphlib").replace("loaf = \"crates-io/serde\"", "crate = \"serde\"")
     publish(crated, "incan", text, digest_bytes(b"archive"), "refs/tags/v0.1.0")
     assert_true(folded(crated).contains("dependency `serde`: a crates.io crate is named by the Loaf adopted from it, `loaf = \"crates-io/<crate>\"`"))
+
+
+def test_a_git_dependency_is_refused_even_with_a_loaf_and_a_version() -> None:
+    root = scratch("manifest-git")
+    trust(root, "add", "refs/tags/v*")
+    text = manifest("incan/graphlib").replace(
+        "loaf = \"incan/widgets\"",
+        "git = \"https://github.com/acme/widgets\", tag = \"v0.4.0\", loaf = \"incan/widgets\"",
+    )
+    publish(root, "incan", text, digest_bytes(b"archive"), "refs/tags/v0.1.0")
+    assert_true(folded(root).contains("dependency `widgets`: a published Loaf has no Git dependency"))
+
+
+def carried(members: list[str], manifest_text: str) -> str:
+    match require_carried(members, manifest_text, "graphlib.tar"):
+        Ok(_) => return "ok"
+        Err(message) => return message
+
+
+def test_a_publication_carries_a_license_a_readme_and_its_lock() -> None:
+    plain = manifest("incan/graphlib")
+    assert_eq(carried(["LICENSE", "README.md", "loaf.toml", "oven.lock", "src/lib.incn"], plain), "ok")
+    assert_eq(carried(["COPYING", "Readme", "loaf.toml", "oven.lock"], plain), "ok")
+    assert_true(carried(["README.md", "docs/LICENSE", "loaf.toml", "oven.lock"], plain).contains("carries a license file at its root"))
+    assert_true(carried(["LICENSE", "docs/README.md", "loaf.toml", "oven.lock"], plain).contains("carries a README at its root"))
+    assert_true(carried(["LICENSE", "README.md", "loaf.toml"], plain).contains("carries `oven.lock`"))
+    # A manifest may name either document at another path.
+    named = plain.replace("requires-incan", "license-file = \"legal/terms.txt\"\nreadme = \"docs/about.md\"\nrequires-incan")
+    assert_eq(carried(["docs/about.md", "legal/terms.txt", "loaf.toml", "oven.lock"], named), "ok")
 
 
 def test_an_adoption_scope_takes_no_trusted_publisher_and_no_authored_publication() -> None:

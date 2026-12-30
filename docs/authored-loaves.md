@@ -56,7 +56,7 @@ The publisher's workflow packages the source Loaf, attests the archive with GitH
 
 1. Verifies the bundle against the archive with `gh attestation verify`, requiring the issuer, repository, workflow and ref of a trusted publisher in force for the scope. This checks the certificate chain, the transparency-log inclusion, and that the attested subject is the archive's digest. The bundle must carry a transparency-log entry (RFC 125). GitHub attests a private repository's builds with its own Sigstore instance, which logs nothing, so a trusted publisher's repository is public.
 2. Unpacks the archive under the rules adoption extracts with: agreeing tar headers, relative printable paths, no case-fold collisions.
-3. Requires `loaf.toml` at the archive's root, with `[project]` `name` equal to `<scope>/<name>` and `version` equal to the subject's, and no `path` dependency.
+3. Requires `loaf.toml` at the archive's root, with `[project]` `name` equal to `<scope>/<name>` and `version` equal to the subject's, and no `path` or Git dependency. Beside it the archive carries a license file and a README, each at its root (a name that starts with `license`, `licence`, `copying` or `unlicense`, or with `readme`, in any case) or at the path the manifest names as `license-file` or `readme`, and `oven.lock`, the lock of its own resolved closure (RFC 125, "Source Loaves"). `oven publish` refuses the same before it packs.
 4. Refuses a `(name, version)` already published.
 5. Stores the archive in the blob store and the manifest and bundle under `content/`, and appends the `publish` event, which the log keeps only if it folds.
 
@@ -139,7 +139,7 @@ An authored version's index line is an `IndexVersion` record with the fields of 
 |---|---|
 | `name`, `version` | the subject |
 | `cksum` | the source Loaf digest |
-| `deps` | the manifest's `[dependencies]`, each with `name`, `loaf`, `req`, `features`, `default_features`, `optional` and `target` when conditional; a `path` or `crate` dependency is refused, since a crates.io crate is named by the Loaf adopted from it |
+| `deps` | the manifest's `[dependencies]`, each with `name`, `loaf`, `req`, `features`, `default_features`, `optional` and `target` when conditional; a `path`, Git or `crate` dependency is refused: a consumer resolves registry Loaves only, and a crates.io crate is named by the Loaf adopted from it |
 | `facets` | the `publish` event's `facets` |
 | `features` | the manifest's `[features]` |
 | `requires` | the toolchain ranges the manifest declares, when it has `[project]` `requires-incan`: `compiler` and `oven` both take that range, since one toolchain release is the compiler and Oven together |
