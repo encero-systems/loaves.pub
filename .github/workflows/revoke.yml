@@ -1,0 +1,92 @@
+name: revoke
+
+# Withdraw trust from a publisher identity or an artifact (docs/signing.md, "Revoking a publisher or an artifact"): a
+# `revoke` envelope in the audit feed, signed by the delegated online key, then a checkpoint over the feed, so the
+# revocation is in force for every reader of the next checkpoint. No event file stands behind it.
+#
+# The job holds the delegated online key and can push to `index`, so it runs nothing but this repository's own tool,
+# pulled for this commit's key (see check.yml), and pushes only after `check --signed` has verified the result. It
+# shares the `sign` group, so it never writes `index` while a signing or an admission run does.
+
+on:
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: What is revoked
+        required: true
+        type: choice
+        options:
+          - publisher
+          - artifact
+      target:
+        description: "The publisher's workflow identity (https://github.com/OWNER/NAME/.github/workflows/FILE@refs/...) or the artifact's digest (sha256:...)"
+        required: true
+      reason:
+        description: One line a consumer reads
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sign
+  cancel-in-progress: false
+
+env:
+  TRIPLE: x86_64-unknown-linux-gnu
+
+jobs:
+  revoke:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      # A push made with this job's token starts no workflow, so the job dispatches the site itself.
+      actions: write
+    steps:
+      - name: Check out the tool
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: tool
+          persist-credentials: false
+      - name: Check out the index branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: index
+          path: index
+      - name: Install oras
+        uses: oras-project/setup-oras@22ce207df3b08e061f537244349aac6ae1d214f6 # v1.2.4
+      - name: Pull the tool of this commit's key
+        run: |
+          key="$(git -C tool ls-tree HEAD -- build.sh loaf.toml src tests .github/actions/build-tool | git hash-object --stdin)"
+          oras pull "ghcr.io/encero-systems/loaves.pub/toolchain/loaves-pub:$key-$TRIPLE" --output "$RUNNER_TEMP/tool" \
+            || { echo "::error::no loaves-pub binary for tool key $key yet; the check workflow publishes it when it passes"; exit 1; }
+          tar -xzf "$RUNNER_TEMP/tool/loaves-pub.tar.gz" -C "$RUNNER_TEMP/tool"
+      - name: Revoke, then sign a checkpoint at the head
+        env:
+          ONLINE_KEY: ${{ secrets.LOAVES_PUB_ONLINE_KEY }}
+          KIND: ${{ inputs.kind }}
+          TARGET: ${{ inputs.target }}
+          REASON: ${{ inputs.reason }}
+        run: |
+          [ -n "$ONLINE_KEY" ] || { echo "::error::the LOAVES_PUB_ONLINE_KEY secret holds no key"; exit 1; }
+          umask 077
+          printf '%s\n' "$ONLINE_KEY" > "$RUNNER_TEMP/online.pem"
+          trap 'rm -f "$RUNNER_TEMP/online.pem"' EXIT
+          # Its line, "revoked KIND TARGET at N; ...", names the commit below.
+          "$RUNNER_TEMP/tool/loaves-pub" revoke "$KIND" "$TARGET" --reason "$REASON" --key "$RUNNER_TEMP/online.pem" --root index \
+            > "$RUNNER_TEMP/revoked.txt"
+          cat "$RUNNER_TEMP/revoked.txt"
+          "$RUNNER_TEMP/tool/loaves-pub" sign --key "$RUNNER_TEMP/online.pem" --root index
+          "$RUNNER_TEMP/tool/loaves-pub" check --signed --root index
+      - name: Push the revocation
+        working-directory: index
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Revoke: $(head -n 1 "$RUNNER_TEMP/revoked.txt" | cut -d';' -f1)"
+          git push origin HEAD:index
+      - name: Publish the site with the new feed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run site.yml --repo "$GITHUB_REPOSITORY" --ref main
