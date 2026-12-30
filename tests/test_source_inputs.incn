@@ -206,3 +206,57 @@ def test_a_path_is_resolved_inside_the_package_only() -> None:
     assert_eq(normalized("src", "./a//b.md"), Some("src/a/b.md"))
     assert_eq(normalized("", "../escape.md"), None)
     assert_eq(normalized("src", "/etc/passwd"), None)
+
+
+def test_a_target_directory_is_build_output_only_beside_a_manifest() -> None:
+    # Oven's source walk leaves out `target` where its parent holds a manifest, and reads it anywhere else.
+    files = [
+        entry("Cargo.toml", "[package]\nname = \"p\"\nversion = \"1.0.0\"\n"),
+        entry("src/lib.rs", "mod target;\nmod upstream;\n"),
+        entry("src/target/mod.rs", "pub mod apple;\n"),
+        entry("src/target/apple.rs", "const A: &str = include_str!(\"apple.txt\");\n"),
+        entry("src/target/apple.txt", "inside the reach, but not Rust\n"),
+        entry("src/upstream/Cargo.toml", "[package]\nname = \"upstream\"\n"),
+        entry("src/upstream/mod.rs", "mod target;\n"),
+        entry("src/upstream/target/mod.rs", "const G: &str = include_str!(\"generated.txt\");\n"),
+        entry("src/upstream/target/generated.txt", "read by a file the walk leaves out\n"),
+    ]
+    assert_eq(
+        source_inputs("src/lib.rs", None, files),
+        ["src/target/apple.txt", "src/upstream/target/generated.txt", "src/upstream/target/mod.rs"],
+    )
+
+
+def test_a_target_directory_at_the_package_root_is_build_output() -> None:
+    files = [
+        entry("lib.rs", "mod nested;\n"),
+        entry("nested.rs", "pub const N: u8 = 0;\n"),
+        entry("target/debug/build/out.rs", "pub const O: u8 = 0;\n"),
+    ]
+    assert_eq(source_inputs("lib.rs", None, files), ["target/debug/build/out.rs"])
+
+
+def test_hidden_directories_vendored_packages_and_nested_loaves_are_outside_the_reach() -> None:
+    # Oven's source walk enters none of these, so a Rust file inside one is declared like any file outside the reach.
+    files = [
+        entry("src/lib.rs", "mod kept;\n"),
+        entry("src/kept/mod.rs", "pub const K: u8 = 0;\n"),
+        entry("src/.cache/generated.rs", "pub const G: u8 = 0;\n"),
+        entry("src/node_modules/vendored/lib.rs", "pub const V: u8 = 0;\n"),
+        entry("src/inner/loaf.toml", "[project]\nname = \"inner\"\nversion = \"1\"\n"),
+        entry("src/inner/src/lib.rs", "pub const I: u8 = 0;\n"),
+    ]
+    assert_eq(
+        source_inputs("src/lib.rs", None, files),
+        ["src/.cache/generated.rs", "src/inner/src/lib.rs", "src/node_modules/vendored/lib.rs"],
+    )
+
+
+def test_the_directory_of_the_library_root_is_entered_whatever_it_holds() -> None:
+    # The walk starts at the root's directory: a `loaf.toml` there is the Loaf's own, not a nested one.
+    files = [
+        entry("crate/loaf.toml", "[project]\nname = \"p\"\nversion = \"1\"\n"),
+        entry("crate/lib.rs", "mod part;\n"),
+        entry("crate/part.rs", "pub const P: u8 = 0;\n"),
+    ]
+    assert_eq(source_inputs("crate/lib.rs", None, files), [])

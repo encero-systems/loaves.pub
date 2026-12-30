@@ -1,8 +1,14 @@
 """
 The package files a Rust library's compile reads besides its modules, which adoption declares as `[rust.source] inputs`.
 
-Oven's governed compile reads the `.rs` files below the directory of the library root and, besides them, only the files
-the Loaf declares. A package reaches further when its sources name a file: a page through `include_str!` (axum's
+Oven's governed compile reads the `.rs` files its source walk selects below the directory of the library root and,
+besides them, only the files the Loaf declares. The walk leaves out a hidden directory (its name starts with `.`),
+`node_modules`, a nested Loaf (a directory with its own `loaf.toml`), and a `target` directory whose parent holds
+`loaf.toml` or `Cargo.toml`, as build output; a `target` directory anywhere else, `src/target` among them, is source.
+A Rust file in a directory the walk leaves out is declared like any other file outside the reach, whether or not a
+source names it, because a `mod` declaration can reach it without naming a path.
+
+A package reaches further when its sources name a file: a page through `include_str!` (axum's
 `#[doc = include_str!("../docs/extract.md")]`, a crate's `#![doc = include_str!("../README.md")]`), bytes through
 `include_bytes!`, generated tables through `include!` (ICU4X's `include!("../data/mod.rs")`), or a module through
 `#[path]`. Every file of the archive such a name reaches outside that reach is declared, one read only under
@@ -378,16 +384,22 @@ pub def source_inputs(root: str, script: Option[str], files: list[TarEntry]) -> 
     """
     reach = directory_of(root)
     mut held: Dict[str, int] = {}
-    mut pending: list[str] = []
     for position in range(len(files)):
-        path = files[position].path
-        held[path] = position
-        if in_reach(path, reach) and not other_target(path, script):
+        held[files[position].path] = position
+    mut pending: list[str] = []
+    mut found: Dict[str, bool] = {}
+    for entry in files:
+        path = entry.path
+        if other_target(path, script) or not below(path, reach):
+            continue
+        if in_reach(path, reach, held):
+            pending.append(path)
+        elif path.endswith(".rs"):
+            found[path] = true
             pending.append(path)
     mut scanned: Dict[str, bool] = {}
     for path in pending:
         scanned[path] = true
-    mut found: Dict[str, bool] = {}
     while len(pending) > 0:
         path = pending.pop()
         match files[held[path]].data.decode():
@@ -399,7 +411,7 @@ pub def source_inputs(root: str, script: Option[str], files: list[TarEntry]) -> 
                     match normalized(base, named.path):
                         Some(target) =>
                             if target in held:
-                                if not in_reach(target, reach):
+                                if not in_reach(target, reach, held):
                                     found[target] = true
                                 if named.source and target.endswith(".rs") and target not in scanned:
                                     scanned[target] = true
@@ -409,9 +421,44 @@ pub def source_inputs(root: str, script: Option[str], files: list[TarEntry]) -> 
     return sorted([path for path in found.keys()])
 
 
-def in_reach(path: str, reach: str) -> bool:
-    """Whether Oven's governed compile reads `path` without a declaration: a `.rs` file below `reach`."""
-    return path.endswith(".rs") and (reach == "" or path.startswith(reach + "/"))
+def in_reach(path: str, reach: str, held: Dict[str, int]) -> bool:
+    """
+    Whether Oven's governed compile reads `path` without a declaration: a `.rs` file below `reach` that its source walk
+    selects.
+    """
+    return path.endswith(".rs") and below(path, reach) and not left_out(path, reach, held)
+
+
+def below(path: str, reach: str) -> bool:
+    """Whether `path` lies below the directory `reach`; the package root is `""`."""
+    return reach == "" or path.startswith(reach + "/")
+
+
+def left_out(path: str, reach: str, held: Dict[str, int]) -> bool:
+    """
+    Whether Oven's source walk leaves out a directory of `path` below `reach`: a hidden one, `node_modules`, a nested
+    Loaf, or a `target` directory whose parent holds a manifest.
+    """
+    parts = path.split("/")
+    mut first = 0
+    if reach != "":
+        first = len(reach.split("/"))
+    for position in range(first, len(parts) - 1):
+        name = parts[position]
+        if name.startswith(".") or name == "node_modules":
+            return true
+        if ("/".join(parts[:position + 1]) + "/loaf.toml") in held:
+            return true
+        if name == "target" and holds_manifest("/".join(parts[:position]), held):
+            return true
+    return false
+
+
+def holds_manifest(directory: str, held: Dict[str, int]) -> bool:
+    """Whether `directory` holds `loaf.toml` or `Cargo.toml`; the package root holds the `loaf.toml` adoption writes."""
+    if directory == "":
+        return true
+    return (directory + "/loaf.toml") in held or (directory + "/Cargo.toml") in held
 
 
 def other_target(path: str, script: Option[str]) -> bool:
