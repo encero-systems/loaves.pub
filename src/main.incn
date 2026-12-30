@@ -25,6 +25,7 @@ loaves-pub: the interim registry's tool. Admission (`check`), projection (`build
         [--root DIR]
     loaves-pub pack-units RESULT --out DIR --host-folders DIR,... [--only NAME@VERSION,...] [--reproduces RESULT]
     loaves-pub push-units DIR --builder registry --attestation REF --toolchain ID --proposals DIR --work DIR [--registry HOST] [--namespace NS]
+        [--root DIR]
     loaves-pub admit-assets DIR --bundle FILE --work DIR [--gh PATH] [--actor ACTOR] [--root DIR]
     loaves-pub fetch-sources LOCK --blobs DIR --work DIR [--registry HOST] [--namespace NS]
     loaves-pub describe-packages --work DIR [--registry HOST] [--namespace NS] [--root DIR]
@@ -40,6 +41,7 @@ loaves-pub: the interim registry's tool. Admission (`check`), projection (`build
     loaves-pub admit-publisher-assets SCOPE/NAME VERSION --assets DIR --bundle FILE --attestation-url URL
         --closure FILE --closure-bundle FILE --work DIR [--registry HOST] [--namespace NS] [--gh PATH] [--actor ACTOR]
         [--root DIR]
+    loaves-pub push-publisher-assets SCOPE/NAME VERSION --assets DIR --work DIR [--registry HOST] [--namespace NS] [--root DIR]
     loaves-pub admit-yank SCOPE/NAME VERSION --request FILE --bundle FILE --attestation-url URL [--gh PATH] [--actor ACTOR]
         [--root DIR]
     loaves-pub site-documents --formatted DIR [--root DIR]
@@ -69,7 +71,7 @@ from pub::incan_registry_contract.common import Binding, Profile
 from pub::incan_registry_contract.events import Event
 from pub::incan_registry_contract.event_adopt import AdoptEvent, Correction, Document
 from pub::incan_registry_contract.event_advisory import AdvisoryEvent
-from pub::incan_registry_contract.event_asset import AssetEvent, Builder
+from pub::incan_registry_contract.event_asset import AssetEvent, AssetRecord, Builder
 from pub::incan_registry_contract.event_attest import AttestEvent, Attestation
 from pub::incan_registry_contract.event_fact import Domain, Fact, FactEvent
 from pub::incan_registry_contract.event_publish import CratesSource, PublishEvent
@@ -124,9 +126,13 @@ from oci import (
 )
 from tar import TarEntry, read_archive
 from host_folders import host_folders
-from units import Packed, pack_closure, push_units, read_units, reproduction_differences, write_proposals, write_units
+from units import (
+    Packed, pack_closure, planned_units, proposals_of, push_units, read_units, reproduction_differences, write_proposals, write_units,
+)
 from events import LoggedEvent, append_event, event_files, load_events, load_events_after, new_header, read_bytes, read_text
-from authored_intake import AttestedFile, admit_publisher_assets_verb, admit_registry_asset, admit_yank_verb
+from authored_intake import (
+    AttestedFile, admit_publisher_assets_verb, admit_registry_asset, admit_yank_verb, decide_registry_asset, push_publisher_assets_verb,
+)
 from builder_runs import BakeRun, check_registry_runs, registry_run_bundles
 from cloves import (
     CLOVE_SCOPE,
@@ -326,7 +332,7 @@ def run(arguments: list[str]) -> Result[None, str]:
         return Ok(None)
     if invocation.command == "sysroot-record":
         return sysroot_record(invocation)
-    if ["trusted-publisher", "admit-publication", "push-authored", "admit-publisher-assets", "admit-yank"].contains(invocation.command):
+    if ["trusted-publisher", "admit-publication", "push-authored", "admit-publisher-assets", "push-publisher-assets", "admit-yank"].contains(invocation.command):
         return authored_verb(invocation)
     return Err(f"unknown command `{invocation.command}`; see the usage at the top of src/main.incn")
 
@@ -461,6 +467,9 @@ def authored_verb(invocation: Invocation) -> Result[None, str]:
         return build(invocation)
     if invocation.command == "push-authored":
         println(push_authored(root, invocation.positional, invocation.require("blobs")?, registry_of(invocation)?)?)
+        return Ok(None)
+    if invocation.command == "push-publisher-assets":
+        println(push_publisher_assets_verb(root, invocation.positional, invocation.require("assets")?, registry_of(invocation)?)?)
         return Ok(None)
     if invocation.command == "trusted-publisher":
         repository = invocation.require("repository")?
@@ -1225,9 +1234,13 @@ def pack_units(invocation: Invocation) -> Result[None, str]:
 
 
 def push_units_verb(invocation: Invocation) -> Result[None, str]:
-    """Push packed units, one tag per binding, and write the asset proposals `admit-assets` records."""
+    """
+    Push packed units, one tag per binding, and write the asset proposals `admit-assets` records. Every unit is
+    decided against the log in `--root` first, as `admit-assets` will decide its proposal, so a unit the index would
+    refuse stops the push before any unit reaches the registry.
+    """
     if len(invocation.positional) != 1:
-        return Err("usage: loaves-pub push-units DIR --builder registry --attestation REF --toolchain ID --proposals DIR --work DIR [--registry HOST] [--namespace NS]")
+        return Err("usage: loaves-pub push-units DIR --builder registry --attestation REF --toolchain ID --proposals DIR --work DIR [--registry HOST] [--namespace NS] [--root DIR]")
     # Only the registry's own bake run pushes units here: `admit-assets` admits nothing else, and a publisher's units
     # come through `admit-publisher-assets`.
     match invocation.require("builder")?:
@@ -1239,10 +1252,53 @@ def push_units_verb(invocation: Invocation) -> Result[None, str]:
         return Err("--toolchain is `incan@` and the 40-digit commit the toolchain was built from")
     proposals = make_directory(invocation.require("proposals")?)?
     registry = registry_of(invocation)?
-    pushes = push_units(registry, read_units(invocation.positional[0])?)?
+    packed = read_units(invocation.positional[0])?
+    planned = planned_units(registry.clone(), packed.clone())?
+    decide_proposals(invocation.root(), proposals_of(planned, Builder.Registry(None), attestation, toolchain))?
+    pushes = push_units(registry, packed)?
     for line in pushes.tags:
         println(f"pushed: {line}")
     return write_proposals(pushes.units, Builder.Registry(None), attestation, toolchain, proposals)
+
+
+def decide_proposals(root: Path, proposals: list[AssetProposal]) -> Result[None, str]:
+    """Decide what a push would propose against the folded log, each unit after the ones before it; nothing is written."""
+    mut state = replay(load_events(root)?, root)?
+    for proposal in proposals:
+        label = f"{proposal.scope}/{proposal.name} {proposal.version}, unit {proposal.asset.unit_identity}"
+        if not is_reserved_scope(proposal.scope):
+            return Err(f"{label}: `scope` names no reserved scope")
+        if proposal.scope != "crates-io":
+            decide_registry_asset(root, proposal.clone(), label)?
+            continue
+        match decided_crate_asset(state, proposal.clone(), label)?:
+            Some(asset) =>
+                key = record_key(proposal.name, proposal.version)
+                state[key] = admit_asset(state[key], proposal.binding.clone(), asset, label)?
+            None => pass
+    return Ok(None)
+
+
+def decided_crate_asset(state: Dict[str, Record], proposal: AssetProposal, label: str) -> Result[Option[AssetRecord], str]:
+    """
+    A crates.io asset proposal decided against the folded log alone: the asset as it would be recorded, serving the
+    revision a resolver selects when it names none, or nothing when its record already has it.
+    """
+    key = record_key(proposal.name, proposal.version)
+    if not has_key(state, key):
+        return Err(f"{label}: {proposal.name} {proposal.version} has no record")
+    mut asset = proposal.asset.clone()
+    require_toolchain(asset.clone(), label)?
+    match asset.builder:
+        Builder.Registry(_) => pass
+        _ => return Err(f"{label}: a crates.io unit is baked by the registry, so its builder is `registry`")
+    # A proposal that names no revision serves the one a resolver selects: the highest.
+    if asset.revision.is_none():
+        asset.revision = Some(state[key].revision)
+    record = admit_asset(state[key], proposal.binding.clone(), asset.clone(), label)?
+    if asset_revisions(record) == asset_revisions(state[key]):
+        return Ok(None)
+    return Ok(Some(asset))
 
 
 def admit_assets(invocation: Invocation) -> Result[None, str]:
@@ -1281,20 +1337,12 @@ def admit_assets(invocation: Invocation) -> Result[None, str]:
         name = proposal.name.clone()
         version = proposal.version.clone()
         key = record_key(name, version)
-        if not has_key(state, key):
-            return Err(f"{label}: {name} {version} has no record")
         mut asset = proposal.asset.clone()
-        require_toolchain(asset.clone(), label)?
-        match asset.builder:
-            Builder.Registry(_) => pass
-            _ => return Err(f"{label}: a crates.io unit is baked by the registry, so its builder is `registry`")
-        # A proposal that names no revision serves the one a resolver selects: the highest.
-        if asset.revision.is_none():
-            asset.revision = Some(state[key].revision)
-        record = admit_asset(state[key], proposal.binding.clone(), asset.clone(), label)?
-        if asset_revisions(record) == asset_revisions(state[key]):
-            println(f"no-op: {label} is already recorded")
-            continue
+        match decided_crate_asset(state, proposal.clone(), label)?:
+            Some(decided) => asset = decided
+            None =>
+                println(f"no-op: {label} is already recorded")
+                continue
         source = Registry(host=asset.location.registry.clone(), namespace="", work=work)
         anonymous_fetch(source, asset.location.repository.clone(), asset.archive.clone(), work + "/fetched.tar")?
         asset.builder = Builder.Registry(Some(bake.record(root, work + "/fetched.tar")?))

@@ -26,7 +26,7 @@ from oci import Registry, anonymous_fetch
 from oven_records import CLOSURE_RESULT, STORE_ARTIFACT, closure_result, read_store_artifact
 from registry import has_key, is_compiler_identity, record_key
 from tar import read_archive
-from units import Packed, push_units
+from units import Packed, planned_units, push_units, unit_location
 
 
 @derive(Clone)
@@ -108,9 +108,12 @@ pub def admit_publisher_assets_verb(
 ) -> Result[str, str]:
     """
     `admit-publisher-assets SCOPE/NAME VERSION`: verify the bake's closure result and every asset archive in `assets`
-    against their bundles with `gh attestation verify`, push the units the version does not have yet to its
-    repository, check that each can be pulled without credentials, and append one `asset` event per unit, built by
-    `publisher`. The closure result is verified before it is read: it says which Rust compiler a unit's binding names.
+    against their bundles with `gh attestation verify`, and append one `asset` event per unit the version does not have
+    yet, built by `publisher`, at the location its push will give it. The closure result is verified before it is read:
+    it says which Rust compiler a unit's binding names.
+
+    Nothing is pushed here. `check` runs on the log with these events first, and `push-publisher-assets` then pushes
+    exactly what they record, so a unit the registry refuses never reaches its repository.
     """
     usage = "usage: loaves-pub admit-publisher-assets SCOPE/NAME VERSION --assets DIR --bundle FILE --attestation-url URL --closure FILE --closure-bundle FILE --work DIR [--gh PATH]"
     if len(positional) != 2 or len(positional[0].split("/")) != 2:
@@ -135,13 +138,9 @@ pub def admit_publisher_assets_verb(
     if len(fresh) == 0:
         return Ok(f"no-op: {package} {version} already has every unit in {assets}")
     bundle = store_content(root, bundle_file)?
-    pushes = push_units(registry, fresh)?
     mut notes: list[str] = []
-    for line in pushes.tags:
-        notes.append("pushed: " + line)
-    for pushed in pushes.units:
-        item = pushed.packed.unit
-        anonymous_fetch(registry, pushed.location.repository, item.archive, registry.work + "/fetched.tar")?
+    for planned in planned_units(registry, fresh)?:
+        item = planned.packed.unit
         record = AssetRecord(
             archive=item.archive,
             unit_identity=item.unit,
@@ -149,7 +148,7 @@ pub def admit_publisher_assets_verb(
             payload=item.payload,
             builder=Builder.Publisher(AttestedRun(run=runs[item.archive], bundle=bundle)),
             attestation=url,
-            location=pushed.location,
+            location=planned.location,
             toolchain=Some(toolchains[item.archive]),
             revision=None,
         )
@@ -160,11 +159,64 @@ pub def admit_publisher_assets_verb(
     return Ok("\n".join(notes))
 
 
-pub def admit_registry_asset(root: Path, proposal: AssetProposal, source: Registry, bake: BakeRun, actor: str, label: str) -> Result[str, str]:
+pub def push_publisher_assets_verb(root: Path, positional: list[str], assets: str, registry: Registry) -> Result[str, str]:
     """
-    One asset proposal `push-units` wrote for an authored version: recorded with the bake run that attested it once its
-    archive can be pulled without credentials, unless the version already has that unit. A publisher's units take
-    `admit-publisher-assets`, which verifies their attestation against a trusted publisher.
+    `push-publisher-assets SCOPE/NAME VERSION`: push the asset archives in `assets` that the log records for the
+    version, each under its binding's tag, and check that each can be pulled without credentials. It runs after
+    `check`: a file the log does not record as a publisher's unit of the version, or records at another location, is
+    refused before anything is pushed. A unit its tag already lists is not written again.
+    """
+    if len(positional) != 2 or len(positional[0].split("/")) != 2:
+        return Err("usage: loaves-pub push-publisher-assets SCOPE/NAME VERSION --assets DIR --work DIR [--registry HOST] [--namespace NS]")
+    package = positional[0]
+    version = positional[1]
+    publication = published(root, package, version)?
+    mut packed: list[Packed] = []
+    for path in files_in(assets)?:
+        archive = digest_bytes(file_bytes(Path(path), path)?)
+        packed.append(Packed(unit=recorded_unit(publication, archive, registry, path)?, path=path))
+    if len(packed) == 0:
+        return Err(f"{assets}: holds no asset archive")
+    pushes = push_units(registry, packed)?
+    mut notes: list[str] = []
+    for line in pushes.tags:
+        notes.append("pushed: " + line)
+    for pushed in pushes.units:
+        anonymous_fetch(registry, pushed.location.repository, pushed.packed.unit.archive, registry.work + "/fetched.tar")?
+    return Ok("\n".join(notes))
+
+
+def recorded_unit(publication: Publication, archive: str, registry: Registry, label: str) -> Result[PackedUnit, str]:
+    """The publisher's unit the log records in `archive`, as a push takes it: at the location the log names, or refused."""
+    for present in publication.assets:
+        if present.record.archive != archive:
+            continue
+        match present.record.builder:
+            Builder.Publisher(_) => pass
+            _ => return Err(f"{label}: {archive} is recorded as a unit the registry baked, not one of the publisher's")
+        unit = PackedUnit(
+            scope=publication.scope(),
+            name=publication.name(),
+            version=publication.version(),
+            unit=present.record.unit_identity,
+            entry=present.record.entry,
+            payload=present.record.payload,
+            binding=present.binding,
+            archive=archive,
+        )
+        planned = unit_location(registry, unit.clone())?
+        named = present.record.location
+        if planned.registry != named.registry or planned.repository != named.repository or planned.tag != named.tag:
+            return Err(f"{label}: the log records {archive} at {named.registry}/{named.repository}:{named.tag}, and this push would write {planned.registry}/{planned.repository}:{planned.tag}")
+        return Ok(unit)
+    return Err(f"{label}: {publication.package()} {publication.version()} records no asset {archive}; `admit-publisher-assets` and `check` come before the push")
+
+
+pub def decide_registry_asset(root: Path, proposal: AssetProposal, label: str) -> Result[bool, str]:
+    """
+    Whether an asset proposal for an authored version is still to be recorded, decided against the log alone: false
+    when the version already has that unit, a refusal when the log would not take it. `push-units` asks this before it
+    pushes, and `admit-assets` before it pulls.
     """
     package = proposal.scope + "/" + proposal.name
     publication = published(root, package, proposal.version)?
@@ -174,7 +226,18 @@ pub def admit_registry_asset(root: Path, proposal: AssetProposal, source: Regist
         Builder.Registry(_) => pass
         Builder.Publisher(_) => return Err(f"{label}: a publisher's units are admitted with admit-publisher-assets, which verifies their attestation")
         Builder.Local => return Err(f"{label}: a unit the registry's bake run attests is built by `registry`, not `local`")
-    if recorded(publication, proposal.asset.unit_identity, proposal.asset.archive, label)?:
+    return Ok(not recorded(publication, proposal.asset.unit_identity, proposal.asset.archive, label)?)
+
+
+pub def admit_registry_asset(root: Path, proposal: AssetProposal, source: Registry, bake: BakeRun, actor: str, label: str) -> Result[str, str]:
+    """
+    One asset proposal `push-units` wrote for an authored version: recorded with the bake run that attested it once its
+    archive can be pulled without credentials, unless the version already has that unit. A publisher's units take
+    `admit-publisher-assets`, which verifies their attestation against a trusted publisher.
+    """
+    package = proposal.scope + "/" + proposal.name
+    publication = published(root, package, proposal.version)?
+    if not decide_registry_asset(root, proposal.clone(), label)?:
         return Ok(f"no-op: {label} is already recorded")
     fetched = source.work + "/fetched.tar"
     anonymous_fetch(source, proposal.asset.location.repository, proposal.asset.archive, fetched)?

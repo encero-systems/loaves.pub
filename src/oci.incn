@@ -253,23 +253,30 @@ pub def push(
 
     With `merge`, the layers the tag already lists are kept and the new ones are added after them, so a tag that names
     a set (every unit compiled under one binding) grows instead of losing what an earlier push put there.
+
+    A manifest is the same bytes for the same layers and annotations, so a push repeated after a run that stopped
+    short finds what the earlier one left by its digest: when the tag already holds exactly this manifest, nothing is
+    written and no second version appears.
     """
     token = bearer(registry, repository_name)?
     auth = registry.work + "/auth.curl"
     write_text(Path(auth), "header = \"Authorization: Bearer " + token + "\"\n", "auth.curl")?
-    mut descriptors: list[Descriptor] = []
-    if merge:
-        descriptors = present_layers(registry, repository_name, tag, auth)?
+    present = present_manifest(registry, repository_name, tag, auth)?
+    mut listed: list[Descriptor] = []
+    if merge and len(present) > 0:
+        listed = read_manifest(present, f"{repository_name}:{tag}")?.layers
     config = registry.work + "/config.json"
     write_text(Path(config), "{}", "config.json")?
     upload(registry, repository_name, auth, config)?
+    mut pushed: list[Descriptor] = []
     for layer in layers:
         data = read_bytes(layer.path)?
-        digest = digest_bytes(data)
         upload(registry, repository_name, auth, layer.path)?
-        if not listed_digests(descriptors).contains(digest):
-            descriptors.append(descriptor(layer.media_type, digest, len(data), layer.annotations))
-    body = manifest_body(manifest(artifact_type, descriptors, annotations))
+        pushed.append(descriptor(layer.media_type, digest_bytes(data), len(data), layer.annotations))
+    body = manifest_body(manifest(artifact_type, merged_layers(listed, pushed), annotations))
+    if body == present:
+        remove(auth)
+        return Ok(digest_bytes(body.encode()))
     manifest_path = registry.work + "/manifest.json"
     write_text(Path(manifest_path), body, "manifest.json")?
     url = "https://" + registry.host + "/v2/" + repository_name + "/manifests/" + tag
@@ -280,15 +287,24 @@ pub def push(
     return Ok(digest_bytes(body.encode()))
 
 
-def present_layers(registry: Registry, repository_name: str, tag: str, auth: str) -> Result[list[Descriptor], str]:
-    """The layer descriptors the manifest under `tag` lists; none when the tag does not exist yet."""
+pub def merged_layers(listed: list[Descriptor], pushed: list[Descriptor]) -> list[Descriptor]:
+    """The layers a tag lists after a push: those it listed, then each pushed layer it did not list yet."""
+    mut layers = listed.clone()
+    for layer in pushed:
+        if not listed_digests(layers).contains(layer.digest):
+            layers.append(layer)
+    return layers
+
+
+def present_manifest(registry: Registry, repository_name: str, tag: str, auth: str) -> Result[str, str]:
+    """The manifest under `tag` as the registry holds it; empty when the tag does not exist yet."""
     url = "https://" + registry.host + "/v2/" + repository_name + "/manifests/" + tag
     status = curl(registry, ["-H", f"Accept: {MANIFEST_TYPE}", url], auth)?
     if status == "404":
-        return Ok([])
+        return Ok("")
     if status != "200":
         return Err(f"{repository_name}:{tag}: reading the manifest was refused with HTTP {status}: {response_text(registry)}")
-    return Ok(read_manifest(response_text(registry), f"{repository_name}:{tag}")?.layers)
+    return Ok(response_text(registry))
 
 
 def read_manifest(text: str, label: str) -> Result[Manifest, str]:

@@ -303,6 +303,19 @@ pub model Pushes:
     pub tags: list[str]
 
 
+pub def unit_location(registry: Registry, unit: PackedUnit) -> Result[Location, str]:
+    """Where a unit is pushed: its Loaf's repository, under the tag of its binding."""
+    return Ok(Location(registry=registry.host, repository=repository(registry, unit.scope, unit.name), tag=unit_tag(unit.version, unit.binding)?))
+
+
+pub def planned_units(registry: Registry, packed: list[Packed]) -> Result[list[PushedUnit], str]:
+    """Every unit with the location a push would give it, before anything is pushed."""
+    mut planned: list[PushedUnit] = []
+    for item in packed:
+        planned.append(PushedUnit(packed=item, location=unit_location(registry, item.unit)?))
+    return Ok(planned)
+
+
 pub def push_units(registry: Registry, packed: list[Packed]) -> Result[Pushes, str]:
     """
     Push every binding's units under that binding's tag in their Loaf's repository, one layer per unit.
@@ -323,9 +336,10 @@ pub def push_units(registry: Registry, packed: list[Packed]) -> Result[Pushes, s
     for key in sorted(list(groups.keys())):
         members = groups[key]
         first = members[0].unit
-        repository_name = repository(registry, first.scope, first.name)
+        location = unit_location(registry, first)?
+        repository_name = location.repository
         binding_text = binding_tag_preimage(first.binding)
-        tag = unit_tag(first.version, first.binding)?
+        tag = location.tag
         mut layers: list[Layer] = []
         for item in members:
             layers.append(Layer(path=item.path, media_type=UNIT_LAYER, annotations={
@@ -342,7 +356,6 @@ pub def push_units(registry: Registry, packed: list[Packed]) -> Result[Pushes, s
             "dev.incan.binding": binding_text,
         }
         manifest_digest = push(registry, repository_name, tag, UNIT_ARTIFACT, layers, annotations, true)?
-        location = Location(registry=registry.host, repository=repository_name, tag=tag)
         for item in members:
             units.append(PushedUnit(packed=item, location=location))
         tags.append(f"{registry.host}/{repository_name}:{tag} {manifest_digest}")
@@ -372,23 +385,27 @@ pub def asset_record(pushed: PushedUnit, builder: Builder, attestation: str, too
     )
 
 
-pub def write_proposals(
-    pushed: list[PushedUnit], builder: Builder, attestation: str, toolchain: str, proposals: str
-) -> Result[None, str]:
-    """
-    Write one asset proposal per pushed unit, `<archive hex>.comic`, named by its archive: what `admit-assets` records
-    on the index.
-    """
-    for unit in pushed:
+pub def proposals_of(units: list[PushedUnit], builder: Builder, attestation: str, toolchain: str) -> list[AssetProposal]:
+    """One asset proposal per unit at its location: what `admit-assets` records on the index."""
+    mut proposals: list[AssetProposal] = []
+    for unit in units:
         item = unit.packed.unit
-        proposal = AssetProposal(
+        proposals.append(AssetProposal(
             scope=item.scope,
             name=item.name,
             version=item.version,
             binding=item.binding,
-            asset=asset_record(unit, builder, attestation, toolchain),
-        )
-        file = item.archive[7:] + ".comic"
+            asset=asset_record(unit, builder.clone(), attestation, toolchain),
+        ))
+    return proposals
+
+
+pub def write_proposals(
+    pushed: list[PushedUnit], builder: Builder, attestation: str, toolchain: str, proposals: str
+) -> Result[None, str]:
+    """Write one asset proposal per pushed unit, `<archive hex>.comic`, named by its archive."""
+    for proposal in proposals_of(pushed, builder, attestation, toolchain):
+        file = proposal.asset.archive[7:] + ".comic"
         document = RecordCodec.comic[AssetProposal]([proposal])?
         write_bytes(Path(proposals + "/" + file), document, f"asset proposal {file}")?
     return Ok(None)
