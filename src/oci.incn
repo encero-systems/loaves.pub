@@ -21,13 +21,15 @@ from pub::incan_registry_contract.common import Binding
 
 from canonical import digest_bytes
 from events import write_text
-from host import environment_value, run_program
+from host import environment_value, run_program, wait_at_random
 
 pub const MANIFEST_TYPE: str = "application/vnd.oci.image.manifest.v1+json"
 pub const EMPTY_TYPE: str = "application/vnd.oci.empty.v1+json"
 pub const SOURCE_ARTIFACT: str = "application/vnd.incan.loaf.source.v1"
 pub const SOURCE_LAYER: str = "application/vnd.incan.loaf.source.v1.tar"
 pub const SOURCE_REPOSITORY: str = "https://github.com/encero-systems/loaves.pub"
+# How often one push writes a tag's manifest before it gives up on a tag another push keeps replacing.
+pub const PUSH_WRITES: int = 4
 
 
 @derive(Clone)
@@ -247,6 +249,7 @@ pub def push(
     layers: list[Layer],
     annotations: Dict[str, str],
     merge: bool,
+    again: str,
 ) -> Result[str, str]:
     """
     Upload every layer and the empty config unless present, then the manifest under `tag`; return its digest.
@@ -257,6 +260,9 @@ pub def push(
     A manifest is the same bytes for the same layers and annotations, so a push repeated after a run that stopped
     short finds what the earlier one left by its digest: when the tag already holds exactly this manifest, nothing is
     written and no second version appears.
+
+    The manifest is then written by `settle_tag`, which reads the tag back and repairs a layer another push dropped;
+    `again` is the command that repeats this push, named when it gives up.
     """
     token = bearer(registry, repository_name)?
     auth = registry.work + "/auth.curl"
@@ -273,18 +279,96 @@ pub def push(
         data = read_bytes(layer.path)?
         upload(registry, repository_name, auth, layer.path)?
         pushed.append(descriptor(layer.media_type, digest_bytes(data), len(data), layer.annotations))
-    body = manifest_body(manifest(artifact_type, merged_layers(listed, pushed), annotations))
-    if body == present:
-        remove(auth)
-        return Ok(digest_bytes(body.encode()))
-    manifest_path = registry.work + "/manifest.json"
-    write_text(Path(manifest_path), body, "manifest.json")?
-    url = "https://" + registry.host + "/v2/" + repository_name + "/manifests/" + tag
-    status = curl(registry, ["-X", "PUT", "-H", f"Content-Type: {MANIFEST_TYPE}", "--data-binary", "@" + manifest_path, url], auth)?
-    if status != "201":
-        return Err(f"{repository_name}:{tag}: the manifest was refused with HTTP {status}: {response_text(registry)}")
+    mut store = RegistryTag(registry=registry.clone(), repository_name=repository_name, tag=tag, auth=auth)
+    settled = settle_tag(store, f"{repository_name}:{tag}", manifest(artifact_type, merged_layers(listed, pushed), annotations), present, merge, again)
     remove(auth)
-    return Ok(digest_bytes(body.encode()))
+    return settled
+
+
+pub trait TagStore:
+    # One tag of a repository, as a push reads and writes it: `held` is the manifest under the tag, empty when the tag
+    # does not exist, `put` writes a manifest under it, and `pause` waits before a write that follows a lost one.
+    def held(self) -> Result[str, str]: ...
+
+    def put(mut self, body: str) -> Result[None, str]: ...
+
+    def pause(mut self) -> None: ...
+
+
+class RegistryTag with TagStore:
+    """A tag on a registry, read and written with the bearer token in the curl config `auth`."""
+
+    pub registry: Registry
+    pub repository_name: str
+    pub tag: str
+    pub auth: str
+
+    def held(self) -> Result[str, str]:
+        return present_manifest(self.registry.clone(), self.repository_name, self.tag, self.auth)
+
+    def put(mut self, body: str) -> Result[None, str]:
+        manifest_path = self.registry.work + "/manifest.json"
+        write_text(Path(manifest_path), body, "manifest.json")?
+        url = "https://" + self.registry.host + "/v2/" + self.repository_name + "/manifests/" + self.tag
+        status = curl(self.registry.clone(), ["-X", "PUT", "-H", f"Content-Type: {MANIFEST_TYPE}", "--data-binary", "@" + manifest_path, url], self.auth)?
+        if status != "201":
+            return Err(f"{self.repository_name}:{self.tag}: the manifest was refused with HTTP {status}: {response_text(self.registry.clone())}")
+        return Ok(None)
+
+    def pause(mut self) -> None:
+        # Two pushes that dropped each other's layer would otherwise read, merge and write again at the same moment.
+        wait_at_random(250, 2000)
+
+
+pub def settle_tag[S with TagStore](
+    mut store: S, label: str, wanted: Manifest, present: str, merge: bool, again: str
+) -> Result[str, str]:
+    """
+    Write `wanted` under a tag that holds `present` and return the digest of the manifest the tag holds afterwards.
+
+    A registry takes a manifest whatever the tag held, so two pushes that add to one tag at the same moment each write
+    what they read plus their own layer, and the later write drops the earlier layer. After each write the tag is read
+    back: when a layer of `wanted` is gone (one the tag listed before, or one of this push's own), a merging push adds
+    what is missing to what the tag lists now and writes again after a short wait of random length, so that two pushes
+    that dropped each other's layer do not write in step. After `PUSH_WRITES` writes it fails naming the archive that
+    is missing and `again`, the command that repeats the push. Nothing is written while the tag holds exactly the
+    manifest to write. A push whose write is replaced after its own read-back cannot see that, which is why the bake
+    publishes one target at a time and `listed-units` reports what still slips through.
+    """
+    mut layers = wanted.layers.clone()
+    mut held = present.clone()
+    mut missing: list[str] = []
+    mut writes = 0
+    while writes < PUSH_WRITES:
+        writes += 1
+        body = manifest_body(manifest(wanted.artifact_type, layers.clone(), wanted.annotations.clone()))
+        if body != held:
+            store.put(body)?
+        held = store.held()?
+        mut now: list[Descriptor] = []
+        if len(held) > 0:
+            now = read_manifest(held, label)?.layers
+        missing = missing_layers(now.clone(), layers.clone())
+        if len(missing) == 0:
+            return Ok(digest_bytes(held.encode()))
+        if merge:
+            layers = merged_layers(now, layers)
+        if writes < PUSH_WRITES:
+            store.pause()
+    named = ", ".join(missing)
+    return Err(
+        f"{label}: after {PUSH_WRITES} writes the tag still does not list {named}; another push keeps replacing its manifest. "
+        + f"Run `{again}` again with the same arguments: a repeated push writes only what the tag does not list"
+    )
+
+
+pub def missing_layers(listed: list[Descriptor], wanted: list[Descriptor]) -> list[str]:
+    """The digests of the layers in `wanted` that `listed` lacks: what a tag lost if it lists `listed`."""
+    mut missing: list[str] = []
+    for layer in wanted:
+        if not listed_digests(listed).contains(layer.digest):
+            missing.append(layer.digest)
+    return missing
 
 
 pub def merged_layers(listed: list[Descriptor], pushed: list[Descriptor]) -> list[Descriptor]:
@@ -326,15 +410,7 @@ pub def anonymous_fetch(registry: Registry, repository_name: str, digest: str, d
 
     A package GHCR created private answers this with 401, so an asset that only its pusher can read is caught here.
     """
-    url = "https://" + registry.host + "/token?service=" + registry.host + "&scope=repository:" + repository_name + ":pull"
-    none = registry.work + "/anonymous.curl"
-    write_text(Path(none), "", "anonymous.curl")?
-    status = curl(registry, [url], none)?
-    if status != "200":
-        return Err(f"{repository_name}: the token endpoint answered HTTP {status} to an anonymous pull")
-    token = token_of(response_text(registry), repository_name)?
-    auth = registry.work + "/anonymous-auth.curl"
-    write_text(Path(auth), "header = \"Authorization: Bearer " + token + "\"\nlocation\n", "anonymous-auth.curl")?
+    auth = anonymous_auth(registry, repository_name)?
     fetched = curl(registry, ["https://" + registry.host + "/v2/" + repository_name + "/blobs/" + digest], auth)?
     remove(auth)
     if fetched != "200":
@@ -345,6 +421,41 @@ pub def anonymous_fetch(registry: Registry, repository_name: str, digest: str, d
     match Path(destination).write_bytes(data):
         Ok(_) => return Ok(None)
         Err(error) => return Err(f"{destination}: {error.message()}")
+
+
+def anonymous_auth(registry: Registry, repository_name: str) -> Result[str, str]:
+    """A curl config that pulls from `repository_name` as any consumer would, without credentials."""
+    url = "https://" + registry.host + "/token?service=" + registry.host + "&scope=repository:" + repository_name + ":pull"
+    none = registry.work + "/anonymous.curl"
+    write_text(Path(none), "", "anonymous.curl")?
+    status = curl(registry, [url], none)?
+    if status != "200":
+        return Err(f"{repository_name}: the token endpoint answered HTTP {status} to an anonymous pull")
+    token = token_of(response_text(registry), repository_name)?
+    auth = registry.work + "/anonymous-auth.curl"
+    write_text(Path(auth), "header = \"Authorization: Bearer " + token + "\"\nlocation\n", "anonymous-auth.curl")?
+    return Ok(auth)
+
+
+pub def listed_layers(registry: Registry, repository_name: str, tags: list[str]) -> Result[Dict[str, list[str]], str]:
+    """
+    The layer digests each of `tags` lists in `repository_name`, read as any consumer would, without credentials. A
+    tag the registry does not have lists nothing.
+    """
+    auth = anonymous_auth(registry, repository_name)?
+    mut listed: Dict[str, list[str]] = {}
+    for tag in tags:
+        url = "https://" + registry.host + "/v2/" + repository_name + "/manifests/" + tag
+        status = curl(registry, ["-H", f"Accept: {MANIFEST_TYPE}", url], auth)?
+        if status == "404":
+            listed[tag] = []
+            continue
+        if status != "200":
+            remove(auth)
+            return Err(f"{repository_name}:{tag}: reading the manifest without credentials answered HTTP {status}")
+        listed[tag] = listed_digests(read_manifest(response_text(registry), f"{repository_name}:{tag}")?.layers)
+    remove(auth)
+    return Ok(listed)
 
 
 def upload(registry: Registry, repository_name: str, auth: str, path: str) -> Result[None, str]:

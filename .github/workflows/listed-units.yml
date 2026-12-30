@@ -1,0 +1,48 @@
+name: listed-units
+
+# Report every unit archive the log names that the manifest of its tag does not list (`loaves-pub listed-units`). A
+# tag gathers every unit of one binding and grows by one push after another; two pushes that add to it at the same
+# moment can drop a unit, which nothing on `index` shows: the archive still pulls by its digest, and a registry may
+# remove a blob no manifest lists. `check` reads a checkout and opens no socket, so this is a run of its own. It reads
+# the registry as a consumer would, without credentials, writes nothing, and fails when it finds one. It runs on
+# dispatch only: three archives are known to be in this state, and a schedule would fail for that known reason until
+# they are listed again. Once they are, give it a weekly schedule.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: listed-units
+  cancel-in-progress: true
+
+env:
+  TRIPLE: x86_64-unknown-linux-gnu
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the tool
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          path: tool
+          persist-credentials: false
+      - name: Check out the index branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: index
+          path: index
+          persist-credentials: false
+      - name: Install oras
+        uses: oras-project/setup-oras@22ce207df3b08e061f537244349aac6ae1d214f6 # v1.2.4
+      - name: Pull the tool of this commit's key
+        run: |
+          key="$(git -C tool ls-tree HEAD -- build.sh loaf.toml src tests .github/actions/build-tool | git hash-object --stdin)"
+          oras pull "ghcr.io/encero-systems/loaves.pub/toolchain/loaves-pub:$key-$TRIPLE" --output "$RUNNER_TEMP/tool" \
+            || { echo "::error::no loaves-pub binary for tool key $key yet; the check workflow publishes it when it passes"; exit 1; }
+          tar -xzf "$RUNNER_TEMP/tool/loaves-pub.tar.gz" -C "$RUNNER_TEMP/tool"
+      - name: Compare the unit tags with what the log names
+        run: '"$RUNNER_TEMP/tool/loaves-pub" listed-units --work "$RUNNER_TEMP/listed" --root index'

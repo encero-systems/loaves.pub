@@ -2,6 +2,7 @@
 loaves-pub: the interim registry's tool. Admission (`check`), projection (`build`) and the publishing verbs.
 
     loaves-pub check [--signed] [--root DIR] [--crates-io-index DIR]
+    loaves-pub listed-units --work DIR [--root DIR]
     loaves-pub build [--root DIR]
     loaves-pub index-urls [--root DIR]
     loaves-pub publish NAME VERSION CHECKSUM [--notes FILE] [--actor ACTOR] [--root DIR]
@@ -59,7 +60,9 @@ downloads from crates.io and `--blobs` is the store source Loaf archives are wri
 derives a Clove from the tree an adopted crate vendors (src/cloves.incn, docs/cloves.md), and `push-source c/NAME
 VERSION` pushes one. `delegate`, `revoke-key`, `revoke` and `sign` write the signed audit feed (src/signing.incn,
 docs/signing.md); `check` verifies it whenever `keys/root` names a root, and with `--signed` refuses a feed short of
-the log. `site-documents` lists what the site formats; `pin`, `refusals`, `binding-sources` and `sysroot-record` answer
+the log and opens no socket. `listed-units` is the report on what `check` cannot see from a checkout: it reads every
+unit tag the log names from its registry, without credentials, and fails naming each archive the log names that its
+tag's manifest does not list. `site-documents` lists what the site formats; `pin`, `refusals`, `binding-sources` and `sysroot-record` answer
 the workflows (src/workflow_io.incn).
 """
 
@@ -118,6 +121,7 @@ from oci import (
     SOURCE_REPOSITORY,
     annotate,
     anonymous_fetch,
+    listed_layers,
     package_description,
     source_tag,
     push,
@@ -127,7 +131,8 @@ from oci import (
 from tar import TarEntry, read_archive
 from host_folders import host_folders
 from units import (
-    Packed, pack_closure, planned_units, proposals_of, push_units, read_units, reproduction_differences, write_proposals, write_units,
+    Packed, named_archives, not_listed, pack_closure, planned_units, proposals_of, push_units, read_units, reproduction_differences,
+    write_proposals, write_units,
 )
 from events import LoggedEvent, append_event, event_files, load_events, load_events_after, new_header, read_bytes, read_text
 from authored_intake import (
@@ -165,7 +170,7 @@ from projection import (
     unclaimed_generated_inputs,
     write_projections,
 )
-from registry import Record, crates_io_index, fact_key, has_key, is_toolchain_identity, keys_of, parse_digits, record_key, scope
+from registry import Asset, Record, crates_io_index, fact_key, has_key, is_toolchain_identity, keys_of, parse_digits, record_key, scope
 from signing import check_feed, delegate, openssl, revoke, sign_log, withdraw
 from statements import check_statements, sign_statements
 from intake import now_seconds
@@ -295,6 +300,8 @@ def run(arguments: list[str]) -> Result[None, str]:
         return pack_units(invocation)
     if invocation.command == "push-units":
         return push_units_verb(invocation)
+    if invocation.command == "listed-units":
+        return listed_units(invocation)
     if invocation.command == "admit-assets":
         return admit_assets(invocation)
     if invocation.command == "fetch-sources":
@@ -388,6 +395,39 @@ def check(invocation: Invocation) -> Result[None, str]:
         f"ok: {len(events)} event(s), {len(state)} record(s), {len(cloves)} Clove(s), {facts} bound fact(s) ({attested} attested), "
         + f"projections in sync, {verification}, {signatures}"
     )
+    return Ok(None)
+
+
+def listed_units(invocation: Invocation) -> Result[None, str]:
+    """
+    `listed-units`: every unit archive an asset event names must be listed by the manifest of the tag the event names,
+    read from the registry as a consumer would. Two pushes that add to one tag at the same moment can drop a unit from
+    its manifest; nothing in the log shows that, the archive still pulls by its digest, and a registry may remove a
+    blob no manifest lists. Each such archive is printed, and the verb fails when there is one.
+    """
+    root = invocation.root()
+    events = load_events(root)?
+    state = replay(events, root)?
+    authored = fold_authored(events, root)?
+    work = canonical_path(make_directory(invocation.require("work")?)?)?
+    mut assets: list[Asset] = []
+    for key in keys_of(state):
+        assets.extend(state[key].assets)
+    for key in keys_of(authored.publications):
+        assets.extend(authored.publications[key].assets)
+    named = named_archives(assets)
+    mut unlisted: list[str] = []
+    mut tags = 0
+    for place in sorted(list(named.keys())):
+        parts = place.split("\t")
+        tags += len(named[place])
+        listed = listed_layers(Registry(host=parts[0], namespace="", work=work.clone()), parts[1], sorted(list(named[place].keys())))?
+        unlisted.extend(not_listed(place, named[place], listed))
+    if len(unlisted) > 0:
+        for line in unlisted:
+            println("not listed: " + line)
+        return Err(f"{len(unlisted)} unit archive(s) the log names are not listed by their tag's manifest")
+    println(f"ok: {len(assets)} asset(s) under {tags} tag(s) in {len(named)} repositories, each archive listed by its tag")
     return Ok(None)
 
 
@@ -1180,7 +1220,7 @@ def push_crate_source(
         "dev.incan.loaf.name": loaf_name(name),
         "dev.incan.loaf.version": version,
     }
-    pushed = push(registry, repository_name, tag, SOURCE_ARTIFACT, [layer], annotations, false)?
+    pushed = push(registry, repository_name, tag, SOURCE_ARTIFACT, [layer], annotations, false, "loaves-pub push-source")?
     return Ok(f"pushed: {registry.host}/{repository_name}:{tag} {pushed}")
 
 
@@ -1255,7 +1295,7 @@ def push_units_verb(invocation: Invocation) -> Result[None, str]:
     packed = read_units(invocation.positional[0])?
     planned = planned_units(registry.clone(), packed.clone())?
     decide_proposals(invocation.root(), proposals_of(planned, Builder.Registry(None), attestation, toolchain))?
-    pushes = push_units(registry, packed)?
+    pushes = push_units(registry, packed, "loaves-pub push-units")?
     for line in pushes.tags:
         println(f"pushed: {line}")
     return write_proposals(pushes.units, Builder.Registry(None), attestation, toolchain, proposals)

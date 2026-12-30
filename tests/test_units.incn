@@ -28,11 +28,12 @@ from projection import render_projections
 from host import environment_value
 from oci import Registry, binding_tag_preimage, source_tag
 from oven_records import CLOSURE_RESULT, STORE_ARTIFACT
-from registry import Record, binding_key, record_key
+from registry import Asset, Record, binding_key, record_key
 from tar import read_archive
 from host_folders import HostFolders
 from units import (
-    Packed, closure_units, pack_closure, planned_units, proposals_of, read_units, reproduction_differences, unit_tag, write_units,
+    Packed, closure_units, named_archives, not_listed, pack_closure, planned_units, proposals_of, read_units, reproduction_differences,
+    unit_tag, write_units,
 )
 
 
@@ -307,6 +308,28 @@ def test_a_unit_has_its_location_and_its_proposal_before_it_is_pushed() -> None:
     assert_eq(proposals[0].asset.archive, packed.unit.archive)
     assert_eq(proposals[0].asset.location.tag, planned[0].location.tag)
     assert_eq(proposals[0].asset.toolchain.unwrap_or(""), TOOLCHAIN)
+
+
+def test_an_archive_the_log_names_that_its_tag_does_not_list_is_reported() -> None:
+    binding = binding_of(Profile.Release)
+    assets = [
+        Asset(binding=binding.clone(), record=asset_of("one", "first archive"), revisions=[1]),
+        Asset(binding=binding.clone(), record=asset_of("two", "second archive"), revisions=[1]),
+        Asset(binding=binding.clone(), record=asset_of("one", "first archive"), revisions=[2]),
+    ]
+    named = named_archives(assets)
+    place = "ghcr.io\tencero-systems/loaves.pub/crates-io/leaf"
+    assert_eq(list(named.keys()), [place])
+    assert_eq(len(named[place]["1.2.0-000000000000"]), 2)
+    # The tag lists both: nothing to report.
+    both = {"1.2.0-000000000000": [digest_text("first archive"), digest_text("second archive"), digest_text("one more")]}
+    assert_eq(len(not_listed(place, named[place], both)), 0)
+    # A push that replaced the manifest dropped the second archive; a tag that is gone lists nothing.
+    dropped = {"1.2.0-000000000000": [digest_text("first archive")]}
+    second = digest_text("second archive")
+    assert_eq(not_listed(place, named[place], dropped), [f"ghcr.io/encero-systems/loaves.pub/crates-io/leaf:1.2.0-000000000000 {second}"])
+    empty: Dict[str, list[str]] = {}
+    assert_eq(len(not_listed(place, named[place], empty)), 2)
 
 
 def result_unit(library: str) -> ClosureUnit:
