@@ -224,6 +224,13 @@ jobs:
         with:
           name: packed-units
           path: ${{ runner.temp }}
+      # `push-units` decides every unit against the log before it pushes one.
+      - name: Check out the index branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: index
+          path: index
+          persist-credentials: false
       - name: Attest the unit archives
         id: attest
         uses: actions/attest-build-provenance@e8998f949152b193b063cb0ec769d69d929409be # v2.4.0
@@ -239,7 +246,7 @@ jobs:
           commit="$("$RUNNER_TEMP/tool/loaves-pub" pin tool/bake/toolchain.comic commit)"
           "$RUNNER_TEMP/tool/loaves-pub" push-units "$RUNNER_TEMP/units/closure" --builder registry \
             --attestation "$ATTESTATION" --toolchain "incan@$commit" \
-            --proposals "$RUNNER_TEMP/proposals" --work "$RUNNER_TEMP/push"
+            --proposals "$RUNNER_TEMP/proposals" --work "$RUNNER_TEMP/push" --root index
           # The Sigstore bundle travels with the proposals: `admit-assets --bundle` verifies every pulled archive against it
           # and records this run on each asset, so a consumer verifies a unit's provenance from the signed manifest.
           cp "$BUNDLE" "$RUNNER_TEMP/proposals/bundle.sigstore"

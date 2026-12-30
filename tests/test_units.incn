@@ -26,12 +26,14 @@ from closure import locked_archives
 from events import append_event, load_events, new_header
 from projection import render_projections
 from host import environment_value
-from oci import binding_tag_preimage, source_tag
+from oci import Registry, binding_tag_preimage, source_tag
 from oven_records import CLOSURE_RESULT, STORE_ARTIFACT
 from registry import Record, binding_key, record_key
 from tar import read_archive
 from host_folders import HostFolders
-from units import Packed, closure_units, pack_closure, read_units, reproduction_differences, unit_tag, write_units
+from units import (
+    Packed, closure_units, pack_closure, planned_units, proposals_of, read_units, reproduction_differences, unit_tag, write_units,
+)
 
 
 def error_of[T](result: Result[T, str]) -> str:
@@ -289,6 +291,22 @@ def test_a_binding_tag_is_the_version_tag_and_twelve_hex_digits_of_the_binding()
     assert_eq(unit_tag("2.1.0+zstd.1.5.7", binding).unwrap(), "2.1.0_zstd.1.5.7-" + digest[7:19])
     # Every unit tag so far was named from this preimage; the tag stays the one already pushed.
     assert_eq(unit_tag("2.1.0+zstd.1.5.7", binding).unwrap(), "2.1.0_zstd.1.5.7-b7ec5f648463")
+
+
+def test_a_unit_has_its_location_and_its_proposal_before_it_is_pushed() -> None:
+    registry = Registry(host="ghcr.io", namespace="encero-systems/loaves.pub", work="/tmp")
+    packed = packed_as("unit", "archive")
+    planned = planned_units(registry, [packed.clone()]).unwrap()
+    assert_eq(len(planned), 1)
+    assert_eq(planned[0].location.registry, "ghcr.io")
+    assert_eq(planned[0].location.repository, "encero-systems/loaves.pub/crates-io/leaf")
+    assert_eq(planned[0].location.tag, unit_tag(packed.unit.version, packed.unit.binding).unwrap())
+    # The proposal a push will write is known from the plan, so the index can decide it before the push.
+    proposals = proposals_of(planned, Builder.Registry(None), "https://github.com/encero-systems/loaves.pub/attestations/1", TOOLCHAIN)
+    assert_eq(len(proposals), 1)
+    assert_eq(proposals[0].asset.archive, packed.unit.archive)
+    assert_eq(proposals[0].asset.location.tag, planned[0].location.tag)
+    assert_eq(proposals[0].asset.toolchain.unwrap_or(""), TOOLCHAIN)
 
 
 def result_unit(library: str) -> ClosureUnit:

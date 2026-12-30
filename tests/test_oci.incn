@@ -6,7 +6,11 @@ from std.testing import assert_eq, assert_is_err, assert_true
 
 from pub::incan_registry_contract.common import Binding, Profile
 
-from oci import Registry, SOURCE_ARTIFACT, binding_tag_preimage, descriptor, manifest, manifest_body, package_description, repository, version_tag
+from canonical import digest_text
+from oci import (
+    Registry, SOURCE_ARTIFACT, binding_tag_preimage, descriptor, manifest, manifest_body, merged_layers, package_description, repository,
+    version_tag,
+)
 
 
 def test_a_version_becomes_a_tag_with_plus_mapped_to_underscore() -> None:
@@ -44,6 +48,28 @@ def test_a_manifest_spells_its_members_and_annotations_in_key_order() -> None:
         "\"layers\":[{\"annotations\":{\"a\":\"2\",\"b\":\"4\",\"c\":\"6\",\"m\":\"3\",\"y\":\"5\",\"z\":\"1\"},\"digest\":"
     ))
     assert_true(text.endswith(",\"mediaType\":\"application/vnd.oci.image.manifest.v1+json\",\"schemaVersion\":2}"))
+
+
+def test_a_push_repeated_after_a_run_that_stopped_short_writes_the_manifest_the_tag_already_holds() -> None:
+    first = descriptor("application/x", digest_text("first archive"), 10, {"dev.incan.unit.identity": digest_text("first unit")})
+    second = descriptor("application/x", digest_text("second archive"), 20, {"dev.incan.unit.identity": digest_text("second unit")})
+    annotations = {"dev.incan.loaf.name": "crates-io/leaf", "dev.incan.loaf.version": "1.2.0"}
+    # The first push of a unit leaves a manifest; the same push again finds the unit listed and spells the same bytes.
+    once = manifest_body(manifest(SOURCE_ARTIFACT, merged_layers([], [first]), annotations))
+    again = manifest_body(manifest(SOURCE_ARTIFACT, merged_layers([first], [first]), annotations))
+    assert_eq(again, once)
+    # A tag that has grown since keeps what it lists, in its order, whichever unit is pushed again.
+    grown = merged_layers([first], [second])
+    assert_eq(len(grown), 2)
+    assert_eq(grown[1].digest, second.digest)
+    assert_eq(
+        manifest_body(manifest(SOURCE_ARTIFACT, merged_layers(grown, [first]), annotations)),
+        manifest_body(manifest(SOURCE_ARTIFACT, grown, annotations)),
+    )
+    assert_eq(
+        manifest_body(manifest(SOURCE_ARTIFACT, merged_layers(grown, [second, first]), annotations)),
+        manifest_body(manifest(SOURCE_ARTIFACT, grown, annotations)),
+    )
 
 
 def test_a_binding_tag_preimage_is_the_spelling_tags_were_named_from() -> None:

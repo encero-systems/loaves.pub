@@ -100,8 +100,10 @@ The rest of the binding and the compiler come from the result of the bake, `clos
 1. Verifies the closure result against its bundle with `gh attestation verify`, then reads every archive and checks the above against the publication and the closure result, so a unit baked from another source Loaf, for another version, or by another bake is refused.
 2. Skips a unit the version already has in the same archive, and refuses another archive for it: one unit identity names one archive.
 3. Verifies the bundle against each new archive with `gh attestation verify`, as for the source Loaf.
-4. Stores the bundle under `content/`, pushes the units to the version's repository under each binding's tag, and pulls each back without credentials.
-5. Appends one `asset` event per unit: `attestation` the attestation page, `toolchain` the compiler that baked it, `compiler@` and the closure result's fingerprint, and builder `Publisher`, carrying the verified run as `run` (`identity`, `issuer`, `repository`, `workflow`, `ref`, `commit`) and `bundle`, the stored bundle's digest.
+4. Stores the bundle under `content/`.
+5. Appends one `asset` event per unit, at the location its push will give it (the version's repository, under the binding's tag): `attestation` the attestation page, `toolchain` the compiler that baked it, `compiler@` and the closure result's fingerprint, and builder `Publisher`, carrying the verified run as `run` (`identity`, `issuer`, `repository`, `workflow`, `ref`, `commit`) and `bundle`, the stored bundle's digest.
+
+It pushes nothing. `check` then runs on the log with these events, and only when it passes does `loaves-pub push-publisher-assets SCOPE/NAME VERSION --assets DIR --work DIR` push the archives the log records for the version to its repository, under each binding's tag, and pull each back without credentials; a file the log does not record there is refused before anything is pushed. `index` is pushed after that, so a unit the registry refuses never reaches its repository, and the index never names a unit that cannot be pulled. A push repeated after a run that stopped short finds the unit its tag already lists and writes nothing.
 
 Each publisher-built unit's entry in the version's signed `assets.comic` carries that same builder. A consumer verifies the unit's provenance from the manifest alone:
 - it reads the bundle at `content/sha256/<hex>` on `index`, and checks its bytes against `bundle`;

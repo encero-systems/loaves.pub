@@ -126,14 +126,12 @@ jobs:
         run: |
           "$RUNNER_TEMP/tool/loaves-pub" push-authored "$PACKAGE" "$VERSION" --blobs "$RUNNER_TEMP/blobs" \
             --work "$RUNNER_TEMP/work" --root index
-      # The closure result and each unit are verified against the bundle before any unit is pushed, and a unit is
-      # recorded only once it can be pulled without credentials.
-      - name: Verify, push and admit the publisher's units
+      # The closure result and each unit are verified against the bundle and recorded, and `check` passes on the log
+      # with them, before any unit is pushed. `index` is pushed only once each unit can be pulled without credentials.
+      - name: Verify and admit the publisher's units
         if: inputs.assets != ''
         env:
           GH_TOKEN: ${{ github.token }}
-          LOAVES_PUB_REGISTRY_USER: ${{ github.actor }}
-          LOAVES_PUB_REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PACKAGE: ${{ inputs.package }}
           VERSION: ${{ inputs.version }}
           CLOSURE: ${{ inputs.closure }}
@@ -144,6 +142,16 @@ jobs:
             --bundle "$RUNNER_TEMP/release/$BUNDLE" --attestation-url "$URL" --closure "$RUNNER_TEMP/release/$CLOSURE" \
             --closure-bundle "$RUNNER_TEMP/release/$BUNDLE" --work "$RUNNER_TEMP/work" --root index
           "$RUNNER_TEMP/tool/loaves-pub" check --root index
+      - name: Push the publisher's units
+        if: inputs.assets != ''
+        env:
+          LOAVES_PUB_REGISTRY_USER: ${{ github.actor }}
+          LOAVES_PUB_REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PACKAGE: ${{ inputs.package }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          "$RUNNER_TEMP/tool/loaves-pub" push-publisher-assets "$PACKAGE" "$VERSION" --assets "$RUNNER_TEMP/assets" \
+            --work "$RUNNER_TEMP/work" --root index
       - name: Push the publication to index
         working-directory: index
         env:
